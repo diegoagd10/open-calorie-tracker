@@ -7,8 +7,8 @@ exec </dev/null
 readonly PROJECT=calorie
 readonly IMAGES=ghcr.io/diegoagd10/open-calorie-tracker
 readonly REVISION_LABEL=org.opencontainers.image.revision
-readonly STACK=$HOME/stacks/calorie
-readonly STATE=$HOME/calorie/deploy
+readonly STACK=${CALORIE_STACK:-$HOME/stacks/calorie}
+readonly STATE=${CALORIE_STATE:-$HOME/calorie/deploy}
 readonly BACKUPS=$STATE/backups
 readonly LOGS=$STATE/logs
 readonly JOURNAL=$STATE/in-progress
