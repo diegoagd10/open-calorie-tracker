@@ -1,0 +1,7 @@
+#!/bin/bash
+readonly DEPLOY_KEY='<DEPLOY_PUBLIC_KEY>'
+if [[ -n ${SSH_USER_AUTH:-} && -r $SSH_USER_AUTH ]] && grep -qF "publickey $DEPLOY_KEY" "$SSH_USER_AUTH"; then
+  export CALORIE_STACK=/volume1/docker/calorie CALORIE_STATE=/volume1/docker/calorie/deploy
+  exec "$HOME/bin/calorie-deploy"
+fi
+exec /etc/ssh/force_command.sh "$@"
