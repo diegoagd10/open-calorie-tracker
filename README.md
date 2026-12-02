@@ -51,6 +51,9 @@ Lint and format settings live in the root `vite.config.ts`; test settings live i
 
 ## Deployment
 
+Production deploys itself to svc-master on every merge to `main`: see
+[`deploy/README.md`](deploy/README.md). The rest of this section covers running the stack anywhere.
+
 `docker-compose.yml` runs the API and the web app from the `Dockerfile` (targets `api` and `web`),
 each published on the host's loopback for a tunnel or reverse proxy in front. The API runs its
 migrations on startup and keeps its SQLite database in `DATA_PATH`. Put the variables in a `.env`

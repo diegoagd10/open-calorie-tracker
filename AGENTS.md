@@ -20,3 +20,7 @@ Every formal verification must also pass on the final commit. They are the skill
 - If the change cannot affect the running app (docs, lint, CI), write `Verification: not applicable, <reason>` in the PR's Verification section.
 - Contact the user before step 8 only when you need something only they can give, such as a credential, a product decision, or approval for an irreversible action. Say what you tried.
 - Never delete `evidence/*` branches.
+
+# Deployment
+
+Read `deploy/README.md` before you change `.github/workflows/deploy.yml` or `deploy/`, debug a failed Deploy run, or change or move the production server (svc-master).

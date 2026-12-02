@@ -1,0 +1,15 @@
+name: calorie
+services:
+  api:
+    networks:
+      default: {}
+      proxy:
+        aliases: [calorie-api]
+  web:
+    networks:
+      default: {}
+      proxy:
+        aliases: [calorie-web]
+networks:
+  proxy:
+    external: true
