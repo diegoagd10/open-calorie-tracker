@@ -59,7 +59,7 @@ export const nutellaWith = (
   nutriments: defined({ ...NUTELLA.nutriments, ...nutriments }),
 })
 
-export const json = (body: object, status: number) =>
+export const json = (body: object, status: number): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 export const answeringWith =
