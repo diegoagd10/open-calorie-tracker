@@ -24,3 +24,17 @@ Every formal verification must also pass on the final commit. They are the skill
 # Deployment
 
 Read `deploy/README.md` before you change `.github/workflows/deploy.yml` or `deploy/`, debug a failed Deploy run, or change or move the production server (svc-master).
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for diegoagd10/open-calorie-tracker, used through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
