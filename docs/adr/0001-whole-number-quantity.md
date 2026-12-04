@@ -9,5 +9,5 @@ A **Quantity** is a whole number from 1 to 20, and a **Per-serving value** has a
 
 ## Consequences
 
-- Entries logged with a fractional Quantity before this change stay as they are. Their per-serving values are rounded to two decimals when they're read, and editing one requires a whole-number Quantity.
+- Entries logged with a fractional Quantity before this change stay as they are. Their per-serving values are rounded to two decimals when they're read. To save one again, the user has to choose a whole number: `More servings` and `Fewer servings` round 1.5 to 2 or 1.
 - Water and weight keep one decimal. They're never multiplied by a Quantity.

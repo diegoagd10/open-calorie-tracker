@@ -11,7 +11,7 @@ describe('totalOf', () => {
     [9_999, 20, 199_980],
     [0, 5, 0],
   ])(
-    'makes %d per serving times %d servings an entry total of %d',
+    'makes a per-serving value of %d with a quantity of %d an entry total of %d',
     (perServing, quantity, total) => {
       expect(totalOf(perServing, quantity)).toBe(total)
     },
@@ -29,7 +29,7 @@ describe('perServingOf', () => {
     [0.2, 20, 0.01],
     [360, 2, 180],
   ])(
-    'makes an entry total of %d over %d servings %d per serving',
+    'makes an entry total of %d with a quantity of %d a per-serving value of %d',
     (total, quantity, perServing) => {
       expect(perServingOf(total, quantity)).toBe(perServing)
     },
@@ -44,7 +44,7 @@ describe('perServingOf', () => {
     }
   })
 
-  it('rounds the per-serving value of an entry logged with half servings to two decimals', () => {
+  it('rounds the per-serving value of an entry logged with a fractional quantity to two decimals', () => {
     expect(perServingOf(18.02, 1.5)).toBe(12.01)
   })
 

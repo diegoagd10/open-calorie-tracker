@@ -370,30 +370,13 @@ describe('food entries (e2e)', () => {
       [7, 0.01],
       [20, 9999],
     ])(
-      'A3 — %s servings of %s g protein answer it per serving, without floating point noise',
+      'A3 — a quantity of %s with %s g protein per serving answers it per serving, without floating point noise',
       async (quantity, protein) => {
         const { id } = (await create({ ...greekYogurt(), quantity, protein })).body as FoodLogEntry
 
         expect((await get(id)).body).toEqual(expect.objectContaining({ protein }))
       },
     )
-
-    it('A5 — an entry logged with half servings, before quantities were whole, answers its per-serving values to two decimals', async () => {
-      await seedFoodEntry(database, {
-        username: USERNAME,
-        servingSize: '1 cup (245 g)',
-        loggedAt: new Date('2026-10-31T13:05:00Z'),
-        name: 'Granola',
-        quantity: 1.5,
-        calories: 18.02,
-        protein: 0.5,
-      })
-      const id = (await storedEntries())[0]?.id ?? 0
-
-      expect((await get(id)).body).toEqual(
-        expect.objectContaining({ quantity: 1.5, calories: 12.01, protein: 0.33, fat: null }),
-      )
-    })
 
     it('A4 — an entry with 0 kcal and no nutrients answers 0 and nulls', async () => {
       const { id } = (
@@ -444,6 +427,23 @@ describe('food entries (e2e)', () => {
       expect((await get(id)).body).toEqual(expect.objectContaining({ [nutrient]: null }))
       const [logged] = (await dailyLog()).entries
       expect(logged?.[nutrient]).toBeNull()
+    })
+
+    it('A6 — an entry logged with a fractional quantity, before quantities were whole, answers its per-serving values to two decimals', async () => {
+      await seedFoodEntry(database, {
+        username: USERNAME,
+        servingSize: '1 cup (245 g)',
+        loggedAt: new Date('2026-10-31T13:05:00Z'),
+        name: 'Granola',
+        quantity: 1.5,
+        calories: 18.02,
+        protein: 0.5,
+      })
+      const id = (await storedEntries())[0]?.id ?? 0
+
+      expect((await get(id)).body).toEqual(
+        expect.objectContaining({ quantity: 1.5, calories: 12.01, protein: 0.33, fat: null }),
+      )
     })
 
     it('C2 — POST accepts null nutrients too', async () => {
@@ -538,8 +538,8 @@ describe('food entries (e2e)', () => {
       ['a missing serving size', { servingSizeId: undefined }],
       ['a serving size id sent as text', { servingSizeId: '7' }],
       ['a serving size that does not exist', { servingSizeId: 99_999 }],
-      ['half a serving', { quantity: 0.5 }],
-      ['servings that are not a whole number', { quantity: 1.5 }],
+      ['a quantity of half a serving', { quantity: 0.5 }],
+      ['a quantity that is not a whole number', { quantity: 1.5 }],
       ['more servings than the maximum', { quantity: MAX_QUANTITY + 1 }],
       ['negative calories', { calories: -1 }],
       ['more calories than the maximum', { calories: MAX_PER_SERVING + 1 }],

@@ -68,7 +68,7 @@ End state that proves it works:
 
 - The web app has no barcode scanner. Barcode lookup exists only in the API, as `GET /v1/products/:barcode` and the MCP tool behind API keys. It calls Open Food Facts at `OPEN_FOOD_FACTS_URL`, which `up` leaves at the real `https://world.openfoodfacts.org`. Do not call it in a proof. No production boundary mocks it in this instance.
 - The dialog stores calories and nutrients multiplied by the servings, with up to two decimals. `Edit food` shows them per serving again, exactly as typed. See `docs/adr/0001-whole-number-quantity.md`.
-- Entries saved before servings became whole numbers can still have a quantity such as 1.5. `Edit food` shows it, but saving needs a whole number.
+- Entries saved before servings became whole numbers can still have a quantity such as 1.5. `Edit food` shows it, asks for a whole number, and keeps `Save` disabled until `More servings` or `Fewer servings` rounds it up or down.
 - `Add food` stays disabled until the food has a name, a serving size, and a calorie value. `0` counts as a value. Typing a new serving size is enough. `Create` only marks it as new.
 - A blank nutrient is stored as `null` and counts as 0 in the totals.
 - The serving size list opens only once something is typed. It lists at most 5 matches.

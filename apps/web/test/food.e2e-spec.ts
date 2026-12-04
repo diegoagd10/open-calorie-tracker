@@ -836,6 +836,38 @@ describe('Food (e2e)', () => {
       expect(await textOf(submit())).toBe('Save 270 kcal')
     })
 
+    it.each([
+      ['More servings', '2', 'Save 133.34 kcal', '× 2 133.34 kcal'],
+      ['Fewer servings', '1', 'Save 66.67 kcal', '× 1 66.67 kcal'],
+    ])(
+      'asks for a whole number of servings on an entry logged with half servings, and %s rounds to %s',
+      async (stepper, shown, label, row) => {
+        await seedFoodEntry(database, {
+          username,
+          loggedAt: THIRD,
+          name: 'Granola',
+          servingSize: '1 cup',
+          quantity: 1.5,
+          calories: 100,
+        })
+        await openEditDialog('Granola')
+        expect(await textOf(servings())).toBe('1.5')
+        await foodField().fill('Granola with milk')
+        expect(await dialogText()).toContain('Servings are whole numbers now.')
+        expect(await submit().isDisabled()).toBe(true)
+
+        await button(stepper).click()
+
+        expect(await textOf(servings())).toBe(shown)
+        expect(await dialogText()).not.toContain('Servings are whole numbers now.')
+        expect(await textOf(submit())).toBe(label)
+        await save()
+        await expect
+          .poll(entryTexts, eventually)
+          .toContainEqual(expect.stringContaining(`Granola with milk Manual 1 cup ${row}`))
+      },
+    )
+
     it('opens the form per serving, as the label prints it', async () => {
       await openEditDialog()
 

@@ -1,13 +1,15 @@
 import { MAX_QUANTITY, MIN_QUANTITY, toTwoDecimals } from '@open-calorie-tracker/shared'
 import { formatNumber } from '@/components/food-log/format'
 
-export const canAddServing = (servings: number) => servings + 1 <= MAX_QUANTITY
+export const isWholeQuantity = (quantity: number) => Number.isInteger(quantity)
 
-export const canRemoveServing = (servings: number) => servings - 1 >= MIN_QUANTITY
+export const increaseQuantity = (quantity: number) => Math.floor(quantity) + 1
 
-export const addServing = (servings: number) => servings + 1
+export const decreaseQuantity = (quantity: number) => Math.ceil(quantity) - 1
 
-export const removeServing = (servings: number) => servings - 1
+export const canIncreaseQuantity = (quantity: number) => increaseQuantity(quantity) <= MAX_QUANTITY
+
+export const canDecreaseQuantity = (quantity: number) => decreaseQuantity(quantity) >= MIN_QUANTITY
 
 export const perServingValue = (value: string) => {
   const number = Number(value)
