@@ -4,6 +4,7 @@ import {
   INVALID_BARCODE_MESSAGE,
   MAX_FOOD_NAME_LENGTH,
   MAX_PER_SERVING,
+  toPerServingValue,
   MAX_SERVING_SIZE_LENGTH,
   type Nutrient,
   PRODUCT_NOT_FOUND_MESSAGE,
@@ -57,7 +58,7 @@ type OpenFoodFactsProduct = NonNullable<z.output<typeof answerSchema>['product']
 
 const valueOf = (value: unknown, factor = 1): number | null => {
   if (typeof value !== 'number') return null
-  const rounded = Math.round(value * factor * 10) / 10
+  const rounded = toPerServingValue(value * factor)
   return rounded >= 0 && rounded <= MAX_PER_SERVING ? rounded : null
 }
 

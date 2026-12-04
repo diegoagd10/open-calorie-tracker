@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { perServingOf, toPerServingValue, totalOf } from './food-amounts'
+import { foodEntrySchema } from './food'
+
+describe('totalOf', () => {
+  it.each([
+    [12.02, 3, 36.06],
+    [33.33, 3, 99.99],
+    [0.01, 20, 0.2],
+    [180, 2, 360],
+    [9_999, 20, 199_980],
+    [0, 5, 0],
+  ])(
+    'makes %d per serving times %d servings an entry total of %d',
+    (perServing, quantity, total) => {
+      expect(totalOf(perServing, quantity)).toBe(total)
+    },
+  )
+
+  it('carries a missing nutrient through as missing', () => {
+    expect(totalOf(null, 3)).toBeNull()
+  })
+})
+
+describe('perServingOf', () => {
+  it.each([
+    [36.06, 3, 12.02],
+    [99.99, 3, 33.33],
+    [0.2, 20, 0.01],
+    [360, 2, 180],
+  ])(
+    'makes an entry total of %d over %d servings %d per serving',
+    (total, quantity, perServing) => {
+      expect(perServingOf(total, quantity)).toBe(perServing)
+    },
+  )
+
+  it('gives back every per-serving value with up to two decimals exactly', () => {
+    for (let cents = 0; cents <= 2_000; cents++) {
+      const perServing = cents / 100
+      for (let quantity = 1; quantity <= 20; quantity++) {
+        expect(perServingOf(totalOf(perServing, quantity), quantity)).toBe(perServing)
+      }
+    }
+  })
+
+  it('rounds the per-serving value of an entry logged with half servings to two decimals', () => {
+    expect(perServingOf(18.02, 1.5)).toBe(12.01)
+  })
+
+  it('carries a missing nutrient through as missing', () => {
+    expect(perServingOf(null, 3)).toBeNull()
+  })
+})
+
+describe('toPerServingValue', () => {
+  it.each([
+    [80.066, 80.07],
+    [6.834, 6.83],
+    [0.9456, 0.95],
+    [42, 42],
+    [0.945, 0.95],
+    [1.005, 1.01],
+    [0.0000001, 0],
+  ])('rounds a label value of %d to %d', (value, perServing) => {
+    expect(toPerServingValue(value)).toBe(perServing)
+  })
+
+  it('always gives a value the food entry schema accepts', () => {
+    for (let micros = 0; micros <= 100_000; micros += 7) {
+      const calories = toPerServingValue(micros / 1000)
+      expect(foodEntrySchema.shape.calories.safeParse(calories).success).toBe(true)
+    }
+  })
+})

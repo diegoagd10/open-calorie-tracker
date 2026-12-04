@@ -5,6 +5,7 @@ import {
   type DailyTotals,
   type LogEntry,
   type Nutrient,
+  toTwoDecimals,
 } from '@open-calorie-tracker/shared'
 import { and, eq, getTableColumns, gte, lt } from 'drizzle-orm'
 import { Database } from '../db/database.js'
@@ -22,10 +23,8 @@ import { type DayQuery, type RangeQuery, datesBetween, dayRange } from './day.js
 
 const NUTRIENTS: Nutrient[] = ['protein', 'carbohydrate', 'fat', 'fiber', 'sugar', 'sodium']
 
-const round = (value: number) => Math.round(value * 100) / 100
-
 const sum = (values: (number | null)[]) =>
-  round(values.reduce<number>((total, value) => total + (value ?? 0), 0))
+  toTwoDecimals(values.reduce<number>((total, value) => total + (value ?? 0), 0))
 
 const totalsOf = (food: StoredFood[], water: WaterEntry[]): DailyTotals => ({
   calories: sum(food.map((entry) => entry.calories)),

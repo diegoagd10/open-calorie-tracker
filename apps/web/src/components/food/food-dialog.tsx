@@ -8,6 +8,9 @@ import {
   type ServingSize,
   filterPerServingInput,
   normalizeServingSize,
+  perServingOf,
+  toTwoDecimals,
+  totalOf,
 } from '@open-calorie-tracker/shared'
 import { useEffect, useId, useState } from 'react'
 import { Alert } from '@/components/alert'
@@ -34,7 +37,6 @@ import {
   goalStatus,
   perServingValue,
   removeServing,
-  roundTenths,
 } from './servings'
 
 const PRIMARY_BUTTON = `${BUTTON} bg-accent text-on-accent disabled:bg-disabled disabled:text-on-disabled disabled:opacity-100`
@@ -61,7 +63,7 @@ const submitLabel = (adding: boolean, complete: boolean, calories: number) => {
 }
 
 const perServingText = (total: number | null, servings: number) =>
-  total === null ? '' : String(roundTenths(total / servings))
+  total === null ? '' : String(perServingOf(total, servings))
 
 export function FoodDialog({
   day,
@@ -114,9 +116,9 @@ export function FoodDialog({
   }, [])
 
   const perServing = perServingValue(calories)
-  const entryCalories = roundTenths((perServing ?? 0) * servings)
-  const others = roundTenths(total - (entry?.calories ?? 0))
-  const after = roundTenths(others + entryCalories)
+  const entryCalories = totalOf(perServing ?? 0, servings)
+  const others = toTwoDecimals(total - (entry?.calories ?? 0))
+  const after = toTwoDecimals(others + entryCalories)
   const over = after > goal
   const complete =
     name.trim() !== '' && normalizeServingSize(servingSize) !== '' && perServing !== undefined
@@ -198,7 +200,7 @@ export function FoodDialog({
           {perServing !== undefined && (
             <p className={`text-xs ${over ? 'text-danger-text' : 'text-fg-soft'}`}>
               With {formatNumber(entryCalories)} kcal: {formatNumber(after)} / {formatNumber(goal)}{' '}
-              kcal{over && ` · ${formatNumber(roundTenths(after - goal))} over`}
+              kcal{over && ` · ${formatNumber(toTwoDecimals(after - goal))} over`}
             </p>
           )}
         </div>

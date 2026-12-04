@@ -1,10 +1,8 @@
 const LOCALE = 'en-US'
 
-const numberFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 })
+const numberFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 })
 
 export const formatNumber = (value: number) => numberFormat.format(value)
-
-export const roundForDisplay = (value: number) => Math.round(value * 10) / 10
 
 export const parseDay = (date: string) => {
   const [year = 0, month = 0, day = 0] = date.split('-').map(Number)

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Nutrient } from './daily-log'
 import { createRequestSchema } from './create-request'
-import { filterDecimalInput, hasAtMostOneDecimal } from './decimal'
+import { filterDecimalInput, hasAtMostDecimals } from './decimal'
 
 export const MAX_FOOD_NAME_LENGTH = 100
 
@@ -9,15 +9,16 @@ export const MAX_SERVING_SIZE_LENGTH = 100
 
 export const MAX_PER_SERVING = 9_999
 
-export const MIN_SERVINGS = 0.5
-export const MAX_SERVINGS = 20
-export const SERVINGS_STEP = 0.5
+export const PER_SERVING_DECIMALS = 2
+
+export const MIN_QUANTITY = 1
+export const MAX_QUANTITY = 20
 
 const perServing = z
   .number()
   .min(0, 'Must be 0 or more')
   .max(MAX_PER_SERVING, `Must be at most ${MAX_PER_SERVING}`)
-  .refine(hasAtMostOneDecimal, 'Can have one decimal')
+  .refine(hasAtMostDecimals(PER_SERVING_DECIMALS), 'Can have two decimals')
 
 const nutrient = perServing.nullish()
 
@@ -28,14 +29,7 @@ export const foodEntrySchema = z.strictObject({
     .min(1, "Enter the food's name")
     .max(MAX_FOOD_NAME_LENGTH, `Food can be at most ${MAX_FOOD_NAME_LENGTH} characters`),
   servingSizeId: z.number().int().positive(),
-  quantity: z
-    .number()
-    .min(MIN_SERVINGS)
-    .max(MAX_SERVINGS)
-    .refine(
-      (quantity) => Number.isInteger(quantity / SERVINGS_STEP),
-      'Servings go in steps of 0.5',
-    ),
+  quantity: z.number().int('Quantity is a whole number').min(MIN_QUANTITY).max(MAX_QUANTITY),
   calories: perServing,
   protein: nutrient,
   carbohydrate: nutrient,
@@ -102,4 +96,4 @@ export type ServingSizeInput = z.infer<typeof servingSizeSchema>
 export type ServingSize = { id: number; name: string }
 
 export const filterPerServingInput = (previous: string, next: string) =>
-  filterDecimalInput(previous, next, MAX_PER_SERVING)
+  filterDecimalInput(previous, next, MAX_PER_SERVING, PER_SERVING_DECIMALS)

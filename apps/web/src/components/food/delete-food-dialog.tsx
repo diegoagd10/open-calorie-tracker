@@ -1,6 +1,10 @@
 'use client'
 
-import { type FoodLogEntry, GENERIC_ERROR_MESSAGE } from '@open-calorie-tracker/shared'
+import {
+  type FoodLogEntry,
+  GENERIC_ERROR_MESSAGE,
+  toTwoDecimals,
+} from '@open-calorie-tracker/shared'
 import { useId } from 'react'
 import { Alert } from '@/components/alert'
 import { DANGER_BUTTON, DialogHeader, GoalBar, SECONDARY_BUTTON } from '@/components/dialog-parts'
@@ -9,7 +13,6 @@ import { ForkKnifeIcon, TrashIcon } from '@/components/icons'
 import { Modal } from '@/components/modal'
 import { useSubmission } from '@/components/use-submission'
 import { deleteFood } from './food-requests'
-import { roundTenths } from './servings'
 
 type DeleteFoodDialogProps = {
   isToday: boolean
@@ -30,7 +33,7 @@ export function DeleteFoodDialog({
 }: DeleteFoodDialogProps) {
   const titleId = useId()
   const { pending, failed, submit } = useSubmission(onDeleted)
-  const after = roundTenths(total - entry.calories)
+  const after = toTwoDecimals(total - entry.calories)
 
   return (
     <Modal labelledBy={titleId} role="alertdialog" onDismiss={() => !pending && onKeep()}>

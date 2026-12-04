@@ -1,5 +1,5 @@
+import { toTwoDecimals } from '@open-calorie-tracker/shared'
 import type { CSSProperties } from 'react'
-import { roundForDisplay } from './format'
 
 const OVER_GOAL_COLOR = 'var(--danger)'
 
@@ -21,7 +21,7 @@ export function ProgressBar({
   className = 'h-1.5',
 }: ProgressBarProps) {
   const overGoal = warnOverGoal && value > goal
-  const rounded = roundForDisplay(value)
+  const rounded = toTwoDecimals(value)
 
   return (
     <progress

@@ -4,9 +4,8 @@ import {
   MAX_FOOD_NAME_LENGTH,
   MAX_PER_SERVING,
   MAX_SERVING_SIZE_LENGTH,
-  MAX_SERVINGS,
-  MIN_SERVINGS,
-  SERVINGS_STEP,
+  MAX_QUANTITY,
+  MIN_QUANTITY,
 } from '@open-calorie-tracker/shared'
 import {
   type Browser,
@@ -44,7 +43,7 @@ const FIRST = minutesIntoToday(1)
 const SECOND = minutesIntoToday(2)
 const THIRD = minutesIntoToday(3)
 
-const YOGURT_ROW = `${timeLabel(SECOND)} Greek yogurt with honey Manual 1 cup (245 g) × 1.5 270 kcal`
+const YOGURT_ROW = `${timeLabel(SECOND)} Greek yogurt with honey Manual 1 cup (245 g) × 3 270 kcal`
 const BREAKFAST_ROW = `${timeLabel(FIRST)} Breakfast Manual 1 plate × 1 500 kcal`
 
 const LONG_AGO = newYorkTime('2026-01-01T12:00:00')
@@ -71,9 +70,16 @@ type Food = {
 const GREEK_YOGURT: Food = {
   name: 'Greek yogurt with honey',
   servingSize: '1 cup (245 g)',
-  servings: 1.5,
-  calories: '180',
-  nutrients: { Protein: '17', Carbohydrate: '20', Fat: '4', Fiber: '0', Sugar: '18', Sodium: '85' },
+  servings: 3,
+  calories: '90',
+  nutrients: {
+    Protein: '8.5',
+    Carbohydrate: '10',
+    Fat: '2',
+    Fiber: '0',
+    Sugar: '9',
+    Sodium: '42.5',
+  },
 }
 
 describe('Food (e2e)', () => {
@@ -133,7 +139,7 @@ describe('Food (e2e)', () => {
       loggedAt: SECOND,
       name: 'Greek yogurt with honey',
       servingSize: '1 cup (245 g)',
-      quantity: 1.5,
+      quantity: 3,
       calories: 270,
       protein: 25.5,
       carbohydrate: 30,
@@ -339,7 +345,8 @@ describe('Food (e2e)', () => {
     it.each([
       ['180', '180'],
       ['0', '0'],
-      ['12.55', '12.5'],
+      ['12.02', '12.02'],
+      ['12.555', '12.55'],
       ['abc-1,8', '18'],
       [`${MAX_PER_SERVING}0`, String(MAX_PER_SERVING)],
     ])('shows %j typed into the calories as %j', async (typed, shown) => {
@@ -349,7 +356,7 @@ describe('Food (e2e)', () => {
     })
 
     it.each([
-      ['1.2.3', '1.2'],
+      ['1.2.3.4', '1.23'],
       [String(MAX_PER_SERVING + 1), ''],
     ])('shows %j pasted into the calories as %j', async (pasted, shown) => {
       await caloriesField().focus()
@@ -359,9 +366,9 @@ describe('Food (e2e)', () => {
     })
 
     it.each([
-      [1, 'More servings', '1.5'],
-      [1, 'Fewer servings', '0.5'],
-      [MAX_SERVINGS - SERVINGS_STEP, 'More servings', String(MAX_SERVINGS)],
+      [1, 'More servings', '2'],
+      [2, 'Fewer servings', '1'],
+      [MAX_QUANTITY - 1, 'More servings', String(MAX_QUANTITY)],
     ])('changes %s servings with %s to %s', async (from, stepper, shown) => {
       await setServings(from)
 
@@ -371,8 +378,8 @@ describe('Food (e2e)', () => {
     })
 
     it.each([
-      ['Fewer servings', MIN_SERVINGS],
-      ['More servings', MAX_SERVINGS],
+      ['Fewer servings', MIN_QUANTITY],
+      ['More servings', MAX_QUANTITY],
     ])('disables %s at %s', async (stepper, at) => {
       await setServings(at)
 
@@ -412,7 +419,7 @@ describe('Food (e2e)', () => {
 
       await button('More servings').click()
 
-      expect(await dialogText()).toContain('1.5 × 180 kcal = 270 kcal')
+      expect(await dialogText()).toContain('2 × 180 kcal = 360 kcal')
       expect(await dialogText()).not.toContain('As printed on the label, for one serving.')
     })
   })
@@ -422,11 +429,23 @@ describe('Food (e2e)', () => {
       await seedCalories(1240)
       await openDialog()
 
-      await fillForm({ name: 'Greek yogurt', servingSize: '1 cup', servings: 1.5, calories: '180' })
+      await fillForm({ name: 'Greek yogurt', servingSize: '1 cup', servings: 3, calories: '90' })
 
       expect(await dialogText()).toContain('With 270 kcal: 1,510 / 1,600 kcal')
       expect(await dialogText()).not.toContain('over')
       expect(await textOf(submit())).toBe('Add 270 kcal')
+    })
+
+    it('names the exact total, with up to two decimals, as the log will store it', async () => {
+      await seedCalories(1240)
+      await openDialog()
+
+      await fillForm({ name: 'Granola', servingSize: '1 cup', servings: 3, calories: '33.33' })
+
+      expect(await dialogText()).toContain('3 × 33.33 kcal = 99.99 kcal')
+      expect(await dialogText()).toContain('With 99.99 kcal: 1,339.99 / 1,600 kcal')
+      expect(await dialogText()).toContain('1,240 of 1,600 kcal today · 360 to go')
+      expect(await textOf(submit())).toBe('Add 99.99 kcal')
     })
 
     it('warns in the danger color when the entry goes over the goal', async () => {
@@ -633,7 +652,8 @@ describe('Food (e2e)', () => {
     })
 
     it.each([
-      ['Protein', '12.55', '12.5'],
+      ['Protein', '12.02', '12.02'],
+      ['Carbohydrate', '12.555', '12.55'],
       ['Fiber', '0', '0'],
       ['Sodium', `${MAX_PER_SERVING}0`, String(MAX_PER_SERVING)],
     ] as const)('shows %s typed as %j as %j', async (label, typed, shown) => {
@@ -647,7 +667,7 @@ describe('Food (e2e)', () => {
     it('leaves the nutrients as typed when the servings change, with no breakdown', async () => {
       await nutrientsToggle().click()
       await nutrientField('Protein').fill('17')
-      await setServings(1.5)
+      await setServings(3)
 
       await setServings(4)
 
@@ -669,7 +689,7 @@ describe('Food (e2e)', () => {
       ])
       await expect.poll(entryTexts, eventually).toHaveLength(2)
       expect((await entryTexts())[0]).toContain(
-        'Greek yogurt with honey Manual 1 cup (245 g) × 1.5 270 kcal',
+        'Greek yogurt with honey Manual 1 cup (245 g) × 3 270 kcal',
       )
       expect(await summaryText('Calories')).toContain(`1,510 / 1,600 kcal`)
       const { protein, carbohydrate, fat, fiber, sugar, sodium } = DEFAULT_DAILY_GOALS
@@ -681,6 +701,30 @@ describe('Food (e2e)', () => {
       expect(await summaryText('Sodium max')).toContain(
         `127.5 / ${sodium.toLocaleString('en-US')} mg`,
       )
+    })
+
+    it('logs a value with two decimals exactly, and the Edit food dialog gives it back per serving', async () => {
+      await seedServingSizes(['1 cup'])
+      await openDialog()
+
+      await addFood({
+        name: 'Granola',
+        servingSize: '1 cup',
+        servings: 3,
+        calories: '12.02',
+        nutrients: { Protein: '0.01' },
+      })
+
+      await expect
+        .poll(entryTexts, eventually)
+        .toEqual([expect.stringContaining('Granola Manual 1 cup × 3 36.06 kcal')])
+      expect(await summaryText('Calories')).toContain('36.06 / 1,600 kcal')
+      expect(await summaryText('Protein')).toContain(`0.03 / ${DEFAULT_DAILY_GOALS.protein} g`)
+      await openEditDialog('Granola')
+      expect(await caloriesField().inputValue()).toBe('12.02')
+      expect(await textOf(submit())).toBe('Save 36.06 kcal')
+      await nutrientsToggle().click()
+      expect(await nutrientField('Protein').inputValue()).toBe('0.01')
     })
 
     it('adds the food when Enter is pressed on a complete form', async () => {
@@ -797,18 +841,18 @@ describe('Food (e2e)', () => {
 
       expect(await foodField().inputValue()).toBe('Greek yogurt with honey')
       expect(await servingField().inputValue()).toBe('1 cup (245 g)')
-      expect(await textOf(servings())).toBe('1.5')
-      expect(await caloriesField().inputValue()).toBe('180')
+      expect(await textOf(servings())).toBe('3')
+      expect(await caloriesField().inputValue()).toBe('90')
       expect(await nutrientsToggle().getAttribute('aria-expanded')).toBe('false')
       expect(await textOf(nutrientsToggle())).toContain('5 of 6 added')
       await nutrientsToggle().click()
       const shown = {
-        Protein: '17',
-        Carbohydrate: '20',
-        Fat: '4',
+        Protein: '8.5',
+        Carbohydrate: '10',
+        Fat: '2',
         Fiber: '',
-        Sugar: '18',
-        Sodium: '85',
+        Sugar: '9',
+        Sodium: '42.5',
       }
       for (const [label, value] of Object.entries(shown)) {
         expect(await nutrientField(label as NutrientLabel).inputValue()).toBe(value)
@@ -833,7 +877,7 @@ describe('Food (e2e)', () => {
       await openEditDialog()
       expect(await dialogText()).toContain('With 270 kcal: 770 / 1,600 kcal')
 
-      await caloriesField().fill('200')
+      await caloriesField().fill('100')
 
       expect(await dialogText()).toContain('With 300 kcal: 800 / 1,600 kcal')
       expect(await textOf(submit())).toBe('Save 300 kcal')
@@ -842,7 +886,7 @@ describe('Food (e2e)', () => {
     it('warns in the danger color when the change goes over the goal', async () => {
       await openEditDialog()
 
-      await caloriesField().fill('800')
+      await caloriesField().fill('400')
 
       const preview = dialog().getByText('With 1,200 kcal: 1,700 / 1,600 kcal · 100 over')
       expect(await preview.isVisible()).toBe(true)
@@ -879,12 +923,12 @@ describe('Food (e2e)', () => {
       expect(await servingField().inputValue()).toBe('b'.repeat(MAX_SERVING_SIZE_LENGTH))
 
       await caloriesField().clear()
-      await caloriesField().pressSequentially('1a2.55')
-      expect(await caloriesField().inputValue()).toBe('12.5')
+      await caloriesField().pressSequentially('1a2.555')
+      expect(await caloriesField().inputValue()).toBe('12.55')
 
-      await setServings(MAX_SERVINGS)
+      await setServings(MAX_QUANTITY)
       expect(await button('More servings').isDisabled()).toBe(true)
-      await setServings(MIN_SERVINGS)
+      await setServings(MIN_QUANTITY)
       expect(await button('Fewer servings').isDisabled()).toBe(true)
     })
 
@@ -935,13 +979,13 @@ describe('Food (e2e)', () => {
         .toEqual(
           expect.objectContaining({
             quantity: 2,
-            calories: 360,
-            protein: 34,
-            carbohydrate: 40,
-            fat: 8,
+            calories: 180,
+            protein: 17,
+            carbohydrate: 20,
+            fat: 4,
             fiber: null,
-            sugar: 36,
-            sodium: 170,
+            sugar: 18,
+            sodium: 85,
           }),
         )
     })
@@ -956,7 +1000,7 @@ describe('Food (e2e)', () => {
 
       await expect
         .poll(async () => (await storedFoodEntries(database, username)).at(-1), eventually)
-        .toEqual(expect.objectContaining({ protein: null, fiber: 4.5 }))
+        .toEqual(expect.objectContaining({ protein: null, fiber: 9 }))
       await expect
         .poll(() => summaryText('Protein'), eventually)
         .toContain(`0 / ${DEFAULT_DAILY_GOALS.protein} g`)
@@ -971,7 +1015,7 @@ describe('Food (e2e)', () => {
 
       await expect
         .poll(entryTexts, eventually)
-        .toContain(`${timeLabel(SECOND)} Greek yogurt with honey Manual 1 bowl × 1.5 270 kcal`)
+        .toContain(`${timeLabel(SECOND)} Greek yogurt with honey Manual 1 bowl × 3 270 kcal`)
       expect(changes()).toEqual([
         'POST /api/serving-sizes',
         `PATCH /api/food-entries/${await yogurtId()}`,
@@ -990,9 +1034,7 @@ describe('Food (e2e)', () => {
 
       await expect
         .poll(entryTexts, eventually)
-        .toContain(
-          `${timeLabel(SECOND)} Greek yogurt with honey Manual 1 cup (245 g) × 1.5 225 kcal`,
-        )
+        .toContain(`${timeLabel(SECOND)} Greek yogurt with honey Manual 1 cup (245 g) × 3 450 kcal`)
       expect(requestsTo('POST', '/api/serving-sizes')).toEqual([])
     })
 
@@ -1073,7 +1115,7 @@ describe('Food (e2e)', () => {
       const text = await textOf(confirmation())
       expect(text).toContain('It comes off today’s total. This can’t be undone.')
       expect(text).toContain(
-        `Greek yogurt with honey ${timeLabel(SECOND)} 1 cup (245 g) × 1.5 270 kcal`,
+        `Greek yogurt with honey ${timeLabel(SECOND)} 1 cup (245 g) × 3 270 kcal`,
       )
       expect(
         await isStruck(
@@ -1095,7 +1137,7 @@ describe('Food (e2e)', () => {
 
       await expect.poll(() => confirmation().isVisible(), eventually).toBe(true)
       const text = await textOf(confirmation())
-      expect(text).toContain('1 cup (245 g) × 1.5 270 kcal')
+      expect(text).toContain('1 cup (245 g) × 3 270 kcal')
       expect(text).toContain('Today’s calories 770 → 500 / 1,600 kcal')
       expect(await textOf(confirmDelete())).toBe('Delete 270 kcal')
     })
@@ -1372,9 +1414,9 @@ describe('Food (e2e)', () => {
       await expect.poll(alertText, eventually).toBe(GENERIC_ERROR_MESSAGE)
       expect(await foodField().inputValue()).toBe(GREEK_YOGURT.name)
       expect(await servingField().inputValue()).toBe(GREEK_YOGURT.servingSize)
-      expect(await textOf(servings())).toBe('1.5')
-      expect(await caloriesField().inputValue()).toBe('180')
-      expect(await nutrientField('Sodium').inputValue()).toBe('85')
+      expect(await textOf(servings())).toBe('3')
+      expect(await caloriesField().inputValue()).toBe('90')
+      expect(await nutrientField('Sodium').inputValue()).toBe('42.5')
       expect(await home.entries().count()).toBe(0)
 
       await page.unroute(FOOD_ENTRIES_URL)
@@ -1487,7 +1529,7 @@ describe('Food (e2e)', () => {
         await expect.poll(alertText, eventually).toBe(GENERIC_ERROR_MESSAGE)
         await submit().click()
 
-        await expect.poll(entryTexts, eventually).toEqual([expect.stringContaining('1 bowl × 1')])
+        await expect.poll(entryTexts, eventually).toEqual([expect.stringContaining('1 bowl × ')])
         const response = await sendToRoute(SERVING_SIZES_URL, 'GET', token)
         const names = ((await response.json()) as { name: string }[]).map((size) => size.name)
         expect(names.filter((name) => name === '1 bowl')).toHaveLength(1)
@@ -1507,7 +1549,7 @@ describe('Food (e2e)', () => {
       await submit().click()
       await expect.poll(alertText, eventually).toBe(GENERIC_ERROR_MESSAGE)
 
-      await caloriesField().fill('200')
+      await caloriesField().fill('100')
       await submit().click()
 
       await expect.poll(isHidden(dialog()), eventually).toBe(true)
@@ -1534,14 +1576,14 @@ describe('Food (e2e)', () => {
       await seedYogurt()
       await page.route(`${FOOD_ENTRIES_URL}/*`, (route) => route.fulfill({ status: 500 }))
       await openEditDialog()
-      await caloriesField().fill('200')
+      await caloriesField().fill('100')
 
       await submit().click()
 
       await expect.poll(alertText, eventually).toBe(GENERIC_ERROR_MESSAGE)
       expect(await foodField().inputValue()).toBe('Greek yogurt with honey')
-      expect(await textOf(servings())).toBe('1.5')
-      expect(await caloriesField().inputValue()).toBe('200')
+      expect(await textOf(servings())).toBe('3')
+      expect(await caloriesField().inputValue()).toBe('100')
       expect(await entryTexts()).toEqual([expect.stringContaining('270 kcal')])
 
       await page.unroute(`${FOOD_ENTRIES_URL}/*`)

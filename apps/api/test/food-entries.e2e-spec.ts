@@ -2,14 +2,13 @@ import {
   type FoodLogEntry,
   MAX_FOOD_NAME_LENGTH,
   MAX_PER_SERVING,
-  MAX_SERVINGS,
-  SERVINGS_STEP,
+  MAX_QUANTITY,
 } from '@open-calorie-tracker/shared'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { Database } from '../src/db/database.js'
 import { foodEntries } from '../src/db/schema.js'
-import { seedUser } from '../src/db/seed.js'
+import { seedFoodEntry, seedUser } from '../src/db/seed.js'
 import { INVALID_TOKENS, type TestApp, accessTokenFor, createTestApp, withBearer } from './app.js'
 
 const USERNAME = 'diego'
@@ -90,14 +89,14 @@ describe('food entries (e2e)', () => {
   const greekYogurt = () => ({
     name: 'Greek yogurt with honey',
     servingSizeId,
-    quantity: 1.5,
-    calories: 180,
-    protein: 17,
+    quantity: 3,
+    calories: 180.33,
+    protein: 12.02,
     carbohydrate: 20,
     fat: 4,
     fiber: 0,
     sugar: 18,
-    sodium: 85,
+    sodium: 85.5,
   })
 
   it('creates an entry at the current time with 201, multiplied by the servings', async () => {
@@ -115,14 +114,14 @@ describe('food entries (e2e)', () => {
       name: 'Greek yogurt with honey',
       source: 'manual',
       servingSize: '1 cup (245 g)',
-      quantity: 1.5,
-      calories: 270,
-      protein: 25.5,
-      carbohydrate: 30,
-      fat: 6,
+      quantity: 3,
+      calories: 540.99,
+      protein: 36.06,
+      carbohydrate: 60,
+      fat: 12,
       fiber: 0,
-      sugar: 27,
-      sodium: 127.5,
+      sugar: 54,
+      sodium: 256.5,
     })
     expect(Date.parse(entry.loggedAt)).toBeGreaterThanOrEqual(before)
     expect(Date.parse(entry.loggedAt)).toBeLessThanOrEqual(after)
@@ -196,7 +195,7 @@ describe('food entries (e2e)', () => {
     expect(created.loggedAt).toBe('2020-01-02T01:30:00.000Z')
     const historical = await dailyLog('2020-01-01')
     expect(historical.entries).toEqual([created])
-    expect(historical.totals).toEqual(expect.objectContaining({ calories: 270, foodEntries: 1 }))
+    expect(historical.totals).toEqual(expect.objectContaining({ calories: 540.99, foodEntries: 1 }))
     expect((await dailyLog('2020-01-02')).entries).toEqual([])
     expect((await dailyLog()).entries).toEqual([])
 
@@ -205,13 +204,13 @@ describe('food entries (e2e)', () => {
     expect(edited.body).toEqual({
       ...created,
       quantity: 2,
-      calories: 360,
-      protein: 34,
+      calories: 360.66,
+      protein: 24.04,
       carbohydrate: 40,
       fat: 8,
       fiber: 0,
       sugar: 36,
-      sodium: 170,
+      sodium: 171,
     })
     expect((await dailyLog('2020-01-01')).entries).toEqual([edited.body])
   })
@@ -315,8 +314,8 @@ describe('food entries (e2e)', () => {
     const apple = () => ({
       name: 'Apple',
       servingSizeId,
-      quantity: 1.5,
-      calories: 95,
+      quantity: 3,
+      calories: 95.33,
       protein: 0.5,
       carbohydrate: 25,
       fiber: 4.4,
@@ -342,8 +341,8 @@ describe('food entries (e2e)', () => {
         name: 'Apple',
         servingSizeId,
         servingSize: '1 cup (245 g)',
-        quantity: 1.5,
-        calories: 95,
+        quantity: 3,
+        calories: 95.33,
         protein: 0.5,
         carbohydrate: 25,
         fat: null,
@@ -366,8 +365,9 @@ describe('food entries (e2e)', () => {
     })
 
     it.each([
-      [1.5, 0.3],
-      [0.5, 0.1],
+      [3, 33.33],
+      [3, 12.02],
+      [7, 0.01],
       [20, 9999],
     ])(
       'A3 — %s servings of %s g protein answer it per serving, without floating point noise',
@@ -377,6 +377,23 @@ describe('food entries (e2e)', () => {
         expect((await get(id)).body).toEqual(expect.objectContaining({ protein }))
       },
     )
+
+    it('A5 — an entry logged with half servings, before quantities were whole, answers its per-serving values to two decimals', async () => {
+      await seedFoodEntry(database, {
+        username: USERNAME,
+        servingSize: '1 cup (245 g)',
+        loggedAt: new Date('2026-10-31T13:05:00Z'),
+        name: 'Granola',
+        quantity: 1.5,
+        calories: 18.02,
+        protein: 0.5,
+      })
+      const id = (await storedEntries())[0]?.id ?? 0
+
+      expect((await get(id)).body).toEqual(
+        expect.objectContaining({ quantity: 1.5, calories: 12.01, protein: 0.33, fat: null }),
+      )
+    })
 
     it('A4 — an entry with 0 kcal and no nutrients answers 0 and nulls', async () => {
       const { id } = (
@@ -521,11 +538,12 @@ describe('food entries (e2e)', () => {
       ['a missing serving size', { servingSizeId: undefined }],
       ['a serving size id sent as text', { servingSizeId: '7' }],
       ['a serving size that does not exist', { servingSizeId: 99_999 }],
-      ['servings off the 0.5 steps', { quantity: 0.25 }],
-      ['more servings than the maximum', { quantity: MAX_SERVINGS + SERVINGS_STEP }],
+      ['half a serving', { quantity: 0.5 }],
+      ['servings that are not a whole number', { quantity: 1.5 }],
+      ['more servings than the maximum', { quantity: MAX_QUANTITY + 1 }],
       ['negative calories', { calories: -1 }],
       ['more calories than the maximum', { calories: MAX_PER_SERVING + 1 }],
-      ['a nutrient with two decimals', { protein: 12.55 }],
+      ['a nutrient with three decimals', { protein: 12.555 }],
       ['an unknown key', { source: 'manual' }],
     ] as const
 

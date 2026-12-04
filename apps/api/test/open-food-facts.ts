@@ -40,7 +40,7 @@ export const NUTELLA_PRODUCT: Product = {
   brand: 'Ferrero',
   servingSize: '15 g',
   calories: 80,
-  protein: 0.9,
+  protein: 0.95,
   carbohydrate: 8.6,
   fat: 4.6,
   fiber: null,
