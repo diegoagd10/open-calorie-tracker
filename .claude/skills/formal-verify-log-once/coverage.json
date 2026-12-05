@@ -1,5 +1,5 @@
 {
-  "apps/api/src/db/insert-once.ts": "1e96f636b803a97484e2c3fab56f74eca6d5f4a2",
+  "apps/api/src/db/insert-once.ts": "6934be693e8c554d5b978f19d0427c798382c298",
   "apps/api/src/db/schema.ts": "70d1d514728fc6f71612b4b374d6421cc056b7a4",
   "apps/api/src/food-entries/food-entries.controller.ts": "9388c9d497572c9a9b45587e2e5a01c50c39c82d",
   "apps/api/src/food-entries/food-entries.service.ts": "dcbd5e045bfde4c64783684509057ae87d5055c6",
