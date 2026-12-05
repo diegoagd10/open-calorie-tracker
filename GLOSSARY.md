@@ -23,5 +23,5 @@ Calories or a nutrient as the label gives them for one **Serving size**.
 _Avoid_: Per unit
 
 **Entry total**:
-A **Per-serving value** multiplied by the **Quantity** of a **Food entry**.
+A **Per-serving value** multiplied by the **Quantity** of a **Food entry**, rounded to two decimals.
 _Avoid_: Total calories
