@@ -23,7 +23,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.spec.ts', 'src/seed.ts', 'src/reset.ts', 'src/config/**'],
+      exclude: [
+        'src/**/*.spec.ts',
+        'src/seed.ts',
+        'src/seed-food-entry.ts',
+        'src/reset.ts',
+        'src/config/**',
+      ],
       thresholds: { statements: 95 },
     },
   },

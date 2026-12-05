@@ -12,6 +12,10 @@ Created in [T3 Code](https://t3.codes).
 
 ## Development
 
+Node 26 and pnpm 12.15.0 are pinned in `mise.toml`, which `mise install` reads. The web tests, the
+formal verifications and `control-oct.ts` spawn `pnpm`, so it has to be on `PATH`. Without mise,
+install it the way the `Dockerfile` does: `npm install -g corepack@0.36.0 && corepack enable`.
+
 ```bash
 pnpm install
 pnpm --filter web exec playwright install chromium   # browser tests
