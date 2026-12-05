@@ -1,5 +1,7 @@
 # Whole-number Quantity so Entry totals are exact
 
+Superseded by `0003-decimal-quantity.md`: a Quantity can have two decimals again.
+
 A **Quantity** is a whole number from 1 to 20, and a **Per-serving value** has at most two decimals. Their product, the **Entry total**, therefore never has more than two decimals. The app stores it and shows it with up to two decimals, and dividing it by the Quantity gives back exactly what the user typed. Rounding to two decimals (`toTwoDecimals`, used by `totalOf` and `perServingOf` in `packages/shared`) only removes floating-point noise and never changes a value. It shifts the decimal point in the number's text instead of multiplying by 100, so a half such as 1.005 rounds up instead of turning into 100.4999… first.
 
 ## Considered Options
