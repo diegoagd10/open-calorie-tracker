@@ -1,5 +1,20 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import {
+  type AnySQLiteColumn,
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core'
+
+const requestColumns = () => ({ requestId: text('request_id') })
+
+const oncePerRequest = (
+  tableName: string,
+  table: { userId: AnySQLiteColumn; requestId: AnySQLiteColumn },
+) => uniqueIndex(`${tableName}_user_request_unique`).on(table.userId, table.requestId)
 
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -60,12 +75,11 @@ export const foodEntries = sqliteTable(
     fiber: real('fiber'),
     sugar: real('sugar'),
     sodium: real('sodium'),
-    requestId: text('request_id'),
-    attempt: integer('attempt').notNull().default(1),
+    ...requestColumns(),
   },
   (table) => [
     index('food_entries_user_logged_at').on(table.userId, table.loggedAt),
-    uniqueIndex('food_entries_user_request_unique').on(table.userId, table.requestId),
+    oncePerRequest('food_entries', table),
   ],
 )
 
@@ -80,12 +94,11 @@ export const waterEntries = sqliteTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     loggedAt: integer('logged_at', { mode: 'timestamp_ms' }).notNull(),
     amount: real('amount').notNull(),
-    requestId: text('request_id'),
-    attempt: integer('attempt').notNull().default(1),
+    ...requestColumns(),
   },
   (table) => [
     index('water_entries_user_logged_at').on(table.userId, table.loggedAt),
-    uniqueIndex('water_entries_user_request_unique').on(table.userId, table.requestId),
+    oncePerRequest('water_entries', table),
   ],
 )
 

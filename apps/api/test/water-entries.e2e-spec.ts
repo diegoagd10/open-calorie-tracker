@@ -89,24 +89,18 @@ describe('water entries (e2e)', () => {
       expect(await storedEntries(USERNAME)).toHaveLength(1)
     })
 
-    it('keeps the amount of the last attempt, in either order of arrival', async () => {
-      await create({ amount: 8, requestId, attempt: 1 })
-      expect((await create({ amount: 32, requestId, attempt: 3 })).body).toMatchObject({
-        amount: 32,
-      })
-      expect((await create({ amount: 16, requestId, attempt: 2 })).body).toMatchObject({
-        amount: 32,
-      })
+    it('keeps the amount of the first request that arrives', async () => {
+      const first = await create({ amount: 8, requestId })
+      const retry = await create({ amount: 32, requestId })
 
-      expect(await storedEntries(USERNAME)).toEqual([expect.objectContaining({ amount: 32 })])
+      expect(retry.status).toBe(201)
+      expect(retry.body).toEqual(first.body)
+      expect(await storedEntries(USERNAME)).toEqual([expect.objectContaining({ amount: 8 })])
     })
 
     it('does not mix up users that send the same request id', async () => {
       await create({ amount: 8, requestId })
-      await create(
-        { amount: 16, requestId, attempt: 2 },
-        await accessTokenFor(app, OTHER_USERNAME, PASSWORD),
-      )
+      await create({ amount: 16, requestId }, await accessTokenFor(app, OTHER_USERNAME, PASSWORD))
 
       expect(await storedEntries(USERNAME)).toEqual([expect.objectContaining({ amount: 8 })])
       expect(await storedEntries(OTHER_USERNAME)).toEqual([expect.objectContaining({ amount: 16 })])

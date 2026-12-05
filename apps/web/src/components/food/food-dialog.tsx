@@ -20,7 +20,7 @@ import { loggedAtOnDay } from '@/components/food-log/selected-day'
 import { ForkKnifeIcon, MinusIcon, PlusIcon, TrashIcon } from '@/components/icons'
 import { Modal } from '@/components/modal'
 import type { Outcome } from '@/components/requests'
-import { useCreateRequest } from '@/components/use-create-request'
+import { useRequestId } from '@/components/use-request-id'
 import { useSubmission } from '@/components/use-submission'
 import { addFood, loadServingSizes, saveServingSize, updateFood } from './food-requests'
 import {
@@ -101,7 +101,7 @@ export function FoodDialog({
   const [calories, setCalories] = useState(initial.calories)
   const [nutrients, setNutrients] = useState<NutrientValues>(initial.nutrients)
   const { pending, failed, submit } = useSubmission(onSaved)
-  const nextAttempt = useCreateRequest()
+  const requestId = useRequestId()
 
   useEffect(() => {
     let current = true
@@ -156,7 +156,7 @@ export function FoodDialog({
     return entry === undefined
       ? addFood({
           ...input,
-          ...nextAttempt(),
+          requestId,
           ...(day === undefined ? {} : { loggedAt: loggedAtOnDay(day) }),
         })
       : updateFood(entry.id, input)

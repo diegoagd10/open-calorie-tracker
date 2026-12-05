@@ -7,11 +7,11 @@ await verify({
   model: {
     module: 'LogOnce',
     replayed: 'the Food Log and the API',
-    rules: ['OneEntry', 'LastPressWins', 'ListIsTrue'],
+    rules: ['OneEntry', 'ListIsTrue', 'ShownStays'],
     brokenDesigns: [
       { design: 'InsertEveryPress', breaks: 'OneEntry' },
-      { design: 'FirstArrivalWins', breaks: 'LastPressWins' },
-      { design: 'LastArrivalWins', breaks: 'LastPressWins' },
+      { design: 'AttemptWins', breaks: 'ShownStays' },
+      { design: 'LastArrivalWins', breaks: 'ShownStays' },
       { design: 'NoReloadOnCancel', breaks: 'ListIsTrue' },
     ],
     replayBounds: { MaxPresses: 2 },

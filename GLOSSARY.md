@@ -25,3 +25,9 @@ _Avoid_: Per unit
 **Entry total**:
 A **Per-serving value** multiplied by the **Quantity** of a **Food entry**.
 _Avoid_: Total calories
+
+### Logging
+
+**Request id**:
+A UUID a client makes for one intent to log an entry, such as one Add dialog, and sends with every retry, so that the entry is logged once. See `docs/adr/0002-log-an-entry-once.md`.
+_Avoid_: Idempotency key, attempt
