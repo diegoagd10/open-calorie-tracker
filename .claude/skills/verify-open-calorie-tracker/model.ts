@@ -23,6 +23,7 @@ export type CommandName =
   | 'doctor'
   | 'down'
   | 'reset'
+  | 'seed'
   | 'login'
   | 'goto'
   | 'snapshot'
@@ -42,6 +43,7 @@ export type Method = (typeof METHODS)[number]
 export type Request = { instance: Instance } & (
   | { command: 'up'; docker: boolean }
   | { command: 'doctor' | 'reset' | 'snapshot' }
+  | { command: 'seed'; entry: Record<string, unknown> }
   | { command: 'down'; dryRun: boolean }
   | { command: 'login'; username: string | undefined; password: string | undefined }
   | { command: 'goto'; path: string }
@@ -124,6 +126,12 @@ export const COMMANDS: Record<CommandName, Command> = {
     usage: 'control-oct.ts reset [--url URL]',
     summary:
       "Deletes every user of the instance, and with them every entry, goal and key, with the API's db:reset script. Setup for the first-account flow.",
+  },
+  seed: {
+    usage: 'control-oct.ts seed food-entry --body JSON [--url URL]',
+    summary:
+      "Inserts a food entry straight into the database with seedFoodEntry, skipping the API's validation, to set up data the app no longer accepts, such as a fractional quantity. JSON takes name, servingSize, quantity, calories, optional nutrients, loggedAt (ISO, now when left out) and username (the seed user when left out).",
+    flags: ['body'],
   },
   login: {
     usage: 'control-oct.ts login [--username U] [--password P] [--url URL]',
@@ -475,6 +483,14 @@ export const parseRequest = (command: CommandName, args: string[]): Request | un
     case 'down':
       if (!none) throw wrongArity()
       return { instance, command, dryRun: values['dry-run'] === true }
+    case 'seed': {
+      if (first !== 'food-entry' || second !== undefined) throw wrongArity()
+      const entry = parseBody(values.body)
+      if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+        throw new Failure('--body must be a JSON object', usage(command))
+      }
+      return { instance, command, entry: entry as Record<string, unknown> }
+    }
     case 'login':
       if (!none) throw wrongArity()
       return { instance, command, username: values.username, password: values.password }

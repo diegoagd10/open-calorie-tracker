@@ -9,7 +9,8 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "typeRoots": ["../../apps/web/node_modules/@types"],
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "playwright": ["../../apps/web/node_modules/playwright/index.d.ts"] }
   },
   "include": ["*.ts"]
 }

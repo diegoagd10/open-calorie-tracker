@@ -46,7 +46,7 @@ A local `up` took 7 seconds in one measured run with no earlier build. `up --doc
 
 The seed user is `ana` with the password `correct-horse-battery-staple`, the same as in `apps/web/test/fixtures.ts`. The script imports the seed user from that file. A local `up` also takes the JWT settings and `API_KEY_SECRET` from it.
 
-`up --docker` passes every setting to Compose through the environment and writes none to disk. `JWT_SECRET` and `API_KEY_SECRET` come from your environment when set, else from 32 fresh random bytes on each start. `OPEN_FOOD_FACTS_USER_AGENT` comes from your environment when set. The `api` and `web` containers keep `NODE_ENV=production`, so `dist/seed` and `dist/reset` refuse to run in them. The `seed` service of `docker-compose.verify.yml` runs the same `api` image with `NODE_ENV=verification` and only runs the seed and reset scripts. The overlay also probes the healthchecks every second while the containers start, which changes nothing in production.
+`up --docker` passes every setting to Compose through the environment and writes none to disk. `JWT_SECRET` and `API_KEY_SECRET` come from your environment when set, else from 32 fresh random bytes on each start. `OPEN_FOOD_FACTS_USER_AGENT` comes from your environment when set. The `api` and `web` containers keep `NODE_ENV=production`, so `dist/seed` and `dist/reset` refuse to run in them. The `seed` service of `docker-compose.verify.yml` runs the same `api` image with `NODE_ENV=verification` and only runs the seed, seed-food-entry and reset scripts. The overlay also probes the healthchecks every second while the containers start, which changes nothing in production.
 
 Prerequisites, from the repo README. `--docker` also needs Docker with the Compose plugin, usable by your user:
 
@@ -129,17 +129,18 @@ For most failures, `next` tells you to run `up` again, which replaces the broken
 
 The drive commands act on one page, the first tab of Chromium's default context. Chromium owns that tab, so it keeps its URL, open dialogs, scroll position and cookies between commands. Each command attaches over CDP, sizes the tab to 1280x720 (the desktop viewport of the web tests), acts, and disconnects. Only one agent drives an instance at a time, because two agents would share the tab.
 
-| Command                               | What it does                                                                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `login [--username U] [--password P]` | Clears the cookies and logs in through the `/login` form. The default is the seed user. Ends on `/`.                                  |
-| `goto <path>`                         | Opens a path of the web app. Fails when it lands on `/login` and the browser has no session.                                          |
-| `snapshot`                            | Prints `url`, `title`, `timeZone`, `locale` and `aria`, the accessibility tree, one line per node.                                    |
-| `click <role> <name> [--nth I]`       | Clicks the element with this ARIA role and accessible name.                                                                           |
-| `type <role> <name> <text> [--nth I]` | Replaces the value of the field with `text`, like Playwright's `fill`.                                                                |
-| `press <key>`                         | Presses a key on the focused element: `Enter`, `Escape`, `Tab`, `ArrowDown`, `Control+A`.                                             |
-| `screenshot [path] [--mobile]`        | Saves a PNG of the viewport. The default path is `<evidenceDir>/<timestamp>.png`, and a relative path is relative to `<evidenceDir>`. |
-| `api <METHOD> <path> [--body JSON]`   | Calls the API as the logged-in user and prints `status` and the parsed `body`.                                                        |
-| `reset`                               | Setup only. Deletes every user with the API's `dist/reset` script, for the first-account flow.                                        |
+| Command                               | What it does                                                                                                                            |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `login [--username U] [--password P]` | Clears the cookies and logs in through the `/login` form. The default is the seed user. Ends on `/`.                                    |
+| `goto <path>`                         | Opens a path of the web app. Fails when it lands on `/login` and the browser has no session.                                            |
+| `snapshot`                            | Prints `url`, `title`, `timeZone`, `locale` and `aria`, the accessibility tree, one line per node.                                      |
+| `click <role> <name> [--nth I]`       | Clicks the element with this ARIA role and accessible name.                                                                             |
+| `type <role> <name> <text> [--nth I]` | Replaces the value of the field with `text`, like Playwright's `fill`.                                                                  |
+| `press <key>`                         | Presses a key on the focused element: `Enter`, `Escape`, `Tab`, `ArrowDown`, `Control+A`.                                               |
+| `screenshot [path] [--mobile]`        | Saves a PNG of the viewport. The default path is `<evidenceDir>/<timestamp>.png`, and a relative path is relative to `<evidenceDir>`.   |
+| `api <METHOD> <path> [--body JSON]`   | Calls the API as the logged-in user and prints `status` and the parsed `body`.                                                          |
+| `reset`                               | Setup only. Deletes every user with the API's `dist/reset` script, for the first-account flow.                                          |
+| `seed food-entry --body JSON`         | Setup only. Inserts a food entry with the API's `dist/seed-food-entry` script, skipping validation, for data the app no longer accepts. |
 
 Each command takes `--url URL` and `--help`. `goto`, `click`, `type`, `press` and `login` wait until no request has been in flight for 500 ms, for up to 10 seconds, and report `settled: false` when the page never goes quiet.
 

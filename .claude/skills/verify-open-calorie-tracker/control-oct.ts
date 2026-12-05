@@ -640,6 +640,32 @@ const reset = async (instance: Instance) => {
   return { ok: true, app: state.app, reset: readFileSync(log, 'utf8').trim().split('\n').at(-1) }
 }
 
+const seed = async (instance: Instance, entry: Record<string, unknown>) => {
+  const state = await readState(instance)
+  if (state === undefined) {
+    throw new Failure(
+      `no instance runs for ${instance.urls.web}`,
+      `Run up --url ${instance.urls.web}`,
+    )
+  }
+  const json = JSON.stringify({ username: state.seedUser.username, ...entry })
+  const log = join(state.dataDir, 'logs', 'seed-food-entry.log')
+  const next = 'Check the --body fields against control-oct.ts seed --help'
+  if (state.app === 'docker') {
+    await run(
+      compose('run', '--rm', '-T', 'seed', 'node', 'dist/seed-food-entry', json),
+      repo,
+      composeEnv(instance),
+      log,
+      next,
+    )
+  } else {
+    const env = { DATABASE_URL: `file:${join(state.dataDir, 'db.sqlite')}` }
+    await run(['node', 'dist/seed-food-entry.js', json], apiDir, env, log, next)
+  }
+  return { ok: true, app: state.app, seeded: readFileSync(log, 'utf8').trim().split('\n').at(-1) }
+}
+
 const handle = (request: Request) => {
   const { instance } = request
   switch (request.command) {
@@ -651,6 +677,8 @@ const handle = (request: Request) => {
       return down(instance, request.dryRun)
     case 'reset':
       return reset(instance)
+    case 'seed':
+      return seed(instance, request.entry)
     case 'login':
       return login(instance, repo, request)
     case 'goto':

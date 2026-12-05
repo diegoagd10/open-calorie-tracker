@@ -21,6 +21,10 @@ Every formal verification must also pass on the final commit. They are the skill
 - Contact the user before step 8 only when you need something only they can give, such as a credential, a product decision, or approval for an irreversible action. Say what you tried.
 - Never delete `evidence/*` branches.
 
+# Git
+
+A worktree's local `main` falls behind. Run `git fetch`, then branch from, diff against and review against `origin/main`.
+
 # Deployment
 
 Read `deploy/README.md` before you change `.github/workflows/deploy.yml` or `deploy/`, debug a failed Deploy run, or change or move the production server (svc-master).

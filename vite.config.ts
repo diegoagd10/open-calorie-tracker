@@ -4,7 +4,7 @@ export default defineConfig({
   lint: {
     ignorePatterns: ['**/dist/**', '**/dist-test/**', '**/.next/**', '**/next-env.d.ts'],
     plugins: ['typescript', 'unicorn', 'oxc', 'import'],
-    jsPlugins: ['./lint/no-comments.ts'],
+    jsPlugins: ['./lint/no-comments.ts', './lint/case-ids.ts'],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -32,6 +32,10 @@ export default defineConfig({
           // value imports of the injected classes. `import type` would break DI at runtime.
           'typescript/consistent-type-imports': 'off',
         },
+      },
+      {
+        files: ['**/*.spec.ts', '**/*-spec.ts'],
+        rules: { 'tests/case-ids': 'error' },
       },
       {
         files: ['apps/web/**'],

@@ -1,8 +1,10 @@
-import { type ChildProcess, execFile, spawn } from 'node:child_process'
+import { type ChildProcess, execFile, spawn, spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { mkdir, rm } from 'node:fs/promises'
 import type { Server } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { chromium } from 'playwright'
 import { TIME_ZONE } from './browser'
 import { startFaultProxy } from './fault-proxy'
 import {
@@ -16,6 +18,19 @@ import {
 } from './fixtures'
 
 const MIDNIGHT_GUARD = { before: 10, after: 5 }
+
+const requireTools = () => {
+  if (spawnSync('pnpm', ['--version']).error !== undefined) {
+    throw new Error(
+      'pnpm is not on PATH. Run mise install, or npm install -g corepack@0.36.0 && corepack enable (see README.md)',
+    )
+  }
+  if (!existsSync(chromium.executablePath())) {
+    throw new Error(
+      `Chromium is missing at ${chromium.executablePath()}. Run pnpm --filter web exec playwright install chromium`,
+    )
+  }
+}
 
 const waitOutMidnight = async () => {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -107,6 +122,7 @@ const startEnvironment = async (environment: Environment) => {
 // Next.js locks its build directory while `next dev` runs, so both web servers serve a single
 // production build instead.
 export default async function setup() {
+  requireTools()
   await waitOutMidnight()
 
   await rm(TEST_DATA_DIR, { recursive: true, force: true })
