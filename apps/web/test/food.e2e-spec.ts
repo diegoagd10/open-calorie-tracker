@@ -278,6 +278,31 @@ describe('Food (e2e)', () => {
     )
 
   describe('the Add food dialog', () => {
+    it('logs half a cup of yogurt as 75 kcal and 6 g of protein', async () => {
+      await openDialog()
+      await fillForm({
+        name: 'Yogurt',
+        servingSize: 'cup',
+        calories: '150',
+        nutrients: { Protein: '12' },
+      })
+
+      expect(await button('Fewer servings').isEnabled()).toBe(true)
+      await button('Fewer servings').click()
+
+      expect(await textOf(servings())).toBe('0.5')
+      expect(await submit().isEnabled()).toBe(true)
+      await submit().click()
+
+      await expect.poll(isHidden(dialog()), eventually).toBe(true)
+      await expect
+        .poll(entryTexts, eventually)
+        .toEqual([expect.stringContaining('Yogurt Manual cup × 0.5 75 kcal')])
+      expect(await storedFoodEntries(database, username)).toEqual([
+        expect.objectContaining({ quantity: 0.5, calories: 75, protein: 6 }),
+      ])
+    })
+
     it('opens from "Add food" with an empty form', async () => {
       await seedCalories(1240)
 
@@ -366,9 +391,10 @@ describe('Food (e2e)', () => {
     })
 
     it.each([
-      [1, 'More servings', '2'],
-      [2, 'Fewer servings', '1'],
-      [MAX_QUANTITY - 1, 'More servings', String(MAX_QUANTITY)],
+      [1, 'More servings', '1.5'],
+      [2, 'Fewer servings', '1.5'],
+      [0.5, 'Fewer servings', String(MIN_QUANTITY)],
+      [MAX_QUANTITY - 0.5, 'More servings', String(MAX_QUANTITY)],
     ])('changes %s servings with %s to %s', async (from, stepper, shown) => {
       await setServings(from)
 
@@ -419,7 +445,7 @@ describe('Food (e2e)', () => {
 
       await button('More servings').click()
 
-      expect(await dialogText()).toContain('2 × 180 kcal = 360 kcal')
+      expect(await dialogText()).toContain('1.5 × 180 kcal = 270 kcal')
       expect(await dialogText()).not.toContain('As printed on the label, for one serving.')
     })
   })
@@ -837,29 +863,28 @@ describe('Food (e2e)', () => {
     })
 
     it.each([
-      ['More servings', '2', 'Save 133.34 kcal', '× 2 133.34 kcal'],
-      ['Fewer servings', '1', 'Save 66.67 kcal', '× 1 66.67 kcal'],
+      ['More servings', '3.12', 'Save 468 kcal', '× 3.12 468 kcal'],
+      ['Fewer servings', '2.12', 'Save 318 kcal', '× 2.12 318 kcal'],
     ])(
-      'asks for a whole number of servings on an entry logged with half servings, and %s rounds to %s',
+      'allows editing a fractional entry and %s steps to %s',
       async (stepper, shown, label, row) => {
         await seedFoodEntry(database, {
           username,
           loggedAt: THIRD,
           name: 'Granola',
           servingSize: '1 cup',
-          quantity: 1.5,
-          calories: 100,
+          quantity: 2.62,
+          calories: 393,
         })
         await openEditDialog('Granola')
-        expect(await textOf(servings())).toBe('1.5')
+        expect(await textOf(servings())).toBe('2.62')
         await foodField().fill('Granola with milk')
-        expect(await dialogText()).toContain('Servings are whole numbers now.')
-        expect(await submit().isDisabled()).toBe(true)
+        expect(await submit().isEnabled()).toBe(true)
+        expect(await textOf(submit())).toBe('Save 393 kcal')
 
         await button(stepper).click()
 
         expect(await textOf(servings())).toBe(shown)
-        expect(await dialogText()).not.toContain('Servings are whole numbers now.')
         expect(await textOf(submit())).toBe(label)
         await save()
         await expect

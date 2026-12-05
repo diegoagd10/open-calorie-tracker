@@ -36,7 +36,6 @@ import {
   decreaseQuantity,
   goalStatus,
   increaseQuantity,
-  isWholeQuantity,
   perServingValue,
 } from './servings'
 
@@ -117,16 +116,12 @@ export function FoodDialog({
   }, [])
 
   const perServing = perServingValue(calories)
-  const wholeQuantity = isWholeQuantity(quantity)
-  const entryCalories = wholeQuantity ? totalOf(perServing ?? 0, quantity) : (entry?.calories ?? 0)
+  const entryCalories = totalOf(perServing ?? 0, quantity)
   const others = toTwoDecimals(total - (entry?.calories ?? 0))
   const after = toTwoDecimals(others + entryCalories)
   const over = after > goal
   const complete =
-    name.trim() !== '' &&
-    normalizeServingSize(servingSize) !== '' &&
-    perServing !== undefined &&
-    wholeQuantity
+    name.trim() !== '' && normalizeServingSize(servingSize) !== '' && perServing !== undefined
   const unchanged =
     entry !== undefined &&
     name.trim() === initial.name &&
@@ -287,11 +282,6 @@ export function FoodDialog({
             />
             <span className="text-sm text-muted">kcal</span>
           </div>
-          {!wholeQuantity && (
-            <p className="text-xs text-danger-text">
-              Servings are whole numbers now. Choose fewer or more servings to save.
-            </p>
-          )}
           <p className="text-xs text-muted">
             {perServing !== undefined && quantity !== 1
               ? `${formatNumber(quantity)} × ${formatNumber(perServing)} kcal = ${formatNumber(entryCalories)} kcal`

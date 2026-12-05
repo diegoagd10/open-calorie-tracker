@@ -9,6 +9,7 @@ import {
   filterPerServingInput,
   foodEntrySchema,
   servingSizeSchema,
+  updateFoodEntrySchema,
 } from './food'
 
 const NUTRIENTS = ['protein', 'carbohydrate', 'fat', 'fiber', 'sugar', 'sodium'] as const
@@ -27,8 +28,22 @@ const GREEK_YOGURT = {
 }
 
 describe('quantity', () => {
-  it('goes from 1 to 20', () => {
-    expect([MIN_QUANTITY, MAX_QUANTITY]).toEqual([1, 20])
+  it('goes from 0.01 to 20', () => {
+    expect([MIN_QUANTITY, MAX_QUANTITY]).toEqual([0.01, 20])
+  })
+
+  it.each([0.01, 0.5, 1.5, 2.62, 20])('keeps %s when creating and editing', (quantity) => {
+    const input = { ...GREEK_YOGURT, quantity }
+
+    expect(createFoodEntrySchema.parse(input)).toEqual(input)
+    expect(updateFoodEntrySchema.parse(input)).toEqual(input)
+  })
+
+  it.each([0, 2.625, 20.01, 21])('rejects %s when creating and editing', (quantity) => {
+    const input = { ...GREEK_YOGURT, quantity }
+
+    expect(createFoodEntrySchema.safeParse(input).success).toBe(false)
+    expect(updateFoodEntrySchema.safeParse(input).success).toBe(false)
   })
 })
 
@@ -70,8 +85,7 @@ describe('foodEntrySchema', () => {
     ['a serving size id sent as text', { servingSizeId: '7' }],
     ['a serving size id that is not a whole number', { servingSizeId: 1.5 }],
     ['no servings', { quantity: 0 }],
-    ['a quantity of half a serving', { quantity: 0.5 }],
-    ['a quantity that is not a whole number', { quantity: 1.5 }],
+    ['a quantity with three decimals', { quantity: 2.625 }],
     ['more servings than the maximum', { quantity: MAX_QUANTITY + 1 }],
     ['servings sent as text', { quantity: '1' }],
     ['missing calories', { calories: undefined }],

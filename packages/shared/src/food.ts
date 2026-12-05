@@ -11,7 +11,7 @@ export const MAX_PER_SERVING = 9_999
 
 export const PER_SERVING_DECIMALS = 2
 
-export const MIN_QUANTITY = 1
+export const MIN_QUANTITY = 0.01
 export const MAX_QUANTITY = 20
 
 const perServing = z
@@ -29,7 +29,11 @@ export const foodEntrySchema = z.strictObject({
     .min(1, "Enter the food's name")
     .max(MAX_FOOD_NAME_LENGTH, `Food can be at most ${MAX_FOOD_NAME_LENGTH} characters`),
   servingSizeId: z.number().int().positive(),
-  quantity: z.number().int('Quantity is a whole number').min(MIN_QUANTITY).max(MAX_QUANTITY),
+  quantity: z
+    .number()
+    .min(MIN_QUANTITY)
+    .max(MAX_QUANTITY)
+    .refine(hasAtMostDecimals(2), 'Can have two decimals'),
   calories: perServing,
   protein: nutrient,
   carbohydrate: nutrient,

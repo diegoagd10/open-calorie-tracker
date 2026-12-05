@@ -98,7 +98,7 @@ export class McpService {
       }),
       tool({
         name: 'log_food',
-        description: `Logs a food the user ate, with its calories and nutrients per serving as the label prints them and how many servings (a whole number from 1 to 20). Leave out the nutrients the label does not give. loggedAt is when they ate it, now when left out. ${RETRIES} ${UNITS}`,
+        description: `Logs a food the user ate, with its calories and nutrients per serving as the label prints them. Quantity is 0.01 to 20 servings inclusive, with up to two decimal places (0.5 for half a serving). Leave out the nutrients the label does not give. loggedAt is when they ate it, now when left out. ${RETRIES} ${UNITS}`,
         scopes: ['food-entries:write', 'serving-sizes:write'],
         input: foodFields.extend({
           loggedAt: createFoodEntrySchema.shape.loggedAt,

@@ -304,6 +304,20 @@ describe('MCP (e2e)', () => {
       }
     })
 
+    it('publishes the numeric quantity range for logging and updating food', async () => {
+      const { tools } = resultOf<{ tools: Tool[] }>(await rpc('tools/list'))
+      const quantity = { type: 'number', minimum: 0.01, maximum: 20 }
+
+      for (const name of ['log_food', 'update_food_entry']) {
+        expect(tools.find((tool) => tool.name === name)?.inputSchema).toMatchObject({
+          properties: { quantity },
+        })
+      }
+      expect(tools.find((tool) => tool.name === 'log_food')?.description).toContain(
+        'up to two decimal places (0.5 for half a serving)',
+      )
+    })
+
     it.each([
       ['daily-log:read', ['get_daily_log']],
       ['food-entries:read', ['get_food_entry']],
@@ -406,6 +420,24 @@ describe('MCP (e2e)', () => {
       expect((await servingSizes()).map((size) => size.name)).toEqual(['1 cup'])
     })
 
+    it.each([
+      [0.01, 1.5, 0.12],
+      [0.5, 75, 6],
+      [1.5, 225, 18],
+      [2.62, 393, 31.44],
+      [20, 3000, 240],
+    ])('logs quantity %s with totals %s kcal and %s g', async (quantity, calories, protein) => {
+      const entry = await succeeded('log_food', { ...OATMEAL, quantity, protein: 12 })
+
+      expect(entry).toMatchObject({ quantity, calories, protein })
+      expect((await dailyLog()).entries).toEqual([entry])
+      expect(await succeeded('get_food_entry', { id: entry['id'] })).toMatchObject({
+        quantity,
+        calories: 150,
+        protein: 12,
+      })
+    })
+
     it('D2 — an existing serving size is reused after normalizing', async () => {
       const response = await withBearer(
         http().post('/v1/serving-sizes').send({ name: '1 cup' }),
@@ -445,7 +477,7 @@ describe('MCP (e2e)', () => {
         id: foodId,
         name: 'Porridge',
         servingSize: '1 bowl',
-        quantity: 1,
+        quantity: 1.5,
         calories: 200,
       })
 
@@ -453,7 +485,8 @@ describe('MCP (e2e)', () => {
         id: foodId,
         name: 'Porridge',
         servingSize: '1 bowl',
-        calories: 200,
+        quantity: 1.5,
+        calories: 300,
         loggedAt: '2026-10-26T13:00:00.000Z',
       })
     })
@@ -486,12 +519,28 @@ describe('MCP (e2e)', () => {
         MAX_PER_SERVING + 1,
       ],
       ['calories with three decimals', { calories: 1.255 }, foodEntrySchema.shape.calories, 1.255],
-      ['a quantity of half a serving', { quantity: 0.5 }, foodEntrySchema.shape.quantity, 0.5],
     ])('D7 — %s is a tool error with the shared message', async (_case, change, schema, value) => {
       const text = await failed('log_food', { ...OATMEAL, ...change })
 
       for (const message of messagesOf(schema, value)) expect(text).toContain(message)
       expect((await dailyLog()).entries).toEqual([])
+    })
+
+    it.each([
+      [0, '>=0.01'],
+      [2.625, 'Can have two decimals'],
+      [20.01, '<=20'],
+      [21, '<=20'],
+    ])('returns an MCP tool error for quantity %s with %s', async (quantity, message) => {
+      expect(await failed('log_food', { ...OATMEAL, quantity })).toContain(message)
+      expect((await dailyLog()).entries).toEqual([])
+
+      const { foodId } = await seedEntries(database, USERNAME)
+      const before = await dailyLog()
+      expect(await failed('update_food_entry', { ...OATMEAL, id: foodId, quantity })).toContain(
+        message,
+      )
+      expect(await dailyLog()).toEqual(before)
     })
   })
 
