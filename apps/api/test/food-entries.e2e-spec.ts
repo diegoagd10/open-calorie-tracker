@@ -174,15 +174,16 @@ describe('food entries (e2e)', () => {
       expect(await storedEntries()).toHaveLength(1)
     })
 
-    it('keeps the values of the last attempt, in either order of arrival', async () => {
-      const attempt = (number: number, calories: number) =>
-        create({ ...greekYogurt(), quantity: 1, calories, requestId, attempt: number })
+    it('keeps the values of the first request that arrives', async () => {
+      const send = (calories: number) =>
+        create({ ...greekYogurt(), quantity: 1, calories, requestId })
 
-      await attempt(1, 100)
-      expect((await attempt(3, 300)).body).toMatchObject({ calories: 300 })
-      expect((await attempt(2, 200)).body).toMatchObject({ calories: 300 })
+      const first = await send(100)
+      const retry = await send(300)
 
-      expect((await dailyLog()).entries).toEqual([expect.objectContaining({ calories: 300 })])
+      expect(retry.status).toBe(201)
+      expect(retry.body).toEqual(first.body)
+      expect((await dailyLog()).entries).toEqual([expect.objectContaining({ calories: 100 })])
     })
 
     it('creates an entry for each request, with or without an id', async () => {
@@ -198,18 +199,15 @@ describe('food entries (e2e)', () => {
       const theirs = await createServingSize('1 cup (245 g)', theirToken)
 
       const mine = await create({ ...greekYogurt(), requestId })
-      await create({ ...greekYogurt(), servingSizeId: theirs, requestId, attempt: 2 }, theirToken)
+      await create({ ...greekYogurt(), servingSizeId: theirs, requestId }, theirToken)
 
       expect(await storedEntries()).toHaveLength(2)
       expect((await dailyLog()).entries).toEqual([mine.body])
     })
 
-    it.each([{ requestId: 'not-a-uuid' }, { attempt: 0 }, { attempt: 1.5 }])(
-      'rejects %j',
-      async (change) => {
-        expect((await create({ ...greekYogurt(), ...change })).status).toBe(400)
-      },
-    )
+    it('rejects a request id that is not a UUID', async () => {
+      expect((await create({ ...greekYogurt(), requestId: 'not-a-uuid' })).status).toBe(400)
+    })
   })
 
   it('creates on the selected historical day and edits without moving it', async () => {

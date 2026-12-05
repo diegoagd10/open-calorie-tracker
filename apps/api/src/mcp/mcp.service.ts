@@ -144,7 +144,7 @@ export class McpService {
         name: 'log_water',
         description: `Logs water the user drank, in US fluid ounces (a glass is 8). loggedAt is when they drank it, now when left out. ${RETRIES}`,
         scopes: ['water-entries:write'],
-        input: createWaterEntrySchema.omit({ attempt: true }),
+        input: createWaterEntrySchema,
         run: (userId, input) => waterEntries.create(userId, input),
       }),
       tool({

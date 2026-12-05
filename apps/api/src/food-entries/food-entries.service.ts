@@ -7,8 +7,9 @@ import {
   perServingOf,
   totalOf,
 } from '@open-calorie-tracker/shared'
-import { and, eq, getTableColumns, lt, sql } from 'drizzle-orm'
+import { and, eq, getTableColumns, sql } from 'drizzle-orm'
 import { Database } from '../db/database.js'
+import { insertOnce } from '../db/insert-once.js'
 import {
   type FoodEntry,
   type FoodSource,
@@ -25,7 +26,6 @@ export const toFoodLogEntry = ({
   servingSizeId: _servingSizeId,
   sourceId: _sourceId,
   requestId: _requestId,
-  attempt: _attempt,
   loggedAt,
   ...entry
 }: StoredFood): FoodLogEntry => ({
@@ -99,30 +99,18 @@ export class FoodEntriesService {
   }
 
   async create(userId: number, input: CreateFoodEntryInput): Promise<FoodLogEntry> {
-    const { values, servingSize } = await this.valuesOf(userId, input)
-    const { requestId, attempt = 1 } = input
-    const entry = await this.database.db
-      .insert(foodEntries)
-      .values({
-        ...values,
-        userId,
-        loggedAt: input.loggedAt === undefined ? new Date() : new Date(input.loggedAt),
-        sourceId: sourceIdOf('manual'),
-        requestId,
-        attempt,
-      })
-      .onConflictDoUpdate({
-        target: [foodEntries.userId, foodEntries.requestId],
-        set: { ...values, attempt },
-        setWhere: lt(foodEntries.attempt, attempt),
-      })
-      .returning()
-      .get()
-    if (entry === undefined) return this.createdBy(userId, requestId)
-    return toFoodLogEntry({ ...entry, servingSize, source: 'manual' })
+    const { values } = await this.valuesOf(userId, input)
+    const { id } = await insertOnce(this.database.db, foodEntries, {
+      ...values,
+      userId,
+      loggedAt: input.loggedAt === undefined ? new Date() : new Date(input.loggedAt),
+      sourceId: sourceIdOf('manual'),
+      requestId: input.requestId,
+    })
+    return this.foodLogEntry(userId, id)
   }
 
-  private async createdBy(userId: number, requestId: string | undefined): Promise<FoodLogEntry> {
+  private async foodLogEntry(userId: number, id: number): Promise<FoodLogEntry> {
     const entry = await this.database.db
       .select({
         ...getTableColumns(foodEntries),
@@ -132,7 +120,7 @@ export class FoodEntriesService {
       .from(foodEntries)
       .innerJoin(servingSizes, eq(foodEntries.servingSizeId, servingSizes.id))
       .innerJoin(foodSources, eq(foodEntries.sourceId, foodSources.id))
-      .where(and(eq(foodEntries.userId, userId), eq(foodEntries.requestId, requestId ?? '')))
+      .where(ownedBy(userId, id))
       .get()
     if (entry === undefined) throw new NotFoundException()
     return toFoodLogEntry(entry)

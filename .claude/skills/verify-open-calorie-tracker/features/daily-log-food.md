@@ -7,7 +7,7 @@ A user adds a food by hand on the Food Log: its name, a serving size, the number
 - `food-dialog` opens `Add food` with an empty form, today's calories, and the amount to go.
 - `food-serving-size-create` offers `Create “<name>”` for a serving size the user has not saved, and saves it with the food.
 - `food-serving-size-pick` lists the user's saved serving sizes that match what is typed.
-- `food-servings` steps the servings by 1, from 1 to 20, with `More servings` and `Fewer servings`, and multiplies the calories and nutrients.
+- `food-servings` steps the servings by 0.5, from 0.01 to 20, with `More servings` and `Fewer servings`, and multiplies the calories and nutrients.
 - `food-nutrients` opens six optional fields per serving: protein, carbohydrate, fat, fiber, sugar, and sodium.
 - `food-decimals` takes calories and nutrients per serving with up to two decimals, and shows every total with up to two decimals and no trailing zeros, as in `99.99` and `150`.
 - `food-preview` names the total on the submit button, as in `Add 99.99 kcal`, and previews today's calories.
@@ -33,7 +33,9 @@ $C click button "Add food"
 $C type textbox "Food" "Greek yogurt"
 $C type combobox "Serving size" cup
 $C click button "Create “cup”"
+$C click button "More servings"         # Servings 1.5
 $C click button "More servings"         # Servings 2
+$C click button "More servings"         # Servings 2.5
 $C click button "More servings"         # Servings 3
 $C type textbox "Calories per serving" 33.33
 $C click button "Nutrients"
@@ -47,6 +49,7 @@ $C click button "cup"                   # the saved serving size, listed under "
 $C type textbox "Calories per serving" 105
 $C click button "Add 105 kcal"
 $C click button "Greek yogurt, 99.99 kcal"   # dialog "Edit food", Servings 3, "Calories per serving" 33.33, "Protein g" 12.02
+$C click button "Fewer servings"        # Servings 2.5
 $C click button "Fewer servings"        # Servings 2
 $C click button "Save 66.66 kcal"
 $C click button "Banana, 105 kcal"
@@ -68,7 +71,6 @@ End state that proves it works:
 
 - The web app has no barcode scanner. Barcode lookup exists only in the API, as `GET /v1/products/:barcode` and the MCP tool behind API keys. It calls Open Food Facts at `OPEN_FOOD_FACTS_URL`, which `up` leaves at the real `https://world.openfoodfacts.org`. Do not call it in a proof. No production boundary mocks it in this instance.
 - The dialog stores calories and nutrients multiplied by the servings, with up to two decimals. `Edit food` shows them per serving again, exactly as typed. See `docs/adr/0001-whole-number-quantity.md`.
-- Entries saved before servings became whole numbers can still have a quantity such as 1.5. `Edit food` shows it, asks for a whole number, and keeps `Save` disabled until `More servings` or `Fewer servings` rounds it up or down.
 - `Add food` stays disabled until the food has a name, a serving size, and a calorie value. `0` counts as a value. Typing a new serving size is enough. `Create` only marks it as new.
 - A blank nutrient is stored as `null` and counts as 0 in the totals.
 - The serving size list opens only once something is typed. It lists at most 5 matches.

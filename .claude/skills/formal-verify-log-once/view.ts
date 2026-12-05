@@ -2,8 +2,7 @@ type Variables = {
   dialog: 'form' | 'sending' | 'error' | 'closed'
   answering: boolean
   rows: Record<string, number>
-  presses: number
-  savedLast: boolean
+  list: Record<string, number>
   listIsTrue: boolean
 }
 
@@ -16,11 +15,13 @@ const DIALOGS = {
   closed: 'Dialog closed',
 }
 
-const logOf = ({ rows, presses, savedLast }: Variables) => {
+const logOf = ({ dialog, rows, list }: Variables) => {
   const entries = Object.values(rows)
   if (entries.length === 0) return 'not in the log'
   if (entries.length > 1) return 'in the log more than once'
-  return savedLast && entries[0] !== presses ? 'in the log with old values' : 'in the log once'
+  const shown = Object.values(list)
+  const changed = dialog === 'closed' && shown.length > 0 && shown[0] !== entries[0]
+  return changed ? 'in the log with other values than the page shows' : 'in the log once'
 }
 
 export const state = (variables: Variables) => {

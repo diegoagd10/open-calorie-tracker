@@ -11,12 +11,11 @@ VARIABLES
   answering,   (* the API saved the last press, and its answer is on the way *)
   rows,        (* the entries in the database, each as the press whose values it has *)
   list,        (* the entries on the page *)
-  savedLast,   (* the request of the last press reached the API *)
   listIsTrue   (* when the dialog closed, the page showed the database *)
 
-vars == <<dialog, presses, travelling, answering, rows, list, savedLast, listIsTrue>>
+vars == <<dialog, presses, travelling, answering, rows, list, listIsTrue>>
 
-Designs == {"RequestId", "InsertEveryPress", "FirstArrivalWins", "LastArrivalWins", "NoReloadOnCancel"}
+Designs == {"RequestId", "InsertEveryPress", "AttemptWins", "LastArrivalWins", "NoReloadOnCancel"}
 ASSUME Design \in Designs
 
 Presses == 1..MaxPresses
@@ -25,7 +24,7 @@ Init ==
   /\ dialog = "form" /\ presses = 0
   /\ travelling = [p \in Presses |-> FALSE] /\ answering = FALSE
   /\ rows = <<>> /\ list = <<>>
-  /\ savedLast = FALSE /\ listIsTrue = TRUE
+  /\ listIsTrue = TRUE
 
 Open == dialog \in {"form", "error"}
 
@@ -33,23 +32,21 @@ PressAdd ==
   /\ Open /\ presses < MaxPresses
   /\ dialog' = "sending" /\ presses' = presses + 1
   /\ travelling' = [travelling EXCEPT ![presses + 1] = TRUE]
-  /\ savedLast' = FALSE
   /\ UNCHANGED <<answering, rows, list, listIsTrue>>
 
-(* The INSERT of the API, one SQL statement. *)
+(* The INSERT of the API, one SQL statement. In RequestId a retry keeps the row of the first arrival. *)
 Save(p) ==
   IF Design = "InsertEveryPress" THEN Append(rows, p)
   ELSE IF rows = <<>> THEN <<p>>
-  ELSE IF Design = "FirstArrivalWins" THEN rows
   ELSE IF Design = "LastArrivalWins" THEN <<p>>
-  ELSE IF p > rows[1] THEN <<p>> ELSE rows
+  ELSE IF Design = "AttemptWins" /\ p > rows[1] THEN <<p>>
+  ELSE rows
 
 Arrive(p) ==
   /\ travelling[p]
   /\ travelling' = [travelling EXCEPT ![p] = FALSE]
   /\ rows' = Save(p)
   /\ answering' = (answering \/ (dialog = "sending" /\ p = presses))
-  /\ savedLast' = (savedLast \/ p = presses)
   /\ UNCHANGED <<dialog, presses, list, listIsTrue>>
 
 Arrive1 == MaxPresses >= 1 /\ Arrive(1)
@@ -63,12 +60,12 @@ Close(shown) ==
 AnswerArrives ==
   /\ answering /\ answering' = FALSE
   /\ Close(rows)
-  /\ UNCHANGED <<presses, travelling, rows, savedLast>>
+  /\ UNCHANGED <<presses, travelling, rows>>
 
 AnswerLost ==
   /\ answering /\ answering' = FALSE
   /\ dialog' = "error"
-  /\ UNCHANGED <<presses, travelling, rows, list, savedLast, listIsTrue>>
+  /\ UNCHANGED <<presses, travelling, rows, list, listIsTrue>>
 
 Waiting == dialog = "sending" /\ travelling[presses]
 
@@ -76,20 +73,20 @@ RequestLost ==
   /\ Waiting
   /\ travelling' = [travelling EXCEPT ![presses] = FALSE]
   /\ dialog' = "error"
-  /\ UNCHANGED <<presses, answering, rows, list, savedLast, listIsTrue>>
+  /\ UNCHANGED <<presses, answering, rows, list, listIsTrue>>
 
 (* The page stops waiting, and the request may still reach the API. *)
 RequestLate ==
   /\ Waiting
   /\ dialog' = "error"
-  /\ UNCHANGED <<presses, travelling, answering, rows, list, savedLast, listIsTrue>>
+  /\ UNCHANGED <<presses, travelling, answering, rows, list, listIsTrue>>
 
 Reloads == Design \notin {"InsertEveryPress", "NoReloadOnCancel"} /\ dialog = "error"
 
 Cancel ==
   /\ Open
   /\ Close(IF Reloads THEN rows ELSE list)
-  /\ UNCHANGED <<presses, travelling, answering, rows, savedLast>>
+  /\ UNCHANGED <<presses, travelling, answering, rows>>
 
 Done == dialog = "closed" /\ (\A p \in Presses : ~travelling[p]) /\ UNCHANGED vars
 
@@ -100,6 +97,6 @@ Next ==
 Spec == Init /\ [][Next]_vars
 
 OneEntry == Len(rows) <= 1
-LastPressWins == savedLast => \A i \in DOMAIN rows : rows[i] = presses
 ListIsTrue == listIsTrue
+ShownStays == dialog = "closed" /\ list # <<>> => rows = list
 ====

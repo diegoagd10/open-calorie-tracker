@@ -9,7 +9,7 @@ import { DropIcon } from '@/components/icons'
 import { Modal } from '@/components/modal'
 import { DialogHeader, GoalBar, SECONDARY_BUTTON } from '@/components/dialog-parts'
 import { AmountField, LIMITS_NOTE, PRIMARY_BUTTON, WaterIcon } from './dialog-parts'
-import { useCreateRequest } from '@/components/use-create-request'
+import { useRequestId } from '@/components/use-request-id'
 import { useSubmission } from '@/components/use-submission'
 import { addAmounts, loggableAmount } from './water-amount'
 import { addWater } from './water-requests'
@@ -35,13 +35,13 @@ export function AddWaterDialog({
   const [value, setValue] = useState('')
   const { pending, failed, submit } = useSubmission(onAdded)
   const amount = loggableAmount(value)
-  const nextAttempt = useCreateRequest()
+  const requestId = useRequestId()
   const close = () => !pending && (failed ? onAdded() : onClose())
   const log = (newAmount: number) =>
     void submit(() =>
       addWater({
         amount: newAmount,
-        ...nextAttempt(),
+        requestId,
         ...(day === undefined ? {} : { loggedAt: loggedAtOnDay(day) }),
       }),
     )

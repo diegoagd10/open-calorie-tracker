@@ -1593,7 +1593,7 @@ describe('Food (e2e)', () => {
       },
     )
 
-    it('adds the food once when the answer to the first try is lost', async () => {
+    it('adds the food once, with what was saved, when the answer to the first try is lost', async () => {
       let lost = false
       await page.route(FOOD_ENTRIES_URL, async (route) => {
         if (lost) return route.continue()
@@ -1610,7 +1610,7 @@ describe('Food (e2e)', () => {
       await submit().click()
 
       await expect.poll(isHidden(dialog()), eventually).toBe(true)
-      await expect.poll(entryTexts, eventually).toEqual([expect.stringContaining('300 kcal')])
+      await expect.poll(entryTexts, eventually).toEqual([expect.stringContaining('270 kcal')])
     })
 
     it('shows the food when the answer is lost and the user cancels', async () => {
