@@ -2,7 +2,6 @@ import {
   type FoodLogEntry,
   MAX_FOOD_NAME_LENGTH,
   MAX_PER_SERVING,
-  MAX_QUANTITY,
 } from '@open-calorie-tracker/shared'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -127,6 +126,32 @@ describe('food entries (e2e)', () => {
     expect(Date.parse(entry.loggedAt)).toBeLessThanOrEqual(after)
     expect((await dailyLog()).entries).toEqual([entry])
   })
+
+  it.each([
+    [0.01, 1.5, 0.12],
+    [0.5, 75, 6],
+    [1.5, 225, 18],
+    [2.62, 393, 31.44],
+    [20, 3000, 240],
+  ])(
+    'creates and edits quantity %s with totals %s kcal and %s g',
+    async (quantity, calories, protein) => {
+      const input = { name: 'Yogurt', servingSizeId, quantity, calories: 150, protein: 12 }
+
+      const created = await create(input)
+      expect(created.status).toBe(201)
+      const { id } = created.body as FoodLogEntry
+      expect(created.body).toMatchObject({ quantity, calories, protein })
+      expect((await get(id)).body).toMatchObject(input)
+
+      const updated = await update(id, { ...input, name: 'Greek yogurt' })
+      expect(updated.status).toBe(200)
+      expect(updated.body).toMatchObject({ name: 'Greek yogurt', quantity, calories, protein })
+      expect(await storedEntries()).toEqual([
+        expect.objectContaining({ id, name: 'Greek yogurt', quantity, calories, protein }),
+      ])
+    },
+  )
 
   describe('retries', () => {
     const requestId = '0b7f5a3e-6c1d-4f0a-9d53-2f1c8f0f3b11'
@@ -538,9 +563,6 @@ describe('food entries (e2e)', () => {
       ['a missing serving size', { servingSizeId: undefined }],
       ['a serving size id sent as text', { servingSizeId: '7' }],
       ['a serving size that does not exist', { servingSizeId: 99_999 }],
-      ['a quantity of half a serving', { quantity: 0.5 }],
-      ['a quantity that is not a whole number', { quantity: 1.5 }],
-      ['more servings than the maximum', { quantity: MAX_QUANTITY + 1 }],
       ['negative calories', { calories: -1 }],
       ['more calories than the maximum', { calories: MAX_PER_SERVING + 1 }],
       ['a nutrient with three decimals', { protein: 12.555 }],
@@ -549,6 +571,27 @@ describe('food entries (e2e)', () => {
 
     const theirServingSize = async () =>
       createServingSize('1 burrito', await accessTokenFor(app, OTHER_USERNAME, PASSWORD))
+
+    it.each([
+      [0, '>=0.01'],
+      [2.625, 'Can have two decimals'],
+      [20.01, '<=20'],
+      [21, '<=20'],
+    ])('rejects quantity %s with 400 and message containing %s', async (quantity, message) => {
+      const response = await create({ ...greekYogurt(), quantity })
+
+      expect(response.status).toBe(400)
+      expect(response.body).toMatchObject({ message: [expect.stringContaining(message)] })
+      expect(await storedEntries()).toEqual([])
+
+      const { id } = (await create(greekYogurt())).body as FoodLogEntry
+      const before = await storedEntries()
+      const updated = await update(id, { ...greekYogurt(), quantity })
+
+      expect(updated.status).toBe(400)
+      expect(updated.body).toMatchObject({ message: [expect.stringContaining(message)] })
+      expect(await storedEntries()).toEqual(before)
+    })
 
     it.each(INVALID_CHANGES)(
       'rejects creating %s with 400 and stores nothing',
