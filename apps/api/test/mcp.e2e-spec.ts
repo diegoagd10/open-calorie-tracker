@@ -485,8 +485,8 @@ describe('MCP (e2e)', () => {
         foodEntrySchema.shape.calories,
         MAX_PER_SERVING + 1,
       ],
-      ['calories with two decimals', { calories: 1.25 }, foodEntrySchema.shape.calories, 1.25],
-      ['servings off the 0.5 step', { quantity: 0.75 }, foodEntrySchema.shape.quantity, 0.75],
+      ['calories with three decimals', { calories: 1.255 }, foodEntrySchema.shape.calories, 1.255],
+      ['a quantity of half a serving', { quantity: 0.5 }, foodEntrySchema.shape.quantity, 0.5],
     ])('D7 — %s is a tool error with the shared message', async (_case, change, schema, value) => {
       const text = await failed('log_food', { ...OATMEAL, ...change })
 

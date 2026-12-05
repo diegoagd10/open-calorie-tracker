@@ -8,6 +8,9 @@ import {
   type ServingSize,
   filterPerServingInput,
   normalizeServingSize,
+  perServingOf,
+  toTwoDecimals,
+  totalOf,
 } from '@open-calorie-tracker/shared'
 import { useEffect, useId, useState } from 'react'
 import { Alert } from '@/components/alert'
@@ -28,13 +31,13 @@ import {
 } from './nutrients-section'
 import { ServingSizeField, findServingSize } from './serving-size-field'
 import {
-  addServing,
-  canAddServing,
-  canRemoveServing,
+  canDecreaseQuantity,
+  canIncreaseQuantity,
+  decreaseQuantity,
   goalStatus,
+  increaseQuantity,
+  isWholeQuantity,
   perServingValue,
-  removeServing,
-  roundTenths,
 } from './servings'
 
 const PRIMARY_BUTTON = `${BUTTON} bg-accent text-on-accent disabled:bg-disabled disabled:text-on-disabled disabled:opacity-100`
@@ -60,8 +63,8 @@ const submitLabel = (adding: boolean, complete: boolean, calories: number) => {
   return `${adding ? 'Add' : 'Save'} ${formatNumber(calories)} kcal`
 }
 
-const perServingText = (total: number | null, servings: number) =>
-  total === null ? '' : String(roundTenths(total / servings))
+const perServingText = (total: number | null, quantity: number) =>
+  total === null ? '' : String(perServingOf(total, quantity))
 
 export function FoodDialog({
   day,
@@ -76,14 +79,14 @@ export function FoodDialog({
   const titleId = useId()
   const nameId = useId()
   const caloriesId = useId()
-  const servingsLabelId = useId()
+  const quantityLabelId = useId()
   const [initial] = useState(() =>
     entry === undefined
-      ? { name: '', servingSize: '', servings: 1, calories: '', nutrients: NO_NUTRIENTS }
+      ? { name: '', servingSize: '', quantity: 1, calories: '', nutrients: NO_NUTRIENTS }
       : {
           name: entry.name,
           servingSize: entry.servingSize,
-          servings: entry.quantity,
+          quantity: entry.quantity,
           calories: perServingText(entry.calories, entry.quantity),
           nutrients: Object.fromEntries(
             NUTRIENT_FIELDS.map(({ key }) => [key, perServingText(entry[key], entry.quantity)]),
@@ -95,7 +98,7 @@ export function FoodDialog({
   const [servingSizes, setServingSizes] = useState<ServingSize[]>([])
   const [servingSizesLoaded, setServingSizesLoaded] = useState(false)
   const [listOpen, setListOpen] = useState(false)
-  const [servings, setServings] = useState(initial.servings)
+  const [quantity, setQuantity] = useState(initial.quantity)
   const [calories, setCalories] = useState(initial.calories)
   const [nutrients, setNutrients] = useState<NutrientValues>(initial.nutrients)
   const { pending, failed, submit } = useSubmission(onSaved)
@@ -114,17 +117,21 @@ export function FoodDialog({
   }, [])
 
   const perServing = perServingValue(calories)
-  const entryCalories = roundTenths((perServing ?? 0) * servings)
-  const others = roundTenths(total - (entry?.calories ?? 0))
-  const after = roundTenths(others + entryCalories)
+  const wholeQuantity = isWholeQuantity(quantity)
+  const entryCalories = wholeQuantity ? totalOf(perServing ?? 0, quantity) : (entry?.calories ?? 0)
+  const others = toTwoDecimals(total - (entry?.calories ?? 0))
+  const after = toTwoDecimals(others + entryCalories)
   const over = after > goal
   const complete =
-    name.trim() !== '' && normalizeServingSize(servingSize) !== '' && perServing !== undefined
+    name.trim() !== '' &&
+    normalizeServingSize(servingSize) !== '' &&
+    perServing !== undefined &&
+    wholeQuantity
   const unchanged =
     entry !== undefined &&
     name.trim() === initial.name &&
     normalizeServingSize(servingSize).toLowerCase() === initial.servingSize.toLowerCase() &&
-    servings === initial.servings &&
+    quantity === initial.quantity &&
     perServing === perServingValue(initial.calories) &&
     NUTRIENT_FIELDS.every(
       ({ key }) => perServingValue(nutrients[key]) === perServingValue(initial.nutrients[key]),
@@ -144,7 +151,7 @@ export function FoodDialog({
     const input: FoodEntryInput = {
       name: name.trim(),
       servingSizeId: chosen.id,
-      quantity: servings,
+      quantity,
       calories: perServing ?? 0,
     }
     for (const { key } of NUTRIENT_FIELDS) {
@@ -198,7 +205,7 @@ export function FoodDialog({
           {perServing !== undefined && (
             <p className={`text-xs ${over ? 'text-danger-text' : 'text-fg-soft'}`}>
               With {formatNumber(entryCalories)} kcal: {formatNumber(after)} / {formatNumber(goal)}{' '}
-              kcal{over && ` · ${formatNumber(roundTenths(after - goal))} over`}
+              kcal{over && ` · ${formatNumber(toTwoDecimals(after - goal))} over`}
             </p>
           )}
         </div>
@@ -228,30 +235,30 @@ export function FoodDialog({
           disabled={pending}
           aside={
             <div className="flex flex-col gap-1.5">
-              <span id={servingsLabelId} className="text-sm font-medium">
+              <span id={quantityLabelId} className="text-sm font-medium">
                 Servings
               </span>
               {/* oxlint-disable-next-line local/no-comments */}
               {/* The fieldset only groups; it doesn't stretch its content, so the pill is a div. */}
-              <fieldset aria-labelledby={servingsLabelId} className="m-0 min-w-0 border-0 p-0">
+              <fieldset aria-labelledby={quantityLabelId} className="m-0 min-w-0 border-0 p-0">
                 <div className="flex h-12 items-center rounded-full border border-line-strong bg-bg">
                   <button
                     type="button"
                     aria-label="Fewer servings"
-                    disabled={pending || !canRemoveServing(servings)}
-                    onClick={() => setServings(removeServing(servings))}
+                    disabled={pending || !canDecreaseQuantity(quantity)}
+                    onClick={() => setQuantity(decreaseQuantity(quantity))}
                     className={STEPPER}
                   >
                     <MinusIcon className="size-[18px]" />
                   </button>
                   <span aria-live="polite" className="min-w-9 text-center font-serif text-[22px]">
-                    {formatNumber(servings)}
+                    {formatNumber(quantity)}
                   </span>
                   <button
                     type="button"
                     aria-label="More servings"
-                    disabled={pending || !canAddServing(servings)}
-                    onClick={() => setServings(addServing(servings))}
+                    disabled={pending || !canIncreaseQuantity(quantity)}
+                    onClick={() => setQuantity(increaseQuantity(quantity))}
                     className={STEPPER}
                   >
                     <PlusIcon className="size-[18px]" />
@@ -280,9 +287,14 @@ export function FoodDialog({
             />
             <span className="text-sm text-muted">kcal</span>
           </div>
+          {!wholeQuantity && (
+            <p className="text-xs text-danger-text">
+              Servings are whole numbers now. Choose fewer or more servings to save.
+            </p>
+          )}
           <p className="text-xs text-muted">
-            {perServing !== undefined && servings !== 1
-              ? `${formatNumber(servings)} × ${formatNumber(perServing)} kcal = ${formatNumber(entryCalories)} kcal`
+            {perServing !== undefined && quantity !== 1
+              ? `${formatNumber(quantity)} × ${formatNumber(perServing)} kcal = ${formatNumber(entryCalories)} kcal`
               : 'As printed on the label, for one serving.'}
           </p>
         </div>

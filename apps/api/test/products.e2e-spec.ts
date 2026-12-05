@@ -137,13 +137,13 @@ describe('products (e2e)', () => {
   })
 
   describe('B — translation', () => {
-    it('B1 — sodium is converted from g to mg and every value is rounded to one decimal', async () => {
+    it('B1 — sodium is converted from g to mg and every value is rounded to two decimals', async () => {
       const product = await lookUp(
-        nutellaWith({}, { sodium_serving: 0.0068, proteins_serving: 0.945 }),
+        nutellaWith({}, { sodium_serving: 0.006834, proteins_serving: 0.9456 }),
       )
 
-      expect(product.sodium).toBe(6.8)
-      expect(product.protein).toBe(0.9)
+      expect(product.sodium).toBe(6.83)
+      expect(product.protein).toBe(0.95)
     })
 
     it('B2 — without per-serving calories the product comes per 100 g', async () => {
@@ -218,7 +218,7 @@ describe('products (e2e)', () => {
       )
 
       expect(product.servingSize).toBe('15 g')
-      expect(product.calories).toBe(80.1)
+      expect(product.calories).toBe(80.07)
     })
 
     it.each<[unknown, number | null]>([

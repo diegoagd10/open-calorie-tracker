@@ -1,15 +1,15 @@
-import { MAX_SERVINGS, MIN_SERVINGS, SERVINGS_STEP } from '@open-calorie-tracker/shared'
+import { MAX_QUANTITY, MIN_QUANTITY, toTwoDecimals } from '@open-calorie-tracker/shared'
 import { formatNumber } from '@/components/food-log/format'
 
-export const roundTenths = (value: number) => Math.round(value * 10) / 10
+export const isWholeQuantity = (quantity: number) => Number.isInteger(quantity)
 
-export const canAddServing = (servings: number) => servings + SERVINGS_STEP <= MAX_SERVINGS
+export const increaseQuantity = (quantity: number) => Math.floor(quantity) + 1
 
-export const canRemoveServing = (servings: number) => servings - SERVINGS_STEP >= MIN_SERVINGS
+export const decreaseQuantity = (quantity: number) => Math.ceil(quantity) - 1
 
-export const addServing = (servings: number) => servings + SERVINGS_STEP
+export const canIncreaseQuantity = (quantity: number) => increaseQuantity(quantity) <= MAX_QUANTITY
 
-export const removeServing = (servings: number) => servings - SERVINGS_STEP
+export const canDecreaseQuantity = (quantity: number) => decreaseQuantity(quantity) >= MIN_QUANTITY
 
 export const perServingValue = (value: string) => {
   const number = Number(value)
@@ -17,7 +17,7 @@ export const perServingValue = (value: string) => {
 }
 
 export const goalStatus = (today: number, goal: number) => {
-  if (today < goal) return `${formatNumber(roundTenths(goal - today))} to go`
+  if (today < goal) return `${formatNumber(toTwoDecimals(goal - today))} to go`
   if (today === goal) return 'goal reached'
-  return `${formatNumber(roundTenths(today - goal))} over`
+  return `${formatNumber(toTwoDecimals(today - goal))} over`
 }

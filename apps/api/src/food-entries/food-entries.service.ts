@@ -1,9 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
-import type {
-  CreateFoodEntryInput,
-  EditableFoodEntry,
-  FoodEntryInput,
-  FoodLogEntry,
+import {
+  type CreateFoodEntryInput,
+  type EditableFoodEntry,
+  type FoodEntryInput,
+  type FoodLogEntry,
+  perServingOf,
+  totalOf,
 } from '@open-calorie-tracker/shared'
 import { and, eq, getTableColumns, lt, sql } from 'drizzle-orm'
 import { Database } from '../db/database.js'
@@ -38,8 +40,6 @@ export const sourceIdOf = (source: FoodSource) =>
 const ownedBy = (userId: number, id: number) =>
   and(eq(foodEntries.id, id), eq(foodEntries.userId, userId))
 
-const round = (value: number) => Math.round(value * 100) / 100
-
 @Injectable()
 export class FoodEntriesService {
   constructor(
@@ -54,13 +54,12 @@ export class FoodEntriesService {
     const servingSize = await this.servingSizes.find(userId, servingSizeId)
     if (servingSize === undefined) throw new BadRequestException(['Unknown serving size'])
 
-    const times = (value: number | null | undefined) =>
-      value === undefined || value === null ? null : round(value * quantity)
+    const times = (value: number | null | undefined) => totalOf(value ?? null, quantity)
     const values = {
       name,
       servingSizeId,
       quantity,
-      calories: round(calories * quantity),
+      calories: totalOf(calories, quantity),
       protein: times(nutrients.protein),
       carbohydrate: times(nutrients.carbohydrate),
       fat: times(nutrients.fat),
@@ -81,8 +80,7 @@ export class FoodEntriesService {
     if (entry === undefined) throw new NotFoundException()
 
     const { quantity, loggedAt } = entry.entry
-    const perServing = (value: number) => Math.round((value / quantity) * 10) / 10
-    const nutrient = (value: number | null) => (value === null ? null : perServing(value))
+    const nutrient = (value: number | null) => perServingOf(value, quantity)
     return {
       id,
       loggedAt: loggedAt.toISOString(),
@@ -90,7 +88,7 @@ export class FoodEntriesService {
       servingSizeId: entry.entry.servingSizeId,
       servingSize: entry.servingSize,
       quantity,
-      calories: perServing(entry.entry.calories),
+      calories: perServingOf(entry.entry.calories, quantity),
       protein: nutrient(entry.entry.protein),
       carbohydrate: nutrient(entry.entry.carbohydrate),
       fat: nutrient(entry.entry.fat),

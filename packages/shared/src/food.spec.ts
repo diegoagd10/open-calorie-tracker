@@ -3,9 +3,8 @@ import {
   MAX_FOOD_NAME_LENGTH,
   MAX_PER_SERVING,
   MAX_SERVING_SIZE_LENGTH,
-  MAX_SERVINGS,
-  MIN_SERVINGS,
-  SERVINGS_STEP,
+  MAX_QUANTITY,
+  MIN_QUANTITY,
   createFoodEntrySchema,
   filterPerServingInput,
   foodEntrySchema,
@@ -17,7 +16,7 @@ const NUTRIENTS = ['protein', 'carbohydrate', 'fat', 'fiber', 'sugar', 'sodium']
 const GREEK_YOGURT = {
   name: 'Greek yogurt with honey',
   servingSizeId: 7,
-  quantity: 1.5,
+  quantity: 2,
   calories: 180,
   protein: 17,
   carbohydrate: 20,
@@ -27,9 +26,9 @@ const GREEK_YOGURT = {
   sodium: 85,
 }
 
-describe('servings', () => {
-  it('go from 0.5 to 20 in steps of 0.5', () => {
-    expect([MIN_SERVINGS, MAX_SERVINGS, SERVINGS_STEP]).toEqual([0.5, 20, 0.5])
+describe('quantity', () => {
+  it('goes from 1 to 20', () => {
+    expect([MIN_QUANTITY, MAX_QUANTITY]).toEqual([1, 20])
   })
 })
 
@@ -52,9 +51,11 @@ describe('foodEntrySchema', () => {
 
   it.each([
     ['the longest name', { name: 'a'.repeat(MAX_FOOD_NAME_LENGTH) }],
-    ['the fewest servings', { quantity: MIN_SERVINGS }],
-    ['the most servings', { quantity: MAX_SERVINGS }],
+    ['the fewest servings', { quantity: MIN_QUANTITY }],
+    ['the most servings', { quantity: MAX_QUANTITY }],
     ['one decimal of calories', { calories: 12.5 }],
+    ['two decimals of calories', { calories: 12.02 }],
+    ['two decimals of a nutrient', { protein: 12.02 }],
     ['the most calories', { calories: MAX_PER_SERVING }],
     ['the most of a nutrient', { sodium: MAX_PER_SERVING }],
   ])('accepts %s', (_case, change) => {
@@ -69,12 +70,13 @@ describe('foodEntrySchema', () => {
     ['a serving size id sent as text', { servingSizeId: '7' }],
     ['a serving size id that is not a whole number', { servingSizeId: 1.5 }],
     ['no servings', { quantity: 0 }],
-    ['servings off the 0.5 steps', { quantity: 0.25 }],
-    ['more servings than the maximum', { quantity: MAX_SERVINGS + SERVINGS_STEP }],
+    ['a quantity of half a serving', { quantity: 0.5 }],
+    ['a quantity that is not a whole number', { quantity: 1.5 }],
+    ['more servings than the maximum', { quantity: MAX_QUANTITY + 1 }],
     ['servings sent as text', { quantity: '1' }],
     ['missing calories', { calories: undefined }],
     ['negative calories', { calories: -1 }],
-    ['calories with two decimals', { calories: 12.55 }],
+    ['calories with three decimals', { calories: 12.555 }],
     ['more calories than the maximum', { calories: MAX_PER_SERVING + 1 }],
     ['calories sent as text', { calories: '180' }],
     ['an unknown key', { source: 'manual' }],
@@ -84,7 +86,7 @@ describe('foodEntrySchema', () => {
 
   it.each(
     NUTRIENTS.flatMap((nutrient) =>
-      [-1, 12.55, MAX_PER_SERVING + 0.1].map((value) => [nutrient, value] as const),
+      [-1, 12.555, MAX_PER_SERVING + 0.01].map((value) => [nutrient, value] as const),
     ),
   )('rejects %s of %s', (nutrient, value) => {
     expect(foodEntrySchema.safeParse({ ...GREEK_YOGURT, [nutrient]: value }).success).toBe(false)
@@ -141,9 +143,10 @@ describe('filterPerServingInput', () => {
   it.each([
     ['180', '', '180'],
     ['0', '', '0'],
-    ['12.55', '12.5', '12.5'],
+    ['12.02', '12.0', '12.02'],
+    ['12.555', '12.55', '12.55'],
     ['abc-1,8', '', '18'],
-    ['1.2.3', '', '1.2'],
+    ['1.2.3.4', '', '1.23'],
     [String(MAX_PER_SERVING), '', String(MAX_PER_SERVING)],
     ['', '180', ''],
   ])('turns %j, entered over %j, into %j', (next, previous, expected) => {
