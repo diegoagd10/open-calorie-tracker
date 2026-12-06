@@ -153,7 +153,7 @@ const noAvoidedTerms = defineRule({
     const isSpec = SPEC_FILE.test(context.filename)
 
     return {
-      Program(node) {
+      Program() {
         const stem = basename(context.filename, extname(context.filename))
         const hit = matchAvoided(identifierWords(stem))
         if (hit !== undefined) {
@@ -162,7 +162,6 @@ const noAvoidedTerms = defineRule({
             messageId: 'avoided',
             data: { phrase: hit.phrase, term: hit.term },
           })
-          void node
         }
       },
       VariableDeclarator(node) {
