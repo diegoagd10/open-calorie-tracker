@@ -1,6 +1,6 @@
 import type { Page } from 'playwright'
 import { expect } from 'vite-plus/test'
-import { TIME_ZONE, eventually } from './browser'
+import { TIME_ZONE, alertIn, eventually } from './browser'
 import { SEEDED } from './fixtures'
 
 const { proxyUrl: PROXY_URL, webUrl: WEB_URL } = SEEDED
@@ -80,9 +80,7 @@ export const weightPage = (page: Page) => {
       main.getByText('Set your starting and goal weight in Settings to see your progress.'),
     noGoalSettingsLink: () => main.getByRole('link', { name: 'Settings' }),
     goalReached: () => main.getByText('Goal reached'),
-    // oxlint-disable-next-line local/no-comments
-    // The page's Alert, scoped to <main> because Next.js renders its own role="alert" route announcer.
-    alert: () => main.getByRole('alert'),
+    alert: () => alertIn(main),
     // oxlint-disable-next-line local/no-comments
     // canvas-confetti draws on a canvas it adds to the body.
     confetti: () => page.locator('body > canvas'),

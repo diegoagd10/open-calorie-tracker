@@ -7,6 +7,7 @@ import {
 } from '@open-calorie-tracker/shared'
 import { type Browser, type Page, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { alertIn } from './browser'
 import { deleteAllUsers } from './database'
 import { clearFault, injectFault } from './fault-proxy'
 import { EMPTY } from './fixtures'
@@ -70,9 +71,7 @@ describe('Register page (e2e)', () => {
     ])
   }
 
-  // oxlint-disable-next-line local/no-comments
-  // Scoped to the form because Next.js renders its own role="alert" route announcer.
-  const alert = () => page.getByRole('form', { name: 'Create account' }).getByRole('alert')
+  const alert = () => alertIn(page.getByRole('form', { name: 'Create account' }))
 
   const accessTokenCookie = async () =>
     (await page.context().cookies()).find((cookie) => cookie.name === 'access_token')

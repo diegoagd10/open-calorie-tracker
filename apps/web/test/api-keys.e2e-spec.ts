@@ -16,7 +16,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
 import { seedApiKey } from '../../api/src/db/seed'
-import { MOBILE, TIME_ZONE, box, eventually, sameRow, textOf } from './browser'
+import { MOBILE, TIME_ZONE, alertIn, box, eventually, sameRow, textOf } from './browser'
 import { deleteApiKey } from './database'
 import { type Fault, clearFault, injectFault, receivedRequests } from './fault-proxy'
 import { API_KEY_SECRET, SEEDED, signAccessToken } from './fixtures'
@@ -69,9 +69,7 @@ const apiKeysSection = (page: Page) => {
     section: () => section,
     heading: () => section.getByRole('heading', { level: 2, name: 'API keys' }),
     create: () => section.getByRole('button', { name: 'Create API key' }),
-    // oxlint-disable-next-line local/no-comments
-    // The section's Alert, apart from the role="alert" route announcer Next.js renders.
-    alert: () => section.getByRole('alert'),
+    alert: () => alertIn(section),
     empty: () => section.getByText('No API keys yet'),
     footnote: () =>
       section.getByText(
@@ -563,7 +561,7 @@ describe('API keys (e2e)', () => {
         await keys.createKey().click()
 
         await expect
-          .poll(() => keys.createDialog().getByRole('alert').textContent(), eventually)
+          .poll(() => alertIn(keys.createDialog()).textContent(), eventually)
           .toBe(GENERIC_ERROR_MESSAGE)
         expect(await keys.nameField().inputValue()).toBe('Shortcuts on iPhone')
         expect(await keys.expiry('1 year').isChecked()).toBe(true)
@@ -816,7 +814,7 @@ describe('API keys (e2e)', () => {
         await keys.dialogButton(keys.revokeDialog(), 'Revoke key').click()
 
         await expect
-          .poll(() => keys.revokeDialog().getByRole('alert').textContent(), eventually)
+          .poll(() => alertIn(keys.revokeDialog()).textContent(), eventually)
           .toBe(GENERIC_ERROR_MESSAGE)
         expect(await keys.item('Home Assistant').isVisible()).toBe(true)
       },
@@ -831,9 +829,7 @@ describe('API keys (e2e)', () => {
 
       await expect.poll(isHidden(keys.revokeDialog()), eventually).toBe(true)
       await expect.poll(() => keys.empty().isVisible(), eventually).toBe(true)
-      expect(await page.getByRole('alert').filter({ hasText: GENERIC_ERROR_MESSAGE }).count()).toBe(
-        0,
-      )
+      expect(await alertIn(page).filter({ hasText: GENERIC_ERROR_MESSAGE }).count()).toBe(0)
     })
 
     it('goes to the login page when the session expired before revoking', async () => {

@@ -9,7 +9,7 @@ import {
 import { type Browser, type BrowserContext, type Locator, type Page, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { box, eventually, sameRow, textOf } from './browser'
+import { alertIn, box, eventually, sameRow, textOf } from './browser'
 import { homePage, openHome, seedDailyGoals } from './daily-log'
 import { type Fault, clearFault, injectFault, receivedRequests } from './fault-proxy'
 import { INVALID_TOKENS, SEEDED, SEED_USER, signAccessToken } from './fixtures'
@@ -66,13 +66,9 @@ const settingsPage = (page: Page) => ({
       .getByRole('textbox', { name: label, exact: true }),
   goalFields: () => page.getByRole('form', { name: 'Daily goals' }).getByRole('textbox'),
   save: () => page.getByRole('form', { name: 'Daily goals' }).getByRole('button'),
-  // oxlint-disable-next-line local/no-comments
-  // The section's Alert, apart from the role="alert" route announcer Next.js renders.
-  goalsAlert: () => page.getByRole('region', { name: 'Daily goals' }).getByRole('alert'),
+  goalsAlert: () => alertIn(page.getByRole('region', { name: 'Daily goals' })),
   username: () => page.getByRole('region', { name: 'Profile' }).getByLabel('Username'),
-  // oxlint-disable-next-line local/no-comments
-  // The section's Alert, apart from the role="alert" route announcer Next.js renders.
-  profileAlert: () => page.getByRole('region', { name: 'Profile' }).getByRole('alert'),
+  profileAlert: () => alertIn(page.getByRole('region', { name: 'Profile' })),
   goalsSaved: () =>
     page.getByRole('region', { name: 'Daily goals' }).getByText('Daily goals saved.'),
 })
@@ -823,8 +819,8 @@ describe('Settings page (e2e)', () => {
 
       await save().click()
 
-      await expect.poll(() => region().getByRole('alert').isVisible(), eventually).toBe(true)
-      expect(await textOf(region().getByRole('alert'))).toBe(GENERIC_ERROR_MESSAGE)
+      await expect.poll(() => alertIn(region()).isVisible(), eventually).toBe(true)
+      expect(await textOf(alertIn(region()))).toBe(GENERIC_ERROR_MESSAGE)
       expect(await saved().isVisible()).toBe(false)
     })
   })
@@ -856,7 +852,7 @@ describe('Settings page (e2e)', () => {
     const submit = () => dialog().locator('button[type="submit"]')
     const cancel = () => dialog().getByRole('button', { name: 'Cancel' })
     const close = () => dialog().getByRole('button', { name: 'Close' })
-    const dialogAlert = () => dialog().getByRole('alert')
+    const dialogAlert = () => alertIn(dialog())
     const usedToLogIn = () => profile().getByText('Used to log in on this server.')
     const changed = () => profile().getByRole('status')
 
