@@ -4,7 +4,12 @@ export default defineConfig({
   lint: {
     ignorePatterns: ['**/dist/**', '**/dist-test/**', '**/.next/**', '**/next-env.d.ts'],
     plugins: ['typescript', 'unicorn', 'oxc', 'import'],
-    jsPlugins: ['./lint/no-comments.ts', './lint/case-ids.ts', './lint/no-cached-read.ts'],
+    jsPlugins: [
+      './lint/no-comments.ts',
+      './lint/case-ids.ts',
+      './lint/no-cached-read.ts',
+      './lint/no-page-alert.ts',
+    ],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -22,6 +27,7 @@ export default defineConfig({
       'typescript/switch-exhaustiveness-check': 'error',
       'local/no-comments': 'error',
       'web/no-cached-read': 'error',
+      'web-tests/no-page-alert': 'error',
     },
     overrides: [
       {

@@ -2,7 +2,7 @@ import { GENERIC_ERROR_MESSAGE } from '@open-calorie-tracker/shared'
 import { type Browser, type BrowserContext, type Page, type Route, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { box, eventually, sameRow } from './browser'
+import { alertIn, box, eventually, sameRow } from './browser'
 import { homePage, openHome } from './daily-log'
 import { clearFault, injectFault } from './fault-proxy'
 import { INVALID_TOKENS, SEEDED, SEED_USER } from './fixtures'
@@ -201,10 +201,7 @@ describe('Log out (e2e)', () => {
       await banner.logOut().click()
 
       await expect
-        .poll(
-          () => page.getByRole('alert').filter({ hasText: GENERIC_ERROR_MESSAGE }).count(),
-          eventually,
-        )
+        .poll(() => alertIn(page).filter({ hasText: GENERIC_ERROR_MESSAGE }).count(), eventually)
         .toBe(1)
       expect(page.url()).toBe(`${WEB_URL}/`)
       expect(await home.summary('Calories').isVisible()).toBe(true)

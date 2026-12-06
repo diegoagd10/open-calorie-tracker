@@ -16,6 +16,11 @@ export const MOBILE = {
   hasTouch: true,
 }
 
+// oxlint-disable-next-line local/no-comments
+// Next.js renders <next-route-announcer> with its own role="alert", so a query on the page matches
+// that announcer as well as the alert under test.
+export const alertIn = (scope: Page | Locator) => scope.getByRole('alert')
+
 export const textOf = async (locator: Locator) =>
   (await locator.innerText()).replaceAll(/\s+/g, ' ').trim()
 

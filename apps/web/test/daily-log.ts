@@ -3,7 +3,7 @@ import { dayRange } from '../../api/src/daily-log/day'
 import type { Database } from '../../api/src/db/database'
 import { seedDailyGoals, seedFoodEntry, seedWaterEntry } from '../../api/src/db/seed'
 import { expect } from 'vite-plus/test'
-import { TIME_ZONE, eventually } from './browser'
+import { TIME_ZONE, alertIn, eventually } from './browser'
 import { receivedRequests } from './fault-proxy'
 import { SEEDED } from './fixtures'
 
@@ -78,9 +78,7 @@ export const homePage = (page: Page) => ({
   progress: (name: string) => page.getByRole('progressbar', { name, exact: true }),
   footer: () => page.getByRole('contentinfo'),
   loader: () => page.getByRole('status', { name: 'Reloading' }),
-  // oxlint-disable-next-line local/no-comments
-  // The page's Alert, scoped to <main> because Next.js renders its own role="alert" route announcer.
-  alert: () => page.getByRole('main').getByRole('alert'),
+  alert: () => alertIn(page.getByRole('main')),
 })
 
 // oxlint-disable-next-line local/no-comments
