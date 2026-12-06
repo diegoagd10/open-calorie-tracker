@@ -9,6 +9,7 @@ export default defineConfig({
       './lint/case-ids.ts',
       './lint/no-cached-read.ts',
       './lint/no-page-alert.ts',
+      './lint/glossary.ts',
     ],
     options: {
       typeAware: true,
@@ -28,6 +29,7 @@ export default defineConfig({
       'local/no-comments': 'error',
       'web/no-cached-read': 'error',
       'web-tests/no-page-alert': 'error',
+      'glossary/no-avoided-terms': 'error',
     },
     overrides: [
       {

@@ -8,7 +8,7 @@
   "apps/api/src/water-entries/water-entries.service.ts": "3ee0a0211bc82b2da327909d79f28ed6071781e1",
   "apps/web/src/components/food-log/food-log.tsx": "1739bfde61ab198df0f4836564cc8fa798d57a15",
   "apps/web/src/components/food-log/use-daily-log.ts": "be10dbe52c5414de1744ffc3767fb5ab99e8612c",
-  "apps/web/src/components/food/food-dialog.tsx": "2e29c4dbcaacbaf0cc9b48512289d74ff4f39b71",
+  "apps/web/src/components/food/food-dialog.tsx": "1efcb2443c004c3fd37ab86b18cc72a356396fcd",
   "apps/web/src/components/food/food-requests.ts": "e8184843efdfa2bb68fbcec7df8dc709a9a0ef49",
   "apps/web/src/components/requests.ts": "7f919d26ccee55840458b361d1af7006acc54438",
   "apps/web/src/components/use-request-id.ts": "075ec66fe4929135194d64020aca7098ba4c72cf",

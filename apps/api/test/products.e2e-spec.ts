@@ -108,7 +108,7 @@ describe('products (e2e)', () => {
       ])
     })
 
-    it('A3 — the answer is a valid food for log_food once given servings', async () => {
+    it('A3 — the answer is a valid food for log_food once given a quantity', async () => {
       const {
         barcode: _barcode,
         brand: _brand,

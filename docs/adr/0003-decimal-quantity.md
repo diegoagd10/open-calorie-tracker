@@ -2,7 +2,7 @@
 
 Supersedes `0001-whole-number-quantity.md`.
 
-Labels describe a serving that people often eat only part of, such as half a cup. So a **Quantity** is a number from 0.01 to 20 with at most two decimals (`MIN_QUANTITY`, `MAX_QUANTITY` and `quantity` in `foodEntrySchema`, `packages/shared/src/food.ts`). The same rule applies to adding and editing a Food entry, both through the REST API and through the MCP tools. In the Add food and Edit food dialogs, `More servings` and `Fewer servings` step by 0.5 (`QUANTITY_STEP` in `apps/web/src/components/food/servings.ts`) and stop at 0.01 and 20. A step keeps the decimals it started from, so 2.62 becomes 3.12. Other values, such as 2.62, come from the API.
+Labels describe a serving that people often eat only part of, such as half a cup. So a **Quantity** is a number from 0.01 to 20 with at most two decimals (`MIN_QUANTITY`, `MAX_QUANTITY` and `quantity` in `foodEntrySchema`, `packages/shared/src/food.ts`). The same rule applies to adding and editing a Food entry, both through the REST API and through the MCP tools. In the Add food and Edit food dialogs, `More servings` and `Fewer servings` step by 0.5 (`QUANTITY_STEP` in `apps/web/src/components/food/quantity.ts`) and stop at 0.01 and 20. A step keeps the decimals it started from, so 2.62 becomes 3.12. Other values, such as 2.62, come from the API.
 
 The **Entry total** is the **Per-serving value** times the Quantity, rounded to two decimals by `totalOf` (`toTwoDecimals` in `packages/shared`). With a whole Quantity, nothing is rounded away, as `0001` explains. With a decimal Quantity, the product can have up to four decimals, and the rounding changes it: 12.01 × 0.5 = 6.005, which is stored as 6.01.
 
