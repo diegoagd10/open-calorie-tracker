@@ -14,7 +14,7 @@ import {
 } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { MOBILE, box, eventually, holdRequests, isHidden, textOf } from './browser'
+import { MOBILE, alertIn, box, eventually, holdRequests, isHidden, textOf } from './browser'
 import { deleteWaterEntry } from './database'
 import {
   homePage,
@@ -638,7 +638,7 @@ describe('Water (e2e)', () => {
       await preset(addDialog(), 'Bottle').click()
 
       await expect
-        .poll(() => addDialog().getByRole('alert').textContent(), eventually)
+        .poll(() => alertIn(addDialog()).textContent(), eventually)
         .toBe(GENERIC_ERROR_MESSAGE)
       expect(await addDialog().isVisible()).toBe(true)
       expect(await amountField(addDialog()).inputValue()).toBe('12.5')
@@ -657,7 +657,7 @@ describe('Water (e2e)', () => {
       await openAddDialog()
       await preset(addDialog(), 'Bottle').click()
       await expect
-        .poll(() => addDialog().getByRole('alert').textContent(), eventually)
+        .poll(() => alertIn(addDialog()).textContent(), eventually)
         .toBe(GENERIC_ERROR_MESSAGE)
 
       await preset(addDialog(), 'Bottle').click()
@@ -675,7 +675,7 @@ describe('Water (e2e)', () => {
       await saveSubmit().click()
 
       await expect
-        .poll(() => editDialog().getByRole('alert').textContent(), eventually)
+        .poll(() => alertIn(editDialog()).textContent(), eventually)
         .toBe(GENERIC_ERROR_MESSAGE)
       expect(await editDialog().isVisible()).toBe(true)
       expect(await amountField(editDialog()).inputValue()).toBe('30')
@@ -690,7 +690,7 @@ describe('Water (e2e)', () => {
       await confirmDelete().click()
 
       await expect
-        .poll(() => confirmation().getByRole('alert').textContent(), eventually)
+        .poll(() => alertIn(confirmation()).textContent(), eventually)
         .toBe(GENERIC_ERROR_MESSAGE)
       expect(await entryTexts()).toEqual([`${timeLabel(FIRST)} Water 16 fl oz`])
     })
@@ -808,9 +808,7 @@ describe('Water (e2e)', () => {
       await expect
         .poll(() => textOf(home.dailyLog()), eventually)
         .toContain('No entries for this day')
-      expect(await page.getByRole('alert').filter({ hasText: GENERIC_ERROR_MESSAGE }).count()).toBe(
-        0,
-      )
+      expect(await alertIn(page).filter({ hasText: GENERIC_ERROR_MESSAGE }).count()).toBe(0)
     })
   })
 

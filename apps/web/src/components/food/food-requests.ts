@@ -7,7 +7,7 @@ import { type Outcome, sendRequest } from '@/components/requests'
 
 export const loadServingSizes = async (): Promise<ServingSize[]> => {
   try {
-    const response = await fetch('/api/serving-sizes')
+    const response = await fetch('/api/serving-sizes', { cache: 'no-store' })
     return response.ok ? ((await response.json()) as ServingSize[]) : []
   } catch {
     return []

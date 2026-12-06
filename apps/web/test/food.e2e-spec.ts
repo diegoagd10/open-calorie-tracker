@@ -16,7 +16,7 @@ import {
 } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { MOBILE, box, eventually, holdRequests, isHidden, textOf } from './browser'
+import { MOBILE, alertIn, box, eventually, holdRequests, isHidden, textOf } from './browser'
 import {
   homePage,
   minutesIntoToday,
@@ -1267,7 +1267,7 @@ describe('Food (e2e)', () => {
       await confirmDelete().click()
 
       await expect
-        .poll(() => confirmation().getByRole('alert').textContent(), eventually)
+        .poll(() => alertIn(confirmation()).textContent(), eventually)
         .toBe(GENERIC_ERROR_MESSAGE)
       expect(await keepIt().isEnabled()).toBe(true)
       expect(await confirmDelete().isEnabled()).toBe(true)
@@ -1305,9 +1305,7 @@ describe('Food (e2e)', () => {
       await expect.poll(isHidden(confirmation()), eventually).toBe(true)
       expect(await editDialog().isVisible()).toBe(false)
       await expect.poll(entryTexts, eventually).toEqual([BREAKFAST_ROW])
-      expect(await page.getByRole('alert').filter({ hasText: GENERIC_ERROR_MESSAGE }).count()).toBe(
-        0,
-      )
+      expect(await alertIn(page).filter({ hasText: GENERIC_ERROR_MESSAGE }).count()).toBe(0)
     })
 
     it('E4 — goes to the login page when the session expired before deleting', async () => {
@@ -1453,7 +1451,7 @@ describe('Food (e2e)', () => {
   describe('failures and timing', () => {
     const NEW_BOWL: Food = { name: 'Oatmeal', servingSize: '1 bowl', calories: '150' }
 
-    const alertText = () => dialog().getByRole('alert').textContent()
+    const alertText = () => alertIn(dialog()).textContent()
 
     it('keeps the dialog open with what was typed when saving fails, and lets the user retry', async () => {
       await page.route(FOOD_ENTRIES_URL, (route) => route.fulfill({ status: 500 }))
@@ -1655,9 +1653,7 @@ describe('Food (e2e)', () => {
 
       await expect.poll(isHidden(editDialog()), eventually).toBe(true)
       await expect.poll(entryTexts, eventually).toEqual([expect.stringContaining('Breakfast')])
-      expect(await page.getByRole('alert').filter({ hasText: GENERIC_ERROR_MESSAGE }).count()).toBe(
-        0,
-      )
+      expect(await alertIn(page).filter({ hasText: GENERIC_ERROR_MESSAGE }).count()).toBe(0)
     })
   })
 
