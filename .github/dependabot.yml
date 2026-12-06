@@ -9,6 +9,11 @@ updates:
       interval: weekly
       time: '12:00'
       timezone: America/New_York
+    ignore:
+      # Locked to the vitest version bundled by vite-plus; check-vite-plus-versions.ts
+      # fails pnpm check if vite-plus moves to a newer vitest.
+      - dependency-name: vitest
+      - dependency-name: '@vitest/coverage-v8'
     groups:
       minor-and-patch:
         update-types:
