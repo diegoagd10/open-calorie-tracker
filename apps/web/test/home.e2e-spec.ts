@@ -96,7 +96,7 @@ describe('Home page (e2e)', () => {
         expect(await entry.getByRole('img', { name: 'Food' }).isVisible()).toBe(true)
       })
 
-      it('shows the portion as serving size × quantity', async () => {
+      it('shows the serving size × quantity', async () => {
         await seedFoodEntry(
           database,
           food(username, { name: 'Café', servingSize: '1 cup', quantity: 2 }),

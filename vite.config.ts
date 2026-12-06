@@ -4,7 +4,7 @@ export default defineConfig({
   lint: {
     ignorePatterns: ['**/dist/**', '**/dist-test/**', '**/.next/**', '**/next-env.d.ts'],
     plugins: ['typescript', 'unicorn', 'oxc', 'import'],
-    jsPlugins: ['./lint/no-comments.ts', './lint/case-ids.ts'],
+    jsPlugins: ['./lint/no-comments.ts', './lint/case-ids.ts', './lint/glossary.ts'],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -21,6 +21,7 @@ export default defineConfig({
       'typescript/consistent-type-imports': 'error',
       'typescript/switch-exhaustiveness-check': 'error',
       'local/no-comments': 'error',
+      'glossary/no-avoided-terms': 'error',
     },
     overrides: [
       {

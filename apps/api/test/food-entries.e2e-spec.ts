@@ -98,7 +98,7 @@ describe('food entries (e2e)', () => {
     sodium: 85.5,
   })
 
-  it('creates an entry at the current time with 201, multiplied by the servings', async () => {
+  it('creates an entry at the current time with 201, multiplied by the quantity', async () => {
     const before = Date.now()
 
     const response = await create(greekYogurt())
@@ -290,7 +290,7 @@ describe('food entries (e2e)', () => {
   })
 
   describe('PATCH /v1/food-entries/:id', () => {
-    it('replaces the entry with 200, multiplied by the servings, keeping its time and source', async () => {
+    it('replaces the entry with 200, multiplied by the quantity, keeping its time and source', async () => {
       const created = (await create(greekYogurt())).body as FoodLogEntry
 
       const response = await update(created.id, {

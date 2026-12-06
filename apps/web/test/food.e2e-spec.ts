@@ -62,7 +62,7 @@ type NutrientLabel = (typeof NUTRIENTS)[number]['label']
 type Food = {
   name: string
   servingSize: string
-  servings?: number
+  quantity?: number
   calories: string
   nutrients?: Partial<Record<NutrientLabel, string>>
 }
@@ -70,7 +70,7 @@ type Food = {
 const GREEK_YOGURT: Food = {
   name: 'Greek yogurt with honey',
   servingSize: '1 cup (245 g)',
-  servings: 3,
+  quantity: 3,
   calories: '90',
   nutrients: {
     Protein: '8.5',
@@ -173,7 +173,7 @@ describe('Food (e2e)', () => {
   const button = (name: string) => dialog().getByRole('button', { name, exact: true })
   const foodField = () => dialog().getByRole('textbox', { name: 'Food', exact: true })
   const servingField = () => dialog().getByRole('combobox', { name: 'Serving size' })
-  const servings = () => dialog().getByRole('group', { name: 'Servings' })
+  const quantityField = () => dialog().getByRole('group', { name: 'Servings' })
   const caloriesField = () => dialog().getByRole('textbox', { name: 'Calories per serving' })
   const nutrientsToggle = () => dialog().getByRole('button', { name: /^Nutrients/ })
   const nutrientField = (label: NutrientLabel) => {
@@ -226,25 +226,19 @@ describe('Food (e2e)', () => {
     await expect.poll(() => confirmation().isVisible(), eventually).toBe(true)
   }
 
-  const setServings = async (target: number) => {
-    let current = Number(await textOf(servings()))
+  const setQuantity = async (target: number) => {
+    let current = Number(await textOf(quantityField()))
     while (current !== target) {
       await button(current < target ? 'More servings' : 'Fewer servings').click()
-      current = Number(await textOf(servings()))
+      current = Number(await textOf(quantityField()))
     }
   }
 
-  const fillForm = async ({
-    name,
-    servingSize,
-    servings: count = 1,
-    calories,
-    nutrients,
-  }: Food) => {
+  const fillForm = async ({ name, servingSize, quantity = 1, calories, nutrients }: Food) => {
     await foodField().fill(name)
     await servingField().fill(servingSize)
     await caloriesField().click()
-    await setServings(count)
+    await setQuantity(quantity)
     await caloriesField().fill(calories)
     if (nutrients !== undefined) {
       await nutrientsToggle().click()
@@ -290,7 +284,7 @@ describe('Food (e2e)', () => {
       expect(await button('Fewer servings').isEnabled()).toBe(true)
       await button('Fewer servings').click()
 
-      expect(await textOf(servings())).toBe('0.5')
+      expect(await textOf(quantityField())).toBe('0.5')
       expect(await submit().isEnabled()).toBe(true)
       await submit().click()
 
@@ -311,7 +305,7 @@ describe('Food (e2e)', () => {
       expect(await dialogText()).toContain(`1,240 of 1,600 kcal today · 360 to go`)
       expect(await foodField().inputValue()).toBe('')
       expect(await servingField().inputValue()).toBe('')
-      expect(await textOf(servings())).toBe('1')
+      expect(await textOf(quantityField())).toBe('1')
       expect(await caloriesField().inputValue()).toBe('')
       expect(await nutrientsToggle().getAttribute('aria-expanded')).toBe('false')
       expect(await textOf(nutrientsToggle())).toContain('Optional · protein, carbs, fat and more')
@@ -395,19 +389,19 @@ describe('Food (e2e)', () => {
       [2, 'Fewer servings', '1.5'],
       [0.5, 'Fewer servings', String(MIN_QUANTITY)],
       [MAX_QUANTITY - 0.5, 'More servings', String(MAX_QUANTITY)],
-    ])('changes %s servings with %s to %s', async (from, stepper, shown) => {
-      await setServings(from)
+    ])('changes quantity %s with %s to %s', async (from, stepper, shown) => {
+      await setQuantity(from)
 
       await button(stepper).click()
 
-      expect(await textOf(servings())).toBe(shown)
+      expect(await textOf(quantityField())).toBe(shown)
     })
 
     it.each([
       ['Fewer servings', MIN_QUANTITY],
       ['More servings', MAX_QUANTITY],
     ])('disables %s at %s', async (stepper, at) => {
-      await setServings(at)
+      await setQuantity(at)
 
       expect(await button(stepper).isDisabled()).toBe(true)
     })
@@ -439,7 +433,7 @@ describe('Food (e2e)', () => {
       expect(await dialog().isVisible()).toBe(true)
     })
 
-    it('explains the calories per serving, and the multiplication once servings is not 1', async () => {
+    it('explains the calories per serving, and the multiplication once quantity is not 1', async () => {
       await caloriesField().fill('180')
       expect(await dialogText()).toContain('As printed on the label, for one serving.')
 
@@ -455,7 +449,7 @@ describe('Food (e2e)', () => {
       await seedCalories(1240)
       await openDialog()
 
-      await fillForm({ name: 'Greek yogurt', servingSize: '1 cup', servings: 3, calories: '90' })
+      await fillForm({ name: 'Greek yogurt', servingSize: '1 cup', quantity: 3, calories: '90' })
 
       expect(await dialogText()).toContain('With 270 kcal: 1,510 / 1,600 kcal')
       expect(await dialogText()).not.toContain('over')
@@ -466,7 +460,7 @@ describe('Food (e2e)', () => {
       await seedCalories(1240)
       await openDialog()
 
-      await fillForm({ name: 'Granola', servingSize: '1 cup', servings: 3, calories: '33.33' })
+      await fillForm({ name: 'Granola', servingSize: '1 cup', quantity: 3, calories: '33.33' })
 
       expect(await dialogText()).toContain('3 × 33.33 kcal = 99.99 kcal')
       expect(await dialogText()).toContain('With 99.99 kcal: 1,339.99 / 1,600 kcal')
@@ -478,7 +472,7 @@ describe('Food (e2e)', () => {
       await seedCalories(1520)
       await openDialog()
 
-      await fillForm({ name: 'Pizza', servingSize: '1 slice', servings: 2, calories: '225' })
+      await fillForm({ name: 'Pizza', servingSize: '1 slice', quantity: 2, calories: '225' })
 
       const preview = dialog().getByText('With 450 kcal: 1,970 / 1,600 kcal · 370 over')
       expect(await preview.isVisible()).toBe(true)
@@ -690,12 +684,12 @@ describe('Food (e2e)', () => {
       expect(await nutrientField(label).inputValue()).toBe(shown)
     })
 
-    it('leaves the nutrients as typed when the servings change, with no breakdown', async () => {
+    it('leaves the nutrients as typed when the quantity changes, with no breakdown', async () => {
       await nutrientsToggle().click()
       await nutrientField('Protein').fill('17')
-      await setServings(3)
+      await setQuantity(3)
 
-      await setServings(4)
+      await setQuantity(4)
 
       expect(await nutrientField('Protein').inputValue()).toBe('17')
       expect(await dialogText()).not.toContain('This entry adds')
@@ -703,7 +697,7 @@ describe('Food (e2e)', () => {
   })
 
   describe('saving', () => {
-    it('adds the food multiplied by the servings at the top of the log', async () => {
+    it('adds the food multiplied by the quantity at the top of the log', async () => {
       await seedCalories(1240)
       await seedServingSizes(['1 cup (245 g)'])
       await openDialog()
@@ -736,7 +730,7 @@ describe('Food (e2e)', () => {
       await addFood({
         name: 'Granola',
         servingSize: '1 cup',
-        servings: 3,
+        quantity: 3,
         calories: '12.02',
         nutrients: { Protein: '0.01' },
       })
@@ -877,14 +871,14 @@ describe('Food (e2e)', () => {
           calories: 393,
         })
         await openEditDialog('Granola')
-        expect(await textOf(servings())).toBe('2.62')
+        expect(await textOf(quantityField())).toBe('2.62')
         await foodField().fill('Granola with milk')
         expect(await submit().isEnabled()).toBe(true)
         expect(await textOf(submit())).toBe('Save 393 kcal')
 
         await button(stepper).click()
 
-        expect(await textOf(servings())).toBe(shown)
+        expect(await textOf(quantityField())).toBe(shown)
         expect(await textOf(submit())).toBe(label)
         await save()
         await expect
@@ -898,7 +892,7 @@ describe('Food (e2e)', () => {
 
       expect(await foodField().inputValue()).toBe('Greek yogurt with honey')
       expect(await servingField().inputValue()).toBe('1 cup (245 g)')
-      expect(await textOf(servings())).toBe('3')
+      expect(await textOf(quantityField())).toBe('3')
       expect(await caloriesField().inputValue()).toBe('90')
       expect(await nutrientsToggle().getAttribute('aria-expanded')).toBe('false')
       expect(await textOf(nutrientsToggle())).toContain('5 of 6 added')
@@ -983,9 +977,9 @@ describe('Food (e2e)', () => {
       await caloriesField().pressSequentially('1a2.555')
       expect(await caloriesField().inputValue()).toBe('12.55')
 
-      await setServings(MAX_QUANTITY)
+      await setQuantity(MAX_QUANTITY)
       expect(await button('More servings').isDisabled()).toBe(true)
-      await setServings(MIN_QUANTITY)
+      await setQuantity(MIN_QUANTITY)
       expect(await button('Fewer servings').isDisabled()).toBe(true)
     })
 
@@ -1009,7 +1003,7 @@ describe('Food (e2e)', () => {
       await servingSizesLoaded
 
       await foodField().fill('Skyr')
-      await setServings(2)
+      await setQuantity(2)
       await caloriesField().fill('100')
       expect(await textOf(submit())).toBe('Save 200 kcal')
       await save()
@@ -1025,10 +1019,10 @@ describe('Food (e2e)', () => {
       expect(changes()).toEqual([`PATCH /api/food-entries/${await yogurtId()}`])
     })
 
-    it('stores the nutrients multiplied by the servings', async () => {
+    it('stores the nutrients multiplied by the quantity', async () => {
       await openEditDialog()
 
-      await setServings(2)
+      await setQuantity(2)
       await save()
 
       await expect
@@ -1471,7 +1465,7 @@ describe('Food (e2e)', () => {
       await expect.poll(alertText, eventually).toBe(GENERIC_ERROR_MESSAGE)
       expect(await foodField().inputValue()).toBe(GREEK_YOGURT.name)
       expect(await servingField().inputValue()).toBe(GREEK_YOGURT.servingSize)
-      expect(await textOf(servings())).toBe('3')
+      expect(await textOf(quantityField())).toBe('3')
       expect(await caloriesField().inputValue()).toBe('90')
       expect(await nutrientField('Sodium').inputValue()).toBe('42.5')
       expect(await home.entries().count()).toBe(0)
@@ -1639,7 +1633,7 @@ describe('Food (e2e)', () => {
 
       await expect.poll(alertText, eventually).toBe(GENERIC_ERROR_MESSAGE)
       expect(await foodField().inputValue()).toBe('Greek yogurt with honey')
-      expect(await textOf(servings())).toBe('3')
+      expect(await textOf(quantityField())).toBe('3')
       expect(await caloriesField().inputValue()).toBe('100')
       expect(await entryTexts()).toEqual([expect.stringContaining('270 kcal')])
 

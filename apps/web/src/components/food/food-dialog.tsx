@@ -37,7 +37,7 @@ import {
   goalStatus,
   increaseQuantity,
   perServingValue,
-} from './servings'
+} from './quantity'
 
 const PRIMARY_BUTTON = `${BUTTON} bg-accent text-on-accent disabled:bg-disabled disabled:text-on-disabled disabled:opacity-100`
 
