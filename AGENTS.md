@@ -21,6 +21,18 @@ Every formal verification must also pass on the final commit. They are the skill
 - Contact the user before step 8 only when you need something only they can give, such as a credential, a product decision, or approval for an irreversible action. Say what you tried.
 - Never delete `evidence/*` branches.
 
+# Conventions
+
+Follow the closest existing feature. Water entries and food entries are the usual reference.
+
+- Services call Drizzle directly. There are no repositories, mappers or domain error classes.
+- Reuse the repo's names for the same act, such as `remove` for a delete (`apps/api/src/water-entries/water-entries.service.ts`).
+- Test each endpoint end to end in `apps/api/test/<feature>.e2e-spec.ts`, and check the result through another endpoint (`apps/api/test/water-entries.e2e-spec.ts`). Coverage counts e2e and unit tests and must stay at 95% statements or more (`apps/api/vite.config.ts`).
+- Services throw Nest's HTTP exceptions (`NotFoundException`, `BadRequestException`, and so on). Nest's default global filter turns them into the response. Controllers have no try/catch.
+- Validate input with Zod at the edge, through `apps/api/src/common/zod-validation.pipe.ts`.
+- Log unexpected errors (status 500) with Nest's `Logger`, in one global filter.
+- The PR evidence (the app before, the test failing, the test passing, the app after) is published by verify-open-calorie-tracker. For a change the UI doesn't show, it is the real HTTP request and response.
+
 # Git
 
 A worktree's local `main` falls behind. Run `git fetch`, then branch from, diff against and review against `origin/main`.
