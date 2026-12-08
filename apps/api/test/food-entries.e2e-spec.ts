@@ -7,7 +7,7 @@ import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { Database } from '../src/db/database.js'
 import { foodEntries } from '../src/db/schema.js'
-import { seedFoodEntry, seedUser } from '../src/db/seed.js'
+import { seedUser } from '../src/db/seed.js'
 import { INVALID_TOKENS, type TestApp, accessTokenFor, createTestApp, withBearer } from './app.js'
 
 const USERNAME = 'diego'
@@ -121,6 +121,15 @@ describe('food entries (e2e)', () => {
       fiber: 0,
       sugar: 54,
       sodium: 256.5,
+      perServing: {
+        calories: 180.33,
+        protein: 12.02,
+        carbohydrate: 20,
+        fat: 4,
+        fiber: 0,
+        sugar: 18,
+        sodium: 85.5,
+      },
     })
     expect(Date.parse(entry.loggedAt)).toBeGreaterThanOrEqual(before)
     expect(Date.parse(entry.loggedAt)).toBeLessThanOrEqual(after)
@@ -147,7 +156,7 @@ describe('food entries (e2e)', () => {
       const updated = await update(id, { ...input, name: 'Greek yogurt' })
       expect(updated.status).toBe(200)
       expect(updated.body).toMatchObject({ name: 'Greek yogurt', quantity, calories, protein })
-      expect(await storedEntries()).toEqual([
+      expect((await dailyLog()).entries).toEqual([
         expect.objectContaining({ id, name: 'Greek yogurt', quantity, calories, protein }),
       ])
     },
@@ -318,6 +327,15 @@ describe('food entries (e2e)', () => {
         fiber: null,
         sugar: null,
         sodium: null,
+        perServing: {
+          calories: 100,
+          protein: 10,
+          carbohydrate: null,
+          fat: null,
+          fiber: null,
+          sugar: null,
+          sodium: null,
+        },
       })
       expect((await dailyLog()).entries).toEqual([entry])
     })
@@ -435,6 +453,44 @@ describe('food entries (e2e)', () => {
       expect((await get(id)).body).toEqual({ ...read, name: 'Green apple' })
       expect((await dailyLog('2020-01-03')).entries).toEqual([])
     })
+
+    it.each([12.01, 12.02])(
+      'A6 — half a serving logged with %s kcal and g of protein per serving answers them as logged',
+      async (perServing) => {
+        const { id } = (
+          await create({
+            name: 'Granola',
+            servingSizeId,
+            quantity: 0.5,
+            calories: perServing,
+            protein: perServing,
+          })
+        ).body as FoodLogEntry
+
+        expect((await get(id)).body).toEqual(
+          expect.objectContaining({ quantity: 0.5, calories: perServing, protein: perServing }),
+        )
+      },
+    )
+
+    it.each([12.01, 12.02])(
+      'A7 — an entry changed to half a serving with %s kcal and g of protein per serving answers them as changed',
+      async (perServing) => {
+        const { id } = (await create(greekYogurt())).body as FoodLogEntry
+
+        const response = await update(id, {
+          ...greekYogurt(),
+          quantity: 0.5,
+          calories: perServing,
+          protein: perServing,
+        })
+
+        expect(response.status).toBe(200)
+        expect((await get(id)).body).toEqual(
+          expect.objectContaining({ quantity: 0.5, calories: perServing, protein: perServing }),
+        )
+      },
+    )
   })
 
   describe('null nutrients', () => {
@@ -450,23 +506,6 @@ describe('food entries (e2e)', () => {
       expect((await get(id)).body).toEqual(expect.objectContaining({ [nutrient]: null }))
       const [logged] = (await dailyLog()).entries
       expect(logged?.[nutrient]).toBeNull()
-    })
-
-    it('A6 — an entry logged with a fractional quantity, before quantities were whole, answers its per-serving values to two decimals', async () => {
-      await seedFoodEntry(database, {
-        username: USERNAME,
-        servingSize: '1 cup (245 g)',
-        loggedAt: new Date('2026-10-31T13:05:00Z'),
-        name: 'Granola',
-        quantity: 1.5,
-        calories: 18.02,
-        protein: 0.5,
-      })
-      const id = (await storedEntries())[0]?.id ?? 0
-
-      expect((await get(id)).body).toEqual(
-        expect.objectContaining({ quantity: 1.5, calories: 12.01, protein: 0.33, fat: null }),
-      )
     })
 
     it('C2 — POST accepts null nutrients too', async () => {

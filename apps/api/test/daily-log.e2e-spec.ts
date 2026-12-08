@@ -124,8 +124,8 @@ describe('GET /v1/daily-log (e2e)', () => {
   })
 
   describe('entries', () => {
-    it('returns a food entry with all its fields', async () => {
-      await seedFoodEntry(database, tortillas)
+    it('returns a food entry with all its fields, its entry totals and its per-serving values', async () => {
+      await seedFoodEntry(database, { ...tortillas, quantity: 1.5 })
 
       expect((await dailyLog()).entries).toEqual([
         {
@@ -135,14 +135,23 @@ describe('GET /v1/daily-log (e2e)', () => {
           name: '2 tortillas de maíz',
           source: 'manual',
           servingSize: '1 serving',
-          quantity: 1,
-          calories: 100,
-          protein: 2.5,
-          carbohydrate: 21,
-          fat: 1.2,
-          fiber: 3,
-          sugar: 0.4,
-          sodium: 20,
+          quantity: 1.5,
+          calories: 150,
+          protein: 3.75,
+          carbohydrate: 31.5,
+          fat: 1.8,
+          fiber: 4.5,
+          sugar: 0.6,
+          sodium: 30,
+          perServing: {
+            calories: 100,
+            protein: 2.5,
+            carbohydrate: 21,
+            fat: 1.2,
+            fiber: 3,
+            sugar: 0.4,
+            sodium: 20,
+          },
         },
       ])
     })
@@ -154,20 +163,24 @@ describe('GET /v1/daily-log (e2e)', () => {
         name: 'Café',
         servingSize: '1 cup',
         quantity: 2,
-        calories: 4,
+        calories: 2,
       })
 
+      const none = {
+        protein: null,
+        carbohydrate: null,
+        fat: null,
+        fiber: null,
+        sugar: null,
+        sodium: null,
+      }
       expect((await dailyLog()).entries).toEqual([
         expect.objectContaining({
           servingSize: '1 cup',
           quantity: 2,
           calories: 4,
-          protein: null,
-          carbohydrate: null,
-          fat: null,
-          fiber: null,
-          sugar: null,
-          sodium: null,
+          ...none,
+          perServing: { calories: 2, ...none },
         }),
       ])
     })
@@ -310,6 +323,20 @@ describe('GET /v1/daily-log (e2e)', () => {
       expect(totals.fiber).toBeCloseTo(3)
       expect(totals.sugar).toBeCloseTo(3)
       expect(totals.sodium).toBeCloseTo(400)
+    })
+
+    it('adds up the entry totals it shows, each rounded to two decimals', async () => {
+      const halfServing = { ...tortillas, quantity: 0.5, calories: 12.01, protein: 12.01 }
+      await seedFoodEntry(database, halfServing)
+      await seedFoodEntry(database, { ...halfServing, name: 'Otra' })
+
+      const { entries, totals } = await dailyLog()
+
+      expect(entries).toEqual([
+        expect.objectContaining({ calories: 6.01, protein: 6.01 }),
+        expect.objectContaining({ calories: 6.01, protein: 6.01 }),
+      ])
+      expect(totals).toEqual(expect.objectContaining({ calories: 12.02, protein: 12.02 }))
     })
 
     it('counts a missing nutrient as 0', async () => {

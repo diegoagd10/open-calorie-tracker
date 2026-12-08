@@ -1,6 +1,6 @@
 # Decimal Quantity, with Entry totals rounded to two decimals
 
-Supersedes `0001-whole-number-quantity.md`.
+Supersedes `0001-whole-number-quantity.md`. Its `Edit food` consequence is superseded by `0004-store-per-serving-values.md`: a Food entry stores its Per-serving values, and `Edit food` shows them as typed.
 
 Labels describe a serving that people often eat only part of, such as half a cup. So a **Quantity** is a number from 0.01 to 20 with at most two decimals (`MIN_QUANTITY`, `MAX_QUANTITY` and `quantity` in `foodEntrySchema`, `packages/shared/src/food.ts`). The same rule applies to adding and editing a Food entry, both through the REST API and through the MCP tools. In the Add food and Edit food dialogs, `More servings` and `Fewer servings` step by 0.5 (`QUANTITY_STEP` in `apps/web/src/components/food/quantity.ts`) and stop at 0.01 and 20. A step keeps the decimals it started from, so 2.62 becomes 3.12. Other values, such as 2.62, come from the API.
 
