@@ -435,6 +435,44 @@ describe('food entries (e2e)', () => {
       expect((await get(id)).body).toEqual({ ...read, name: 'Green apple' })
       expect((await dailyLog('2020-01-03')).entries).toEqual([])
     })
+
+    it.each([12.01, 12.02])(
+      'A6 — half a serving logged with %s kcal and g of protein per serving answers them as logged',
+      async (perServing) => {
+        const { id } = (
+          await create({
+            name: 'Granola',
+            servingSizeId,
+            quantity: 0.5,
+            calories: perServing,
+            protein: perServing,
+          })
+        ).body as FoodLogEntry
+
+        expect((await get(id)).body).toEqual(
+          expect.objectContaining({ quantity: 0.5, calories: perServing, protein: perServing }),
+        )
+      },
+    )
+
+    it.each([12.01, 12.02])(
+      'A7 — an entry changed to half a serving with %s kcal and g of protein per serving answers them as changed',
+      async (perServing) => {
+        const { id } = (await create(greekYogurt())).body as FoodLogEntry
+
+        const response = await update(id, {
+          ...greekYogurt(),
+          quantity: 0.5,
+          calories: perServing,
+          protein: perServing,
+        })
+
+        expect(response.status).toBe(200)
+        expect((await get(id)).body).toEqual(
+          expect.objectContaining({ quantity: 0.5, calories: perServing, protein: perServing }),
+        )
+      },
+    )
   })
 
   describe('null nutrients', () => {

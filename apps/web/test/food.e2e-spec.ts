@@ -747,6 +747,28 @@ describe('Food (e2e)', () => {
       expect(await nutrientField('Protein').inputValue()).toBe('0.01')
     })
 
+    it('logs half a serving, and the Edit food dialog gives back the values per serving as typed', async () => {
+      await seedServingSizes(['1 cup'])
+      await openDialog()
+
+      await addFood({
+        name: 'Granola',
+        servingSize: '1 cup',
+        quantity: 0.5,
+        calories: '12.01',
+        nutrients: { Protein: '12.01' },
+      })
+
+      await expect
+        .poll(entryTexts, eventually)
+        .toEqual([expect.stringContaining('Granola Manual 1 cup × 0.5 6.01 kcal')])
+      await openEditDialog('Granola')
+      expect(await textOf(quantityField())).toBe('0.5')
+      expect(await caloriesField().inputValue()).toBe('12.01')
+      await nutrientsToggle().click()
+      expect(await nutrientField('Protein').inputValue()).toBe('12.01')
+    })
+
     it('adds the food when Enter is pressed on a complete form', async () => {
       await openDialog()
       await fillForm({ name: 'Apple', servingSize: '1 medium', calories: '95' })
