@@ -1,5 +1,5 @@
 {
-  "apps/api/src/daily-log/daily-log.service.ts": "438222e6e4c1e67703684f4c65172ed3403a5799",
+  "apps/api/src/daily-log/daily-log.service.ts": "95579e0e0d2287fe41644b3d207fec5d9e2fcf01",
   "apps/api/src/daily-log/day.ts": "e0d8e0017aec32f505aefda1e498d53cdafd4ee8",
   "apps/web/src/components/food-log/selected-day.ts": "cc05a5bb196290e25fd71f4312058ef9186bbf68"
 }
