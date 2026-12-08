@@ -63,8 +63,17 @@ export const seedFoodEntry = async (
     userId,
     input,
   )
+  const perServing = (total: number | null | undefined) =>
+    total === null || total === undefined ? total : total / entry.quantity
   await database.db.insert(foodEntries).values({
     ...entry,
+    calories: entry.calories / entry.quantity,
+    protein: perServing(entry.protein),
+    carbohydrate: perServing(entry.carbohydrate),
+    fat: perServing(entry.fat),
+    fiber: perServing(entry.fiber),
+    sugar: perServing(entry.sugar),
+    sodium: perServing(entry.sodium),
     userId,
     servingSizeId: stored.id,
     sourceId: sourceIdOf(source),

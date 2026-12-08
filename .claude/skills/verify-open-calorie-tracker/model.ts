@@ -130,7 +130,7 @@ export const COMMANDS: Record<CommandName, Command> = {
   seed: {
     usage: 'control-oct.ts seed food-entry --body JSON [--url URL]',
     summary:
-      "Inserts a food entry straight into the database with seedFoodEntry, skipping the API's validation, to set up data the app no longer accepts, such as a fractional quantity. JSON takes name, servingSize, quantity, calories, optional nutrients, loggedAt (ISO, now when left out) and username (the seed user when left out).",
+      "Inserts a food entry straight into the database with seedFoodEntry, skipping the API's validation, to set up data the app no longer accepts, such as a fractional quantity. JSON takes name, servingSize, quantity, calories, optional nutrients (Entry totals, which it stores per serving as migration 0008 does), loggedAt (ISO, now when left out) and username (the seed user when left out).",
     flags: ['body'],
   },
   login: {

@@ -3,9 +3,12 @@ import {
   type DailyLog,
   type DailySummaries,
   type DailyTotals,
+  type FoodLogEntry,
   type LogEntry,
+  NUTRIENTS,
   type Nutrient,
   toTwoDecimals,
+  totalOf,
 } from '@open-calorie-tracker/shared'
 import { and, eq, getTableColumns, gte, lt } from 'drizzle-orm'
 import { Database } from '../db/database.js'
@@ -16,17 +19,15 @@ import {
   servingSizes,
   waterEntries,
 } from '../db/schema.js'
-import { type StoredFood, toFoodLogEntry } from '../food-entries/food-entries.service.js'
+import { toFoodLogEntry } from '../food-entries/food-entries.service.js'
 import { toWaterLogEntry } from '../water-entries/water-entries.service.js'
 import { DailyGoalsService } from '../settings/daily-goals/daily-goals.service.js'
 import { type DayQuery, type RangeQuery, datesBetween, dayRange } from './day.js'
 
-const NUTRIENTS: Nutrient[] = ['protein', 'carbohydrate', 'fat', 'fiber', 'sugar', 'sodium']
-
 const sum = (values: (number | null)[]) =>
   toTwoDecimals(values.reduce<number>((total, value) => total + (value ?? 0), 0))
 
-const totalsOf = (food: StoredFood[], water: WaterEntry[]): DailyTotals => ({
+const totalsOf = (food: FoodLogEntry[], water: WaterEntry[]): DailyTotals => ({
   calories: sum(food.map((entry) => entry.calories)),
   ...(Object.fromEntries(
     NUTRIENTS.map((nutrient) => [nutrient, sum(food.map((entry) => entry[nutrient]))]),
@@ -74,10 +75,11 @@ export class DailyLogService {
       this.dailyGoals.goalsOf(userId),
     ])
 
-    const entries: LogEntry[] = [...food.map(toFoodLogEntry), ...water.map(toWaterLogEntry)]
+    const foodLogEntries = food.map(toFoodLogEntry)
+    const entries: LogEntry[] = [...foodLogEntries, ...water.map(toWaterLogEntry)]
     entries.sort((a, b) => b.loggedAt.localeCompare(a.loggedAt))
 
-    return { ...day, goals, totals: totalsOf(food, water), entries }
+    return { ...day, goals, totals: totalsOf(foodLogEntries, water), entries }
   }
 
   async dailySummaries(userId: number, range: RangeQuery): Promise<DailySummaries> {
@@ -89,7 +91,11 @@ export class DailyLogService {
     const start = dayRange({ date: range.from, timeZone: range.timeZone }).start
     const [food, goals] = await Promise.all([
       this.database.db
-        .select({ calories: foodEntries.calories, loggedAt: foodEntries.loggedAt })
+        .select({
+          calories: foodEntries.calories,
+          quantity: foodEntries.quantity,
+          loggedAt: foodEntries.loggedAt,
+        })
         .from(foodEntries)
         .where(
           and(
@@ -102,7 +108,9 @@ export class DailyLogService {
     ])
 
     for (const entry of food) {
-      days.find((day) => entry.loggedAt < day.end)?.calories.push(entry.calories)
+      days
+        .find((day) => entry.loggedAt < day.end)
+        ?.calories.push(totalOf(entry.calories, entry.quantity))
     }
 
     return {

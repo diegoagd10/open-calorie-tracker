@@ -1,3 +1,5 @@
+import type { FoodAmounts } from './food-amounts'
+
 export type Nutrient = 'protein' | 'carbohydrate' | 'fat' | 'fiber' | 'sugar' | 'sodium'
 
 export type DailyGoals = Record<'calories' | Nutrient | 'water', number>
@@ -24,6 +26,7 @@ export type FoodLogEntry = {
   servingSize: string
   quantity: number
   calories: number
+  perServing: FoodAmounts
 } & Record<Nutrient, number | null>
 
 export type WaterLogEntry = { id: number; type: 'water'; loggedAt: string; amount: number }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { perServingOf, toPerServingValue, totalOf } from './food-amounts'
+import { entryTotalsOf, perServingValuesOf, toPerServingValue, totalOf } from './food-amounts'
 import { foodEntrySchema } from './food'
 
 describe('totalOf', () => {
@@ -28,49 +28,77 @@ describe('totalOf', () => {
   })
 })
 
-describe('perServingOf', () => {
-  it.each([
-    [36.06, 3, 12.02],
-    [99.99, 3, 33.33],
-    [0.2, 20, 0.01],
-    [360, 2, 180],
-  ])(
-    'makes an entry total of %d with a quantity of %d a per-serving value of %d',
-    (total, quantity, perServing) => {
-      expect(perServingOf(total, quantity)).toBe(perServing)
-    },
-  )
+describe('entryTotalsOf', () => {
+  it('multiplies every per-serving value by the quantity, and carries missing nutrients through', () => {
+    expect(
+      entryTotalsOf(
+        {
+          calories: 33.33,
+          protein: 12.01,
+          carbohydrate: null,
+          fat: 0.01,
+          fiber: null,
+          sugar: 9_999,
+          sodium: 0,
+        },
+        3,
+      ),
+    ).toEqual({
+      calories: 99.99,
+      protein: 36.03,
+      carbohydrate: null,
+      fat: 0.03,
+      fiber: null,
+      sugar: 29_997,
+      sodium: 0,
+    })
+  })
 
-  it('gives back every per-serving value with up to two decimals for whole quantities', () => {
-    for (let cents = 0; cents <= 2_000; cents++) {
-      const perServing = cents / 100
-      for (let quantity = 1; quantity <= 20; quantity++) {
-        expect(perServingOf(totalOf(perServing, quantity), quantity)).toBe(perServing)
+  it('gives back an entry total that was stored before per-serving values were, from its unrounded quotient', () => {
+    for (let cents = 0; cents <= 20_000; cents += 7) {
+      const total = cents / 100
+      for (const quantity of [0.5, 1.5, 2.62, 3, 7, 20]) {
+        expect(totalOf(total / quantity, quantity)).toBe(total)
       }
     }
   })
+})
 
-  it('rounds the per-serving value of an entry logged with a fractional quantity to two decimals', () => {
-    expect(perServingOf(18.02, 1.5)).toBe(12.01)
+describe('perServingValuesOf', () => {
+  it('keeps typed per-serving values as they are', () => {
+    const typed = {
+      calories: 12.01,
+      protein: 12.02,
+      carbohydrate: null,
+      fat: 0.01,
+      fiber: 9_999,
+      sugar: 0,
+      sodium: null,
+    }
+
+    expect(perServingValuesOf(typed)).toEqual(typed)
   })
 
-  it.each([
-    [75, 0.5, 150],
-    [6, 0.5, 12],
-    [393, 2.62, 150],
-    [31.44, 2.62, 12],
-  ])('reads a total of %s at quantity %s as %s per serving', (total, quantity, perServing) => {
-    expect(perServingOf(total, quantity)).toBe(perServing)
-  })
-
-  it('stores both 12.01 and 12.02 per serving as 6.01 at quantity 0.5', () => {
-    expect([totalOf(12.01, 0.5), totalOf(12.02, 0.5)]).toEqual([6.01, 6.01])
-  })
-
-  it.todo('recovers distinct per-serving values of 12.01 and 12.02 at quantity 0.5')
-
-  it('carries a missing nutrient through as missing', () => {
-    expect(perServingOf(null, 3)).toBeNull()
+  it('rounds an unrounded quotient of an older entry to two decimals', () => {
+    expect(
+      perServingValuesOf({
+        calories: 100 / 3,
+        protein: 18.02 / 1.5,
+        carbohydrate: null,
+        fat: 6.01 / 0.5,
+        fiber: null,
+        sugar: null,
+        sodium: null,
+      }),
+    ).toEqual({
+      calories: 33.33,
+      protein: 12.01,
+      carbohydrate: null,
+      fat: 12.02,
+      fiber: null,
+      sugar: null,
+      sodium: null,
+    })
   })
 })
 

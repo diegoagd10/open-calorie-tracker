@@ -121,6 +121,15 @@ describe('food entries (e2e)', () => {
       fiber: 0,
       sugar: 54,
       sodium: 256.5,
+      perServing: {
+        calories: 180.33,
+        protein: 12.02,
+        carbohydrate: 20,
+        fat: 4,
+        fiber: 0,
+        sugar: 18,
+        sodium: 85.5,
+      },
     })
     expect(Date.parse(entry.loggedAt)).toBeGreaterThanOrEqual(before)
     expect(Date.parse(entry.loggedAt)).toBeLessThanOrEqual(after)
@@ -148,8 +157,42 @@ describe('food entries (e2e)', () => {
       expect(updated.status).toBe(200)
       expect(updated.body).toMatchObject({ name: 'Greek yogurt', quantity, calories, protein })
       expect(await storedEntries()).toEqual([
-        expect.objectContaining({ id, name: 'Greek yogurt', quantity, calories, protein }),
+        expect.objectContaining({ id, name: 'Greek yogurt', quantity, calories: 150, protein: 12 }),
       ])
+    },
+  )
+
+  it.each([
+    [0.5, 12.01, 6.01],
+    [0.5, 12.02, 6.01],
+    [3, 33.33, 99.99],
+    [3, 100, 300],
+    [2.62, 12.01, 31.47],
+    [0.01, 0.01, 0],
+  ])(
+    'gives back the %s × %s kcal per serving it was sent, with an entry total of %s kcal',
+    async (quantity, perServing, total) => {
+      const input = {
+        name: 'Yogurt',
+        servingSizeId,
+        quantity,
+        calories: perServing,
+        protein: perServing,
+      }
+      const { id } = (await create(input)).body as FoodLogEntry
+
+      expect((await get(id)).body).toMatchObject(input)
+      const [logged] = (await dailyLog()).entries
+      expect(logged).toMatchObject({
+        quantity,
+        calories: total,
+        protein: total,
+        perServing: { calories: perServing, protein: perServing },
+      })
+
+      const updated = await update(id, { ...input, name: 'Greek yogurt' })
+      expect(updated.body).toMatchObject({ calories: total, perServing: { calories: perServing } })
+      expect((await get(id)).body).toMatchObject({ ...input, name: 'Greek yogurt' })
     },
   )
 
@@ -318,6 +361,15 @@ describe('food entries (e2e)', () => {
         fiber: null,
         sugar: null,
         sodium: null,
+        perServing: {
+          calories: 100,
+          protein: 10,
+          carbohydrate: null,
+          fat: null,
+          fiber: null,
+          sugar: null,
+          sodium: null,
+        },
       })
       expect((await dailyLog()).entries).toEqual([entry])
     })
@@ -467,6 +519,30 @@ describe('food entries (e2e)', () => {
       expect((await get(id)).body).toEqual(
         expect.objectContaining({ quantity: 1.5, calories: 12.01, protein: 0.33, fat: null }),
       )
+    })
+
+    it('A7 — an entry stored as totals, before per-serving values were stored, keeps its entry totals in the log', async () => {
+      await seedFoodEntry(database, {
+        username: USERNAME,
+        servingSize: '1 cup (245 g)',
+        loggedAt: new Date('2026-10-31T13:05:00Z'),
+        name: 'Granola',
+        quantity: 3,
+        calories: 100,
+        protein: 0.5,
+      })
+
+      const logged = await dailyLog('2026-10-31')
+
+      expect(logged.entries).toEqual([
+        expect.objectContaining({
+          quantity: 3,
+          calories: 100,
+          protein: 0.5,
+          perServing: expect.objectContaining({ calories: 33.33, protein: 0.17 }) as unknown,
+        }),
+      ])
+      expect(logged.totals).toEqual(expect.objectContaining({ calories: 100, protein: 0.5 }))
     })
 
     it('C2 — POST accepts null nutrients too', async () => {

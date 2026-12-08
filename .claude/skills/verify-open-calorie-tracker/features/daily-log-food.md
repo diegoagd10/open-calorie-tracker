@@ -67,10 +67,35 @@ End state that proves it works:
 - `GET /v1/daily-log` for today returns that entry with `source` `manual`, `quantity` 2, `calories` 66.66, and `protein` 24.04, and `totals.foodEntries` 1.
 - `GET /v1/serving-sizes` returns the `cup` that the first save created, once.
 
+### A fractional quantity gives back what was typed
+
+Continue from the end state above.
+
+```bash
+$C click button "Add food"
+$C type textbox "Food" Granola
+$C type combobox "Serving size" cu
+$C click button "cup"
+$C click button "Fewer servings"        # Servings 0.5
+$C type textbox "Calories per serving" 12.01
+$C click button "Nutrients"
+$C type textbox "Protein g" 12.01
+$C click button "Add 6.01 kcal"         # Entries has "Granola, 6.01 kcal" with "cup × 0.5"; Calories 72.67 / 1,600 kcal
+$C click button "Granola, 6.01 kcal"    # dialog "Edit food", Servings 0.5, "Calories per serving" 12.01, "Protein g" 12.01, button "Save 6.01 kcal"
+$C screenshot daily-log-food-fractional.png
+$C press Escape
+$C api GET "/v1/daily-log?date=$TODAY&timeZone=America/New_York"   # Granola: quantity 0.5, calories 6.01, protein 6.01, perServing {calories 12.01, protein 12.01}
+```
+
+End state that proves it works:
+
+- `daily-log-food-fractional.png` shows `Edit food` with `12.01` in `Calories per serving` and `Save 6.01 kcal`. Before per-serving values were stored, it showed `12.02`.
+- `GET /v1/daily-log` returns `Granola` with `calories` 6.01 and `perServing.calories` 12.01, and `totals.calories` 72.67.
+
 ## Gotchas
 
 - The web app has no barcode scanner. Barcode lookup exists only in the API, as `GET /v1/products/:barcode` and the MCP tool behind API keys. It calls Open Food Facts at `OPEN_FOOD_FACTS_URL`, which `up` leaves at the real `https://world.openfoodfacts.org`. Do not call it in a proof. No production boundary mocks it in this instance.
-- The dialog stores calories and nutrients multiplied by the servings, with up to two decimals. `Edit food` shows them per serving again, exactly as typed. See `docs/adr/0001-whole-number-quantity.md`.
+- The API stores calories and nutrients per serving, as typed, and multiplies them by the servings when it answers, with up to two decimals. `Edit food` shows them per serving exactly as typed, also at a fractional quantity: 12.01 kcal at 0.5 servings is `6.01 kcal` in the log and `12.01` in `Edit food`. See `docs/adr/0004-store-per-serving-values.md`.
 - `Add food` stays disabled until the food has a name, a serving size, and a calorie value. `0` counts as a value. Typing a new serving size is enough. `Create` only marks it as new.
 - A blank nutrient is stored as `null` and counts as 0 in the totals.
 - The serving size list opens only once something is typed. It lists at most 5 matches.

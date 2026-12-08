@@ -23,7 +23,7 @@ Calories or a nutrient as the label gives them for one **Serving size**.
 _Avoid_: Per unit
 
 **Entry total**:
-A **Per-serving value** multiplied by the **Quantity** of a **Food entry**, rounded to two decimals.
+A **Per-serving value** multiplied by the **Quantity** of a **Food entry**, rounded to two decimals. Worked out when it is read, never stored. See `docs/adr/0004-store-per-serving-values.md`.
 _Avoid_: Total calories
 
 ### Logging

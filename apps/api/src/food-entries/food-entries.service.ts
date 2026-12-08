@@ -3,9 +3,10 @@ import {
   type CreateFoodEntryInput,
   type EditableFoodEntry,
   type FoodEntryInput,
+  type FoodAmounts,
   type FoodLogEntry,
-  perServingOf,
-  totalOf,
+  entryTotalsOf,
+  perServingValuesOf,
 } from '@open-calorie-tracker/shared'
 import { and, eq, getTableColumns, sql } from 'drizzle-orm'
 import { Database } from '../db/database.js'
@@ -21,17 +22,26 @@ import { ServingSizesService } from '../serving-sizes/serving-sizes.service.js'
 
 export type StoredFood = FoodEntry & { servingSize: string; source: FoodSource }
 
-export const toFoodLogEntry = ({
-  userId: _userId,
-  servingSizeId: _servingSizeId,
-  sourceId: _sourceId,
-  requestId: _requestId,
-  loggedAt,
-  ...entry
-}: StoredFood): FoodLogEntry => ({
-  ...entry,
+const storedAmountsOf = (entry: FoodEntry): FoodAmounts => ({
+  calories: entry.calories,
+  protein: entry.protein,
+  carbohydrate: entry.carbohydrate,
+  fat: entry.fat,
+  fiber: entry.fiber,
+  sugar: entry.sugar,
+  sodium: entry.sodium,
+})
+
+export const toFoodLogEntry = (entry: StoredFood): FoodLogEntry => ({
+  id: entry.id,
   type: 'food',
-  loggedAt: loggedAt.toISOString(),
+  loggedAt: entry.loggedAt.toISOString(),
+  name: entry.name,
+  source: entry.source,
+  servingSize: entry.servingSize,
+  quantity: entry.quantity,
+  ...entryTotalsOf(storedAmountsOf(entry), entry.quantity),
+  perServing: perServingValuesOf(storedAmountsOf(entry)),
 })
 
 export const sourceIdOf = (source: FoodSource) =>
@@ -54,18 +64,17 @@ export class FoodEntriesService {
     const servingSize = await this.servingSizes.find(userId, servingSizeId)
     if (servingSize === undefined) throw new BadRequestException(['Unknown serving size'])
 
-    const times = (value: number | null | undefined) => totalOf(value ?? null, quantity)
     const values = {
       name,
       servingSizeId,
       quantity,
-      calories: totalOf(calories, quantity),
-      protein: times(nutrients.protein),
-      carbohydrate: times(nutrients.carbohydrate),
-      fat: times(nutrients.fat),
-      fiber: times(nutrients.fiber),
-      sugar: times(nutrients.sugar),
-      sodium: times(nutrients.sodium),
+      calories,
+      protein: nutrients.protein ?? null,
+      carbohydrate: nutrients.carbohydrate ?? null,
+      fat: nutrients.fat ?? null,
+      fiber: nutrients.fiber ?? null,
+      sugar: nutrients.sugar ?? null,
+      sodium: nutrients.sodium ?? null,
     }
     return { values, servingSize: servingSize.name }
   }
@@ -79,22 +88,14 @@ export class FoodEntriesService {
       .get()
     if (entry === undefined) throw new NotFoundException()
 
-    const { quantity, loggedAt } = entry.entry
-    const nutrient = (value: number | null) => perServingOf(value, quantity)
     return {
       id,
-      loggedAt: loggedAt.toISOString(),
+      loggedAt: entry.entry.loggedAt.toISOString(),
       name: entry.entry.name,
       servingSizeId: entry.entry.servingSizeId,
       servingSize: entry.servingSize,
-      quantity,
-      calories: perServingOf(entry.entry.calories, quantity),
-      protein: nutrient(entry.entry.protein),
-      carbohydrate: nutrient(entry.entry.carbohydrate),
-      fat: nutrient(entry.entry.fat),
-      fiber: nutrient(entry.entry.fiber),
-      sugar: nutrient(entry.entry.sugar),
-      sodium: nutrient(entry.entry.sodium),
+      quantity: entry.entry.quantity,
+      ...perServingValuesOf(storedAmountsOf(entry.entry)),
     }
   }
 

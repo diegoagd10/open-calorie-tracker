@@ -293,7 +293,7 @@ describe('Food (e2e)', () => {
         .poll(entryTexts, eventually)
         .toEqual([expect.stringContaining('Yogurt Manual cup × 0.5 75 kcal')])
       expect(await storedFoodEntries(database, username)).toEqual([
-        expect.objectContaining({ quantity: 0.5, calories: 75, protein: 6 }),
+        expect.objectContaining({ quantity: 0.5, calories: 150, protein: 12 }),
       ])
     })
 
@@ -747,6 +747,28 @@ describe('Food (e2e)', () => {
       expect(await nutrientField('Protein').inputValue()).toBe('0.01')
     })
 
+    it('gives back 12.01 kcal per serving logged at half a serving, not 12.02', async () => {
+      await seedServingSizes(['1 cup'])
+      await openDialog()
+
+      await addFood({
+        name: 'Granola',
+        servingSize: '1 cup',
+        quantity: 0.5,
+        calories: '12.01',
+        nutrients: { Protein: '12.01' },
+      })
+
+      await expect
+        .poll(entryTexts, eventually)
+        .toEqual([expect.stringContaining('Granola Manual 1 cup × 0.5 6.01 kcal')])
+      await openEditDialog('Granola')
+      expect(await caloriesField().inputValue()).toBe('12.01')
+      expect(await textOf(submit())).toBe('Save 6.01 kcal')
+      await nutrientsToggle().click()
+      expect(await nutrientField('Protein').inputValue()).toBe('12.01')
+    })
+
     it('adds the food when Enter is pressed on a complete form', async () => {
       await openDialog()
       await fillForm({ name: 'Apple', servingSize: '1 medium', calories: '95' })
@@ -1019,7 +1041,7 @@ describe('Food (e2e)', () => {
       expect(changes()).toEqual([`PATCH /api/food-entries/${await yogurtId()}`])
     })
 
-    it('stores the nutrients multiplied by the quantity', async () => {
+    it('stores the nutrients per serving, as typed, when the quantity changes', async () => {
       await openEditDialog()
 
       await setQuantity(2)
@@ -1030,18 +1052,21 @@ describe('Food (e2e)', () => {
         .toEqual(
           expect.objectContaining({
             quantity: 2,
-            calories: 180,
-            protein: 17,
-            carbohydrate: 20,
-            fat: 4,
+            calories: 90,
+            protein: 8.5,
+            carbohydrate: 10,
+            fat: 2,
             fiber: null,
-            sugar: 18,
-            sodium: 85,
+            sugar: 9,
+            sodium: 42.5,
           }),
         )
+      await expect
+        .poll(entryTexts, eventually)
+        .toContainEqual(expect.stringContaining('× 2 180 kcal'))
     })
 
-    it('stores a cleared nutrient as no data and a filled one multiplied', async () => {
+    it('stores a cleared nutrient as no data and a filled one per serving', async () => {
       await openEditDialog()
 
       await nutrientsToggle().click()
@@ -1051,7 +1076,7 @@ describe('Food (e2e)', () => {
 
       await expect
         .poll(async () => (await storedFoodEntries(database, username)).at(-1), eventually)
-        .toEqual(expect.objectContaining({ protein: null, fiber: 9 }))
+        .toEqual(expect.objectContaining({ protein: null, fiber: 3 }))
       await expect
         .poll(() => summaryText('Protein'), eventually)
         .toContain(`0 / ${DEFAULT_DAILY_GOALS.protein} g`)

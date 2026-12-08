@@ -143,6 +143,15 @@ describe('GET /v1/daily-log (e2e)', () => {
           fiber: 3,
           sugar: 0.4,
           sodium: 20,
+          perServing: {
+            calories: 100,
+            protein: 2.5,
+            carbohydrate: 21,
+            fat: 1.2,
+            fiber: 3,
+            sugar: 0.4,
+            sodium: 20,
+          },
         },
       ])
     })
