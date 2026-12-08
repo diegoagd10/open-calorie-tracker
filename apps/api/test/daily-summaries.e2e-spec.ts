@@ -157,6 +157,19 @@ describe('GET /v1/daily-summaries (e2e)', () => {
     })
   })
 
+  it('adds up the entry totals, each the calories per serving times the quantity, rounded to two decimals', async () => {
+    const halfServing = { ...food('2026-10-26T08:00:00', 12.01), quantity: 0.5 }
+    await seedFoodEntry(database, halfServing)
+    await seedFoodEntry(database, halfServing)
+    await seedFoodEntry(database, { ...food('2026-10-26T13:00:00', 150), quantity: 2.62 })
+
+    expect(day(await summaries(), '2026-10-26')).toEqual({
+      date: '2026-10-26',
+      calories: 405.02,
+      foodEntries: 3,
+    })
+  })
+
   it('puts each entry on its day in the requested time zone, across daylight saving time', async () => {
     for (const [localDateTime, offset] of [
       ['2026-10-25T23:59:59', '-04:00'],

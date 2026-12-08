@@ -24,6 +24,7 @@ export type FoodLogEntry = {
   servingSize: string
   quantity: number
   calories: number
+  perServing: { calories: number } & Record<Nutrient, number | null>
 } & Record<Nutrient, number | null>
 
 export type WaterLogEntry = { id: number; type: 'water'; loggedAt: string; amount: number }

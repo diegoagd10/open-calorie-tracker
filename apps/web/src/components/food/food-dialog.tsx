@@ -8,7 +8,6 @@ import {
   type ServingSize,
   filterPerServingInput,
   normalizeServingSize,
-  perServingOf,
   toTwoDecimals,
   totalOf,
 } from '@open-calorie-tracker/shared'
@@ -62,8 +61,7 @@ const submitLabel = (adding: boolean, complete: boolean, calories: number) => {
   return `${adding ? 'Add' : 'Save'} ${formatNumber(calories)} kcal`
 }
 
-const perServingText = (total: number | null, quantity: number) =>
-  total === null ? '' : String(perServingOf(total, quantity))
+const fieldText = (value: number | null) => (value === null ? '' : String(value))
 
 export function FoodDialog({
   day,
@@ -86,9 +84,9 @@ export function FoodDialog({
           name: entry.name,
           servingSize: entry.servingSize,
           quantity: entry.quantity,
-          calories: perServingText(entry.calories, entry.quantity),
+          calories: String(entry.perServing.calories),
           nutrients: Object.fromEntries(
-            NUTRIENT_FIELDS.map(({ key }) => [key, perServingText(entry[key], entry.quantity)]),
+            NUTRIENT_FIELDS.map(({ key }) => [key, fieldText(entry.perServing[key])]),
           ) as NutrientValues,
         },
   )
