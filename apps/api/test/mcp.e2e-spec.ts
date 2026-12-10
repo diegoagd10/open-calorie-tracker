@@ -304,6 +304,22 @@ describe('MCP (e2e)', () => {
       }
     })
 
+    it('names the unit of calories, every nutrient and water in the food and log tools', async () => {
+      const { tools } = resultOf<{ tools: Tool[] }>(await rpc('tools/list'))
+      const units =
+        'Calories are in kcal, sodium in mg, every other nutrient in g, and water in US fluid ounces.'
+
+      for (const name of [
+        'get_daily_log',
+        'log_food',
+        'get_food_entry',
+        'update_food_entry',
+        'get_product',
+      ]) {
+        expect(tools.find((tool) => tool.name === name)?.description, name).toContain(units)
+      }
+    })
+
     it('publishes the numeric quantity range for logging and updating food', async () => {
       const { tools } = resultOf<{ tools: Tool[] }>(await rpc('tools/list'))
       const quantity = { type: 'number', minimum: 0.01, maximum: 20 }
