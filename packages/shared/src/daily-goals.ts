@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { DailyGoals } from './daily-log'
+import { nutrientRecord } from './nutrients'
 
 export const MAX_DAILY_GOAL = 99_999
 
@@ -16,12 +17,7 @@ const goal = z
 
 export const dailyGoalsUpdateSchema = z.strictObject({
   calories: goal,
-  protein: goal,
-  carbohydrate: goal,
-  fat: goal,
-  fiber: goal,
-  sugar: goal,
-  sodium: goal,
+  ...nutrientRecord(() => goal),
   water: goal,
 } satisfies Record<keyof DailyGoals, typeof goal>)
 

@@ -1,15 +1,10 @@
-export type Nutrient = 'protein' | 'carbohydrate' | 'fat' | 'fiber' | 'sugar' | 'sodium'
+import { type Nutrient, nutrientRecord } from './nutrients'
 
 export type DailyGoals = Record<'calories' | Nutrient | 'water', number>
 
 export const DEFAULT_DAILY_GOALS: DailyGoals = {
   calories: 1600,
-  protein: 120,
-  carbohydrate: 230,
-  fat: 70,
-  fiber: 25,
-  sugar: 50,
-  sodium: 2300,
+  ...nutrientRecord(({ defaultGoal }) => defaultGoal),
   water: 64,
 }
 

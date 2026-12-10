@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Nutrient } from './daily-log'
+import { type Nutrient, nutrientRecord } from './nutrients'
 import { createRequestSchema } from './create-request'
 import { filterDecimalInput, hasAtMostDecimals } from './decimal'
 
@@ -35,12 +35,7 @@ export const foodEntrySchema = z.strictObject({
     .max(MAX_QUANTITY)
     .refine(hasAtMostDecimals(2), 'Can have two decimals'),
   calories: perServing,
-  protein: nutrient,
-  carbohydrate: nutrient,
-  fat: nutrient,
-  fiber: nutrient,
-  sugar: nutrient,
-  sodium: nutrient,
+  ...nutrientRecord(() => nutrient),
 })
 
 export type FoodEntryInput = z.infer<typeof foodEntrySchema>

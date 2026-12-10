@@ -5,7 +5,7 @@ import {
   type DailyTotals,
   type FoodLogEntry,
   type LogEntry,
-  type Nutrient,
+  nutrientRecord,
   toTwoDecimals,
   totalOf,
 } from '@open-calorie-tracker/shared'
@@ -23,16 +23,12 @@ import { toWaterLogEntry } from '../water-entries/water-entries.service.js'
 import { DailyGoalsService } from '../settings/daily-goals/daily-goals.service.js'
 import { type DayQuery, type RangeQuery, datesBetween, dayRange } from './day.js'
 
-const NUTRIENTS: Nutrient[] = ['protein', 'carbohydrate', 'fat', 'fiber', 'sugar', 'sodium']
-
 const sum = (values: (number | null)[]) =>
   toTwoDecimals(values.reduce<number>((total, value) => total + (value ?? 0), 0))
 
 const totalsOf = (food: FoodLogEntry[], water: WaterEntry[]): DailyTotals => ({
   calories: sum(food.map((entry) => entry.calories)),
-  ...(Object.fromEntries(
-    NUTRIENTS.map((nutrient) => [nutrient, sum(food.map((entry) => entry[nutrient]))]),
-  ) as Record<Nutrient, number>),
+  ...nutrientRecord(({ key }) => sum(food.map((entry) => entry[key]))),
   water: sum(water.map((entry) => entry.amount)),
   foodEntries: food.length,
 })

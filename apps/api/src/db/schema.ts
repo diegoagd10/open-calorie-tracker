@@ -1,3 +1,4 @@
+import { nutrientRecord } from '@open-calorie-tracker/shared'
 import { sql } from 'drizzle-orm'
 import {
   type AnySQLiteColumn,
@@ -69,12 +70,7 @@ export const foodEntries = sqliteTable(
       .references(() => servingSizes.id),
     quantity: real('quantity').notNull(),
     calories: real('calories').notNull(),
-    protein: real('protein'),
-    carbohydrate: real('carbohydrate'),
-    fat: real('fat'),
-    fiber: real('fiber'),
-    sugar: real('sugar'),
-    sodium: real('sodium'),
+    ...nutrientRecord(({ key }) => real(key)),
     ...requestColumns(),
   },
   (table) => [
@@ -109,12 +105,7 @@ export const dailyGoals = sqliteTable('daily_goals', {
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),
   calories: integer('calories').notNull(),
-  protein: integer('protein').notNull(),
-  carbohydrate: integer('carbohydrate').notNull(),
-  fat: integer('fat').notNull(),
-  fiber: integer('fiber').notNull(),
-  sugar: integer('sugar').notNull(),
-  sodium: integer('sodium').notNull(),
+  ...nutrientRecord(({ key }) => integer(key).notNull()),
   water: integer('water').notNull(),
 })
 

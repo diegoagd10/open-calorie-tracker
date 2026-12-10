@@ -29,6 +29,28 @@ jobs:
       - run: pnpm --filter web exec next typegen
       - run: pnpm check
 
+  schema:
+    name: Database schema matches migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # drizzle-kit exits 0 even when it needs a migration, as when a renamed column needs an
+      # answer it cannot ask for without a terminal, so the check reads what it printed.
+      - working-directory: apps/api
+        run: |
+          pnpm exec drizzle-kit generate 2>&1 | tee drizzle-kit.log
+          if ! grep -q 'No schema changes, nothing to migrate' drizzle-kit.log; then
+            echo "::error::apps/api/src/db/schema.ts has changes with no migration. Run 'pnpm --filter api exec drizzle-kit generate' and commit the migration. A renamed nutrient key is a renamed column, so answer the prompt with a rename."
+            exit 1
+          fi
+
   unit:
     name: Unit tests and coverage
     runs-on: ubuntu-latest

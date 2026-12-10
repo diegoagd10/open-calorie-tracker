@@ -1,26 +1,22 @@
-import { type Nutrient, filterPerServingInput } from '@open-calorie-tracker/shared'
+import {
+  NUTRIENTS,
+  type Nutrient,
+  filterPerServingInput,
+  nutrientRecord,
+} from '@open-calorie-tracker/shared'
 import { useId, useState } from 'react'
 import { ChevronIcon } from '@/components/icons'
 
-export const NUTRIENT_FIELDS: { key: Nutrient; label: string; unit: string; color: string }[] = [
-  { key: 'protein', label: 'Protein', unit: 'g', color: 'var(--protein)' },
-  { key: 'carbohydrate', label: 'Carbohydrate', unit: 'g', color: 'var(--carbohydrate)' },
-  { key: 'fat', label: 'Fat', unit: 'g', color: 'var(--fat)' },
-  { key: 'fiber', label: 'Fiber', unit: 'g', color: 'var(--fiber)' },
-  { key: 'sugar', label: 'Sugar', unit: 'g', color: 'var(--sugar)' },
-  { key: 'sodium', label: 'Sodium', unit: 'mg', color: 'var(--sodium)' },
-]
+export const NUTRIENT_FIELDS = NUTRIENTS.map(({ key, label, unit }) => ({
+  key,
+  label,
+  unit,
+  color: `var(--${key})`,
+}))
 
 export type NutrientValues = Record<Nutrient, string>
 
-export const NO_NUTRIENTS: NutrientValues = {
-  protein: '',
-  carbohydrate: '',
-  fat: '',
-  fiber: '',
-  sugar: '',
-  sodium: '',
-}
+export const NO_NUTRIENTS: NutrientValues = nutrientRecord(() => '')
 
 type NutrientsSectionProps = {
   values: NutrientValues

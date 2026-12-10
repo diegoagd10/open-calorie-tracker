@@ -18,6 +18,10 @@ _Avoid_: Unit, portion
 How many servings of the **Serving size** the user ate in one **Food entry**.
 _Avoid_: Servings, portions, amount
 
+**Nutrient**:
+A value a food label gives besides calories, such as protein or sodium. Each one is defined once, with its unit and default goal, in `packages/shared/src/nutrients.ts`.
+_Avoid_: Macro
+
 **Per-serving value**:
 Calories or a nutrient as the label gives them for one **Serving size**.
 _Avoid_: Per unit
