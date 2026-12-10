@@ -4,6 +4,7 @@ import {
   type EditableFoodEntry,
   type FoodEntryInput,
   type FoodLogEntry,
+  nutrientRecord,
   totalOf,
 } from '@open-calorie-tracker/shared'
 import { and, eq, getTableColumns, sql } from 'drizzle-orm'
@@ -20,34 +21,20 @@ import { ServingSizesService } from '../serving-sizes/serving-sizes.service.js'
 
 export type StoredFood = FoodEntry & { servingSize: string; source: FoodSource }
 
-export const toFoodLogEntry = ({
-  userId: _userId,
-  servingSizeId: _servingSizeId,
-  sourceId: _sourceId,
-  requestId: _requestId,
-  loggedAt,
-  calories,
-  protein,
-  carbohydrate,
-  fat,
-  fiber,
-  sugar,
-  sodium,
-  ...entry
-}: StoredFood): FoodLogEntry => {
-  const times = (value: number | null) => totalOf(value, entry.quantity)
+export const toFoodLogEntry = (stored: StoredFood): FoodLogEntry => {
+  const { id, name, quantity, servingSize, source, loggedAt, calories } = stored
+  const perServing = { calories, ...nutrientRecord(({ key }) => stored[key]) }
   return {
-    ...entry,
+    id,
+    name,
+    quantity,
+    servingSize,
+    source,
     type: 'food',
     loggedAt: loggedAt.toISOString(),
-    calories: totalOf(calories, entry.quantity),
-    protein: times(protein),
-    carbohydrate: times(carbohydrate),
-    fat: times(fat),
-    fiber: times(fiber),
-    sugar: times(sugar),
-    sodium: times(sodium),
-    perServing: { calories, protein, carbohydrate, fat, fiber, sugar, sodium },
+    calories: totalOf(calories, quantity),
+    ...nutrientRecord(({ key }) => totalOf(perServing[key], quantity)),
+    perServing,
   }
 }
 
@@ -76,12 +63,7 @@ export class FoodEntriesService {
       servingSizeId,
       quantity,
       calories,
-      protein: nutrients.protein ?? null,
-      carbohydrate: nutrients.carbohydrate ?? null,
-      fat: nutrients.fat ?? null,
-      fiber: nutrients.fiber ?? null,
-      sugar: nutrients.sugar ?? null,
-      sodium: nutrients.sodium ?? null,
+      ...nutrientRecord(({ key }) => nutrients[key] ?? null),
     }
     return { values, servingSize: servingSize.name }
   }
@@ -104,12 +86,7 @@ export class FoodEntriesService {
       servingSize: entry.servingSize,
       quantity,
       calories: entry.entry.calories,
-      protein: entry.entry.protein,
-      carbohydrate: entry.entry.carbohydrate,
-      fat: entry.entry.fat,
-      fiber: entry.entry.fiber,
-      sugar: entry.entry.sugar,
-      sodium: entry.entry.sodium,
+      ...nutrientRecord(({ key }) => entry.entry[key]),
     }
   }
 

@@ -12,6 +12,7 @@ import {
   ENTRY_NOT_FOUND_MESSAGE,
   GENERIC_ERROR_MESSAGE,
   INSUFFICIENT_SCOPE_MESSAGE,
+  NUTRIENTS,
   PRODUCT_NOT_FOUND_MESSAGE,
   createFoodEntrySchema,
   createWaterEntrySchema,
@@ -57,8 +58,11 @@ const foodFields = foodEntrySchema
   .omit({ servingSizeId: true })
   .extend({ servingSize: servingSizeSchema.shape.name })
 
-const UNITS =
-  'Calories are in kcal, sodium in mg, every other nutrient in g, and water in US fluid ounces.'
+const IN_MG = NUTRIENTS.filter(({ unit }) => unit === 'mg')
+  .map(({ key }) => key)
+  .join(', ')
+
+const UNITS = `Calories are in kcal, ${IN_MG} in mg, every other nutrient in g, and water in US fluid ounces.`
 
 const RETRIES =
   'Give each new entry its own requestId, a UUID, and send the same one when you retry, so that the entry is logged once.'

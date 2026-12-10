@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { nutrientRecord } from '@open-calorie-tracker/shared'
 import { z } from 'zod'
 import { Database } from './db/database.js'
 import { seedFoodEntry } from './db/seed.js'
@@ -17,12 +18,7 @@ const entrySchema = z.strictObject({
   servingSize: z.string().min(1),
   quantity: z.number().positive(),
   calories: amount,
-  protein: amount.nullish(),
-  carbohydrate: amount.nullish(),
-  fat: amount.nullish(),
-  fiber: amount.nullish(),
-  sugar: amount.nullish(),
-  sodium: amount.nullish(),
+  ...nutrientRecord(() => amount.nullish()),
 })
 
 if (existsSync('.env')) process.loadEnvFile('.env')
