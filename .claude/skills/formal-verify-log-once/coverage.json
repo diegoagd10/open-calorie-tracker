@@ -1,9 +1,9 @@
 {
   "apps/api/src/db/insert-once.ts": "ea6c4e7e5b5ccbb338c01b39a10a38e8d04de965",
-  "apps/api/src/db/schema.ts": "70d1d514728fc6f71612b4b374d6421cc056b7a4",
+  "apps/api/src/db/schema.ts": "5c4c05c8d35a8cff3921af77ac59e097d1dbe822",
   "apps/api/src/food-entries/food-entries.controller.ts": "9388c9d497572c9a9b45587e2e5a01c50c39c82d",
-  "apps/api/src/food-entries/food-entries.service.ts": "23b64342d30b95cb43ea404e533ca3786e6016a5",
-  "apps/api/src/mcp/mcp.service.ts": "d027e2faa62c9f6dcbebff39c1a03a1bf2dbbf8d",
+  "apps/api/src/food-entries/food-entries.service.ts": "26c74a31bdd9c6058979c51154a072ba3343557d",
+  "apps/api/src/mcp/mcp.service.ts": "ae83d35457afa75b73b3d14e8aa7da0f27431b7a",
   "apps/api/src/water-entries/water-entries.controller.ts": "65accaadcba1ef26afe0f1398a2528e07c442420",
   "apps/api/src/water-entries/water-entries.service.ts": "3ee0a0211bc82b2da327909d79f28ed6071781e1",
   "apps/web/src/components/food-log/food-log.tsx": "1739bfde61ab198df0f4836564cc8fa798d57a15",
@@ -17,6 +17,6 @@
   "apps/web/src/components/water/use-water-dialogs.tsx": "20a292ea12e7861de0904667bab4a0ec2cc6f440",
   "apps/web/src/components/water/water-requests.ts": "9d1a2e030d0a0ddaea67c897d99d5183d4f3ae63",
   "packages/shared/src/create-request.ts": "8ae5379c87f0925b85b90a0cfd786990eefe4250",
-  "packages/shared/src/food.ts": "cc86cd40e5dfc1c04c7a8497c8b41bd0ed6cc730",
+  "packages/shared/src/food.ts": "2d1b666f1e9377231101f8fba208baa3c35e2fb1",
   "packages/shared/src/water.ts": "7d298821c8b10cd3caf21b5c83ff450a649296b1"
 }
