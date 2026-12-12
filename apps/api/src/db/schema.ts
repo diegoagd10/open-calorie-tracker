@@ -4,6 +4,7 @@ import {
   type AnySQLiteColumn,
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -151,3 +152,36 @@ export const weightGoals = sqliteTable('weight_goals', {
   goalWeight: real('goal_weight').notNull(),
   startDate: text('start_date').notNull(),
 })
+
+export const servingSizeKeys = sqliteTable(
+  'serving_size_keys',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    servingSizeId: integer('serving_size_id')
+      .notNull()
+      .references(() => servingSizes.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.key] }),
+    index('serving_size_keys_size').on(table.servingSizeId),
+  ],
+)
+
+export const deletedRequests = sqliteTable(
+  'deleted_requests',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: ['food', 'water'] }).notNull(),
+    requestId: text('request_id').notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.type, table.requestId] }),
+    index('deleted_requests_expiry').on(table.expiresAt),
+  ],
+)

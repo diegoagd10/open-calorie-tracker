@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   MAX_WATER_AMOUNT,
   createWaterEntrySchema,
-  filterWaterAmountInput,
+  waterAmountInputSchema,
   waterEntrySchema,
 } from './water'
 
@@ -40,29 +40,36 @@ describe('createWaterEntrySchema', () => {
   )
 })
 
-describe('filterWaterAmountInput', () => {
+describe('waterAmountInputSchema', () => {
   it.each([
-    ['12.5', '', '12.5'],
-    ['12.55', '12.5', '12.5'],
-    ['1a', '1', '1'],
-    ['1a2', '', '12'],
-    ['-5', '', '5'],
-    ['1.2.', '1.2', '1.2'],
-    ['1.2.3', '', '1.2'],
-    ['16 oz', '', '16'],
-    ['7.25', '', '7.2'],
-    [String(MAX_WATER_AMOUNT), '', String(MAX_WATER_AMOUNT)],
-    ['0', '', '0'],
-    ['.', '', '.'],
-    ['', '16', ''],
-  ])('turns %j, entered over %j, into %j', (next, previous, expected) => {
-    expect(filterWaterAmountInput(previous, next)).toBe(expected)
+    ['8,5', 8.5],
+    ['8.5', 8.5],
+    ['.1', 0.1],
+    [',5', 0.5],
+    ['16', 16],
+    [String(MAX_WATER_AMOUNT), MAX_WATER_AMOUNT],
+  ])('reads %j as %s fl oz', (text, amount) => {
+    expect(waterAmountInputSchema.parse(text)).toBe(amount)
   })
 
   it.each([
-    ['typing a digit', String(MAX_WATER_AMOUNT), `${MAX_WATER_AMOUNT}0`],
-    ['pasting', '', String(MAX_WATER_AMOUNT * 2)],
-  ])('keeps the previous value when %s would go over the maximum', (_case, previous, next) => {
-    expect(filterWaterAmountInput(previous, next)).toBe(previous)
+    '',
+    '.',
+    ',',
+    '1.',
+    '8,',
+    '0',
+    '1a2',
+    '16 oz',
+    '1.2.',
+    '1.2,3',
+    '-5',
+    '7.25',
+    '8,50',
+    '129',
+    '128.1',
+    '256',
+  ])('rejects %j instead of altering the amount', (text) => {
+    expect(waterAmountInputSchema.safeParse(text).success).toBe(false)
   })
 })

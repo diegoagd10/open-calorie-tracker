@@ -1,6 +1,6 @@
 export const logInAgain = () => window.location.assign('/login')
 
-export type Outcome = 'saved' | 'gone' | 'failed' | 'unauthorized'
+export type Outcome = 'saved' | 'deleted' | 'gone' | 'failed' | 'unauthorized'
 
 export const sendRequest = async (
   method: string,
@@ -18,6 +18,7 @@ export const sendRequest = async (
       logInAgain()
       return { outcome: 'unauthorized' }
     }
+    if (response.status === 410) return { outcome: 'deleted' }
     if (response.status === 404) return { outcome: 'gone' }
     return response.ok ? { outcome: 'saved', response } : { outcome: 'failed' }
   } catch {

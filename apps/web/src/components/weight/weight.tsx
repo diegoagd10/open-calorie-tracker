@@ -2,10 +2,9 @@
 
 import {
   GENERIC_ERROR_MESSAGE,
-  WEIGHT_RANGE_ERROR,
+  WEIGHT_INPUT_ERROR,
   type WeightHistory,
-  filterWeightInput,
-  weightSchema,
+  weightInputSchema,
 } from '@open-calorie-tracker/shared'
 import confetti from 'canvas-confetti'
 import Link from 'next/link'
@@ -28,11 +27,6 @@ const PERIODS = [
 type Period = (typeof PERIODS)[number]
 
 const CARD = 'rounded-[20px] border border-line bg-surface'
-
-const weightIn = (value: string) => {
-  const parsed = weightSchema.safeParse(Number(value))
-  return value === '' || !parsed.success ? undefined : parsed.data
-}
 
 const pounds = (value: number | null) => (value === null ? '—' : `${formatNumber(value)} lb`)
 
@@ -65,21 +59,23 @@ function Empty({ title, children }: { title: string; children: string }) {
 export function Weight() {
   const logOut = useLogOut()
   const today = useToday()
-  const { history, failed, saving, log } = useWeightHistory()
+  const { history, confirmed, failed, saving, refreshing, log, refresh } = useWeightHistory()
   const [typed, setTyped] = useState<string>()
   const [period, setPeriod] = useState<Period>(PERIODS[1])
 
   const entries = history?.entries ?? []
-  const last = entries.at(-1)
+  const last = confirmed ?? entries.at(-1)
   const savedToday = last !== undefined && last.date === today?.date ? last : undefined
   const value = typed ?? (last === undefined ? '' : String(last.weight))
-  const weight = weightIn(value)
+  const weight = weightInputSchema.safeParse(value).data
+  const invalid = value !== '' && weight === undefined
   const goal = history?.goal ?? null
   const stats = history?.stats
   const canSave =
     history !== undefined &&
     today !== null &&
     !saving &&
+    !refreshing &&
     weight !== undefined &&
     weight !== savedToday?.weight
 
@@ -132,8 +128,9 @@ export function Weight() {
                 placeholder="Today's weight"
                 disabled={history === undefined}
                 value={value}
-                onChange={(event) => setTyped(filterWeightInput(value, event.target.value))}
-                aria-invalid={value !== '' && weight === undefined}
+                onChange={(event) => setTyped(event.target.value)}
+                aria-invalid={invalid}
+                aria-describedby={invalid ? 'weight-error' : undefined}
                 className="h-11 w-full min-w-0 rounded-xl border border-line bg-bg px-3.5 pr-10 text-fg aria-invalid:border-danger disabled:cursor-not-allowed"
               />
               <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs text-muted">
@@ -148,10 +145,12 @@ export function Weight() {
               {saving ? 'Saving…' : 'Save'}
             </button>
           </div>
-          {value !== '' && weight === undefined && (
-            <p className="text-sm text-danger-text">{WEIGHT_RANGE_ERROR}</p>
+          {invalid && (
+            <p id="weight-error" className="text-sm text-danger-text">
+              {WEIGHT_INPUT_ERROR}
+            </p>
           )}
-          {savedToday !== undefined ? (
+          {savedToday !== undefined && weight === savedToday.weight && !saving ? (
             <p className="text-sm text-muted">Saved today</p>
           ) : (
             last !== undefined && (
@@ -161,7 +160,27 @@ export function Weight() {
             )
           )}
         </form>
-        {history !== undefined && (
+        {confirmed !== undefined && (
+          <>
+            <Tile label="Current" value={pounds(confirmed.weight)} />
+            {saving ? (
+              <p className="text-sm text-muted">Updating history and progress…</p>
+            ) : (
+              <Alert>
+                Saved {pounds(confirmed.weight)}. Could not refresh history and progress.{' '}
+                <button
+                  type="button"
+                  className="font-semibold underline"
+                  disabled={refreshing}
+                  onClick={() => void refresh()}
+                >
+                  {refreshing ? 'Refreshing…' : 'Refresh history'}
+                </button>
+              </Alert>
+            )}
+          </>
+        )}
+        {history !== undefined && confirmed === undefined && (
           <>
             {goal === null ? (
               <p className="text-sm text-muted">

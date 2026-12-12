@@ -243,6 +243,22 @@ describe('weight entries (e2e)', () => {
       ])
     })
 
+    it('rounds identical 7-day trends alike after older weights leave the window', async () => {
+      await logged(159.9, '2026-05-22')
+      await logged(160.4, '2026-05-23')
+      await logged(160.1, '2026-06-11')
+      await logged(160.2, '2026-06-12')
+      await logged(160.1, '2026-06-13')
+      await logged(160.2, '2026-06-14')
+      await logged(159.9, '2026-06-22')
+      await logged(160.4, '2026-06-23')
+
+      const { entries } = await history()
+
+      expect(entries).toContainEqual({ date: '2026-05-23', weight: 160.4, trend: 160.2 })
+      expect(entries).toContainEqual({ date: '2026-06-23', weight: 160.4, trend: 160.2 })
+    })
+
     it('A15 — a range answers its weights only, trended with the 6 days before it', async () => {
       await logged(190, '2026-10-01')
       await logged(180, '2026-10-08')
@@ -285,6 +301,15 @@ describe('weight entries (e2e)', () => {
 
       expect(goal).toEqual({ startWeight: 180, goalWeight: 150, startDate: '2026-09-01' })
       expect(stats).toEqual({ current: 170.8, lost: 9.2, toGo: 20.8, progress: 31 })
+    })
+
+    it('keeps progress below 100 until the last tenth of a pound is lost', async () => {
+      await saveGoal(201, 150)
+      await logged(150.1)
+      expect((await history()).stats).toMatchObject({ toGo: 0.1, progress: 99 })
+
+      await logged(150)
+      expect((await history()).stats).toMatchObject({ toGo: 0, progress: 100 })
     })
 
     it('A19 — once the goal is reached, nothing is left to go and the progress is 100', async () => {

@@ -1,4 +1,4 @@
-import { BadGatewayException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadGatewayException, GoneException, Injectable, NotFoundException } from '@nestjs/common'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import {
   CallToolRequestSchema,
@@ -9,6 +9,7 @@ import {
 } from '@modelcontextprotocol/sdk/types.js'
 import {
   type ApiScope,
+  ENTRY_DELETED_MESSAGE,
   ENTRY_NOT_FOUND_MESSAGE,
   GENERIC_ERROR_MESSAGE,
   INSUFFICIENT_SCOPE_MESSAGE,
@@ -65,7 +66,7 @@ const IN_MG = NUTRIENTS.filter(({ unit }) => unit === 'mg')
 const UNITS = `Calories are in kcal, ${IN_MG} in mg, every other nutrient in g, and water in US fluid ounces.`
 
 const RETRIES =
-  'Give each new entry its own requestId, a UUID, and send the same one when you retry, so that the entry is logged once.'
+  'Give each new entry its own requestId, a UUID, and send the same one when you retry, so that the entry is logged once. After deletion, retries are rejected for 30 days. Do not retry a deleted entry.'
 
 const textOf = (structured: object): CallToolResult => ({
   content: [{ type: 'text', text: JSON.stringify(structured) }],
@@ -248,6 +249,7 @@ export class McpService {
       try {
         return textOf(await tool.run(userId, parsed.data as never))
       } catch (error) {
+        if (error instanceof GoneException) return errorOf(ENTRY_DELETED_MESSAGE)
         if (error instanceof NotFoundException) {
           return errorOf(tool.notFound ?? ENTRY_NOT_FOUND_MESSAGE)
         }

@@ -1,4 +1,4 @@
-import { MAX_WATER_AMOUNT } from '@open-calorie-tracker/shared'
+import { ENTRY_DELETED_MESSAGE, MAX_WATER_AMOUNT } from '@open-calorie-tracker/shared'
 import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -87,6 +87,24 @@ describe('water entries (e2e)', () => {
       expect(second.status).toBe(201)
       expect(second.body).toEqual(first.body)
       expect(await storedEntries(USERNAME)).toHaveLength(1)
+    })
+
+    it('rejects a deleted request but accepts another user or a new request', async () => {
+      const input = { amount: 8, requestId, loggedAt: NINE_AM.toISOString() }
+      const first = await create(input)
+      expect(first.status).toBe(201)
+      expect((await remove((first.body as WaterEntry).id)).status).toBe(204)
+
+      const retry = await create(input)
+
+      expect(retry.status).toBe(410)
+      expect(retry.body).toMatchObject({ message: ENTRY_DELETED_MESSAGE })
+      const other = await accessTokenFor(app, OTHER_USERNAME, PASSWORD)
+      expect((await create(input, other)).status).toBe(201)
+      expect(await dailyLogEntries('2026-10-24')).toEqual([])
+      const fresh = await create({ ...input, requestId: 'f01bac48-bf16-4eb5-ac71-20478ed94769' })
+      expect(fresh.status).toBe(201)
+      expect(await dailyLogEntries('2026-10-24')).toEqual([fresh.body])
     })
 
     it('keeps the amount of the first request that arrives', async () => {

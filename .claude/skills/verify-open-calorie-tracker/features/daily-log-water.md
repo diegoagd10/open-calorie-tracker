@@ -29,6 +29,9 @@ $C click button "Add water"
 $C snapshot                             # dialog "Add water": "0 of 64 fl oz today · 64 to go", button "Glass 8 fl oz → 8 today"
 $C click button "Glass"                 # the dialog closes; Entries has "Water, 8 fl oz"
 $C click button "Add water"
+$C type textbox "Amount (fl oz)" 129
+$C snapshot                             # 129 remains visible with a range error
+$C screenshot water-out-of-range.png
 $C type textbox "Amount (fl oz)" 12
 $C press Enter                          # Entries has "Water, 12 fl oz" above "Water, 8 fl oz"; Water 20 fl oz / 64 fl oz
 $C click button "Water, 12 fl oz"       # dialog "Edit water"
@@ -50,6 +53,8 @@ End state that proves it works:
 
 ## Gotchas
 
+- Water accepts a comma or point and up to one decimal place. An invalid amount stays visible and disables the custom submit button.
+- If the log fails to reload after a successful add, the confirmed amount stays visible. `Refresh log` retries the read only.
 - An entry's button name ends with its time, such as `Water, 16 fl oz, 5:06 PM`. Target it by the part before the time.
 - The `Add` button names nothing until an amount is typed, and it stays disabled for `0`, `0.0`, and `.`. A custom amount goes up to 128 fl oz with one decimal.
 - The Water bar stays blue past the goal. The other bars turn red over theirs.

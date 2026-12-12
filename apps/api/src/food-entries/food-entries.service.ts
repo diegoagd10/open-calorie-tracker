@@ -9,7 +9,7 @@ import {
 } from '@open-calorie-tracker/shared'
 import { and, eq, getTableColumns, sql } from 'drizzle-orm'
 import { Database } from '../db/database.js'
-import { insertOnce } from '../db/insert-once.js'
+import { insertOnce, removeEntry } from '../db/insert-once.js'
 import {
   type FoodEntry,
   type FoodSource,
@@ -136,10 +136,6 @@ export class FoodEntriesService {
   }
 
   async remove(userId: number, id: number): Promise<void> {
-    const deleted = await this.database.db
-      .delete(foodEntries)
-      .where(ownedBy(userId, id))
-      .returning({ id: foodEntries.id })
-    if (deleted.length === 0) throw new NotFoundException()
+    await removeEntry(this.database.db, 'food', userId, id)
   }
 }

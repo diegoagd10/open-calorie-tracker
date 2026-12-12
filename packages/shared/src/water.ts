@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { createRequestSchema } from './create-request'
-import { filterDecimalInput, hasAtMostOneDecimal } from './decimal'
+import { decimalInput, hasAtMostOneDecimal } from './decimal'
 
 export const MAX_WATER_AMOUNT = 128
 
@@ -27,5 +27,6 @@ export const createWaterEntrySchema = waterEntrySchema.extend({
 
 export type CreateWaterEntryInput = z.infer<typeof createWaterEntrySchema>
 
-export const filterWaterAmountInput = (previous: string, next: string) =>
-  filterDecimalInput(previous, next, MAX_WATER_AMOUNT)
+export const waterAmountInputSchema = decimalInput(1).pipe(waterEntrySchema.shape.amount)
+
+export const WATER_AMOUNT_INPUT_ERROR = `Enter 0.1 to ${MAX_WATER_AMOUNT} fl oz with up to one decimal place.`

@@ -4,15 +4,35 @@ export type Today = { date: string; timeZone: string }
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-// oxlint-disable-next-line local/no-comments
-// A string, so React sees the same snapshot until the day or the time zone changes.
-const snapshot = () => {
-  const now = new Date()
-  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-  return `${date} ${Intl.DateTimeFormat().resolvedOptions().timeZone}`
-}
+export const localDate = (now: Date) =>
+  `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
-const subscribe = () => () => {}
+const snapshot = () =>
+  `${localDate(new Date())} ${Intl.DateTimeFormat().resolvedOptions().timeZone}`
+
+const subscribe = (notify: () => void) => {
+  let timer: number
+  const schedule = () => {
+    window.clearTimeout(timer)
+    const now = new Date()
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    timer = window.setTimeout(refresh, midnight.getTime() - now.getTime())
+  }
+  function refresh() {
+    notify()
+    schedule()
+  }
+  schedule()
+  window.addEventListener('focus', refresh)
+  window.addEventListener('pageshow', refresh)
+  document.addEventListener('visibilitychange', refresh)
+  return () => {
+    window.clearTimeout(timer)
+    window.removeEventListener('focus', refresh)
+    window.removeEventListener('pageshow', refresh)
+    document.removeEventListener('visibilitychange', refresh)
+  }
+}
 
 export const useToday = (): Today | null => {
   const value = useSyncExternalStore(subscribe, snapshot, () => null)

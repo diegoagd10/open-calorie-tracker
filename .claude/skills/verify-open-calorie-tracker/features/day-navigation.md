@@ -55,6 +55,7 @@ End state that proves it works:
 
 ## Gotchas
 
+- Today advances at local midnight and on return to a suspended tab. A dialog opened today keeps its draft and asks which day to use when submitted after midnight. Retries keep the chosen timestamp. An explicitly selected past day stays selected.
 - The URL stays `/` on every day. Read the day from the footer, `Food Log date <date>`, or from the Daily log heading.
 - Each day button is named by its ISO date, such as `button "2026-11-16"`, and shows `Mon 16`.
 - A week runs from Monday to Sunday. `Previous week` keeps the weekday of the day in view, so `LAST_MONDAY` is computed from `date +%u`.

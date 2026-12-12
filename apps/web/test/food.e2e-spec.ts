@@ -16,7 +16,16 @@ import {
 } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { MOBILE, alertIn, box, eventually, holdRequests, isHidden, textOf } from './browser'
+import {
+  MOBILE,
+  alertIn,
+  box,
+  descriptionOf,
+  eventually,
+  holdRequests,
+  isHidden,
+  textOf,
+} from './browser'
 import {
   homePage,
   minutesIntoToday,
@@ -359,27 +368,40 @@ describe('Food (e2e)', () => {
       expect(await foodField().inputValue()).toBe('a'.repeat(MAX_FOOD_NAME_LENGTH))
     })
 
-    it.each([
-      ['180', '180'],
-      ['0', '0'],
-      ['12.02', '12.02'],
-      ['12.555', '12.55'],
-      ['abc-1,8', '18'],
-      [`${MAX_PER_SERVING}0`, String(MAX_PER_SERVING)],
-    ])('shows %j typed into the calories as %j', async (typed, shown) => {
-      await caloriesField().pressSequentially(typed)
+    it.each(['180', '0', '12.02', '12,5', String(MAX_PER_SERVING)])(
+      'keeps the typed calories %j and enables Add',
+      async (typed) => {
+        await fillForm({ name: 'Milk', servingSize: '1 cup', calories: '' })
+        await caloriesField().pressSequentially(typed)
 
-      expect(await caloriesField().inputValue()).toBe(shown)
-    })
+        expect(await caloriesField().inputValue()).toBe(typed)
+        expect(await submit().isEnabled()).toBe(true)
+      },
+    )
 
     it.each([
-      ['1.2.3.4', '1.23'],
-      [String(MAX_PER_SERVING + 1), ''],
-    ])('shows %j pasted into the calories as %j', async (pasted, shown) => {
-      await caloriesField().focus()
-      await page.keyboard.insertText(pasted)
+      ['typed', '12.555'],
+      ['typed', 'abc-1,8'],
+      ['typed', '12,'],
+      ['typed', `${MAX_PER_SERVING}0`],
+      ['typed', String(MAX_PER_SERVING + 1)],
+      ['pasted', String(MAX_PER_SERVING + 1)],
+      ['pasted', '1.2.3.4'],
+      ['pasted', '1,2.3'],
+    ])('keeps the %s calories %j intact and blocks Add', async (action, input) => {
+      await fillForm({ name: 'Milk', servingSize: '1 cup', calories: '' })
+      const field = caloriesField()
+      if (action === 'typed') await field.pressSequentially(input)
+      else await page.keyboard.insertText(input)
 
-      expect(await caloriesField().inputValue()).toBe(shown)
+      expect(await field.inputValue()).toBe(input)
+      expect(await field.getAttribute('aria-invalid')).toBe('true')
+      expect(await descriptionOf(field)).toContain(
+        `Enter 0 to ${MAX_PER_SERVING} kcal with up to two decimal places.`,
+      )
+      expect(await submit().isDisabled()).toBe(true)
+      await field.press('Enter')
+      expect(changes()).toEqual([])
     })
 
     it.each([
@@ -553,6 +575,21 @@ describe('Food (e2e)', () => {
       expect(await createOption('1 CUP').count()).toBe(0)
     })
 
+    it('matches a decomposed accent without merging an unaccented serving size', async () => {
+      await seedServingSizes(['tazón', 'tazon'])
+      await openDialog()
+
+      await servingField().fill('TAZO\u0301N')
+
+      await expect.poll(optionNames, eventually).toEqual(['tazón'])
+      expect(await servingList().getByRole('img', { name: 'Selected' }).count()).toBe(1)
+      expect(
+        await servingList()
+          .getByRole('button', { name: /^Create/ })
+          .count(),
+      ).toBe(0)
+    })
+
     it('only marks a created serving size as new, saving nothing yet', async () => {
       await openDialog()
       await servingField().pressSequentially('1 bowl')
@@ -670,16 +707,31 @@ describe('Food (e2e)', () => {
     })
 
     it.each([
-      ['Protein', '12.02', '12.02'],
-      ['Carbohydrate', '12.555', '12.55'],
-      ['Fiber', '0', '0'],
-      ['Sodium', `${MAX_PER_SERVING}0`, String(MAX_PER_SERVING)],
-    ] as const)('shows %s typed as %j as %j', async (label, typed, shown) => {
+      ['Protein', '12.02', true],
+      ['Carbohydrate', '12.555', false],
+      ['Fiber', '0', true],
+      ['Fat', '1,2.3', false],
+      ['Sugar', '2,35', true],
+      ['Sodium', `${MAX_PER_SERVING}0`, false],
+    ] as const)('keeps %s as typed (%j), can save: %s', async (label, typed, valid) => {
+      await fillForm({ name: 'Milk', servingSize: '1 cup', calories: '120' })
       await nutrientsToggle().click()
+      const field = nutrientField(label)
+      await field.pressSequentially(typed)
 
-      await nutrientField(label).pressSequentially(typed)
-
-      expect(await nutrientField(label).inputValue()).toBe(shown)
+      expect(await field.inputValue()).toBe(typed)
+      expect(await submit().isEnabled()).toBe(valid)
+      if (!valid) {
+        const unit = label === 'Sodium' ? 'mg' : 'g'
+        expect(await field.getAttribute('aria-invalid')).toBe('true')
+        expect(await descriptionOf(field)).toContain(
+          `Enter 0 to ${MAX_PER_SERVING} ${unit} with up to two decimal places.`,
+        )
+        await field.press('Enter')
+        expect(changes()).toEqual([])
+        await nutrientsToggle().click()
+        expect(await submit().isDisabled()).toBe(true)
+      }
     })
 
     it('leaves the nutrients as typed when the quantity changes, with no breakdown', async () => {
@@ -719,6 +771,30 @@ describe('Food (e2e)', () => {
       expect(await summaryText('Sodium max')).toContain(
         `127.5 / ${sodium.toLocaleString('en-US')} mg`,
       )
+    })
+
+    it('saves pasted calories and typed nutrients with decimal commas', async () => {
+      await context.close()
+      await openNewPage({ locale: 'es-ES' })
+      await openDialog()
+      await fillForm({ name: '12,5', servingSize: '1 cup', calories: '' })
+      await foodField().selectText()
+      await foodField().press('ControlOrMeta+c')
+      await caloriesField().press('ControlOrMeta+v')
+      expect(await caloriesField().inputValue()).toBe('12,5')
+      await nutrientsToggle().click()
+      await nutrientField('Protein').pressSequentially('2,35')
+      expect(await textOf(submit())).toBe('Add 12.5 kcal')
+
+      await submit().click()
+      await expect.poll(isHidden(dialog()), eventually).toBe(true)
+      await page.reload()
+
+      await expect.poll(() => summaryText('Calories'), eventually).toContain('12.5 / 1,600 kcal')
+      expect(await summaryText('Protein')).toContain(`2.35 / ${DEFAULT_DAILY_GOALS.protein} g`)
+      expect(await storedFoodEntries(database, username)).toEqual([
+        expect.objectContaining({ calories: 12.5, protein: 2.35 }),
+      ])
     })
 
     it('logs a value with two decimals exactly, and the Edit food dialog gives it back per serving', async () => {
@@ -995,7 +1071,10 @@ describe('Food (e2e)', () => {
 
       await caloriesField().clear()
       await caloriesField().pressSequentially('1a2.555')
-      expect(await caloriesField().inputValue()).toBe('12.55')
+      expect(await caloriesField().inputValue()).toBe('1a2.555')
+      expect(await submit().isDisabled()).toBe(true)
+      await caloriesField().fill('12,55')
+      expect(await submit().isEnabled()).toBe(true)
 
       await setQuantity(MAX_QUANTITY)
       expect(await button('More servings').isDisabled()).toBe(true)
@@ -1751,6 +1830,23 @@ describe('Food (e2e)', () => {
 
       expect(await dialog().evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
         background,
+      )
+    })
+
+    it('wraps a long serving size before the calories on a phone', async () => {
+      await reopenWith(MOBILE)
+      await openDialog()
+      const servingSize = 'Porcion'.repeat(14)
+      await addFood({ name: 'Avena', servingSize, calories: '90' })
+
+      const row = entryButton('Avena')
+      const label = row.getByText(`${servingSize} × 1`, { exact: true })
+      const calories = row.getByText('90', { exact: true })
+      const bounds = await box(label)
+      expect(await label.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+      expect(bounds.x + bounds.width).toBeLessThan((await box(calories)).x)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        MOBILE.viewport.width,
       )
     })
   })

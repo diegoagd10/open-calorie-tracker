@@ -27,6 +27,10 @@ C=.claude/skills/verify-open-calorie-tracker/control-oct.ts
 TODAY=$(TZ=America/New_York date +%F)
 $C login
 $C click link "Settings"                # url /settings; textbox "Username" [disabled]: ana
+$C type textbox "Calories" 1850.5
+$C snapshot                             # Calories retains 1850.5 and the daily goals cannot be saved
+$C screenshot settings-invalid-goal.png
+$C type textbox "Calories" 1600
 $C type textbox "Water" 80
 $C press Enter                          # submits the Daily goals form
 $C snapshot                             # form "Daily goals" shows "Daily goals saved."; textbox "Water": "80"
@@ -64,6 +68,7 @@ End state that proves it works:
 
 ## Gotchas
 
+- Daily goals take whole numbers. Typing `1850.5` leaves the value visible and blocks saving. Weight goals allow one decimal place with either a comma or a point.
 - Settings has two buttons named `Save`, one in Daily goals and one in Weight goal. Press `Enter` in a field of the form you mean.
 - `Change password` names both the button in Profile and the dialog's submit button. While the dialog is open, `click` finds only the one in the dialog.
 - After the password change, the `login` check of `doctor` fails, and `login` without `--password` fails too. Run `up` again before the next feature.

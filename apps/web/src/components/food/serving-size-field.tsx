@@ -2,19 +2,20 @@ import {
   MAX_SERVING_SIZE_LENGTH,
   type ServingSize,
   normalizeServingSize,
+  servingSizeKey,
 } from '@open-calorie-tracker/shared'
 import { type ReactNode, useId } from 'react'
 import { CheckIcon, ChevronIcon, PlusIcon } from '@/components/icons'
 
 const MAX_MATCHES = 5
 
-const lower = (text: string) => normalizeServingSize(text).toLowerCase()
-
-export const findServingSize = (servingSizes: ServingSize[], text: string) =>
-  servingSizes.find((servingSize) => lower(servingSize.name) === lower(text))
+export const findServingSize = (servingSizes: ServingSize[], text: string) => {
+  const key = servingSizeKey(text)
+  return servingSizes.find((servingSize) => servingSizeKey(servingSize.name) === key)
+}
 
 const byName = (a: ServingSize, b: ServingSize) =>
-  a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1
+  servingSizeKey(a.name) < servingSizeKey(b.name) ? -1 : 1
 
 type ServingSizeFieldProps = {
   value: string
@@ -38,9 +39,10 @@ export function ServingSizeField({
   const id = useId()
   const listId = useId()
   const query = normalizeServingSize(value)
+  const key = servingSizeKey(query)
   const exact = findServingSize(servingSizes, value)
   const matches = servingSizes
-    .filter((servingSize) => servingSize.name.toLowerCase().includes(query.toLowerCase()))
+    .filter((servingSize) => servingSizeKey(servingSize.name).includes(key))
     .sort(byName)
     .slice(0, MAX_MATCHES)
   const listShown = open && query !== ''

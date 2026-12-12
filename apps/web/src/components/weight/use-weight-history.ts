@@ -1,7 +1,6 @@
-import type { WeightHistory } from '@open-calorie-tracker/shared'
+import type { WeightEntry, WeightHistory } from '@open-calorie-tracker/shared'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { sendRequest } from '@/components/requests'
-import { logInAgain } from '../requests'
+import { logInAgain, sendRequest } from '@/components/requests'
 
 type LoadResult = { history: WeightHistory } | 'unauthorized' | 'failed'
 
@@ -18,14 +17,20 @@ const requestHistory = async (): Promise<LoadResult> => {
 
 export const useWeightHistory = () => {
   const [history, setHistory] = useState<WeightHistory>()
+  const [confirmed, setConfirmed] = useState<WeightEntry>()
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const running = useRef(false)
 
-  const apply = useCallback((result: LoadResult) => {
+  const apply = useCallback((result: LoadResult, saved?: WeightEntry) => {
     if (result === 'unauthorized') logInAgain()
-    else if (result === 'failed') setFailed(true)
-    else setHistory(result.history)
+    else if (result === 'failed') {
+      if (saved === undefined) setFailed(true)
+    } else {
+      setHistory(result.history)
+      setConfirmed(undefined)
+    }
   }, [])
 
   useEffect(() => {
@@ -38,19 +43,33 @@ export const useWeightHistory = () => {
     }
   }, [apply])
 
+  const refresh = async () => {
+    if (running.current) return
+    running.current = true
+    setRefreshing(true)
+    apply(await requestHistory(), confirmed)
+    setRefreshing(false)
+    running.current = false
+  }
+
   const log = async (weight: number, timeZone: string) => {
     if (running.current) return false
     running.current = true
     setSaving(true)
     setFailed(false)
-    const { outcome } = await sendRequest('POST', '/api/weight-entries', { weight, timeZone })
-    if (outcome === 'unauthorized') return false
-    if (outcome === 'saved') apply(await requestHistory())
-    else setFailed(true)
+    const { outcome, response } = await sendRequest('POST', '/api/weight-entries', {
+      weight,
+      timeZone,
+    })
+    if (response !== undefined) {
+      const saved = (await response.json().catch(() => undefined)) as WeightEntry | undefined
+      setConfirmed(saved)
+      apply(await requestHistory(), saved)
+    } else if (outcome !== 'unauthorized') setFailed(true)
     running.current = false
     setSaving(false)
     return outcome === 'saved'
   }
 
-  return { history, failed, saving, log }
+  return { history, confirmed, failed, saving, refreshing, log, refresh }
 }

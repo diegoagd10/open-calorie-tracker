@@ -13,11 +13,6 @@ export const canIncreaseQuantity = (quantity: number) => quantity < MAX_QUANTITY
 
 export const canDecreaseQuantity = (quantity: number) => quantity > MIN_QUANTITY
 
-export const perServingValue = (value: string) => {
-  const number = Number(value)
-  return value === '' || Number.isNaN(number) ? undefined : number
-}
-
 export const goalStatus = (today: number, goal: number) => {
   if (today < goal) return `${formatNumber(toTwoDecimals(goal - today))} to go`
   if (today === goal) return 'goal reached'
