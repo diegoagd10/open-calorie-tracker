@@ -1,0 +1,15 @@
+401 challenge, resource metadata, authorization server and S256 discovered
+Deny returned access_denied without an authorization code
+Signed in, consent granted, state and issuer verified
+200 tools/list exposes only get_daily_log
+200 tools/call get_daily_log 2026-12-13 water 16 fl oz
+Write rejected for insufficient scope and altered bearer rejected with 401
+SQLite user=1 account=1 session=2 oauthClient=1 oauthConsent=1 jwks=1 oauthRefreshToken=1
+SQLite user=1 account=1 session=2 oauthClient=1 oauthConsent=1 jwks=1 oauthRefreshToken=1
+New process retained the same client, consent, session, JWKS, and access token
+Existing OCT login, key decryption, API key and scoped token survived restart. MCP rejected web token.
+SDK initialize + list + get_daily_log matched REST: 2026-12-13 16 fl oz 1 entries
+Refresh token rotated and next access token accepted
+400 on authorization code replay
+Fresh login reused consent. New authorization retained in SQL.
+SQLite user=1 account=1 session=3 oauthClient=1 oauthConsent=1 jwks=1 oauthRefreshToken=1

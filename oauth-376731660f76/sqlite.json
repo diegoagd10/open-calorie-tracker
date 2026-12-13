@@ -1,0 +1,25 @@
+{
+  "issuer.db": {
+    "permissions": "600",
+    "integrity": "ok",
+    "foreignKeyErrors": 0,
+    "rows": {
+      "user": 1,
+      "account": 1,
+      "oauthClient": 1,
+      "session": 3,
+      "oauthConsent": 1,
+      "jwks": 1,
+      "oauthRefreshToken": 1
+    }
+  },
+  "oct.db": {
+    "permissions": "600",
+    "integrity": "ok",
+    "foreignKeyErrors": 0,
+    "rows": {
+      "users": 1,
+      "delegate_link": 1
+    }
+  }
+}

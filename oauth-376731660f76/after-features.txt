@@ -1,0 +1,6 @@
+PASS 376731660f762c7acc0098bbbd4bca561864e954 auth 22 commands, 2 expected negative checks, 2 screenshots
+PASS 376731660f762c7acc0098bbbd4bca561864e954 daily-log-food 34 commands, 0 expected negative checks, 2 screenshots
+PASS 376731660f762c7acc0098bbbd4bca561864e954 daily-log-water 23 commands, 0 expected negative checks, 3 screenshots
+PASS 376731660f762c7acc0098bbbd4bca561864e954 day-navigation 22 commands, 0 expected negative checks, 2 screenshots
+PASS 376731660f762c7acc0098bbbd4bca561864e954 settings 35 commands, 1 expected negative checks, 3 screenshots
+PASS 376731660f762c7acc0098bbbd4bca561864e954 weight-goal 31 commands, 0 expected negative checks, 5 screenshots

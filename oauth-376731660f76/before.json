@@ -1,0 +1,7 @@
+{
+  "variant": "delegate",
+  "sameClient": false,
+  "sameSigningKeys": false,
+  "previousBearer": 401,
+  "previousRefresh": 400
+}
