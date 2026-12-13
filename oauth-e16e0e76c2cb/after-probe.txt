@@ -1,0 +1,22 @@
+401 challenge, protected resource, issuer discovery, PKCE S256
+Consent denied, no code issued
+OCT login, consent, callback and state
+SQLite rows {
+  api_keys: 1,
+  users: 1,
+  user: 1,
+  account: 1,
+  octBinding: 1,
+  oauthClient: 1,
+  session: 1,
+  jwks: 1,
+  oauthConsent: 1,
+  oauthRefreshToken: 1
+}
+The original tracker JWT and encrypted API key still work
+Fresh process reused the OAuth client, signing keys, session and consent without prompting
+Bearer initialized open-calorie-tracker
+tools/list only get_daily_log, tools/call returned the requested day { date: '2026-12-13', totals: { water: 16 } }
+Write denied by McpService
+SDK initialize + list + get_daily_log matched REST: 2026-12-13 16 fl oz 1 entries
+Refresh rotated and renewed bearer accepted

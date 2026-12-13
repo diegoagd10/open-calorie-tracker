@@ -1,0 +1,8 @@
+GET /.well-known/oauth-protected-resource/v1/mcp 404
+GET /.well-known/oauth-protected-resource 404
+GET /.well-known/oauth-authorization-server 404
+POST /v1/mcp tools/list, anonymous 401 WWW-Authenticate absent
+POST /v1/mcp tools/list, web session 401
+POST /v1/mcp tools/list, OCT key 200 get_daily_log, log_food, get_food_entry, update_food_entry, delete_food_entry, log_water, get_water_entry, update_water_entry, delete_water_entry, log_weight, get_weight_history, list_serving_sizes, create_serving_size, get_product
+POST /v1/mcp tools/list, scoped JWT 200 get_daily_log, log_food, get_food_entry, update_food_entry, delete_food_entry, log_water, get_water_entry, update_water_entry, delete_water_entry, log_weight, get_weight_history, list_serving_sizes, create_serving_size, get_product
+POST /v1/mcp tools/list, revoked key 401
