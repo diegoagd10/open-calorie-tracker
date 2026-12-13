@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict'
+import { fork, spawnSync } from 'node:child_process'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdtempDisposableSync, readdirSync, mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 import { chromium } from 'playwright'
 import { z } from 'zod'
-import { gateway, resource, callback, origin } from './gateway.ts'
+import { resource, callback, origin } from './identity.ts'
 
 const apiPort = z.coerce.number().int().min(1024).max(65535).parse(process.argv[2])
 const api = 'http://127.0.0.1:' + apiPort
@@ -32,7 +38,51 @@ const rpc = (url: string, body: unknown, accessToken?: string) =>
     body: JSON.stringify(body),
   })
 
-async function authorize(clientId: string) {
+using scratch = mkdtempDisposableSync(join(tmpdir(), 'oct-gateway-'))
+const directory = resolve(process.env['OCT_PROBE_DIR'] ?? scratch.path)
+mkdirSync(directory, { mode: 0o700, recursive: true })
+assert.equal(readdirSync(directory).length, 0, 'Use an empty OCT_PROBE_DIR')
+const start = join(import.meta.dirname, 'start.ts')
+const secret = randomBytes(32).toString('hex')
+
+function records() {
+  using db = new DatabaseSync(join(directory, 'gateway.db'), { readOnly: true })
+  const tables = [
+    'user',
+    'account',
+    'oauthClient',
+    'oauthConsent',
+    'session',
+    'jwks',
+    'oauthRefreshToken',
+  ]
+  const rows = tables.map(
+    (table) => [table, db.prepare(`SELECT id FROM ${table} ORDER BY id`).all()] as const,
+  )
+  for (const [table, entries] of rows) assert.equal(entries.length, 1, table)
+  console.log(
+    'Persisted rows',
+    Object.fromEntries(rows.map(([table, entries]) => [table, entries.length])),
+  )
+  return rows
+}
+
+async function boot(env: NodeJS.ProcessEnv) {
+  const child = fork(start, [String(apiPort)], { env })
+  const exited = once(child, 'exit')
+  const message = await Promise.race([once(child, 'message'), exited])
+  const { clientId } = z.object({ clientId: z.string() }).parse(message[0])
+  return {
+    clientId,
+    async stop() {
+      if (!child.killed) child.kill()
+      await exited
+      assert.equal(child.exitCode, 0)
+    },
+  }
+}
+
+async function authorize(clientId: string, restart: () => Promise<void>) {
   const initial = await rpc(resource, tools)
   assert.equal(initial.status, 401)
   const metadata = initial.headers
@@ -72,7 +122,8 @@ async function authorize(clientId: string) {
     code_challenge_method: 'S256',
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
   })
-  const browser = await chromium.launch()
+  const cdp = process.env['CDP_URL']
+  const browser = cdp ? await chromium.connectOverCDP(cdp) : await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 900, height: 600 } })
   page.setDefaultTimeout(5000)
   const exchange = (fields: Record<string, string>) =>
@@ -95,8 +146,7 @@ async function authorize(clientId: string) {
     const code = z.string().min(1).parse(returned.get('code'))
     return { ...params, grant_type: 'authorization_code', code, code_verifier: verifier }
   }
-  let grant
-  try {
+  async function signInAndDecline() {
     await page.goto(config.authorization_endpoint + '?' + query.toString())
     await page.getByLabel('Gateway password').fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
@@ -104,8 +154,11 @@ async function authorize(clientId: string) {
     await page.waitForURL(callback + '?*')
     const denied = new URL(page.url()).searchParams
     assert.equal(denied.get('error'), 'access_denied')
-    assert.equal(denied.get('state'), state)
+    assert.equal(denied.get('state'), query.get('state'))
     assert(!denied.has('code'))
+  }
+  try {
+    await signInAndDecline()
     console.log('Consent denied. No code returned')
     const wrong = await exchange({
       ...(await approve()),
@@ -113,33 +166,87 @@ async function authorize(clientId: string) {
     })
     assert.equal(wrong.status, 400)
     console.log('Wrong PKCE verifier rejected')
-    grant = await approve()
+    const used = await approve()
+    assert.equal((await exchange(used)).status, 200)
+    assert.equal((await exchange(used)).status, 400)
+    console.log('Code replay rejected')
+    const grant = await approve()
+    const response = await exchange(grant)
+    assert.equal(response.status, 200)
+    const tokens = z
+      .object({ access_token: z.string(), refresh_token: z.string() })
+      .parse(await response.json())
+    console.log('Browser login, consent and PKCE exchange passed')
+    const jwks = async () => {
+      const reply = await fetch(issuer.href + '/jwks')
+      assert.equal(reply.status, 200)
+      const data = await reply.text()
+      z.object({ keys: z.array(z.object({ kid: z.string() })).min(1) }).parse(JSON.parse(data))
+      return data
+    }
+    const keys = await jwks()
+    await restart()
+    assert((await jwks()) === keys, 'JWKS changed')
+    assert.equal((await rpc(resource, tools, tokens.access_token)).status, 200)
+    console.log('Client ID, signing keys and previous access token survived process restart')
+    query.set('state', randomUUID())
+    query.set('prompt', 'none')
+    await page.goto(config.authorization_endpoint + '?' + query.toString())
+    await page.waitForURL(callback + '?*')
+    const silent = new URL(page.url()).searchParams
+    assert.equal(silent.get('state'), query.get('state'))
+    assert(silent.get('code'), 'No silent authorization with saved session and consent')
+    console.log('Session and consent reused without login or prompt')
+    await page.context().clearCookies()
+    query.set('prompt', 'consent')
+    query.set('state', randomUUID())
+    await signInAndDecline()
+    console.log('Fresh sign-in after restart passed and consent refusal still works')
+    const renewed = await exchange({
+      grant_type: 'refresh_token',
+      refresh_token: tokens.refresh_token,
+    })
+    assert.equal(renewed.status, 200)
+    const rotated = z
+      .object({ access_token: z.string(), refresh_token: z.string() })
+      .parse(await renewed.json())
+    assert(rotated.refresh_token !== tokens.refresh_token)
+    console.log('Refresh token rotated')
+    return rotated.access_token
   } finally {
+    await page.context().close()
     await browser.close()
   }
-  const response = await exchange(grant)
-  assert.equal(response.status, 200)
-  const tokens = z
-    .object({ access_token: z.string(), refresh_token: z.string() })
-    .parse(await response.json())
-  console.log('Browser login, consent and PKCE exchange passed')
-  const renewed = await exchange({
-    grant_type: 'refresh_token',
-    refresh_token: tokens.refresh_token,
-  })
-  assert.equal(renewed.status, 200)
-  const rotated = z
-    .object({ access_token: z.string(), refresh_token: z.string() })
-    .parse(await renewed.json())
-  assert(rotated.refresh_token !== tokens.refresh_token)
-  console.log('Refresh token rotated')
-  return { token: rotated.access_token, replay: () => exchange(grant) }
 }
 
 async function exercise(key: string, expected: unknown) {
-  const { server, clientId } = await gateway(api, key, password)
+  const env = {
+    ...process.env,
+    OCT_DATA_DIR: directory,
+    OCT_API_KEY: key,
+    GATEWAY_PASSWORD: password,
+    BETTER_AUTH_SECRET: secret,
+  }
+  let instance = await boot(env)
   try {
-    const { token, replay } = await authorize(clientId)
+    const token = await authorize(instance.clientId, async () => {
+      const initial = instance.clientId
+      await instance.stop()
+      const before = records()
+      for (const changed of [{ OCT_API_KEY: key + 'x' }, { BETTER_AUTH_SECRET: secret + 'x' }]) {
+        const mismatch = spawnSync(process.execPath, [start, String(apiPort)], {
+          env: { ...env, ...changed },
+          encoding: 'utf8',
+          timeout: 5000,
+        })
+        assert.equal(mismatch.status, 1)
+        assert(mismatch.stderr.includes('Gateway binding mismatch'))
+      }
+      console.log('Changed upstream key and changed signing secret refused')
+      instance = await boot(env)
+      assert(instance.clientId === initial)
+      assert(isDeepStrictEqual(before, records()), 'Database IDs changed')
+    })
     assert.equal((await rpc(resource, tools, key)).status, 401)
     const handshake = await rpc(
       resource,
@@ -187,10 +294,16 @@ async function exercise(key: string, expected: unknown) {
       'tools/list 200 only get_daily_log. tools/call 200 matches OCT daily log',
       args.date,
     )
-    assert.equal((await replay()).status, 400)
-    console.log('Code replay rejected')
+    using db = new DatabaseSync(join(directory, 'gateway.db'), { readOnly: true })
+    const active = db
+      .prepare('SELECT count(*) AS n FROM oauthRefreshToken WHERE revoked IS NULL')
+      .get()
+    assert.equal(active?.['n'], 1)
+    assert.equal(db.prepare('PRAGMA integrity_check').get()?.['integrity_check'], 'ok')
+    assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0)
+    console.log('SQLite integrity and foreign keys OK, one active refresh token')
   } finally {
-    server.close()
+    await instance.stop()
   }
 }
 

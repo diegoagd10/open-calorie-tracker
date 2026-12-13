@@ -1,17 +1,10 @@
-import { mcp, requireMcpAuth } from '@better-auth/mcp'
-import { betterAuth } from 'better-auth'
+import { requireMcpAuth } from '@better-auth/mcp'
 import { toNodeHandler } from 'better-auth/node'
-import { jwt } from 'better-auth/plugins'
-import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { z } from 'zod'
+import { email, origin, type GatewayConfig, identity, resource, read } from './identity.ts'
 
-export const origin = 'http://127.0.0.1:5310'
-export const resource = origin + '/v1/mcp'
-export const callback = origin + '/callback'
-const read = 'daily-log:read'
-const email = 'ana@example.invalid'
 const tool = 'get_daily_log'
 
 const requestBody = z.intersection(
@@ -59,7 +52,7 @@ async function forward(request: Request, api: string, key: string) {
 
 function screen(login: boolean, redirect: string) {
   const fields = login
-    ? '<h1>Sign in as Ana</h1><label>Gateway password<input name="password" type="password" required autocomplete="current-password"></label><button>Sign in</button>'
+    ? '<h1>Sign in to your gateway</h1><label>Gateway password<input name="password" type="password" required autocomplete="current-password"></label><button>Sign in</button>'
     : `<h1>Allow access to your daily log?</h1><p>The client at <b>${new URL(redirect).hostname}</b> can read your food, water and daily goals, even when you are away. It cannot change entries or see weight records.</p><button value="allow">Allow read access</button> <button value="deny">Cancel</button>`
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8">
@@ -94,50 +87,13 @@ function screen(login: boolean, redirect: string) {
   )
 }
 
-export async function gateway(api: string, key: string, password: string, redirect = callback) {
-  const auth = betterAuth({
-    baseURL: origin,
-    secret: randomBytes(32).toString('hex'),
-    emailAndPassword: { enabled: true },
-    disabledPaths: ['/token'],
-    plugins: [
-      jwt({ disableSettingJwtHeader: true }),
-      mcp({
-        resource,
-        loginPage: '/login',
-        consentPage: '/consent',
-        scopes: [read, 'offline_access'],
-        advertisedMetadata: { token_endpoint_auth_methods_supported: ['none'] },
-        grantTypes: ['authorization_code', 'refresh_token'],
-        refreshTokenReuseInterval: 0,
-        validateRedirectUri: (uri, _registered, valid) => valid && uri === redirect,
-      }),
-    ],
-  })
-  const {
-    response: { user },
-    headers,
-  } = await auth.api.signUpEmail({ returnHeaders: true, body: { email, password, name: 'Ana' } })
-  const client = await auth.api.createOAuthClient({
-    headers: {
-      cookie: headers
-        .getSetCookie()
-        .map((line) => line.split(';')[0])
-        .join('; '),
-    },
-    body: {
-      client_name: 'Local MCP client',
-      redirect_uris: [redirect],
-      application_type: redirect === callback ? 'native' : 'web',
-      token_endpoint_auth_method: 'none',
-      grant_types: ['authorization_code', 'refresh_token'],
-      scope: read + ' offline_access',
-    },
-  })
+export async function gateway(config: GatewayConfig) {
+  const { api, key, redirect } = config
+  const { auth, userId, clientId, database } = await identity(config)
   const protectedRoute = requireMcpAuth(
     auth,
     (request, claims) => {
-      if (claims.sub !== user.id || claims['azp'] !== client.client_id)
+      if (claims.sub !== userId || claims['azp'] !== clientId)
         return new Response(null, { status: 403 })
       return forward(request, api, key)
     },
@@ -181,7 +137,8 @@ export async function gateway(api: string, key: string, password: string, redire
       res.end()
     })
   })
+  server.once('close', () => database.close())
   server.listen(5310, '127.0.0.1')
   await once(server, 'listening')
-  return { server, clientId: client.client_id }
+  return { server, clientId }
 }
