@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { type Nutrient, nutrientRecord } from './nutrients'
 import { createRequestSchema } from './create-request'
-import { filterDecimalInput, hasAtMostDecimals } from './decimal'
+import { decimalInput, hasAtMostDecimals } from './decimal'
 
 export const MAX_FOOD_NAME_LENGTH = 100
 
@@ -75,6 +75,9 @@ export const updateFoodEntrySchema = foodEntrySchema
 
 export const normalizeServingSize = (name: string) => name.trim().replaceAll(/\s+/g, ' ')
 
+export const servingSizeKey = (name: string) =>
+  normalizeServingSize(name).normalize('NFC').toLowerCase().normalize('NFC')
+
 export const servingSizeSchema = z.strictObject({
   name: z
     .string()
@@ -94,5 +97,16 @@ export type ServingSizeInput = z.infer<typeof servingSizeSchema>
 
 export type ServingSize = { id: number; name: string }
 
-export const filterPerServingInput = (previous: string, next: string) =>
-  filterDecimalInput(previous, next, MAX_PER_SERVING, PER_SERVING_DECIMALS)
+export const perServingInputSchema = decimalInput(PER_SERVING_DECIMALS).pipe(perServing)
+
+export const nutrientInputsSchema = z.strictObject(
+  nutrientRecord(() =>
+    z
+      .literal('')
+      .transform(() => undefined)
+      .or(perServingInputSchema),
+  ),
+)
+
+export const perServingInputError = (unit: string) =>
+  `Enter 0 to ${MAX_PER_SERVING} ${unit} with up to two decimal places.`

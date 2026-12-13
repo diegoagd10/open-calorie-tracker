@@ -3,10 +3,9 @@
 import {
   GENERIC_ERROR_MESSAGE,
   WEIGHT_GOAL_ORDER_ERROR,
-  WEIGHT_RANGE_ERROR,
+  WEIGHT_INPUT_ERROR,
   type WeightGoal,
-  filterWeightInput,
-  weightSchema,
+  weightInputSchema,
 } from '@open-calorie-tracker/shared'
 import { useState } from 'react'
 import { Alert } from '@/components/alert'
@@ -28,11 +27,6 @@ const valuesOf = (goal: WeightGoal | null): Values =>
     ? { startWeight: '', goalWeight: '' }
     : { startWeight: String(goal.startWeight), goalWeight: String(goal.goalWeight) }
 
-const weightIn = (value: string) => {
-  const parsed = weightSchema.safeParse(Number(value))
-  return value === '' || !parsed.success ? undefined : parsed.data
-}
-
 export function WeightGoalSection() {
   const { goal, failed, saving, save } = useWeightGoal()
   const today = useToday()
@@ -40,11 +34,14 @@ export function WeightGoalSection() {
   const [saved, setSaved] = useState(false)
 
   const values: Values = { ...valuesOf(goal ?? null), ...edits }
-  const startWeight = weightIn(values.startWeight)
-  const goalWeight = weightIn(values.goalWeight)
+  const weights = {
+    startWeight: weightInputSchema.safeParse(values.startWeight).data,
+    goalWeight: weightInputSchema.safeParse(values.goalWeight).data,
+  }
+  const { startWeight, goalWeight } = weights
   const errors: Partial<Record<Field, string>> = {}
   for (const { key } of FIELDS) {
-    if (values[key] !== '' && weightIn(values[key]) === undefined) errors[key] = WEIGHT_RANGE_ERROR
+    if (values[key] !== '' && weights[key] === undefined) errors[key] = WEIGHT_INPUT_ERROR
   }
   if (startWeight !== undefined && goalWeight !== undefined && goalWeight >= startWeight) {
     errors.goalWeight = WEIGHT_GOAL_ORDER_ERROR
@@ -65,7 +62,7 @@ export function WeightGoalSection() {
 
   const change = (key: Field, value: string) => {
     setSaved(false)
-    setEdits((current) => ({ ...current, [key]: filterWeightInput(values[key], value) }))
+    setEdits((current) => ({ ...current, [key]: value }))
   }
 
   const submit = async () => {

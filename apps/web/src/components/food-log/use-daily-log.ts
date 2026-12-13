@@ -1,5 +1,6 @@
-import type { DailyLog } from '@open-calorie-tracker/shared'
+import type { DailyLog, WaterLogEntry } from '@open-calorie-tracker/shared'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { addAmounts } from '../water/water-amount'
 import type { Today } from './use-today'
 import { logInAgain } from '../requests'
 
@@ -21,6 +22,7 @@ const requestDailyLog = async ({ date, timeZone }: Today): Promise<LoadResult> =
 export const useDailyLog = (today: Today | null) => {
   const [log, setLog] = useState<DailyLog>()
   const [failed, setFailed] = useState(false)
+  const [confirmedWater, setConfirmedWater] = useState<WaterLogEntry>()
   const generation = useRef(0)
 
   const date = today?.date
@@ -32,8 +34,28 @@ export const useDailyLog = (today: Today | null) => {
       return
     }
     setFailed(result === 'failed')
-    if (result !== 'failed') setLog(result.log)
+    if (result !== 'failed') {
+      setLog(result.log)
+      setConfirmedWater(undefined)
+    }
   }, [])
+
+  const confirmWater = (entry: WaterLogEntry) => {
+    if (timeZone === undefined) return
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(entry.loggedAt))
+    if (day !== date) return
+    setConfirmedWater(entry)
+    setLog((current) => {
+      if (current === undefined) return current
+      if (current.entries.some(({ type, id }) => type === entry.type && id === entry.id)) {
+        return current
+      }
+      const entries = [...current.entries, entry]
+      entries.sort((a, b) => b.loggedAt.localeCompare(a.loggedAt))
+      const water = addAmounts(current.totals.water, entry.amount)
+      return { ...current, entries, totals: { ...current.totals, water } }
+    })
+  }
 
   useEffect(() => {
     if (date === undefined || timeZone === undefined) return
@@ -54,5 +76,5 @@ export const useDailyLog = (today: Today | null) => {
     if (request === generation.current) apply(result)
   }, [date, timeZone, apply])
 
-  return { log, failed, reload }
+  return { log, failed, reload, confirmWater, confirmedWater }
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { filterDecimalInput, hasAtMostOneDecimal } from './decimal'
+import { decimalInput, hasAtMostOneDecimal } from './decimal'
 
 export const MIN_WEIGHT = 50
 export const MAX_WEIGHT = 999
@@ -40,5 +40,6 @@ export type WeightHistory = {
   stats: WeightStats
 }
 
-export const filterWeightInput = (previous: string, next: string) =>
-  filterDecimalInput(previous, next, MAX_WEIGHT)
+export const weightInputSchema = decimalInput(1).pipe(weightSchema)
+
+export const WEIGHT_INPUT_ERROR = `${WEIGHT_RANGE_ERROR} with up to one decimal place.`

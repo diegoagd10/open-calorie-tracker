@@ -37,9 +37,9 @@ $C click button "More servings"         # Servings 1.5
 $C click button "More servings"         # Servings 2
 $C click button "More servings"         # Servings 2.5
 $C click button "More servings"         # Servings 3
-$C type textbox "Calories per serving" 33.33
+$C type textbox "Calories per serving" 33,33
 $C click button "Nutrients"
-$C type textbox "Protein g" 12.02
+$C type textbox "Protein g" 12,02
 $C snapshot                             # "3 × 33.33 kcal = 99.99 kcal", "With 99.99 kcal: 99.99 / 1,600 kcal", button "Add 99.99 kcal"
 $C click button "Add 99.99 kcal"        # Entries has "Greek yogurt, 99.99 kcal"; Calories 99.99 / 1,600 kcal; Protein 36.06 / 120 g
 $C click button "Add food"
@@ -69,6 +69,9 @@ End state that proves it works:
 
 ## Gotchas
 
+- Calories and nutrients accept a comma or a point. Invalid values stay visible and block saving. A blank nutrient remains optional.
+- Equivalent serving sizes such as `tazón` and `TAZÓN` share one suggestion. Long names wrap before the calories on mobile.
+- Retrying a deleted food or water request within 30 days returns HTTP 410. The dialog reports the deletion and offers to close.
 - The web app has no barcode scanner. Barcode lookup exists only in the API, as `GET /v1/products/:barcode` and the MCP tool behind API keys. It calls Open Food Facts at `OPEN_FOOD_FACTS_URL`, which `up` leaves at the real `https://world.openfoodfacts.org`. Do not call it in a proof. No production boundary mocks it in this instance.
 - The API stores calories and nutrients per serving, as typed, and multiplies them by the servings when it reads them, with up to two decimals. `Edit food` shows them per serving, exactly as typed, at any number of servings. `GET /v1/daily-log` has the totals in each entry's `calories` and nutrients, and the typed values in `perServing`. See `docs/adr/0004-store-per-serving-values.md`.
 - `Add food` stays disabled until the food has a name, a serving size, and a calorie value. `0` counts as a value. Typing a new serving size is enough. `Create` only marks it as new.

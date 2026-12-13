@@ -8,7 +8,7 @@ import {
 } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { box, eventually, textOf } from './browser'
+import { box, descriptionOf, eventually, textOf } from './browser'
 import { openHome } from './daily-log'
 import { clearFault, injectFault } from './fault-proxy'
 import { SEEDED } from './fixtures'
@@ -200,14 +200,42 @@ describe('Weight page (e2e)', () => {
       ])
     })
 
-    it('U12 — the field keeps digits and one point with one decimal', async () => {
+    it('saves a comma decimal in a Spanish browser and restores the same weight', async () => {
+      await reopen({ locale: 'es-ES' })
       await openWeight(page)
       await expect.poll(() => weight.field().isEnabled(), eventually).toBe(true)
+      await weight.field().pressSequentially('75,5')
+      expect(await fieldValue()).toBe('75,5')
 
-      await weight.field().pressSequentially('a17x9.45.6')
+      await weight.save().click()
+      await expect.poll(() => weight.savedToday().isVisible(), eventually).toBe(true)
+      await page.reload()
 
-      expect(await fieldValue()).toBe('179.4')
+      await expect.poll(fieldValue, eventually).toBe('75.5')
+      expect(await tileText('Current')).toContain('75.5 lb')
+      expect((await weightHistory(token)).entries).toEqual([
+        expect.objectContaining({ date: dateIn(), weight: 75.5 }),
+      ])
     })
+
+    it.each(['a17x9.45.6', '179,45', '179,4.5', '179.'])(
+      'U12 — keeps invalid weight %j visible for correction',
+      async (typed) => {
+        await openWeight(page)
+        await expect.poll(() => weight.field().isEnabled(), eventually).toBe(true)
+
+        await weight.field().pressSequentially(typed)
+
+        expect(await fieldValue()).toBe(typed)
+        expect(await weight.field().getAttribute('aria-invalid')).toBe('true')
+        expect(await descriptionOf(weight.field())).toContain(
+          'Enter a weight from 50 to 999 lb with up to one decimal place.',
+        )
+        expect(await weight.save().isDisabled()).toBe(true)
+        await weight.field().press('Enter')
+        expect((await weightHistory(token)).entries).toEqual([])
+      },
+    )
 
     it('U13 — a weight under 50 shows the range error and cannot be saved', async () => {
       await openWeight(page)
@@ -219,14 +247,17 @@ describe('Weight page (e2e)', () => {
       expect(await weight.save().isDisabled()).toBe(true)
     })
 
-    it('U14 — the field keeps its value instead of going over 999', async () => {
+    it('U14 — weights above 999 remain visible but cannot be saved', async () => {
       await openWeight(page)
       await expect.poll(() => weight.field().isEnabled(), eventually).toBe(true)
       await weight.field().fill('999')
+      expect(await weight.save().isEnabled()).toBe(true)
 
       await weight.field().pressSequentially('9')
 
-      expect(await fieldValue()).toBe('999')
+      expect(await fieldValue()).toBe('9999')
+      expect(await weight.rangeError().isVisible()).toBe(true)
+      expect(await weight.save().isDisabled()).toBe(true)
     })
 
     it('U15 — an empty field cannot be saved', async () => {
@@ -458,5 +489,47 @@ describe('Weight page (e2e)', () => {
       expect(await weight.confetti().count()).toBe(0)
       expect(await weight.goalReached().isVisible()).toBe(true)
     })
+  })
+
+  it('shows the confirmed weight after a failed read and keeps a later edit on refresh', async () => {
+    await saveWeightGoal(token, 201, 150)
+    await logWeight(token, 160, dateIn(1))
+    await logWeight(token, 150.1, dateIn())
+    await openWeight(page)
+    await expect.poll(fieldValue, eventually).toBe('150.1')
+    expect(await weight.chart().isVisible()).toBe(true)
+    const requests: string[] = []
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url())
+      if (pathname.startsWith('/api/weight-')) requests.push(`${request.method()} ${pathname}`)
+    })
+    await page.route('**/api/weight-history', (route) => route.fulfill({ status: 503 }), {
+      times: 1,
+    })
+
+    await weight.field().fill('170')
+    await weight.save().click()
+
+    await expect.poll(() => weight.alert().isVisible(), eventually).toBe(true)
+    expect(await textOf(weight.alert())).toContain('Saved 170 lb')
+    expect(await tileText('Current')).toContain('170 lb')
+    expect(await weight.save().isDisabled()).toBe(true)
+    expect(await weight.tile('Progress').isVisible()).toBe(false)
+    expect(await weight.chart().isVisible()).toBe(false)
+    await weight.field().fill('171')
+    await weight.alert().getByRole('button', { name: 'Refresh history' }).click()
+
+    await expect.poll(() => weight.chart().isVisible(), eventually).toBe(true)
+    expect(await tileText('Current')).toContain('170 lb')
+    expect(await tileText('To go')).toContain('20 lb')
+    expect(await fieldValue()).toBe('171')
+    expect(await weight.save().isEnabled()).toBe(true)
+    expect(await weight.savedToday().isVisible()).toBe(false)
+    expect(await weight.alert().isVisible()).toBe(false)
+    expect(requests).toEqual([
+      'POST /api/weight-entries',
+      'GET /api/weight-history',
+      'GET /api/weight-history',
+    ])
   })
 })

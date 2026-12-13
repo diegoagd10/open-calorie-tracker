@@ -6,7 +6,8 @@ import {
   MAX_QUANTITY,
   MIN_QUANTITY,
   createFoodEntrySchema,
-  filterPerServingInput,
+  nutrientInputsSchema,
+  perServingInputSchema,
   foodEntrySchema,
   servingSizeSchema,
   updateFoodEntrySchema,
@@ -153,24 +154,64 @@ describe('servingSizeSchema', () => {
   })
 })
 
-describe('filterPerServingInput', () => {
+describe('perServingInputSchema', () => {
   it.each([
-    ['180', '', '180'],
-    ['0', '', '0'],
-    ['12.02', '12.0', '12.02'],
-    ['12.555', '12.55', '12.55'],
-    ['abc-1,8', '', '18'],
-    ['1.2.3.4', '', '1.23'],
-    [String(MAX_PER_SERVING), '', String(MAX_PER_SERVING)],
-    ['', '180', ''],
-  ])('turns %j, entered over %j, into %j', (next, previous, expected) => {
-    expect(filterPerServingInput(previous, next)).toBe(expected)
+    ['180', 180],
+    ['0', 0],
+    ['12.02', 12.02],
+    ['12,5', 12.5],
+    [',01', 0.01],
+    [String(MAX_PER_SERVING), MAX_PER_SERVING],
+  ])('reads %j as %s per serving', (text, value) => {
+    expect(perServingInputSchema.parse(text)).toBe(value)
   })
 
   it.each([
-    ['typing a digit', '1000', '10000'],
-    ['pasting', '', '10000'],
-  ])('keeps the previous value when %s would go over the maximum', (_case, previous, next) => {
-    expect(filterPerServingInput(previous, next)).toBe(previous)
+    '',
+    ' ',
+    '.',
+    '1,',
+    '1.2.3.4',
+    '12.555',
+    '12,500',
+    '1,000',
+    '1.234,56',
+    'abc-1,8',
+    '1e3',
+    '0x10',
+    '10000',
+    '9999.01',
+  ])('rejects %j instead of altering the per-serving value', (text) => {
+    expect(perServingInputSchema.safeParse(text).success).toBe(false)
   })
+})
+
+describe('nutrientInputsSchema', () => {
+  const fields = {
+    protein: '12,50',
+    carbohydrate: '0',
+    fat: '',
+    fiber: '',
+    sugar: '',
+    sodium: '1.2',
+  }
+
+  it('distinguishes a blank nutrient from zero and keeps both decimal formats', () => {
+    expect(nutrientInputsSchema.parse(fields)).toEqual({
+      protein: 12.5,
+      carbohydrate: 0,
+      fat: undefined,
+      fiber: undefined,
+      sugar: undefined,
+      sodium: 1.2,
+    })
+  })
+
+  it.each([' ', '5,', '1,2.3', '-10', '12,345', '10000'])(
+    'reports %j against the affected nutrient',
+    (protein) => {
+      const result = nutrientInputsSchema.safeParse({ ...fields, protein })
+      expect(result.error?.issues.map(({ path }) => path)).toEqual([['protein']])
+    },
+  )
 })

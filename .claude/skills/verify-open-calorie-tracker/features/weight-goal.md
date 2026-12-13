@@ -39,7 +39,7 @@ $C press Enter                          # submits the Weight goal form
 $C snapshot                             # form "Weight goal" shows "Weight goal saved."
 $C api GET /v1/settings/weight-goal     # 200 {startWeight: 180, goalWeight: 165, startDate: $TODAY}
 $C click link "Weight"
-$C type textbox "Today's weight" 176.4
+$C type textbox "Today's weight" 176,4
 $C click button "Save"
 $C snapshot                             # "Saved today", Current 176.4 lb, Lost 3.6 lb, To go 11.4 lb, Progress 24%
 $C screenshot weight-goal-after.png
@@ -67,6 +67,8 @@ End state that proves it works:
 
 ## Gotchas
 
+- The weigh-in accepts a comma or point. A successful save followed by a failed history read shows the confirmed weight and offers `Refresh history` without writing again.
+- Progress stays below 100% until the goal is reached. The trend rounds averages of tenths consistently.
 - The header and the notice both have a link named `Settings`. Pass `--nth 1` for the notice's link. The notice is gone once a goal exists, and then `click link "Settings"` finds the header link.
 - Settings has two buttons named `Save`, one for Daily goals and one for Weight goal. Press `Enter` in a field of the form you mean.
 - The form saves only today's weight. A weigh-in for another day comes only from the API, as `POST /v1/weight-entries` with `date`. Use it for setup only.

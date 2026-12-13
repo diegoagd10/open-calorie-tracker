@@ -24,6 +24,15 @@ export const alertIn = (scope: Page | Locator) => scope.getByRole('alert')
 export const textOf = async (locator: Locator) =>
   (await locator.innerText()).replaceAll(/\s+/g, ' ').trim()
 
+export const descriptionOf = (field: Locator) =>
+  field.evaluate((element) =>
+    (element.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+      .join(' ')
+      .trim(),
+  )
+
 export const eventually = { timeout: 5_000, interval: 100 }
 
 export const box = async (locator: Locator) => {

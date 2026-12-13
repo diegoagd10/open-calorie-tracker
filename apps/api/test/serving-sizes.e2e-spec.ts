@@ -1,9 +1,18 @@
 import { MAX_SERVING_SIZE_LENGTH } from '@open-calorie-tracker/shared'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { backfillServingSizeKeys } from '../src/db/backfill-serving-size-keys.js'
 import { Database } from '../src/db/database.js'
+import { servingSizes } from '../src/db/schema.js'
 import { seedUser } from '../src/db/seed.js'
-import { INVALID_TOKENS, type TestApp, accessTokenFor, createTestApp, withBearer } from './app.js'
+import {
+  INVALID_TOKENS,
+  type TestApp,
+  accessTokenFor,
+  createTestApp,
+  userIdOf,
+  withBearer,
+} from './app.js'
 
 const USERNAME = 'diego'
 const OTHER_USERNAME = 'ana'
@@ -69,6 +78,67 @@ describe('serving sizes (e2e)', () => {
       expect(response.status).toBe(200)
       expect(response.body).toEqual(existing)
       expect(await servingSizesOf()).toEqual([existing])
+    })
+
+    it('reuses the first accented spelling, preserving the distinction from an unaccented one', async () => {
+      const first = await created('1 tazón')
+      const plain = await created('1 tazon')
+      const other = await tokenOf(OTHER_USERNAME)
+      const theirs = await created('1 TAZÓN', other)
+
+      for (const name of ['1 TAZÓN', '  1   TAZO\u0301N ']) {
+        const response = await create({ name })
+        expect(response.status).toBe(200)
+        expect(response.body).toEqual(first)
+      }
+      expect(await servingSizesOf()).toEqual([plain, first])
+      expect(await servingSizesOf(other)).toEqual([theirs])
+    })
+
+    it('stores a single serving size for concurrent equivalent requests', async () => {
+      const responses = await Promise.all(
+        ['tazón', 'TAZÓN', 'Tazo\u0301n'].map((name) => create({ name })),
+      )
+
+      expect(responses.map(({ status }) => status).sort((a, b) => a - b)).toEqual([200, 200, 201])
+      const [saved] = await servingSizesOf()
+      for (const response of responses) expect(response.body).toEqual(saved)
+      expect(await app.get(Database).db.select().from(servingSizes)).toHaveLength(1)
+    })
+
+    it('lists the oldest equivalent serving size and keeps earlier food references valid', async () => {
+      const database = app.get(Database)
+      const userId = await userIdOf(database, USERNAME)
+      const insert = (name: string) =>
+        database.db.insert(servingSizes).values({ userId, name }).returning().get()
+      const first = await insert('tazón')
+      const old = await insert('TAZÓN')
+      const food = await withToken(
+        request(app.getHttpServer()).post('/v1/food-entries').send({
+          name: 'Avena',
+          servingSizeId: old.id,
+          quantity: 1,
+          calories: 90,
+        }),
+        token,
+      )
+      expect(food.status).toBe(201)
+
+      await backfillServingSizeKeys(database.db)
+      await backfillServingSizeKeys(database.db)
+
+      const expected = { id: first.id, name: first.name }
+      expect(await servingSizesOf()).toEqual([expected])
+      const response = await create({ name: old.name })
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual(expected)
+      const { id } = food.body as { id: number }
+      const stored = await withToken(
+        request(app.getHttpServer()).get(`/v1/food-entries/${id}`),
+        token,
+      )
+      expect(stored.status).toBe(200)
+      expect(stored.body).toMatchObject({ servingSizeId: old.id, servingSize: old.name })
     })
 
     it("keeps another user's serving size with the same text apart", async () => {

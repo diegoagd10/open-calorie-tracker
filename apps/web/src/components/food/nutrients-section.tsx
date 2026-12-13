@@ -1,8 +1,8 @@
 import {
   NUTRIENTS,
   type Nutrient,
-  filterPerServingInput,
   nutrientRecord,
+  perServingInputError,
 } from '@open-calorie-tracker/shared'
 import { useId, useState } from 'react'
 import { ChevronIcon } from '@/components/icons'
@@ -20,11 +20,12 @@ export const NO_NUTRIENTS: NutrientValues = nutrientRecord(() => '')
 
 type NutrientsSectionProps = {
   values: NutrientValues
+  invalid: ReadonlySet<string>
   onChange: (values: NutrientValues) => void
   disabled: boolean
 }
 
-export function NutrientsSection({ values, onChange, disabled }: NutrientsSectionProps) {
+export function NutrientsSection({ values, invalid, onChange, disabled }: NutrientsSectionProps) {
   const [open, setOpen] = useState(false)
   const contentId = useId()
   const filled = NUTRIENT_FIELDS.filter(({ key }) => values[key] !== '').length
@@ -41,10 +42,12 @@ export function NutrientsSection({ values, onChange, disabled }: NutrientsSectio
       >
         <span className="flex flex-1 flex-col">
           <span className="text-[15px] font-semibold">Nutrients</span>
-          <span className="text-xs text-muted">
-            {filled === 0
-              ? 'Optional · protein, carbs, fat and more'
-              : `${filled} of ${NUTRIENT_FIELDS.length} added`}
+          <span className={`text-xs ${invalid.size > 0 ? 'text-danger-text' : 'text-muted'}`}>
+            {invalid.size > 0
+              ? 'Check the highlighted nutrient values.'
+              : filled === 0
+                ? 'Optional · protein, carbs, fat and more'
+                : `${filled} of ${NUTRIENT_FIELDS.length} added`}
           </span>
         </span>
         <span aria-hidden className="flex gap-1">
@@ -71,16 +74,18 @@ export function NutrientsSection({ values, onChange, disabled }: NutrientsSectio
                   aria-label={`${label} ${unit}`}
                   disabled={disabled}
                   value={values[key]}
-                  onChange={(event) =>
-                    onChange({
-                      ...values,
-                      [key]: filterPerServingInput(values[key], event.target.value),
-                    })
-                  }
+                  aria-invalid={invalid.has(key)}
+                  aria-describedby={invalid.has(key) ? `${contentId}-${key}-error` : undefined}
+                  onChange={(event) => onChange({ ...values, [key]: event.target.value })}
                   className="w-full min-w-0 bg-transparent text-base text-fg outline-none"
                 />
                 <span className="text-muted">{unit}</span>
               </span>
+              {invalid.has(key) && (
+                <span id={`${contentId}-${key}-error`} className="text-danger-text">
+                  {perServingInputError(unit)}
+                </span>
+              )}
             </label>
           ))}
           <p className="col-span-2 text-xs text-muted">

@@ -1,10 +1,20 @@
 # Log an entry once with a request id, and the first request wins
 
-When an answer from the API is lost, a client sends a create again: the user presses Add a second time, the browser resends the request on a reset connection, or an MCP agent retries a tool call after a timeout. In food and water logs two identical entries can both be real (two glasses of water), so neither the values nor the time can tell a retry from a second entry. Only the client knows that two requests carry the same intent. Each Add dialog therefore makes one **request id** (`useRequestId`) and sends it with every press, and MCP tools take a `requestId`. The API keeps one entry per user and request id with `insertOnce` in `apps/api/src/db/insert-once.ts`: the first request that arrives saves the entry, and a retry gets that entry back unchanged.
+When an answer from the API is lost, a client sends a create again: the user presses Add a second time, the browser resends the request on a reset connection, or an MCP agent retries a tool call after a timeout. In food and water logs two identical entries can both be real (two glasses of water), so neither the values nor the time can tell a retry from a second entry. Only the client knows that two requests carry the same intent. Each Add dialog therefore makes one **request id** (`useRequestId`) and sends it with every press, and MCP tools take a `requestId`. The API uses `insertOnce` in `apps/api/src/db/insert-once.ts` to keep one entry per user, entry type and request id. The first request saves the entry. A retry gets the saved entry while it exists.
+
+## Retries after deletion
+
+For 30 days after deletion, a retry with the same user, entry type and request id returns HTTP 410 Gone or an MCP tool error. A client should stop retrying that request. If the user intentionally logs another entry, the client gives it a new request id.
+
+`removeEntry` stores only the user id, entry type, request id and expiry in `deleted_requests` and deletes the entry in one transaction. SQLite measures the 30 days from deletion, regardless of the day the entry was logged. A `BEFORE INSERT` trigger checks the key as part of the insert and ignores a retry while the key is protected. When the insert and the subsequent lookup both return no row, `insertOnce` reports the deletion.
+
+This window covers delayed retries while bounding the number of keys retained. Once the window expires, the same id can create an entry again. Each removal purges expired keys, and deleting an account removes its keys. Entries deleted before this migration have no retained keys.
+
+## Choosing a key
 
 A new create needs one of these, and choosing which is the point of this record:
 
-- **Two identical entries can both be real** (food, water): add `requestColumns()` and `oncePerRequest()` to the table in `schema.ts`, call `insertOnce`, and send a `requestId` from the dialog.
+- **Two identical entries can both be real** (food, water): add `requestColumns()` and `oncePerRequest()` to the table in `schema.ts`, add the trigger for the entry type, use `insertOnce` and `removeEntry`, and send a `requestId` from the dialog.
 - **The entry has a natural key** (weight: one per user and day): upsert on that key. No request id is needed.
 
 `formal-verify-log-once` models the Add dialogs and replays the model on the real code. A new way to create an entry has to be added to it.

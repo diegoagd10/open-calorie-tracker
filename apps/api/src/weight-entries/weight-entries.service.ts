@@ -45,19 +45,21 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS
 
-const roundToTenth = (value: number) => Math.round(value * 10) / 10
+const tenths = (value: number) => Math.round(value * 10)
+
+const roundToTenth = (value: number) => tenths(value) / 10
 
 const withTrend = (entries: WeightEntry[]) => {
   let first = 0
-  let sum = 0
+  let sumInTenths = 0
   return entries.map((entry, index) => {
-    sum += entry.weight
+    sumInTenths += tenths(entry.weight)
     const oldest = dayNumber(entry.date) - (TREND_DAYS - 1)
     while (dayNumber(entries[first]?.date ?? entry.date) < oldest) {
-      sum -= entries[first]?.weight ?? 0
+      sumInTenths -= tenths(entries[first]?.weight ?? 0)
       first++
     }
-    return { ...entry, trend: roundToTenth(sum / (index - first + 1)) }
+    return { ...entry, trend: Math.round(sumInTenths / (index - first + 1)) / 10 }
   })
 }
 
@@ -65,12 +67,13 @@ const statsOf = (last: WeightEntry | undefined, goal: WeightGoal | null): Weight
   if (last === undefined) return { current: null, lost: null, toGo: null, progress: null }
   if (goal === null) return { current: last.weight, lost: null, toGo: null, progress: null }
   const lost = goal.startWeight - last.weight
+  const toGo = roundToTenth(Math.max(0, last.weight - goal.goalWeight))
   const progress = Math.round((lost / (goal.startWeight - goal.goalWeight)) * 100)
   return {
     current: last.weight,
     lost: roundToTenth(lost),
-    toGo: roundToTenth(Math.max(0, last.weight - goal.goalWeight)),
-    progress: Math.min(100, Math.max(0, progress)),
+    toGo,
+    progress: toGo === 0 ? 100 : Math.min(99, Math.max(0, progress)),
   }
 }
 

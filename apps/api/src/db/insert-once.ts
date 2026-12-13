@@ -1,7 +1,10 @@
-import { and, eq } from 'drizzle-orm'
+import { GoneException, NotFoundException } from '@nestjs/common'
+import { ENTRY_DELETED_MESSAGE } from '@open-calorie-tracker/shared'
+import { and, eq, isNotNull, lte, sql } from 'drizzle-orm'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import type { SQLiteColumn, SQLiteInsertValue, SQLiteTable } from 'drizzle-orm/sqlite-core'
 import type * as schema from './schema.js'
+import { deletedRequests, foodEntries, waterEntries } from './schema.js'
 
 type OncePerRequest = SQLiteTable & { userId: SQLiteColumn; requestId: SQLiteColumn }
 
@@ -12,8 +15,9 @@ type OncePerRequest = SQLiteTable & { userId: SQLiteColumn; requestId: SQLiteCol
  * of water), so the values cannot tell a retry from a new row and only the request id can.
  *
  * It promises that the first request to arrive creates the row, and that every request with the
- * same user and request id gets that row back unchanged, with its own values dropped. Two such
- * requests at the same time still leave one row. Without a request id, every call creates a row.
+ * same user, entry type and request id gets the saved row back. After removeEntry deletes the
+ * row, a BEFORE INSERT trigger ignores retries for 30 days. If neither the insert nor the lookup
+ * finds a row, the entry is gone. Without a request id, every call creates a row.
  *
  * Before you call it:
  * - The table needs `requestColumns()` and `oncePerRequest()` from schema.ts. The compiler checks
@@ -38,6 +42,35 @@ export const insertOnce = async <T extends OncePerRequest>(
     .from(table as SQLiteTable)
     .where(and(eq(table.userId, values.userId), eq(table.requestId, values.requestId ?? '')))
     .get()
-  if (saved === undefined) throw new Error('The request was neither inserted nor saved before')
+  if (saved === undefined) throw new GoneException(ENTRY_DELETED_MESSAGE)
   return saved as T['$inferSelect']
+}
+
+const REQUEST_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
+const nowMs = sql`cast(round(unixepoch('subsec') * 1000) as integer)`
+
+export const removeEntry = async (
+  db: LibSQLDatabase<typeof schema>,
+  type: 'food' | 'water',
+  userId: number,
+  id: number,
+) => {
+  const table = type === 'food' ? foodEntries : waterEntries
+  const owned = and(eq(table.userId, userId), eq(table.id, id))
+  const [, , removed] = await db.batch([
+    db.delete(deletedRequests).where(lte(deletedRequests.expiresAt, nowMs)),
+    db.insert(deletedRequests).select(
+      db
+        .select({
+          userId: table.userId,
+          type: sql`${type}`.as('type'),
+          requestId: table.requestId,
+          expiresAt: sql`${nowMs} + ${REQUEST_RETENTION_MS}`.as('expires_at'),
+        })
+        .from(table)
+        .where(and(owned, isNotNull(table.requestId))),
+    ),
+    db.delete(table).where(owned).returning({ id: table.id }),
+  ])
+  if (removed.length === 0) throw new NotFoundException()
 }

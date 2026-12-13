@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   WEIGHT_GOAL_ORDER_ERROR,
-  filterWeightInput,
+  weightInputSchema,
   weightGoalUpdateSchema,
   weightSchema,
 } from './weight'
@@ -38,12 +38,20 @@ describe('weightGoalUpdateSchema', () => {
   })
 })
 
-describe('filterWeightInput', () => {
+describe('weightInputSchema', () => {
   it.each([
-    ['', 'a17x9.45.6', '179.4'],
-    ['999', '9999', '999'],
-    ['17', '170', '170'],
-  ])('from %j, typing %j shows %j', (previous, next, shown) => {
-    expect(filterWeightInput(previous, next)).toBe(shown)
+    ['75,5', 75.5],
+    ['75.5', 75.5],
+    ['50', 50],
+    ['999', 999],
+  ])('reads %j as %s lb', (text, weight) => {
+    expect(weightInputSchema.parse(text)).toBe(weight)
   })
+
+  it.each(['', 'a17x9.45.6', '9999', '49,9', '999,1', '75,', '75,50', '75.5.0', '5e1'])(
+    'rejects %j instead of altering the weight',
+    (text) => {
+      expect(weightInputSchema.safeParse(text).success).toBe(false)
+    },
+  )
 })

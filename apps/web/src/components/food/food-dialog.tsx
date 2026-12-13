@@ -6,8 +6,11 @@ import {
   GENERIC_ERROR_MESSAGE,
   MAX_FOOD_NAME_LENGTH,
   type ServingSize,
-  filterPerServingInput,
   normalizeServingSize,
+  servingSizeKey,
+  nutrientInputsSchema,
+  perServingInputError,
+  perServingInputSchema,
   toTwoDecimals,
   totalOf,
 } from '@open-calorie-tracker/shared'
@@ -15,12 +18,11 @@ import { useEffect, useId, useState } from 'react'
 import { Alert } from '@/components/alert'
 import { BUTTON, DialogHeader, GoalBar, SECONDARY_BUTTON } from '@/components/dialog-parts'
 import { formatNumber } from '@/components/food-log/format'
-import { loggedAtOnDay } from '@/components/food-log/selected-day'
+import { useEntrySubmission } from '@/components/food-log/use-entry-submission'
 import { ForkKnifeIcon, MinusIcon, PlusIcon, TrashIcon } from '@/components/icons'
 import { Modal } from '@/components/modal'
 import type { Outcome } from '@/components/requests'
 import { useRequestId } from '@/components/use-request-id'
-import { useSubmission } from '@/components/use-submission'
 import { addFood, loadServingSizes, saveServingSize, updateFood } from './food-requests'
 import {
   NO_NUTRIENTS,
@@ -35,7 +37,6 @@ import {
   decreaseQuantity,
   goalStatus,
   increaseQuantity,
-  perServingValue,
 } from './quantity'
 
 const PRIMARY_BUTTON = `${BUTTON} bg-accent text-on-accent disabled:bg-disabled disabled:text-on-disabled disabled:opacity-100`
@@ -98,7 +99,7 @@ export function FoodDialog({
   const [quantity, setQuantity] = useState(initial.quantity)
   const [calories, setCalories] = useState(initial.calories)
   const [nutrients, setNutrients] = useState<NutrientValues>(initial.nutrients)
-  const { pending, failed, submit } = useSubmission(onSaved)
+  const { pending, failed, add, prompt, notice, submit } = useEntrySubmission(day, isToday, onSaved)
   const requestId = useRequestId()
 
   useEffect(() => {
@@ -113,26 +114,33 @@ export function FoodDialog({
     }
   }, [])
 
-  const perServing = perServingValue(calories)
+  const perServing = perServingInputSchema.safeParse(calories).data
+  const invalidCalories = calories !== '' && perServing === undefined
+  const parsedNutrients = nutrientInputsSchema.safeParse(nutrients)
+  const invalidNutrients = new Set(parsedNutrients.error?.issues.map(({ path }) => String(path[0])))
   const entryCalories = totalOf(perServing ?? 0, quantity)
   const others = toTwoDecimals(total - (entry?.calories ?? 0))
   const after = toTwoDecimals(others + entryCalories)
   const over = after > goal
   const complete =
-    name.trim() !== '' && normalizeServingSize(servingSize) !== '' && perServing !== undefined
+    name.trim() !== '' &&
+    normalizeServingSize(servingSize) !== '' &&
+    perServing !== undefined &&
+    parsedNutrients.success
   const unchanged =
     entry !== undefined &&
     name.trim() === initial.name &&
-    normalizeServingSize(servingSize).toLowerCase() === initial.servingSize.toLowerCase() &&
+    servingSizeKey(servingSize) === servingSizeKey(initial.servingSize) &&
     quantity === initial.quantity &&
-    perServing === perServingValue(initial.calories) &&
+    perServing === entry.perServing.calories &&
     NUTRIENT_FIELDS.every(
-      ({ key }) => perServingValue(nutrients[key]) === perServingValue(initial.nutrients[key]),
+      ({ key }) => parsedNutrients.data?.[key] === (entry.perServing[key] ?? undefined),
     )
 
   const close = () => !pending && (failed ? onSaved() : onClose())
 
-  const save = async (): Promise<Outcome> => {
+  const save = async (loggedAt: string): Promise<Outcome> => {
+    if (!complete) return 'failed'
     const known = servingSizesLoaded ? servingSizes : await loadServingSizes()
     let chosen = findServingSize(known, servingSize)
     if (chosen === undefined) {
@@ -145,21 +153,19 @@ export function FoodDialog({
       name: name.trim(),
       servingSizeId: chosen.id,
       quantity,
-      calories: perServing ?? 0,
-    }
-    for (const { key } of NUTRIENT_FIELDS) {
-      const value = perServingValue(nutrients[key])
-      if (value !== undefined) input[key] = value
+      calories: perServing,
+      ...parsedNutrients.data,
     }
     return entry === undefined
       ? addFood({
           ...input,
           requestId,
-          ...(day === undefined ? {} : { loggedAt: loggedAtOnDay(day) }),
+          loggedAt,
         })
       : updateFood(entry.id, input)
   }
 
+  if (notice !== null) return notice
   return (
     <Modal labelledBy={titleId} onDismiss={close}>
       <form
@@ -168,7 +174,8 @@ export function FoodDialog({
           event.preventDefault()
           if (!complete) return
           if (unchanged) onClose()
-          else void submit(save)
+          else if (entry === undefined) add(save)
+          else void submit(() => save(entry.loggedAt))
         }}
       >
         <DialogHeader
@@ -274,19 +281,31 @@ export function FoodDialog({
               placeholder="0"
               disabled={pending}
               value={calories}
-              onChange={(event) => setCalories(filterPerServingInput(calories, event.target.value))}
+              onChange={(event) => setCalories(event.target.value)}
+              aria-invalid={invalidCalories}
+              aria-describedby={`${caloriesId}-hint`}
               onFocus={() => setListOpen(false)}
               className="w-full min-w-0 bg-transparent font-serif text-[28px] outline-none placeholder:text-muted"
             />
             <span className="text-sm text-muted">kcal</span>
           </div>
-          <p className="text-xs text-muted">
-            {perServing !== undefined && quantity !== 1
-              ? `${formatNumber(quantity)} × ${formatNumber(perServing)} kcal = ${formatNumber(entryCalories)} kcal`
-              : 'As printed on the label, for one serving.'}
+          <p
+            id={`${caloriesId}-hint`}
+            className={`text-xs ${invalidCalories ? 'text-danger-text' : 'text-muted'}`}
+          >
+            {invalidCalories
+              ? perServingInputError('kcal')
+              : perServing !== undefined && quantity !== 1
+                ? `${formatNumber(quantity)} × ${formatNumber(perServing)} kcal = ${formatNumber(entryCalories)} kcal`
+                : 'As printed on the label, for one serving.'}
           </p>
         </div>
-        <NutrientsSection values={nutrients} onChange={setNutrients} disabled={pending} />
+        <NutrientsSection
+          values={nutrients}
+          invalid={invalidNutrients}
+          onChange={setNutrients}
+          disabled={pending}
+        />
         {failed && <Alert>{GENERIC_ERROR_MESSAGE}</Alert>}
         <div
           className={`grid items-center gap-2 ${onDelete === undefined ? 'grid-cols-[auto_1fr]' : 'grid-cols-[auto_auto_1fr]'}`}
@@ -311,6 +330,7 @@ export function FoodDialog({
           </button>
         </div>
       </form>
+      {prompt}
     </Modal>
   )
 }

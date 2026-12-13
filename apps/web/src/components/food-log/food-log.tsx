@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert } from '@/components/alert'
 import { AppHeader, SettingsLink, WeightLink } from '@/components/app-header'
 import { DeleteFoodDialog } from '@/components/food/delete-food-dialog'
@@ -14,7 +14,7 @@ import {
   GENERIC_ERROR_MESSAGE,
 } from '@open-calorie-tracker/shared'
 import { EntryList } from './entry-list'
-import { formatLongDay, parseDay } from './format'
+import { formatLongDay, formatNumber, parseDay } from './format'
 import { Summary, WaterSummary } from './summary'
 import { type WeekSummaries, useDailySummaries } from './use-daily-summaries'
 import { useDailyLog } from './use-daily-log'
@@ -56,8 +56,9 @@ function AddButtons({ onAddWater, onAddFood }: { onAddWater: () => void; onAddFo
 export function FoodLog() {
   const today = useToday()
   const [selected, setSelected] = useState<string>()
+  const [dialogDay, setDialogDay] = useState<Today | null>(null)
   const logOut = useLogOut()
-  const day = today === null ? null : { ...today, date: selected ?? today.date }
+  const day = dialogDay ?? (today === null ? null : { ...today, date: selected ?? today.date })
   const week = useDailySummaries(day)
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -70,7 +71,8 @@ export function FoodLog() {
         day={day}
         today={today?.date}
         summaries={week.summaries}
-        onSelect={setSelected}
+        onSelect={(date) => setSelected(date === today?.date ? undefined : date)}
+        onDialogDay={setDialogDay}
         onWeekChanged={week.reload}
         logOutFailed={logOut.failed}
       />
@@ -83,6 +85,7 @@ function DayLog({
   today,
   summaries,
   onSelect,
+  onDialogDay,
   onWeekChanged,
   logOutFailed,
 }: {
@@ -90,12 +93,13 @@ function DayLog({
   today: string | undefined
   summaries: WeekSummaries | undefined
   onSelect: (date: string) => void
+  onDialogDay: (date: Today | null) => void
   onWeekChanged: () => Promise<void>
   logOutFailed: boolean
 }) {
   const isToday = day?.date === today
   const dailyLog = useDailyLog(day)
-  const { log, failed } = dailyLog
+  const { log, failed, confirmedWater } = dailyLog
   const reloadDay = dailyLog.reload
   const reload = useCallback(async () => {
     await Promise.all([reloadDay(), onWeekChanged()])
@@ -107,9 +111,14 @@ function DayLog({
     isToday,
     total: log?.totals.water ?? 0,
     goal: log?.goals.water ?? DEFAULT_DAILY_GOALS.water,
+    onConfirmed: dailyLog.confirmWater,
     onChanged: () => void reload(),
   })
   const [foodDialog, setFoodDialog] = useState<{ entry?: FoodLogEntry; deleting?: boolean }>()
+  const open = foodDialog !== undefined || water.isOpen
+  useEffect(() => {
+    onDialogDay(open ? day : null)
+  }, [open, day, onDialogDay])
   const calories = {
     total: log?.totals.calories ?? 0,
     goal: log?.goals.calories ?? DEFAULT_DAILY_GOALS.calories,
@@ -144,7 +153,22 @@ function DayLog({
             {day !== null && today !== undefined && (
               <WeekStrip date={day.date} today={today} summaries={summaries} onSelect={onSelect} />
             )}
-            {(failed || logOutFailed) && <Alert>{GENERIC_ERROR_MESSAGE}</Alert>}
+            {(logOutFailed || (failed && confirmedWater === undefined)) && (
+              <Alert>{GENERIC_ERROR_MESSAGE}</Alert>
+            )}
+            {failed && confirmedWater !== undefined && (
+              <Alert>
+                Saved {formatNumber(confirmedWater.amount)} fl oz of water. Could not refresh the
+                log.{' '}
+                <button
+                  type="button"
+                  className="font-semibold underline"
+                  onClick={() => void reloadDay()}
+                >
+                  Refresh log
+                </button>
+              </Alert>
+            )}
             <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
               {log !== undefined && (
                 <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">

@@ -6,7 +6,7 @@ import type {
 } from '@open-calorie-tracker/shared'
 import { and, eq } from 'drizzle-orm'
 import { Database } from '../db/database.js'
-import { insertOnce } from '../db/insert-once.js'
+import { insertOnce, removeEntry } from '../db/insert-once.js'
 import { type WaterEntry, waterEntries } from '../db/schema.js'
 
 export const toWaterLogEntry = ({ id, loggedAt, amount }: WaterEntry): WaterLogEntry => ({
@@ -58,10 +58,6 @@ export class WaterEntriesService {
   }
 
   async remove(userId: number, id: number): Promise<void> {
-    const deleted = await this.database.db
-      .delete(waterEntries)
-      .where(ownedBy(userId, id))
-      .returning({ id: waterEntries.id })
-    if (deleted.length === 0) throw new NotFoundException()
+    await removeEntry(this.database.db, 'water', userId, id)
   }
 }

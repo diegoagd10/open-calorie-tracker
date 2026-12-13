@@ -3,6 +3,7 @@ import { type Client, createClient } from '@libsql/client'
 import { type LibSQLDatabase, drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { fileURLToPath } from 'node:url'
+import { backfillServingSizeKeys } from './backfill-serving-size-keys.js'
 import * as schema from './schema.js'
 
 const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url))
@@ -22,6 +23,7 @@ export class Database implements OnApplicationShutdown {
     const client = createClient({ url, timeout: BUSY_TIMEOUT_MS })
     const db = drizzle(client, { schema })
     await migrate(db, { migrationsFolder })
+    await backfillServingSizeKeys(db)
     return new Database(client, db)
   }
 

@@ -1,16 +1,19 @@
 'use client'
 
-import { GENERIC_ERROR_MESSAGE, WATER_PRESETS } from '@open-calorie-tracker/shared'
+import {
+  GENERIC_ERROR_MESSAGE,
+  WATER_PRESETS,
+  type WaterLogEntry,
+} from '@open-calorie-tracker/shared'
 import { useId, useState } from 'react'
 import { Alert } from '@/components/alert'
 import { formatNumber } from '@/components/food-log/format'
-import { loggedAtOnDay } from '@/components/food-log/selected-day'
+import { useEntrySubmission } from '@/components/food-log/use-entry-submission'
 import { DropIcon } from '@/components/icons'
 import { Modal } from '@/components/modal'
 import { DialogHeader, GoalBar, SECONDARY_BUTTON } from '@/components/dialog-parts'
 import { AmountField, LIMITS_NOTE, PRIMARY_BUTTON, WaterIcon } from './dialog-parts'
 import { useRequestId } from '@/components/use-request-id'
-import { useSubmission } from '@/components/use-submission'
 import { addAmounts, loggableAmount } from './water-amount'
 import { addWater } from './water-requests'
 
@@ -21,6 +24,7 @@ type AddWaterDialogProps = {
   goal: number
   onClose: () => void
   onAdded: () => void
+  onConfirmed: (entry: WaterLogEntry) => void
 }
 
 export function AddWaterDialog({
@@ -30,24 +34,29 @@ export function AddWaterDialog({
   goal,
   onClose,
   onAdded,
+  onConfirmed,
 }: AddWaterDialogProps) {
   const titleId = useId()
   const [value, setValue] = useState('')
-  const { pending, failed, submit } = useSubmission(onAdded)
+  const { pending, failed, add, prompt, notice } = useEntrySubmission(day, isToday, onAdded)
   const amount = loggableAmount(value)
   const requestId = useRequestId()
   const close = () => !pending && (failed ? onAdded() : onClose())
   const log = (newAmount: number) =>
-    void submit(() =>
-      addWater({
-        amount: newAmount,
-        requestId,
-        ...(day === undefined ? {} : { loggedAt: loggedAtOnDay(day) }),
-      }),
+    add((loggedAt) =>
+      addWater(
+        {
+          amount: newAmount,
+          requestId,
+          loggedAt,
+        },
+        onConfirmed,
+      ),
     )
 
   const toGo = total >= goal ? 'goal reached' : `${formatNumber(addAmounts(goal, -total))} to go`
 
+  if (notice !== null) return notice
   return (
     <Modal labelledBy={titleId} onDismiss={close}>
       <form
@@ -134,6 +143,7 @@ export function AddWaterDialog({
           </button>
         </div>
       </form>
+      {prompt}
     </Modal>
   )
 }

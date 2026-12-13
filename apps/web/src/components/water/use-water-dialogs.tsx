@@ -14,9 +14,17 @@ type WaterDialogsOptions = {
   total: number
   goal: number
   onChanged: () => void
+  onConfirmed: (entry: WaterLogEntry) => void
 }
 
-export const useWaterDialogs = ({ day, isToday, total, goal, onChanged }: WaterDialogsOptions) => {
+export const useWaterDialogs = ({
+  day,
+  isToday,
+  total,
+  goal,
+  onChanged,
+  onConfirmed,
+}: WaterDialogsOptions) => {
   const [open, setOpen] = useState<OpenDialog>()
 
   const close = () => setOpen(undefined)
@@ -35,6 +43,7 @@ export const useWaterDialogs = ({ day, isToday, total, goal, onChanged }: WaterD
           goal={goal}
           onClose={close}
           onAdded={changed}
+          onConfirmed={onConfirmed}
         />
       )}
       {open?.mode === 'edit' && (
@@ -63,6 +72,7 @@ export const useWaterDialogs = ({ day, isToday, total, goal, onChanged }: WaterD
   )
 
   return {
+    isOpen: open !== undefined,
     add: () => setOpen({ mode: 'add' }),
     edit: (entry: WaterLogEntry) => setOpen({ mode: 'edit', entry, deleting: false }),
     dialogs,

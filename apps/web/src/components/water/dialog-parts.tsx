@@ -1,9 +1,9 @@
-import { filterWaterAmountInput, MAX_WATER_AMOUNT } from '@open-calorie-tracker/shared'
+import { MAX_WATER_AMOUNT, WATER_AMOUNT_INPUT_ERROR } from '@open-calorie-tracker/shared'
 import { type ReactNode, useId } from 'react'
 import { formatNumber } from '@/components/food-log/format'
 import { BUTTON } from '@/components/dialog-parts'
 import { BottleIcon, DropIcon, GlassIcon, JugIcon, MinusIcon, PlusIcon } from '@/components/icons'
-import { type WaterName, canStepDown, canStepUp, stepDown, stepUp } from './water-amount'
+import { type WaterName, loggableAmount, stepAmount } from './water-amount'
 
 export const PRIMARY_BUTTON = `${BUTTON} bg-water text-bg disabled:bg-disabled disabled:text-on-disabled disabled:opacity-100`
 
@@ -43,6 +43,11 @@ export function AmountField({
   size = 'regular',
 }: AmountFieldProps) {
   const noteId = useId()
+  const amount = value === '' ? 0 : loggableAmount(value)
+  const invalid = amount === undefined
+  const decrease = stepAmount(amount, -1)
+  const increase = stepAmount(amount, 1)
+  const hint = invalid ? WATER_AMOUNT_INPUT_ERROR : note
   const large = size === 'large'
   const stepper =
     'flex size-12 shrink-0 items-center justify-center rounded-full border border-line bg-bg disabled:opacity-40'
@@ -54,8 +59,8 @@ export function AmountField({
         <button
           type="button"
           aria-label="Decrease amount"
-          disabled={disabled || !canStepDown(value)}
-          onClick={() => onChange(stepDown(value))}
+          disabled={disabled || decrease === undefined}
+          onClick={() => decrease !== undefined && onChange(decrease)}
           className={stepper}
         >
           <MinusIcon className="size-5" />
@@ -66,10 +71,11 @@ export function AmountField({
             inputMode="decimal"
             autoComplete="off"
             aria-label="Amount (fl oz)"
-            aria-describedby={note === undefined ? undefined : noteId}
+            aria-invalid={invalid}
+            aria-describedby={hint === undefined ? undefined : noteId}
             disabled={disabled}
             value={value}
-            onChange={(event) => onChange(filterWaterAmountInput(value, event.target.value))}
+            onChange={(event) => onChange(event.target.value)}
             className={`w-full min-w-0 bg-transparent text-center font-serif outline-none ${
               large ? 'text-[40px]' : 'text-2xl'
             }`}
@@ -79,16 +85,16 @@ export function AmountField({
         <button
           type="button"
           aria-label="Increase amount"
-          disabled={disabled || !canStepUp(value)}
-          onClick={() => onChange(stepUp(value))}
+          disabled={disabled || increase === undefined}
+          onClick={() => increase !== undefined && onChange(increase)}
           className={stepper}
         >
           <PlusIcon className="size-5" />
         </button>
       </div>
-      {note !== undefined && (
-        <p id={noteId} className="text-xs text-muted">
-          {note}
+      {hint !== undefined && (
+        <p id={noteId} className={`text-xs ${invalid ? 'text-danger-text' : 'text-muted'}`}>
+          {hint}
         </p>
       )}
     </div>

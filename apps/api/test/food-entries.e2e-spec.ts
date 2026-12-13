@@ -183,6 +183,18 @@ describe('food entries (e2e)', () => {
       expect(await storedEntries()).toHaveLength(1)
     })
 
+    it('rejects concurrent retries after deletion and leaves the day empty', async () => {
+      const input = { ...greekYogurt(), requestId, loggedAt: '2026-10-24T13:00:00Z' }
+      const first = await create(input)
+      expect(first.status).toBe(201)
+      expect((await remove((first.body as FoodLogEntry).id)).status).toBe(204)
+
+      const retries = await Promise.all([create(input), create({ ...input, calories: 77 })])
+
+      expect(retries.map(({ status }) => status)).toEqual([410, 410])
+      expect((await dailyLog('2026-10-24')).entries).toEqual([])
+    })
+
     it('keeps the values of the first request that arrives', async () => {
       const send = (calories: number) =>
         create({ ...greekYogurt(), quantity: 1, calories, requestId })

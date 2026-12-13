@@ -1,12 +1,11 @@
 'use client'
 
 import {
-  DAILY_GOAL_ERROR,
+  DAILY_GOAL_INPUT_ERROR,
   type DailyGoals,
   type DailyGoalsUpdate,
   GENERIC_ERROR_MESSAGE,
-  MAX_DAILY_GOAL,
-  filterDailyGoalInput,
+  dailyGoalInputSchema,
 } from '@open-calorie-tracker/shared'
 import { useState } from 'react'
 import { Alert } from '@/components/alert'
@@ -21,11 +20,6 @@ type Values = Record<GoalKey, string>
 const valuesOf = (goals: DailyGoals) =>
   Object.fromEntries(GOALS.map(({ key }) => [key, String(goals[key])])) as Values
 
-const goalIn = (value: string) => {
-  const goal = Number(value)
-  return value === '' || goal < 1 ? undefined : goal
-}
-
 export function DailyGoalsSection() {
   const { goals, failed, saving, save } = useDailyGoals()
   const [edits, setEdits] = useState<Partial<Values>>({})
@@ -33,18 +27,18 @@ export function DailyGoalsSection() {
 
   const values: Partial<Values> = goals === undefined ? {} : { ...valuesOf(goals), ...edits }
   const changes: DailyGoalsUpdate = {}
-  let valid = true
+  const errors = new Set<GoalKey>()
   for (const { key } of GOALS) {
-    const goal = goalIn(values[key] ?? '')
-    if (goal === undefined) valid = false
+    const goal = dailyGoalInputSchema.safeParse(values[key]).data
+    if (goal === undefined) errors.add(key)
     else if (goals !== undefined && goal !== goals[key]) changes[key] = goal
   }
   const disabled = goals === undefined || saving
-  const canSave = !disabled && valid && Object.keys(changes).length > 0
+  const canSave = !disabled && errors.size === 0 && Object.keys(changes).length > 0
 
   const change = (key: GoalKey, value: string) => {
     setSaved(false)
-    setEdits((current) => ({ ...current, [key]: filterDailyGoalInput(value) }))
+    setEdits((current) => ({ ...current, [key]: value }))
   }
 
   const submit = async () => {
@@ -76,7 +70,7 @@ export function DailyGoalsSection() {
         <div className="grid grid-cols-2 gap-x-3 gap-y-4 p-4 sm:grid-cols-4 sm:p-5">
           {GOALS.map(({ key, label, unit, color }) => {
             const value = values[key] ?? ''
-            const invalid = goals !== undefined && goalIn(value) === undefined
+            const invalid = goals !== undefined && errors.has(key)
             return (
               <div key={key} className="flex min-w-0 flex-col gap-1.5">
                 <label
@@ -91,7 +85,6 @@ export function DailyGoalsSection() {
                     id={`goal-${key}`}
                     type="text"
                     inputMode="numeric"
-                    maxLength={String(MAX_DAILY_GOAL).length}
                     disabled={disabled}
                     value={value}
                     onChange={(event) => change(key, event.target.value)}
@@ -110,7 +103,7 @@ export function DailyGoalsSection() {
                 </div>
                 {invalid && (
                   <p id={`goal-${key}-error`} className="text-sm text-danger-text">
-                    {DAILY_GOAL_ERROR}
+                    {DAILY_GOAL_INPUT_ERROR}
                   </p>
                 )}
               </div>

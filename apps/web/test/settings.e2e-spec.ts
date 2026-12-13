@@ -6,10 +6,10 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '@open-calorie-tracker/shared'
-import { type Browser, type BrowserContext, type Locator, type Page, chromium } from 'playwright'
+import { type Browser, type BrowserContext, type Page, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { alertIn, box, eventually, sameRow, textOf } from './browser'
+import { alertIn, box, descriptionOf, eventually, sameRow, textOf } from './browser'
 import { homePage, openHome, seedDailyGoals } from './daily-log'
 import { type Fault, clearFault, injectFault, receivedRequests } from './fault-proxy'
 import { INVALID_TOKENS, SEEDED, SEED_USER, signAccessToken } from './fixtures'
@@ -31,7 +31,7 @@ const DAILY_GOALS_URL = `${WEB_URL}/api/daily-goals`
 
 const PROFILE_URL = `${WEB_URL}/api/profile`
 
-const GOAL_ERROR = `Enter a number from 1 to ${MAX_DAILY_GOAL}`
+const GOAL_ERROR = `Enter a whole number from 1 to ${MAX_DAILY_GOAL}`
 
 const SHORT_PASSWORD_ERROR = `Password must be at least ${PASSWORD_MIN_LENGTH} characters`
 const MISMATCH_ERROR = 'Passwords do not match'
@@ -72,15 +72,6 @@ const settingsPage = (page: Page) => ({
   goalsSaved: () =>
     page.getByRole('region', { name: 'Daily goals' }).getByText('Daily goals saved.'),
 })
-
-const descriptionOf = (field: Locator) =>
-  field.evaluate((element) =>
-    (element.getAttribute('aria-describedby') ?? '')
-      .split(/\s+/)
-      .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
-      .join(' ')
-      .trim(),
-  )
 
 describe('Settings page (e2e)', () => {
   let browser: Browser
@@ -494,22 +485,47 @@ describe('Settings page (e2e)', () => {
       })
 
       it.each([
-        ['typed', '2000', '2000'],
-        ['typed', '1.5', '15'],
-        ['typed', '-200', '200'],
-        ['typed', '2,000', '2000'],
-        ['pasted', '2 000 kcal', '2000'],
-        ['pasted', '1234567', '12345'],
-        ['typed', 'abc', ''],
-      ])('shows %s %j as %j', async (action, input, shown) => {
+        ['typed', '1.5'],
+        ['typed', '1850.5'],
+        ['pasted', '1850,5'],
+        ['typed', '-200'],
+        ['typed', '2,000'],
+        ['pasted', '2 000 kcal'],
+        ['pasted', '1234567'],
+        ['typed', String(MAX_DAILY_GOAL + 1)],
+        ['typed', 'abc'],
+      ])('keeps the %s goal %j visible and blocks saving', async (action, input) => {
         await openGoals()
         const field = settings.goal('Calories')
-        await field.fill('')
+        await field.clear()
 
         if (action === 'typed') await field.pressSequentially(input)
         else await page.keyboard.insertText(input)
 
-        expect(await field.inputValue()).toBe(shown)
+        expect(await field.inputValue()).toBe(input)
+        expect(await field.getAttribute('aria-invalid')).toBe('true')
+        expect(await descriptionOf(field)).toContain(GOAL_ERROR)
+        expect(await settings.save().isDisabled()).toBe(true)
+        await field.press('Enter')
+        expect(goalsRequests).toEqual(['GET'])
+      })
+
+      it('keeps other edits while the user corrects a fractional goal', async () => {
+        await openGoals()
+        const field = settings.goal('Calories')
+        await settings.goal('Water').fill('80')
+        await field.fill('1850.5')
+        expect(await settings.save().isDisabled()).toBe(true)
+
+        await field.clear()
+        await field.pressSequentially('2000')
+        expect(await field.inputValue()).toBe('2000')
+        expect(await field.getAttribute('aria-invalid')).not.toBe('true')
+        expect(await settings.save().isEnabled()).toBe(true)
+        await field.fill(String(MAX_DAILY_GOAL))
+        await clickSave()
+
+        expect(goalsRequests).toEqual(['GET', `PATCH {"calories":${MAX_DAILY_GOAL},"water":80}`])
       })
 
       it.each(['', '0', '000'])(
@@ -694,7 +710,7 @@ describe('Settings page (e2e)', () => {
   })
 
   describe('weight goal', () => {
-    const RANGE_ERROR = 'Enter a weight from 50 to 999 lb'
+    const RANGE_ERROR = 'Enter a weight from 50 to 999 lb with up to one decimal place.'
     const ORDER_ERROR = 'Goal weight must be less than starting weight'
 
     const region = () => settings.section('Weight goal')
@@ -737,6 +753,23 @@ describe('Settings page (e2e)', () => {
       await openWeightGoal()
       await expect.poll(() => startWeight().inputValue(), eventually).toBe('180')
       expect(await goalWeight().inputValue()).toBe('150')
+    })
+
+    it('accepts comma decimals for both weights after correcting an invalid goal', async () => {
+      await openWeightGoal()
+      await startWeight().fill('85,5')
+      await goalWeight().fill('75,55')
+      expect(await descriptionOf(goalWeight())).toContain(RANGE_ERROR)
+      expect(await save().isDisabled()).toBe(true)
+
+      await goalWeight().fill('75,5')
+      await saveGoal()
+
+      expect(await weightGoal(token)).toEqual({
+        startWeight: 85.5,
+        goalWeight: 75.5,
+        startDate: dateIn(),
+      })
     })
 
     it.each([

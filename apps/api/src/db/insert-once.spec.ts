@@ -2,8 +2,8 @@ import { sql } from 'drizzle-orm'
 import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { Database } from './database.js'
-import { insertOnce } from './insert-once.js'
-import { users, waterEntries } from './schema.js'
+import { insertOnce, removeEntry } from './insert-once.js'
+import { deletedRequests, users, waterEntries } from './schema.js'
 
 const REQUEST_ID = '0b7f5a3e-6c1d-4f0a-9d53-2f1c8f0f3b11'
 const NINE_AM = new Date('2026-01-01T14:00:00.000Z')
@@ -85,6 +85,44 @@ describe('insertOnce', () => {
     await logWater(8)
 
     expect(await storedAmounts()).toHaveLength(2)
+  })
+
+  it('protects the key for 30 days from deletion and purges expired keys on removal', async () => {
+    const clock = () =>
+      database.db.get<{ ms: number }>(sql`select round(unixepoch('subsec') * 1000) as ms`)
+    const retention = 30 * 24 * 60 * 60 * 1000
+    const entry = await logWater(8, REQUEST_ID)
+    const before = await clock()
+    await removeEntry(database.db, 'water', ana, entry.id)
+    const after = await clock()
+    const keys = await database.db.select().from(deletedRequests)
+    expect(keys).toEqual([
+      { userId: ana, type: 'water', requestId: REQUEST_ID, expiresAt: expect.any(Date) as unknown },
+    ])
+    const expiresAt = keys[0]?.expiresAt.getTime()
+    expect(expiresAt).toBeGreaterThanOrEqual(before.ms + retention)
+    expect(expiresAt).toBeLessThanOrEqual(after.ms + retention)
+
+    await database.db.update(deletedRequests).set({ expiresAt: new Date(before.ms) })
+    const fresh = await logWater(16, REQUEST_ID)
+    expect(fresh.amount).toBe(16)
+    const unkeyed = await logWater(8)
+    await removeEntry(database.db, 'water', ana, unkeyed.id)
+    expect(await database.db.select().from(deletedRequests)).toEqual([])
+    expect(await logWater(8, REQUEST_ID)).toEqual(fresh)
+  })
+
+  it('rolls back the key if the delete fails', async () => {
+    const entry = await logWater(8, REQUEST_ID)
+    await database.db.run(sql`
+      CREATE TRIGGER fail_delete BEFORE DELETE ON water_entries
+      BEGIN SELECT RAISE(ABORT, 'Delete failed'); END
+    `)
+
+    await expect(removeEntry(database.db, 'water', ana, entry.id)).rejects.toThrow('Delete failed')
+
+    expect(await database.db.select().from(deletedRequests)).toEqual([])
+    expect(await storedAmounts()).toEqual([{ userId: ana, amount: 8 }])
   })
 
   it('fails on a table without the unique index of oncePerRequest', async () => {

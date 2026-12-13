@@ -14,7 +14,16 @@ import {
 } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { MOBILE, alertIn, box, eventually, holdRequests, isHidden, textOf } from './browser'
+import {
+  MOBILE,
+  alertIn,
+  box,
+  descriptionOf,
+  eventually,
+  holdRequests,
+  isHidden,
+  textOf,
+} from './browser'
 import { deleteWaterEntry } from './database'
 import {
   homePage,
@@ -275,32 +284,56 @@ describe('Water (e2e)', () => {
     })
 
     it.each([
-      ['12.5', '12.5'],
-      ['12.55', '12.5'],
-      ['1a2', '12'],
-      ['-5', '5'],
-      ['1.2.3', '1.2'],
-      [`${MAX_WATER_AMOUNT}0`, String(MAX_WATER_AMOUNT)],
-      [String(MAX_WATER_AMOUNT), String(MAX_WATER_AMOUNT)],
-    ])('shows %j typed as %j', async (typed, shown) => {
+      ['12.5', 12.5],
+      ['8,5', 8.5],
+      [',5', 0.5],
+      [String(MAX_WATER_AMOUNT), MAX_WATER_AMOUNT],
+    ] as const)('keeps %j visible and logs %s fl oz', async (typed, amount) => {
       await openAddDialog()
+      const field = amountField(addDialog())
+      await field.pressSequentially(typed)
 
-      await amountField(addDialog()).pressSequentially(typed)
+      expect(await field.inputValue()).toBe(typed)
+      expect(await textOf(addSubmit())).toBe(`Add ${amount} fl oz`)
+      await addSubmit().click()
 
-      expect(await amountField(addDialog()).inputValue()).toBe(shown)
+      await expect.poll(waterSummary, eventually).toContain(ofGoal(amount))
+      expect(await storedWaterEntries(database, username)).toEqual([
+        expect.objectContaining({ amount }),
+      ])
     })
 
     it.each([
-      ['16 oz', '16'],
-      [String(MAX_WATER_AMOUNT * 2), ''],
-      ['7.25', '7.2'],
-    ])('shows %j pasted as %j', async (pasted, shown) => {
+      ['typed', '12.55'],
+      ['typed', '1a2'],
+      ['typed', '-5'],
+      ['typed', '1.2.3'],
+      ['typed', '8,'],
+      ['typed', `${MAX_WATER_AMOUNT}0`],
+      ['typed', String(MAX_WATER_AMOUNT + 1)],
+      ['pasted', '16 oz'],
+      ['pasted', String(MAX_WATER_AMOUNT * 2)],
+      ['pasted', '7.25'],
+      ['pasted', '1,2.3'],
+    ])('keeps the %s amount %j visible without logging it', async (action, input) => {
       await openAddDialog()
+      const field = amountField(addDialog())
+      await field.focus()
 
-      await amountField(addDialog()).focus()
-      await page.keyboard.insertText(pasted)
+      if (action === 'typed') await field.pressSequentially(input)
+      else await page.keyboard.insertText(input)
 
-      expect(await amountField(addDialog()).inputValue()).toBe(shown)
+      expect(await field.inputValue()).toBe(input)
+      expect(await field.getAttribute('aria-invalid')).toBe('true')
+      expect(await descriptionOf(field)).toContain(
+        `Enter 0.1 to ${MAX_WATER_AMOUNT} fl oz with up to one decimal place.`,
+      )
+      expect(await textOf(addDialog())).not.toContain('With ')
+      expect(await addSubmit().isDisabled()).toBe(true)
+      expect(await button(addDialog(), 'Increase amount').isDisabled()).toBe(true)
+      expect(await button(addDialog(), 'Decrease amount').isDisabled()).toBe(true)
+      await field.press('Enter')
+      expect(requestsTo('POST')).toEqual([])
     })
 
     it('shows a disabled Add without a preview while the field is empty, so Enter sends nothing', async () => {
@@ -406,8 +439,13 @@ describe('Water (e2e)', () => {
       expect(await saveSubmit().isDisabled()).toBe(true)
 
       await amountField(editDialog()).pressSequentially('1a2.55')
-      expect(await amountField(editDialog()).inputValue()).toBe('12.5')
+      expect(await amountField(editDialog()).inputValue()).toBe('1a2.55')
+      expect(await saveSubmit().isDisabled()).toBe(true)
+      await amountField(editDialog()).press('Enter')
+      expect(requestsTo('PATCH')).toEqual([])
 
+      await amountField(editDialog()).fill('12,5')
+      expect(await textOf(saveSubmit())).toBe('Save 12.5 fl oz')
       await button(editDialog(), 'Increase amount').click()
       expect(await amountField(editDialog()).inputValue()).toBe('13.5')
 
@@ -845,5 +883,76 @@ describe('Water (e2e)', () => {
 
       await expectBottomSheet(editDialog())
     })
+  })
+
+  it('keeps a confirmed bottle when the log fails to refresh and retries only the read', async () => {
+    await seedWater(8)
+    await openAddDialog()
+    await page.route('**/api/daily-log?**', (route) => route.fulfill({ status: 503 }), { times: 1 })
+    await preset(addDialog(), 'Bottle').click()
+
+    await expect.poll(() => home.alert().isVisible(), eventually).toBe(true)
+    expect(await textOf(home.alert())).toContain('Saved 16 fl oz of water')
+    expect(await waterSummary()).toContain(ofGoal(24))
+    expect(await home.entries().count()).toBe(2)
+    await addButton().click()
+    expect(await textOf(addDialog())).toContain(`24 of ${goal} fl oz today`)
+    await button(addDialog(), 'Cancel').click()
+    await home.alert().getByRole('button', { name: 'Refresh log' }).click()
+
+    await expect.poll(isHidden(home.alert()), eventually).toBe(true)
+    expect(await waterSummary()).toContain(ofGoal(24))
+    expect(await home.entries().count()).toBe(2)
+    expect(requestsTo('POST')).toHaveLength(1)
+    expect(await storedWaterEntries(database, username)).toHaveLength(2)
+  })
+
+  it('counts a confirmed water entry only once if it is already in the log', async () => {
+    await seedWater(16)
+    const [entry] = await storedWaterEntries(database, username)
+    if (entry === undefined) throw new Error('The entry was not seeded')
+    await openAddDialog()
+    await page.route(WATER_ENTRIES_URL, (route) =>
+      route.fulfill({
+        status: 201,
+        json: {
+          id: entry.id,
+          type: 'water',
+          amount: entry.amount,
+          loggedAt: entry.loggedAt.toISOString(),
+        },
+      }),
+    )
+    await page.route('**/api/daily-log?**', (route) => route.fulfill({ status: 503 }))
+
+    await preset(addDialog(), 'Bottle').click()
+
+    await expect.poll(() => home.alert().isVisible(), eventually).toBe(true)
+    expect(await textOf(home.alert())).toContain('Saved 16 fl oz of water')
+    expect(await waterSummary()).toContain(ofGoal(16))
+    expect(await home.entries().count()).toBe(1)
+  })
+
+  it('stops retrying an entry deleted after a lost response', async () => {
+    await openAddDialog()
+    await page.route(
+      WATER_ENTRIES_URL,
+      async (route) => {
+        const response = await route.fetch()
+        const { id } = (await response.json()) as { id: number }
+        const removed = await context.request.delete(`${WATER_ENTRIES_URL}/${id}`)
+        expect(removed.status()).toBe(204)
+        await route.abort()
+      },
+      { times: 1 },
+    )
+    await preset(addDialog(), 'Glass').click()
+    await alertIn(addDialog()).waitFor()
+    await preset(addDialog(), 'Glass').click()
+    const deleted = page.getByRole('alertdialog', { name: 'Entry deleted' })
+    await deleted.getByRole('button', { name: 'Close' }).click()
+    await expect.poll(isHidden(deleted), eventually).toBe(true)
+    expect(await storedWaterEntries(database, username)).toHaveLength(0)
+    expect(requestsTo('POST')).toHaveLength(2)
   })
 })

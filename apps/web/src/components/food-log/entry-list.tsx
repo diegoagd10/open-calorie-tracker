@@ -28,7 +28,7 @@ function EntryContent({ entry }: { entry: LogEntry }) {
           <>
             <p className="truncate font-semibold">{entry.name}</p>
             <p className="text-xs text-muted">{SOURCE_LABELS[entry.source]}</p>
-            <p className="text-xs text-muted">
+            <p className="wrap-anywhere text-xs text-muted">
               {entry.servingSize} × {formatNumber(entry.quantity)}
             </p>
           </>
@@ -37,7 +37,7 @@ function EntryContent({ entry }: { entry: LogEntry }) {
         )}
       </div>
       {entry.type === 'food' ? (
-        <p className="text-right">
+        <p className="shrink-0 text-right">
           <span className="block font-serif text-[22px] leading-tight">
             {formatNumber(entry.calories)}
           </span>

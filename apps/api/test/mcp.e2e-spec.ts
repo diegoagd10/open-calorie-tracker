@@ -4,6 +4,7 @@ import {
   type ApiKeyExpiresIn,
   type DailyLog,
   DEFAULT_DAILY_GOALS,
+  ENTRY_DELETED_MESSAGE,
   ENTRY_NOT_FOUND_MESSAGE,
   GENERIC_ERROR_MESSAGE,
   INSUFFICIENT_SCOPE_MESSAGE,
@@ -576,6 +577,20 @@ describe('MCP (e2e)', () => {
       expect(await succeeded('log_food', { ...OATMEAL, requestId })).toEqual(food)
       expect(await succeeded('log_water', { amount: 8, requestId })).toEqual(water)
       expect((await dailyLog()).entries).toHaveLength(2)
+    })
+
+    it('reports deleted requests per entry type and leaves the day empty', async () => {
+      const requestId = '0b7f5a3e-6c1d-4f0a-9d53-2f1c8f0f3b11'
+      const food = { ...OATMEAL, requestId }
+      const water = { amount: 8, requestId }
+      const loggedFood = await succeeded('log_food', food)
+
+      await succeeded('delete_food_entry', { id: loggedFood['id'] })
+      expect(await failed('log_food', food)).toBe(ENTRY_DELETED_MESSAGE)
+      const loggedWater = await succeeded('log_water', water)
+      await succeeded('delete_water_entry', { id: loggedWater['id'] })
+      expect(await failed('log_water', water)).toBe(ENTRY_DELETED_MESSAGE)
+      expect((await dailyLog()).entries).toEqual([])
     })
 
     it('E2 — logging water on another day', async () => {

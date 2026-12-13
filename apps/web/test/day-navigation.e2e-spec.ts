@@ -2,7 +2,7 @@ import type { DailyLog } from '@open-calorie-tracker/shared'
 import { type Browser, type BrowserContext, type Page, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { MOBILE, eventually, textOf } from './browser'
+import { MOBILE, alertIn, eventually, textOf } from './browser'
 import {
   homePage,
   newYorkTime,
@@ -318,5 +318,75 @@ describe('Selected-day log (e2e)', () => {
     } finally {
       await nuuk.context.close()
     }
+  })
+
+  const nextDay = async () => {
+    await page.clock.setFixedTime(newYorkTime('2026-10-25T00:15:00'))
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  }
+
+  it('follows today after a suspended tab wakes up but keeps an explicit day', async () => {
+    await openHome(page)
+    await total('Calories', '100')
+    await nextDay()
+    await total('Calories', '0')
+    await page.getByRole('button', { name: 'Add water' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Glass' }).click()
+    await total('Water', '8')
+    expect((await apiLog('2026-10-25')).entries[0]?.loggedAt).toBe('2026-10-25T04:15:00.000Z')
+    await select('2026-10-23')
+    await page.clock.setFixedTime(newYorkTime('2026-10-26T00:15:00'))
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+    await page.getByRole('button', { name: 'Add water' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Glass' }).click()
+    await total('Water', '8')
+    expect((await apiLog('2026-10-23')).totals.water).toBe(8)
+  })
+
+  it('keeps a food draft at midnight and lets the user choose the new day', async () => {
+    await openHome(page)
+    await page.getByRole('button', { name: 'Add food' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('textbox', { name: 'Food', exact: true }).fill('Late snack')
+    await dialog.getByRole('combobox').fill('1 plate')
+    await dialog.getByRole('textbox', { name: 'Calories per serving' }).fill('130')
+    await nextDay()
+    await dialog.getByRole('button', { name: 'Add 130 kcal' }).click()
+    const choice = page.getByRole('alertdialog')
+    await choice.getByRole('button', { name: 'Back to editing' }).click()
+    expect(await dialog.getByRole('textbox', { name: 'Food', exact: true }).inputValue()).toBe(
+      'Late snack',
+    )
+    await dialog.getByRole('button', { name: 'Add 130 kcal' }).click()
+    await choice.getByRole('button', { name: /October 25/ }).click()
+    await total('Calories', '130')
+    expect((await apiLog('2026-10-24')).totals.calories).toBe(100)
+    expect((await apiLog('2026-10-25')).totals.calories).toBe(130)
+  })
+
+  it('keeps the selected day and timestamp on a water retry after midnight', async () => {
+    await openHome(page)
+    await page.getByRole('button', { name: 'Add water' }).click()
+    await nextDay()
+    const attempts: unknown[] = []
+    await page.route('**/api/water-entries', async (route) => {
+      attempts.push(route.request().postDataJSON())
+      if (attempts.length === 1) await route.abort()
+      else await route.continue()
+    })
+    const glass = page.getByRole('dialog').getByRole('button', { name: 'Glass' })
+    await glass.click()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: /October 24/ })
+      .click()
+    await alertIn(page.getByRole('dialog')).waitFor()
+    await page.clock.setFixedTime(newYorkTime('2026-10-25T00:30:00'))
+    await glass.click()
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    expect(attempts).toHaveLength(2)
+    expect(attempts[1]).toEqual(attempts[0])
+    expect((await apiLog('2026-10-24')).totals.water).toBe(16)
+    expect((await apiLog('2026-10-25')).totals.water).toBe(0)
   })
 })
