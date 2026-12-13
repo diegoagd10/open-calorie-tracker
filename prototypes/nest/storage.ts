@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
+import { hashPassword, verifyPassword } from '../../apps/api/dist/auth/password.js'
 import { newUserSchema } from '../../packages/shared/dist/index.mjs'
 
 const key = z.string().min(32)
@@ -25,25 +26,30 @@ function readKeys(path: string) {
   }
 }
 
-function readBinding(db: DatabaseSync, digest: string, redirect: string) {
+async function readBinding(db: DatabaseSync, material: string, redirect: string) {
   const record = db
     .prepare(`
-    SELECT b.ownerId, b.username, b.userId, b.clientId
+    SELECT b.ownerId, b.username, b.userId, b.clientId, b.keyDigest
     FROM octBinding b
     JOIN users o ON o.id = b.ownerId AND o.username = b.username
     JOIN user u ON u.id = b.userId AND u.email = o.id || '@oct.invalid'
     JOIN account a ON a.id = b.accountId AND a.userId = u.id
     JOIN oauthClient c ON c.clientId = b.clientId
-    WHERE b.keyDigest = ? AND a.providerId = 'oct' AND a.accountId = CAST(o.id AS TEXT)
+    WHERE a.providerId = 'oct' AND a.accountId = CAST(o.id AS TEXT)
       AND NOT coalesce(c.disabled, 0) AND NOT coalesce(c.skipConsent, 0)
       AND json_extract(c.redirectUris, '$[0]') = ? AND json_array_length(c.redirectUris) = 1
   `)
-    .get(digest, redirect)
-  if (!record) throw new Error('The owner, client, callback, or secret binding no longer matches.')
+    .get(redirect)
+  if (
+    !record ||
+    typeof record['keyDigest'] !== 'string' ||
+    !(await verifyPassword(material, record['keyDigest']))
+  )
+    throw new Error('The owner, client, callback, or secret binding no longer matches.')
   return bindingSchema.parse(record)
 }
 
-export function openStore(redirect: string) {
+export async function openStore(redirect: string) {
   const dir = process.env['OCT_DATA_DIR']
   if (!dir || !isAbsolute(dir))
     throw new Error('Set OCT_DATA_DIR to an absolute private directory.')
@@ -95,10 +101,11 @@ export function openStore(redirect: string) {
     process.env['OCT_SOURCE_API_KEY_SECRET'] !== keys.api
   )
     throw new Error('API key secret mismatch.')
-  const digest = createHash('sha256').update(JSON.stringify(keys)).digest('hex')
-  const binding = bound ? readBinding(db, digest, redirect) : undefined
+  const material = JSON.stringify(keys)
+  const binding = bound ? await readBinding(db, material, redirect) : undefined
 
-  function bind(ids: z.infer<typeof bindingSchema>, accountId: string) {
+  async function bind(ids: z.infer<typeof bindingSchema>, accountId: string) {
+    const digest = await hashPassword(material)
     writeFileSync(secrets, JSON.stringify(keys), { flag: 'wx', mode: 0o600 })
     db.exec(`CREATE TABLE octBinding(
       singleton INTEGER PRIMARY KEY CHECK(singleton=1),

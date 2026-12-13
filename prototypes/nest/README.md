@@ -52,8 +52,8 @@ The directory must have mode 0700. Back up both files together while stopped.
   keys in `jwks` and refresh grants in `oauthRefreshToken`. Signed access
   JWTs verify against those keys without a per-token row.
 - `secrets.json` holds the Better Auth, tracker JWT and API encryption secrets.
-  The server checks their digest and the owner and callback bindings before
-  it listens. Keep this file and the database private.
+  The server uses OCT’s salted Argon2id verifier to check the secrets. It checks the owner and callback bindings before
+  it listens. Keep both files private.
 
 ## Verify a process restart
 

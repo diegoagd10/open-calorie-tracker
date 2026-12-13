@@ -32,7 +32,7 @@ export async function launch() {
     if (uri.protocol !== 'https:' || uri.username || uri.password || uri.hash)
       throw new Error('Use an exact HTTPS callback.')
   }
-  const store = openStore(redirect)
+  const store = await openStore(redirect)
   const app = await createApp()
   const oct = app.get(AuthService)
   const tools = app.get(McpService)
