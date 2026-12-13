@@ -1,0 +1,5 @@
+Server CLI with fresh persistent store, custom credentials and intercepted HTTPS callback. Consent granted.
+SIGKILL #1 after consent. Same client and resource. Code issued before restart exchanged with PKCE S256: 200.
+SIGKILL #2 after token exchange. Previous Bearer: 200. Refresh: 200. Rotated Bearer: 200. Only get_daily_log exposed.
+SIGKILL #3 after rotation. Previously rotated Bearer and refresh still work: 200. New token accepted.
+Previously consumed code remains rejected: 400.

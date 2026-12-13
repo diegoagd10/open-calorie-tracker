@@ -1,0 +1,17 @@
+{
+  "gateway.db": {
+    "permissions": "600",
+    "integrity": "ok",
+    "foreignKeyErrors": 0,
+    "rows": {
+      "gatewayBinding": 1,
+      "user": 1,
+      "account": 1,
+      "oauthClient": 1,
+      "session": 2,
+      "oauthConsent": 1,
+      "jwks": 1,
+      "oauthRefreshToken": 2
+    }
+  }
+}
