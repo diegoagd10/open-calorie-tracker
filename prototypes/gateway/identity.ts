@@ -2,7 +2,6 @@ import { mcp } from '@better-auth/mcp'
 import { betterAuth, type BetterAuthOptions } from 'better-auth'
 import { getMigrations } from 'better-auth/db/migration'
 import { jwt } from 'better-auth/plugins'
-import { createHmac } from 'node:crypto'
 import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempDisposableSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -50,9 +49,7 @@ function connection(path: string, { secret, redirect }: GatewayConfig) {
 
 function binding(config: GatewayConfig, userId: string, clientId: string) {
   const { api, key, secret, redirect } = config
-  return createHmac('sha256', secret)
-    .update(JSON.stringify([origin, api, key, redirect, userId, clientId]))
-    .digest('hex')
+  return JSON.stringify([origin, api, key, secret, redirect, userId, clientId])
 }
 
 async function provision(path: string, config: GatewayConfig) {
@@ -94,9 +91,12 @@ async function provision(path: string, config: GatewayConfig) {
       clientId TEXT NOT NULL REFERENCES oauthClient(clientId),
       proof TEXT NOT NULL
     ) STRICT; PRAGMA user_version=1`)
+    const proof = await (
+      await auth.$context
+    ).password.hash(binding(config, user.id, client.client_id))
     database
       .prepare('INSERT INTO gatewayBinding VALUES (1, ?, ?, ?)')
-      .run(user.id, client.client_id, binding(config, user.id, client.client_id))
+      .run(user.id, client.client_id, proof)
   } finally {
     database.close()
   }
@@ -137,12 +137,13 @@ export async function identity(config: GatewayConfig) {
         password: z.string(),
       })
       .parse(row)
-    if (proof !== binding(config, userId, clientId)) throw new Error('Gateway binding mismatch')
     if (database.prepare('PRAGMA user_version').get()?.['user_version'] !== 1)
       throw new Error('Unsupported gateway schema')
     const auth = betterAuth(options)
-    if (!(await (await auth.$context).password.verify({ hash, password })))
-      throw new Error('Gateway password mismatch')
+    const verifier = (await auth.$context).password
+    if (!(await verifier.verify({ hash: proof, password: binding(config, userId, clientId) })))
+      throw new Error('Gateway binding mismatch')
+    if (!(await verifier.verify({ hash, password }))) throw new Error('Gateway password mismatch')
     return { database, auth, userId, clientId }
   } catch (error) {
     database.close()

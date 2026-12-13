@@ -25,7 +25,7 @@ Restart with the same command and environment. Keep the directory and secret saf
 
 The first launch runs Better Auth migrations in a private staging directory. It registers the owner and client, ends the setup session and links the completed SQLite file into place without replacing an existing database. Later launches reopen `$OCT_DATA_DIR/gateway.db` with schema version 1.
 
-Better Auth stores the password hash in `account`, sessions in `session`, signing keys in `jwks` and grants in `oauthClient`, `oauthConsent` and `oauthRefreshToken`. Access tokens are signed JWTs. The single `gatewayBinding` row identifies the user and client and binds them to the API address, upstream key and redirect with an HMAC. The gateway never stores the OCT key in SQLite. Protect the database as a credential.
+Better Auth stores the password hash in `account`, sessions in `session`, signing keys in `jwks` and grants in `oauthClient`, `oauthConsent` and `oauthRefreshToken`. Access tokens are signed JWTs. The single `gatewayBinding` row identifies the user and client and binds them to the API address, upstream key and redirect using Better Auth’s salted password verifier. The gateway never stores the OCT key in SQLite. Protect the database as a credential.
 
 ## Verify a restart
 
