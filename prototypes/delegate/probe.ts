@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
 import { chromium } from 'playwright'
 import { z } from 'zod'
-import { callback, issuer, read, resource, scopes, startIssuer } from './issuer.ts'
-import { startResource } from './resource.ts'
+import { callback, issuer, read, resource, scopes } from './issuer.ts'
+import { start, legacyAccess, identity, snapshot, temporary } from './fixture.ts'
 
 const random = () => randomBytes(32).toString('base64url')
 const rpc = (method: string, token?: string, params: object = {}) =>
@@ -42,11 +42,13 @@ const discover = async () => {
   return endpoints
 }
 
-async function probe(identity: Awaited<ReturnType<typeof startIssuer>>) {
+async function probe() {
+  const clientId = server.clientId
+  const previous = await legacyAccess()
   const config = await discover()
   const verifier = random()
   const params = new URLSearchParams({
-    client_id: identity.clientId,
+    client_id: clientId,
     response_type: 'code',
     scope: scopes.join(' '),
     resource,
@@ -59,6 +61,7 @@ async function probe(identity: Awaited<ReturnType<typeof startIssuer>>) {
   const browser = cdp ? await chromium.connectOverCDP(cdp) : await chromium.launch()
   const context = await browser.newContext()
   let code
+  let sessionCookie
   try {
     const page = await context.newPage()
     page.setDefaultTimeout(10000)
@@ -92,6 +95,7 @@ async function probe(identity: Awaited<ReturnType<typeof startIssuer>>) {
     assert(result.get('iss') === issuer)
     code = result.get('code')
     assert(code)
+    sessionCookie = (await context.cookies(issuer)).map((c) => c.name + '=' + c.value).join('; ')
     console.log('Signed in, consent granted, state and issuer verified')
   } finally {
     await context.close()
@@ -100,7 +104,7 @@ async function probe(identity: Awaited<ReturnType<typeof startIssuer>>) {
   const exchange = (fields: Record<string, string>) =>
     fetch(config.token_endpoint, {
       method: 'POST',
-      body: new URLSearchParams({ client_id: identity.clientId, resource, ...fields }),
+      body: new URLSearchParams({ client_id: clientId, resource, ...fields }),
     })
   const grant = {
     grant_type: 'authorization_code',
@@ -153,6 +157,31 @@ async function probe(identity: Awaited<ReturnType<typeof startIssuer>>) {
   }).parse(await write.json())
   assert.equal((await rpc('tools/list', pair.access_token + 'x')).status, 401)
   console.log('Write rejected for insufficient scope and altered bearer rejected with 401')
+  const session = async () => {
+    const res = await fetch(issuer + '/api/auth/get-session', {
+      headers: { cookie: sessionCookie },
+    })
+    return z.object({ session: z.object({ id: z.string() }) }).parse(await res.json()).session.id
+  }
+  const jwks = async () => (await fetch(issuer + '/api/auth/jwks')).text()
+  const sessionId = await session()
+  const publicKeys = await jwks()
+  const sql = snapshot()
+  await server.stop()
+  server = await start(false)
+  assert(clientId === server.clientId)
+  assert(sql === snapshot())
+  assert(sessionId === (await session()))
+  assert(publicKeys === (await jwks()))
+  assert.equal((await rpc('tools/list', pair.access_token)).status, 200)
+  console.log('New process retained the same client, consent, session, JWKS, and access token')
+  await previous.check()
+  assert.equal((await rpc('tools/list', previous.login)).status, 401)
+  assert.equal((await rpc('tools/list', previous.apiKey)).status, 200)
+  assert.equal((await rpc('tools/list', previous.scoped)).status, 200)
+  console.log(
+    'Existing OCT login, key decryption, API key and scoped token survived restart. MCP rejected web token.',
+  )
   const refreshed = await exchange({
     grant_type: 'refresh_token',
     refresh_token: pair.refresh_token,
@@ -165,16 +194,40 @@ async function probe(identity: Awaited<ReturnType<typeof startIssuer>>) {
   const replay = await exchange(grant)
   assert.equal(replay.status, 400)
   console.log('400 on authorization code replay')
+  const login = await fetch(issuer + '/api/auth/sign-in/email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: issuer },
+    body: JSON.stringify(identity),
+  })
+  assert.equal(login.status, 200)
+  const cookie = login.headers
+    .getSetCookie()
+    .map((c) => c.split(';')[0])
+    .join('; ')
+  const secondVerifier = random()
+  params.set('state', random())
+  params.set('code_challenge', createHash('sha256').update(secondVerifier).digest('base64url'))
+  const approval = await fetch(config.authorization_endpoint + '?' + params.toString(), {
+    headers: { cookie, Accept: 'application/json' },
+    redirect: 'manual',
+  })
+  const redirect = new URL(z.object({ url: z.url() }).parse(await approval.json()).url)
+  assert(redirect.origin + redirect.pathname === callback, 'Expected remembered consent')
+  assert(redirect.searchParams.get('state') === params.get('state'))
+  const secondCode = redirect.searchParams.get('code')
+  assert(secondCode)
+  const authorized = await exchange({ ...grant, code: secondCode, code_verifier: secondVerifier })
+  assert.equal(authorized.status, 200)
+  const renewed = tokens.parse(await authorized.json())
+  assert.equal((await rpc('tools/list', renewed.access_token)).status, 200)
+  console.log('Fresh login reused consent. New authorization retained in SQL.')
+  snapshot()
 }
 
-const identity = await startIssuer()
+let server = await start(true)
 try {
-  const app = await startResource(identity.subject, identity.clientId)
-  try {
-    await probe(identity)
-  } finally {
-    await app.close()
-  }
+  await probe()
 } finally {
-  identity.server.close()
+  await server.stop()
+  temporary?.remove()
 }

@@ -1,8 +1,9 @@
 import { oauthProvider } from '@better-auth/oauth-provider'
-import { betterAuth } from 'better-auth'
+import { betterAuth, type BetterAuthOptions } from 'better-auth'
+import { getMigrations } from 'better-auth/db/migration'
 import { toNodeHandler } from 'better-auth/node'
 import { jwt } from 'better-auth/plugins'
-import { randomBytes } from 'node:crypto'
+import type { DatabaseSync } from 'node:sqlite'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 
@@ -17,7 +18,6 @@ if (redirect) {
 export const callback = redirect ?? 'http://127.0.0.1:5333/return'
 export const read = 'daily-log:read'
 export const scopes = [read, 'offline_access']
-const email = 'ana@example.invalid'
 
 const screen = (consent: boolean) => `<!doctype html>
 <html lang="en">
@@ -39,7 +39,7 @@ input { display:block; margin:5px 0 15px }
 ${
   consent
     ? `<h1>Allow Local Reader to view your daily log?</h1>
-<p>Signed in as Ana</p>
+<p>Signed in to Delegate</p>
 <p>Local Reader can view your meals, water, and daily goals. It can refresh access while you are away.</p>
 <p>It cannot add, change, or delete entries.</p>
 <button value="allow">Allow access</button> <button value="deny">Deny</button>`
@@ -67,11 +67,11 @@ document.querySelector('form').onsubmit = async event => {
 </script>
 </html>`
 
-export async function startIssuer() {
-  const password = randomBytes(32).toString('hex')
-  const auth = betterAuth({
+export async function createIssuer(database: DatabaseSync, secret: string) {
+  const options = {
+    database,
     baseURL: issuer,
-    secret: randomBytes(32).toString('hex'),
+    secret,
     disabledPaths: ['/token'],
     emailAndPassword: { enabled: true },
     plugins: [
@@ -84,29 +84,42 @@ export async function startIssuer() {
         accessTokenExpiresIn: 120,
       }),
     ],
-  })
-  const {
-    response: { user },
-    headers,
-  } = await auth.api.signUpEmail({ returnHeaders: true, body: { email, password, name: 'Ana' } })
-  const client = await auth.api.adminCreateOAuthClient({
-    headers: {
-      cookie: headers
-        .getSetCookie()
-        .map((c) => c.split(';')[0])
-        .join('; '),
-    },
-    body: {
-      client_name: 'Local Reader',
-      application_type: redirect ? 'web' : 'native',
-      redirect_uris: [callback],
-      token_endpoint_auth_method: 'none',
-      require_pkce: true,
-      grant_types: ['authorization_code', 'refresh_token'],
-      scope: scopes.join(' '),
-      resources: [resource],
-    },
-  })
+  } satisfies BetterAuthOptions
+  const version = database.prepare('PRAGMA user_version').get()?.['user_version']
+  if (version === 0) {
+    const migrations = await getMigrations(options)
+    await migrations.runMigrations()
+    database.exec('PRAGMA user_version = 1')
+  } else if (version !== 1) throw new Error('Unsupported issuer schema')
+  const auth = betterAuth(options)
+  const register = async (email: string, password: string) => {
+    const {
+      response: { user },
+      headers,
+    } = await auth.api.signUpEmail({
+      returnHeaders: true,
+      body: { email, password, name: 'Delegate owner' },
+    })
+    const client = await auth.api.adminCreateOAuthClient({
+      headers: {
+        cookie: headers
+          .getSetCookie()
+          .map((c) => c.split(';')[0])
+          .join('; '),
+      },
+      body: {
+        client_name: 'Local Reader',
+        application_type: redirect ? 'web' : 'native',
+        redirect_uris: [callback],
+        token_endpoint_auth_method: 'none',
+        require_pkce: true,
+        grant_types: ['authorization_code', 'refresh_token'],
+        scope: scopes.join(' '),
+        resources: [resource],
+      },
+    })
+    return { subject: user.id, clientId: client.client_id }
+  }
   const handler = toNodeHandler(auth)
   const server = createServer(async (req, res) => {
     const path = req.url?.split('?')[0]
@@ -121,7 +134,7 @@ export async function startIssuer() {
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(await auth.api.getOAuthServerConfig()))
     } else if (
-      /^\/api\/auth\/(jwks|sign-in\/email|oauth2\/(authorize|consent|token|revoke))$/.test(
+      /^\/api\/auth\/(jwks|get-session|sign-in\/email|oauth2\/(authorize|consent|token|revoke))$/.test(
         path ?? '',
       )
     ) {
@@ -130,7 +143,12 @@ export async function startIssuer() {
       res.writeHead(404).end()
     }
   })
-  server.listen(5330, '127.0.0.1')
-  await once(server, 'listening')
-  return { server, subject: user.id, clientId: client.client_id, email, password }
+  return {
+    register,
+    listen: async () => {
+      server.listen(5330, '127.0.0.1')
+      await once(server, 'listening')
+      return server
+    },
+  }
 }
