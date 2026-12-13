@@ -1,0 +1,12 @@
+OCT: 401, no OAuth challenge
+Gateway: 401 challenge, resource and issuer discovered, S256 supported
+Consent denied. No code returned
+Wrong PKCE verifier rejected
+SDK initialize + list + get_daily_log matched REST: 2026-12-13 16 fl oz 1 entries
+Browser login, consent and PKCE exchange passed
+Refresh token rotated
+MCP initialized
+Denied raw key, invalid bearer, batch and write
+tools/list 200 only get_daily_log. tools/call 200 matches OCT daily log 2026-12-13
+Code replay rejected
+Removed temporary API key
