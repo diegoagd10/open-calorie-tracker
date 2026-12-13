@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "pnpm --filter api build && node server.ts",
     "probe": "pnpm --filter api build && node probe.ts"
   },
   "dependencies": {

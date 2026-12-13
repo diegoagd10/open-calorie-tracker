@@ -1,8 +1,23 @@
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
+import { fork } from 'node:child_process'
+import { once } from 'node:events'
+import {
+  copyFileSync,
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  lstatSync,
+  readdirSync,
+  rmSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, isAbsolute } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { chromium } from 'playwright'
 import { z } from 'zod'
-import { callback, launch, origin, resource, scope } from './server.ts'
+import { callback, origin, resource, scope } from './server.ts'
 
 const rpc = (method: string, token?: string, params = {}) =>
   fetch(resource, {
@@ -15,9 +30,75 @@ const rpc = (method: string, token?: string, params = {}) =>
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   })
 
-const { close, clientId } = await launch()
-const browser = await chromium.launch()
+const target = process.env['OCT_PROBE_DIR']
+const dir = target ?? mkdtempSync(join(tmpdir(), 'oct-embedded-'))
+assert.ok(isAbsolute(dir))
+if (!existsSync(dir)) mkdirSync(dir, { mode: 0o700 })
+const stat = lstatSync(dir)
+assert.ok(
+  stat.isDirectory() &&
+    stat.uid === process.getuid?.() &&
+    !(stat.mode & 0o077) &&
+    !readdirSync(dir).length,
+  'Use an empty private probe directory',
+)
+const file = join(dir, 'tracker.db')
+const fixture = process.env['OCT_PROBE_DB']
+if (fixture) {
+  copyFileSync(fixture, file)
+  chmodSync(file, 0o600)
+}
+const credentials = { username: 'ana', password: 'correct-horse-battery-staple' }
+async function start() {
+  const child = fork(new URL('./server.ts', import.meta.url), [], {
+    execArgv: [],
+    env: {
+      NODE_ENV: 'test',
+      OCT_DATA_DIR: dir,
+      OCT_NEW_USERNAME: credentials.username,
+      OCT_NEW_PASSWORD: credentials.password,
+    },
+  })
+  const stopped = once(child, 'exit')
+  const events: unknown[] = await Promise.race([once(child, 'message'), stopped])
+  const { clientId } = z.object({ clientId: z.string() }).parse(events[0])
+  return {
+    clientId,
+    stop: async () => {
+      child.kill()
+      await stopped
+    },
+  }
+}
+function snapshot() {
+  using db = new DatabaseSync(file, { readOnly: true })
+  const tables = [
+    'api_keys',
+    'users',
+    'user',
+    'account',
+    'octBinding',
+    'oauthClient',
+    'session',
+    'jwks',
+    'oauthConsent',
+    'oauthRefreshToken',
+  ]
+  const counts = Object.fromEntries(
+    tables.map((table) => [table, db.prepare('SELECT COUNT(*) AS n FROM ' + table).get()?.['n']]),
+  )
+  assert.ok(
+    tables.every((table) => counts[table] === 1),
+    'Expected one persisted row per entity',
+  )
+  assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0)
+  console.log('SQLite rows', counts)
+}
+const jwks = async () => JSON.stringify(await (await fetch(origin + '/api/auth/jwks')).json())
+let server = await start()
+const clientId = server.clientId
 try {
+  await using browser = await chromium.launch()
   const challenge = await rpc('tools/list')
   assert.equal(challenge.status, 401)
   const metadata = challenge.headers
@@ -50,7 +131,7 @@ try {
   const page = await browser.newPage()
   page.setDefaultTimeout(6000)
 
-  const grant = async (approve: boolean) => {
+  const grant = async (action: 'allow' | 'deny' | 'resume') => {
     const verifier = randomBytes(32).toString('base64url')
     const state = crypto.randomUUID()
     const params = new URLSearchParams({
@@ -62,23 +143,26 @@ try {
       scope,
       resource,
       state,
+      ...(action === 'resume' ? { prompt: 'none' } : {}),
     })
+    const returned = page.waitForRequest((request) => request.url().startsWith(callback + '?'))
     await page.goto(config.authorization_endpoint + '?' + params.toString())
-    if (!approve) {
-      await page.getByLabel('Username').fill('ana')
-      await page.getByLabel('Password').fill('correct-horse-battery-staple')
+    if (action === 'deny') {
+      await page.getByLabel('Username').fill(credentials.username)
+      await page.getByLabel('Password').fill(credentials.password)
       await page.getByRole('button', { name: 'Sign in' }).click()
     }
-    const allow = page.getByRole('button', { name: 'Allow access' })
-    await allow.waitFor()
-    const capture = process.env['CONSENT_PNG']
-    if (capture && approve) await page.screenshot({ path: capture })
-    const returned = page.waitForRequest((request) => request.url().startsWith(callback + '?'))
-    await (approve ? allow : page.getByRole('button', { name: 'Deny' })).click()
+    if (action !== 'resume') {
+      const allow = page.getByRole('button', { name: 'Allow access' })
+      await allow.waitFor()
+      const capture = process.env['CONSENT_PNG']
+      if (capture && action === 'allow') await page.screenshot({ path: capture })
+      await (action === 'allow' ? allow : page.getByRole('button', { name: 'Deny' })).click()
+    }
     const redirect = new URL((await returned).url())
     await page.waitForURL(callback)
     assert.equal(redirect.searchParams.get('state'), state)
-    if (!approve) {
+    if (action === 'deny') {
       assert.equal(redirect.searchParams.get('error'), 'access_denied')
       assert.ok(!redirect.searchParams.has('code'))
       console.log('Consent denied, no code issued')
@@ -93,8 +177,23 @@ try {
       grant_type: 'authorization_code',
     }
   }
-  await grant(false)
-  const approved = await grant(true)
+  await grant('deny')
+  const login = await fetch(origin + '/v1/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(credentials),
+  })
+  const { accessToken } = z.object({ accessToken: z.string() }).parse(await login.json())
+  const apiKeys = origin + '/v1/settings/api-keys'
+  const authorization = 'Bearer ' + accessToken
+  const apiKey = z.object({ key: z.string() })
+  const created = await fetch(apiKeys, {
+    method: 'POST',
+    headers: { authorization, 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Restart proof', expiresIn: '30d' }),
+  })
+  const { key } = apiKey.parse(await created.json())
+  const approved = await grant('allow')
   assert.ok(approved)
   console.log('OCT login, consent, callback and state')
   const exchange = async (fields: Record<string, string>) => {
@@ -114,6 +213,22 @@ try {
   }
   const tokens = await exchange(approved)
   const token = tokens.access_token
+  const keys = await jwks()
+  await server.stop()
+  snapshot()
+  server = await start()
+  assert.ok(server.clientId === clientId)
+  assert.ok((await jwks()) === keys)
+  const keysAfter = await fetch(apiKeys, { headers: { authorization } })
+  const restored = z.array(apiKey).parse(await keysAfter.json())
+  assert.ok(restored.some((item) => item.key === key))
+  assert.equal((await rpc('tools/list', key)).status, 200)
+  console.log('The original tracker JWT and encrypted API key still work')
+  await grant('resume')
+  console.log(
+    'Fresh process reused the OAuth client, signing keys, session and consent without prompting',
+  )
+  assert.equal((await rpc('tools/list', 'invalid')).status, 401)
   const initialized = await rpc('initialize', token, {
     protocolVersion: '2025-11-25',
     capabilities: {},
@@ -161,6 +276,6 @@ try {
   assert.equal((await rpc('tools/list', refreshed.access_token)).status, 200)
   console.log('Refresh rotated and renewed bearer accepted')
 } finally {
-  await browser.close()
-  await close()
+  await server.stop()
+  if (!target) rmSync(dir, { recursive: true, force: true })
 }

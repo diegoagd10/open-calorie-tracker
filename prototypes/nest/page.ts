@@ -1,4 +1,4 @@
-export function page(path: string) {
+export function page(path: string, username: string) {
   const form =
     path === '/login'
       ? `<h1>Sign in to your tracker</h1>
@@ -6,7 +6,7 @@ export function page(path: string) {
        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
        <button>Sign in</button>`
       : `<h1>Allow Daily Log Reader to read your log?</h1>
-       <p>Signed in as <strong>ana</strong></p>
+       <p>Signed in as <strong>${username}</strong></p>
        <section><b>Read your daily log</b><br>Meals, water, totals and goals for any date.</section>
        <section><b>Stay connected</b><br>Renew access while you are away.</section>
        <p>This app cannot add or delete entries.</p>
