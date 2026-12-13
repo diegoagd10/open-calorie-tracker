@@ -1,0 +1,9 @@
+401 challenge, resource metadata, authorization server and S256 discovered
+Deny returned access_denied without an authorization code
+Signed in, consent granted, state and issuer verified
+SDK initialize + list + get_daily_log matched REST: 2026-12-13 16 fl oz 1 entries
+200 tools/list exposes only get_daily_log
+200 tools/call get_daily_log 2026-12-13 water 16 fl oz
+Write rejected for insufficient scope and altered bearer rejected with 401
+Refresh token rotated and next access token accepted
+400 on authorization code replay

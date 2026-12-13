@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "request": "GET /v1/daily-log?date=2026-12-13&timeZone=America/New_York",
+  "status": 200,
+  "body": {
+    "date": "2026-12-13",
+    "timeZone": "America/New_York",
+    "goals": {
+      "calories": 1600,
+      "protein": 120,
+      "carbohydrate": 230,
+      "fat": 70,
+      "fiber": 25,
+      "sugar": 50,
+      "sodium": 2300,
+      "water": 64
+    },
+    "totals": {
+      "calories": 0,
+      "protein": 0,
+      "carbohydrate": 0,
+      "fat": 0,
+      "fiber": 0,
+      "sugar": 0,
+      "sodium": 0,
+      "water": 16,
+      "foodEntries": 0
+    },
+    "entries": [
+      {
+        "id": 2,
+        "type": "water",
+        "loggedAt": "2026-12-13T21:37:05.920Z",
+        "amount": 16
+      }
+    ]
+  }
+}
