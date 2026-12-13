@@ -1,0 +1,8 @@
+401 challenge, protected resource, issuer discovery, PKCE S256
+Consent denied, no code issued
+OCT login, consent, callback and state
+SDK initialize + list + get_daily_log matched REST: 2026-12-13 16 fl oz 1 entries
+Bearer initialized open-calorie-tracker
+tools/list only get_daily_log, tools/call returned the requested day { date: '2026-12-13', totals: { water: 16 } }
+Write denied by McpService
+Refresh rotated and renewed bearer accepted
