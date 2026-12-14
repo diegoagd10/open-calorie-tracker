@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import type * as Playwright from 'playwright'
-import type { Browser, Locator, Page } from 'playwright'
+import type { Browser, CDPSession, Locator, Page } from 'playwright'
 import { MOBILE } from '../../../apps/web/test/browser.ts'
 import { Failure, readState } from './model.ts'
 import type { Instance, Method, State, Target } from './model.ts'
@@ -203,7 +203,7 @@ export const login = (
         (await alert.count()) > 0 ? await alert.textContent() : `ended on ${page.url()}`
       throw new Failure(
         `login as ${username} failed: ${reason}`,
-        `The seed user is ${state.seedUser.username} / ${state.seedUser.password}; run doctor if it is right`,
+        'Run doctor to check the seed user or run up to start over',
       )
     }
     return { ok: true, username, settled: ok, ...(await where(page)) }
@@ -251,7 +251,7 @@ export const type = (instance: Instance, repo: string, target: Target, text: str
       const element = await find(page, target)
       const field = await describe(element)
       const ok = await settled(page, () => element.fill(text))
-      return { ok: true, typed: text, into: field, settled: ok, ...(await where(page)) }
+      return { ok: true, typed: true, into: field, settled: ok, ...(await where(page)) }
     } catch (error) {
       throw actionFailure(error, state)
     }
@@ -269,6 +269,40 @@ export const press = (instance: Instance, repo: string, key: string) =>
       )
     }
   })
+
+const safeView = (page: Page, webUrl: string) =>
+  page.evaluate((origin) => {
+    const allowed = ['/', '/settings', '/settings#weight-goal-heading', '/weight']
+    const sensitive = document.querySelectorAll(
+      'input[type=password], dialog[open] input[readonly], iframe',
+    )
+    return (
+      allowed.some((path) => location.href === origin + path) &&
+      document.readyState === 'complete' &&
+      Array.from(sensitive).every((node) => !node.checkVisibility()) &&
+      !document.body.innerText.includes('oct_live_')
+    )
+  }, webUrl)
+
+export const captureFrame = async (page: Page, webUrl: string, cdp: CDPSession) => {
+  const blocked = new Failure(
+    'Cannot capture a credential screen or redirect',
+    'Return to the Food Log, Weight or Settings without any visible credentials',
+  )
+  let navigated = false
+  const navigation = () => {
+    navigated = true
+  }
+  page.on('framenavigated', navigation)
+  try {
+    if (!(await safeView(page, webUrl))) throw blocked
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
+    if (!(await safeView(page, webUrl)) || navigated) throw blocked
+    return Buffer.from(data, 'base64')
+  } finally {
+    page.off('framenavigated', navigation)
+  }
+}
 
 // oxlint-disable-next-line local/no-comments
 // Captures through CDP rather than page.screenshot, which scales the PNG down to CSS pixels on a
@@ -299,8 +333,7 @@ export const screenshot = (
         height: innerHeight,
         deviceScaleFactor: devicePixelRatio,
       }))
-      const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
-      const png = Buffer.from(data, 'base64')
+      const png = await captureFrame(page, state.webUrl, cdp)
       await writeFile(file, png)
       const inEvidence = relative(state.evidenceDir, file)
       const capture = inEvidence.startsWith('../')
