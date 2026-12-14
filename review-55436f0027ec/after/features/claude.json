@@ -1,0 +1,22 @@
+{
+  "commit": "55436f0027ecc741d2cd4f59af4fb23fafb033db",
+  "feature": "claude",
+  "doctor": true,
+  "ok": 14,
+  "expectedFailures": 0,
+  "readsAndWrites": [
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/connections",
+      "status": 200
+    }
+  ],
+  "screenshots": [
+    "claude-breakfast.png",
+    "claude-settings.png"
+  ],
+  "at": "2026-12-14T18:31:25.636879+00:00"
+}

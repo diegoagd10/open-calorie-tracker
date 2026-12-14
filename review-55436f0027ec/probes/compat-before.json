@@ -1,0 +1,43 @@
+{
+  "sha": "77bc28a8354088fab0d047a855da2e0fc30d5d31",
+  "phase": "before",
+  "started": "2026-12-14T18:11:53.831Z",
+  "scope": "Loopback Nest with a disposable SQLite database, signed synthetic clients, two synthetic owners, PKCE, no external service.",
+  "checks": [
+    {
+      "client": "Claude",
+      "count": 3,
+      "readRefused": true,
+      "requiresUUID": true,
+      "parallelCalls": 2,
+      "entries": 1,
+      "servings": 1,
+      "keys": 1,
+      "confirmedByDiaryAndCatalog": true,
+      "afterDelete": "refused",
+      "revoked": 401
+    },
+    {
+      "client": "ChatGPT",
+      "count": 3,
+      "readRefused": true,
+      "requiresUUID": true,
+      "parallelCalls": 2,
+      "entries": 1,
+      "servings": 1,
+      "keys": 1,
+      "confirmedByDiaryAndCatalog": true,
+      "afterDelete": "refused",
+      "revoked": 401
+    }
+  ],
+  "passed": true,
+  "aggregate": {
+    "foods": 720,
+    "sizes": 720,
+    "keys": 720,
+    "additionalRetries": 360,
+    "errors": 0
+  },
+  "finished": "2026-12-14T18:12:00.593Z"
+}

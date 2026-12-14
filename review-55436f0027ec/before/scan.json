@@ -1,0 +1,12 @@
+{
+  "screenshots": 3,
+  "clips": [
+    {
+      "name": "app.mp4",
+      "frames": 65
+    }
+  ],
+  "ocr": 68,
+  "canaryMatches": 0,
+  "unreadableFrames": []
+}

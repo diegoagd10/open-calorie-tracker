@@ -1,0 +1,26 @@
+2026-12-14T18:13:19+00:00
+efa3e73449d187b3c30662cfc2c08c21a38eed91
+a6979289a1983f44828911f5c2a259bf7bd696b3
+node .claude/skills/verify-open-calorie-tracker/claude.spec.ts
+✖ the Claude setup example matches the client accepted by the issuer (0.864809ms)
+✖ the Claude rehearsal links to the setup guide and exercises owner settings (0.172062ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3.002184
+
+✖ failing tests:
+
+test at .claude/skills/verify-open-calorie-tracker/claude.spec.ts:9:1
+✖ the Claude setup example matches the client accepted by the issuer (0.864809ms)
+  [Error: ENOENT: no such file or directory, open '<checkout>/docs/connect-claude.md'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '<checkout>/docs/connect-claude.md' }
+
+test at .claude/skills/verify-open-calorie-tracker/claude.spec.ts:22:1
+✖ the Claude rehearsal links to the setup guide and exercises owner settings (0.172062ms)
+  [Error: ENOENT: no such file or directory, open '<checkout>/.claude/skills/verify-open-calorie-tracker/features/claude.md'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '<checkout>/.claude/skills/verify-open-calorie-tracker/features/claude.md' }
+Exit status: 1
+2026-12-14T18:13:19+00:00

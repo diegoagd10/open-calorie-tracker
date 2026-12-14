@@ -1,0 +1,16 @@
+2026-12-14T18:17:53+00:00
+55436f0027ecc741d2cd4f59af4fb23fafb033db
+c3d404424d3711425be48b21724062363ac1f504
+node .claude/skills/verify-open-calorie-tracker/claude.spec.ts
+✔ the Claude setup example matches the client accepted by the issuer (4.455719ms)
+✔ the Claude rehearsal links to the setup guide and exercises owner settings (0.673364ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10.435597
+Exit status: 0
+2026-12-14T18:17:53+00:00

@@ -1,0 +1,12 @@
+{
+  "screenshots": 5,
+  "clips": [
+    {
+      "name": "focus.mp4",
+      "frames": 119
+    }
+  ],
+  "ocr": 124,
+  "canaryMatches": 0,
+  "unreadableFrames": []
+}
