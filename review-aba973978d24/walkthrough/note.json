@@ -1,0 +1,43 @@
+{
+  "title": "Follow the browser from setup to logout",
+  "ui": "The browser first displays the session API on an empty install, then after an account exists. The signed-in state opens the real Food Log.",
+  "action": "Log out twice and clear the cookie. Both requests return 204 and the session endpoint shows anonymous. The earlier build returned 404 for both routes.",
+  "links": [
+    [
+      "Recorded states",
+      "walkthrough/trace.json"
+    ],
+    [
+      "Prior routes",
+      "probes/compat-before.json"
+    ],
+    [
+      "Credential matrix",
+      "probes/compat-after.json"
+    ]
+  ],
+  "head": "aba973978d24369e536d7a125db6e61fb51c7d8d",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Follow the browser from setup to logout",
+    "ui": "The browser first displays the session API on an empty install, then after an account exists. The signed-in state opens the real Food Log.",
+    "action": "Log out twice and clear the cookie. Both requests return 204 and the session endpoint shows anonymous. The earlier build returned 404 for both routes.",
+    "movie": "focus-ui/demo.mp4",
+    "first": "focus-ui/start.png",
+    "last": "focus-ui/result.png",
+    "links": [
+      [
+        "Recorded states",
+        "walkthrough/trace.json"
+      ],
+      [
+        "Prior routes",
+        "probes/compat-before.json"
+      ],
+      [
+        "Credential matrix",
+        "probes/compat-after.json"
+      ]
+    ]
+  }
+}

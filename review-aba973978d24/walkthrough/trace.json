@@ -1,0 +1,62 @@
+{
+  "head": "aba973978d24369e536d7a125db6e61fb51c7d8d",
+  "started": "2026-12-14T18:07:58.979Z",
+  "isolated": true,
+  "guardedFrames": 76,
+  "events": [
+    {
+      "action": "GET /v1/session",
+      "status": 200,
+      "state": "setup",
+      "cache": "no-store",
+      "first": 1,
+      "last": 15
+    },
+    {
+      "action": "GET /v1/session",
+      "status": 200,
+      "state": "anonymous",
+      "cache": "no-store",
+      "first": 16,
+      "last": 30
+    },
+    {
+      "action": "GET /v1/session",
+      "status": 200,
+      "state": "authenticated",
+      "cache": "no-store",
+      "first": 31,
+      "last": 45
+    },
+    {
+      "action": "Owner opens Food Log after registration",
+      "first": 46,
+      "last": 61
+    },
+    {
+      "action": "POST /v1/logout",
+      "retry": false,
+      "status": 204
+    },
+    {
+      "action": "POST /v1/logout",
+      "retry": true,
+      "status": 204
+    },
+    {
+      "action": "Browser logout",
+      "cookieCleared": true
+    },
+    {
+      "action": "GET /v1/session",
+      "status": 200,
+      "state": "anonymous",
+      "cache": "no-store",
+      "first": 62,
+      "last": 76
+    }
+  ],
+  "passed": true,
+  "scope": "P07 manual JWT provider. Logout acknowledges repeats. Anonymous follows browser cookie removal, and a copied JWT can remain valid until expiry. Login and registration forms are outside the recording.",
+  "finished": "2026-12-14T18:08:09.629Z"
+}
