@@ -1,0 +1,35 @@
+{
+  "title": "Verify the second approval before adding an apple",
+  "ui": "Look for the 125 kcal yogurt. A read-only approval refuses the write. A new approval adds one 80 kcal apple, even when the same request runs twice. Disconnect in Settings.",
+  "action": "The OCT diary runs in Chromium alongside a local client signing its own assertion. No hosted ChatGPT workspace has been connected.",
+  "links": [
+    [
+      "Recorded steps",
+      "focus-ui/report.json"
+    ],
+    [
+      "New owner",
+      "probes/compat-fresh.json"
+    ]
+  ],
+  "head": "f24596731a37226b949bc23dabc3af361014f514",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Verify the second approval before adding an apple",
+    "ui": "Look for the 125 kcal yogurt. A read-only approval refuses the write. A new approval adds one 80 kcal apple, even when the same request runs twice. Disconnect in Settings.",
+    "action": "The OCT diary runs in Chromium alongside a local client signing its own assertion. No hosted ChatGPT workspace has been connected.",
+    "movie": "focus-ui/focus.mp4",
+    "first": "focus-ui/01-discovery.png",
+    "last": "focus-ui/06-disconnect.png",
+    "links": [
+      [
+        "Recorded steps",
+        "focus-ui/report.json"
+      ],
+      [
+        "New owner",
+        "probes/compat-fresh.json"
+      ]
+    ]
+  }
+}
