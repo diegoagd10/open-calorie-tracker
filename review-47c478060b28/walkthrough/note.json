@@ -1,0 +1,56 @@
+{
+  "title": "Recover when OCT cannot check a session",
+  "ui": "The first frame shows the previous Food Log with a generic error during an API outage. The next frame shows the same failure on this branch. The diary stays hidden and **Try again** appears.",
+  "action": "After the local API recovers, press **Try again**. The Food Log opens without a second login. These are the three captured browser states from the outage test.",
+  "links": [
+    [
+      "Retry screen",
+      "session-after/07-offline.png"
+    ],
+    [
+      "Mobile",
+      "session-after/07-offline-mobile.png"
+    ],
+    [
+      "HTTP trace",
+      "session-after/result.json"
+    ]
+  ],
+  "head": "47c478060b28bb890c8b247c679026521927070e",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Recover when OCT cannot check a session",
+    "ui": "The first frame shows the previous Food Log with a generic error during an API outage. The next frame shows the same failure on this branch. The diary stays hidden and **Try again** appears.",
+    "action": "After the local API recovers, press **Try again**. The Food Log opens without a second login. These are the three captured browser states from the outage test.",
+    "frames": [
+      [
+        "session-before/07-offline.png",
+        2.5
+      ],
+      [
+        "session-after/07-offline.png",
+        3.35
+      ],
+      [
+        "session-after/08-recovered.png",
+        2.55
+      ]
+    ],
+    "first": "session-before/07-offline.png",
+    "last": "session-after/08-recovered.png",
+    "links": [
+      [
+        "Retry screen",
+        "session-after/07-offline.png"
+      ],
+      [
+        "Mobile",
+        "session-after/07-offline-mobile.png"
+      ],
+      [
+        "HTTP trace",
+        "session-after/result.json"
+      ]
+    ]
+  }
+}
