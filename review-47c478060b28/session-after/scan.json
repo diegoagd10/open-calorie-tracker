@@ -1,0 +1,12 @@
+{
+  "screenshots": 7,
+  "clips": [
+    {
+      "name": "session.mp4",
+      "frames": 48
+    }
+  ],
+  "ocr": 55,
+  "canaryMatches": 0,
+  "unreadableFrames": []
+}

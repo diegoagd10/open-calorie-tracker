@@ -1,0 +1,33 @@
+2026-12-14T11:14:14-05:00
+HEAD 47c478060b28bb890c8b247c679026521927070e
+Session cookie test b46240c6a7c44c776a9bd929336893054937d512
+Navigation and logout tests 920db12433184866039083c9a281e2577aa6c63c
+WEB_TEST_BASE_PORT=5680 pnpm --filter web exec vp test run test/session.e2e-spec.ts test/logout.e2e-spec.ts --reporter=verbose
+ ✓ test/session.e2e-spec.ts > stores the opaque session returned by the API for at most 30 days 1ms
+ ✓ test/logout.e2e-spec.ts > summarizes a session cookie without exposing its value 1ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the button > shows Log out on the right of the header, in the same row as the logo 315ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the button > shows Log out in a 390 px wide window 256ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the button > shows Log out in a 1280 px wide window 255ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > checking the session > checks once per navigation without prefetching sessions 743ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > checking the session > sends the user to login when Nest no longer recognizes the session 124ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > checking the session > lets the user retry without exposing the diary when Nest disconnects 281ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > checking the session > lets the user retry without exposing the diary when Nest answers 503 245ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > checking the session > lets the user retry without exposing the diary when Nest returns an invalid state 233ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > logging out > deletes the session cookie and shows the login form 293ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > logging out > sends / to /login afterwards 301ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > logging out > does not bring the Food Log back with the Back button 361ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > logging out > lets the user log in again 481ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > logging out > disables the button while logging out, so a double click sends one request 283ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 204 and deletes the session cookie 52ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 204 without a session cookie 48ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 204 when the session token is not a valid token 49ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 204 when the session token has expired 53ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 405 to GET and keeps the session cookie 51ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > failures > stays on the Food Log when the request fails with a network error 347ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > failures > stays on the Food Log when the request answers 500 357ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > failures > deletes the cookie and warns when remote logout disconnects 284ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > failures > deletes the cookie and warns when remote logout answers 500 300ms
+ Test Files  2 passed (2)
+      Tests  24 passed (24)
+   Duration  9.72s (tests 95%, import 5%)
+Exit 0

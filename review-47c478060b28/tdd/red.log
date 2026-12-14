@@ -1,0 +1,67 @@
+2026-12-14T11:09:12-05:00
+HEAD d89f2b891b7cac76e40e0544028cda7941ca3bf3
+Session cookie test b46240c6a7c44c776a9bd929336893054937d512
+Navigation and logout tests 920db12433184866039083c9a281e2577aa6c63c
+WEB_TEST_BASE_PORT=5680 pnpm --filter web exec vp test run test/session.e2e-spec.ts test/logout.e2e-spec.ts --reporter=verbose
+ × test/session.e2e-spec.ts > stores the opaque session returned by the API for at most 30 days 3ms
+   → Invalid JWT
+ ✓ test/logout.e2e-spec.ts > summarizes a session cookie without exposing its value 1ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the button > shows Log out on the right of the header, in the same row as the logo 394ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the button > shows Log out in a 390 px wide window 306ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the button > shows Log out in a 1280 px wide window 307ms
+ × test/logout.e2e-spec.ts > Log out (e2e) > checking the session > checks once per navigation without prefetching sessions 706ms
+   → expected [] to have a length of 1 but got +0
+ × test/logout.e2e-spec.ts > Log out (e2e) > checking the session > sends the user to login when Nest no longer recognizes the session 115ms
+   → expected 'http://localhost:5680/' to be 'http://localhost:5680/login' // Object.is equality
+ × test/logout.e2e-spec.ts > Log out (e2e) > checking the session > lets the user retry without exposing the diary when Nest disconnects 119ms
+   → expected 200 to be 503 // Object.is equality
+ × test/logout.e2e-spec.ts > Log out (e2e) > checking the session > lets the user retry without exposing the diary when Nest answers 503 119ms
+   → expected 200 to be 503 // Object.is equality
+ × test/logout.e2e-spec.ts > Log out (e2e) > checking the session > lets the user retry without exposing the diary when Nest returns an invalid state 136ms
+   → expected 200 to be 503 // Object.is equality
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > logging out > deletes the session cookie and shows the login form 349ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > logging out > sends / to /login afterwards 327ms
+ × test/logout.e2e-spec.ts > Log out (e2e) > logging out > does not bring the Food Log back with the Back button 383ms
+   → expected 'http://localhost:5680/' to be 'http://localhost:5680/login' // Object.is equality
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > logging out > lets the user log in again 537ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > logging out > disables the button while logging out, so a double click sends one request 318ms
+ × test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 204 and deletes the session cookie 69ms
+   → expected [ 'POST /v1/login' ] to include 'POST /v1/logout'
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 204 without a session cookie 62ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 204 when the session token is not a valid token 62ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 204 when the session token has expired 61ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 405 to GET and keeps the session cookie 49ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > failures > stays on the Food Log when the request fails with a network error 397ms
+ ✓ test/logout.e2e-spec.ts > Log out (e2e) > failures > stays on the Food Log when the request answers 500 383ms
+ × test/logout.e2e-spec.ts > Log out (e2e) > failures > deletes the cookie and warns when remote logout disconnects 5283ms
+ × test/logout.e2e-spec.ts > Log out (e2e) > failures > deletes the cookie and warns when remote logout answers 500 5319ms
+ FAIL  test/logout.e2e-spec.ts > Log out (e2e) > checking the session > checks once per navigation without prefetching sessions
+AssertionError: expected [] to have a length of 1 but got +0
+ FAIL  test/logout.e2e-spec.ts > Log out (e2e) > checking the session > sends the user to login when Nest no longer recognizes the session
+AssertionError: expected 'http://localhost:5680/' to be 'http://localhost:5680/login' // Object.is equality
+Expected: "http://localhost:5680/login"
+Received: "http://localhost:5680/"
+ FAIL  test/logout.e2e-spec.ts > Log out (e2e) > checking the session > lets the user retry without exposing the diary when Nest disconnects
+ FAIL  test/logout.e2e-spec.ts > Log out (e2e) > checking the session > lets the user retry without exposing the diary when Nest returns an invalid state
+AssertionError: expected 200 to be 503 // Object.is equality
+ FAIL  test/logout.e2e-spec.ts > Log out (e2e) > checking the session > lets the user retry without exposing the diary when Nest answers 503
+AssertionError: expected 200 to be 503 // Object.is equality
+ FAIL  test/logout.e2e-spec.ts > Log out (e2e) > logging out > does not bring the Food Log back with the Back button
+AssertionError: expected 'http://localhost:5680/' to be 'http://localhost:5680/login' // Object.is equality
+Expected: "http://localhost:5680/login"
+Received: "http://localhost:5680/"
+ FAIL  test/logout.e2e-spec.ts > Log out (e2e) > the /api/logout route > answers 204 and deletes the session cookie
+AssertionError: expected [ 'POST /v1/login' ] to include 'POST /v1/logout'
+ FAIL  test/logout.e2e-spec.ts > Log out (e2e) > failures > deletes the cookie and warns when remote logout disconnects
+ FAIL  test/logout.e2e-spec.ts > Log out (e2e) > failures > deletes the cookie and warns when remote logout answers 500
+TimeoutError: page.waitForURL: Timeout 5000ms exceeded.
+Serialized Error: { log: [] }
+ FAIL  test/session.e2e-spec.ts > stores the opaque session returned by the API for at most 30 days
+JWTInvalid: Invalid JWT
+Serialized Error: { code: 'ERR_JWT_INVALID' }
+ Test Files  2 failed (2)
+      Tests  10 failed | 14 passed (24)
+   Duration  21.32s (tests 97%, import 2%, transform 1%)
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+  × "pnpm recursive exec" failed in ~/.codex/worktrees/oct-auth-p08/
+Exit 1

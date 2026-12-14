@@ -1,0 +1,3 @@
+ Test Files  15 passed (15)
+      Tests  614 passed (614)
+   Duration  72.57s (tests 97%, import 3%)

@@ -1,0 +1,336 @@
+{
+  "mode": "before",
+  "sha": "aba973978d24369e536d7a125db6e61fb51c7d8d",
+  "dirty": false,
+  "started": "2026-12-14T16:08:38.391Z",
+  "synthetic": true,
+  "nextJwtEnv": true,
+  "steps": [
+    {
+      "step": "01-register",
+      "path": "/register",
+      "diary": false,
+      "retry": false,
+      "warning": false,
+      "cookie": "absent",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "step": "02-diary",
+      "path": "/",
+      "diary": true,
+      "retry": false,
+      "warning": false,
+      "cookie": {
+        "httpOnly": true,
+        "secure": true,
+        "sameSite": "Strict",
+        "path": "/",
+        "maxAgeUnder30Days": true,
+        "opaqueTest": false
+      },
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/v1/register",
+          "credential": "none",
+          "status": 201
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "step": "03-settings",
+      "path": "/settings",
+      "diary": false,
+      "retry": false,
+      "warning": false,
+      "cookie": {
+        "httpOnly": true,
+        "secure": true,
+        "sameSite": "Strict",
+        "path": "/",
+        "maxAgeUnder30Days": true,
+        "opaqueTest": false
+      },
+      "calls": []
+    },
+    {
+      "step": "04-logout",
+      "path": "/login",
+      "diary": false,
+      "retry": false,
+      "warning": false,
+      "cookie": "absent",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "step": "05-returned",
+      "path": "/register",
+      "diary": false,
+      "retry": false,
+      "warning": false,
+      "cookie": "absent",
+      "calls": []
+    },
+    {
+      "step": "05-back",
+      "path": "/login",
+      "diary": false,
+      "retry": false,
+      "warning": false,
+      "cookie": "absent",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "step": "06-login",
+      "path": "/",
+      "diary": true,
+      "retry": false,
+      "warning": false,
+      "cookie": {
+        "httpOnly": true,
+        "secure": true,
+        "sameSite": "Strict",
+        "path": "/",
+        "maxAgeUnder30Days": true,
+        "opaqueTest": false
+      },
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/v1/login",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "step": "07-offline",
+      "path": "/",
+      "diary": true,
+      "retry": false,
+      "warning": false,
+      "cookie": {
+        "httpOnly": true,
+        "secure": true,
+        "sameSite": "Strict",
+        "path": "/",
+        "maxAgeUnder30Days": true,
+        "opaqueTest": false
+      },
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": "offline"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": "offline"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": "offline"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": "offline"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": "offline"
+        }
+      ]
+    },
+    {
+      "step": "08-recovered",
+      "path": "/",
+      "diary": true,
+      "retry": false,
+      "warning": false,
+      "cookie": {
+        "httpOnly": true,
+        "secure": true,
+        "sameSite": "Strict",
+        "path": "/",
+        "maxAgeUnder30Days": true,
+        "opaqueTest": false
+      },
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "step": "09-outage-logout",
+      "path": "/login",
+      "diary": false,
+      "retry": false,
+      "warning": false,
+      "cookie": "absent",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": "offline"
+        }
+      ]
+    },
+    {
+      "step": "10-retry",
+      "path": "/login",
+      "diary": false,
+      "retry": false,
+      "warning": false,
+      "cookie": "absent",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/v1/setup",
+          "credential": "none",
+          "status": 200
+        }
+      ]
+    }
+  ],
+  "status": "pass",
+  "videoExit": 0,
+  "finished": "2026-12-14T16:08:47.270Z"
+}
