@@ -1,0 +1,35 @@
+{
+  "title": "Find the same meal after a fresh sign-in",
+  "ui": "On a new Better Auth account, save Greek yogurt for 125 kcal. Sign out. The session endpoint reports anonymous for the old credential. Sign back in and check that the entry is still there.",
+  "action": "The browser recording uses a new installation. The separate offline drill covers the conversion of an existing owner. It also checks that the old password stays unusable on recovery.",
+  "links": [
+    [
+      "Session and account counts",
+      "walkthrough/trace.json"
+    ],
+    [
+      "Offline conversion",
+      "probes/compat-docker.json"
+    ]
+  ],
+  "head": "04622512f7679a9c156ae095cd4b23d11a09ac00",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Find the same meal after a fresh sign-in",
+    "ui": "On a new Better Auth account, save Greek yogurt for 125 kcal. Sign out. The session endpoint reports anonymous for the old credential. Sign back in and check that the entry is still there.",
+    "action": "The browser recording uses a new installation. The separate offline drill covers the conversion of an existing owner. It also checks that the old password stays unusable on recovery.",
+    "movie": "focus-ui/demo.mp4",
+    "first": "focus-ui/start.png",
+    "last": "focus-ui/result.png",
+    "links": [
+      [
+        "Session and account counts",
+        "walkthrough/trace.json"
+      ],
+      [
+        "Offline conversion",
+        "probes/compat-docker.json"
+      ]
+    ]
+  }
+}

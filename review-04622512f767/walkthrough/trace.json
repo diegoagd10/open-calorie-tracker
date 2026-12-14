@@ -1,0 +1,65 @@
+{
+  "head": "04622512f7679a9c156ae095cd4b23d11a09ac00",
+  "started": "2026-12-14T18:10:22.127Z",
+  "isolated": true,
+  "guardedFrames": 78,
+  "events": [
+    {
+      "action": "Fresh account on Better Auth",
+      "counts": {
+        "marker": 1,
+        "accounts": 1,
+        "sessions": 1,
+        "oldColumn": 0
+      },
+      "first": 1,
+      "last": 13
+    },
+    {
+      "action": "Enter a new food",
+      "first": 14,
+      "last": 24
+    },
+    {
+      "action": "Save one 125 kcal food entry",
+      "first": 25,
+      "last": 36
+    },
+    {
+      "action": "Choose Log out from the Food Log",
+      "first": 37,
+      "last": 46
+    },
+    {
+      "action": "Browser logout",
+      "cookieCleared": true
+    },
+    {
+      "action": "GET /v1/session",
+      "status": 200,
+      "state": "anonymous",
+      "cache": "no-store",
+      "first": 47,
+      "last": 61
+    },
+    {
+      "action": "New sign-in reopens the same entry",
+      "cookieRenewed": true,
+      "counts": {
+        "marker": 1,
+        "accounts": 1,
+        "sessions": 1,
+        "oldColumn": 0
+      },
+      "first": 62,
+      "last": 78
+    },
+    {
+      "action": "Browser logout",
+      "cookieCleared": true
+    }
+  ],
+  "passed": true,
+  "scope": "P15 new installation on isolated SQLite. This records account continuity after signing out and back in. The separate offline rehearsal covers prior installations. Credential screens are excluded.",
+  "finished": "2026-12-14T18:10:38.172Z"
+}
