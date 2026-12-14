@@ -1,0 +1,102 @@
+{
+  "sha": "068c6b63643f6cf3ef4b3978b314b287cba2bd95",
+  "started": "2026-12-14T18:16:01.215Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "two-sessions",
+      "tag": "Before the change",
+      "call": "GET  /v1/settings/profile",
+      "args": "One account has two independently issued sessions. The browser uses the first.",
+      "status": "Both sessions are active",
+      "rows": [
+        [
+          "Session A",
+          "HTTP 200"
+        ],
+        [
+          "Session B",
+          "HTTP 200"
+        ],
+        [
+          "Same owner",
+          "Yes"
+        ]
+      ],
+      "conclusion": "Both sessions can read the account. The client will now send two simultaneous changes."
+    },
+    {
+      "step": 2,
+      "source": "concurrent-changes",
+      "tag": "Simultaneous changes",
+      "call": "PUT  /v1/settings/password",
+      "args": "The two sessions send different replacements using the same original password.",
+      "status": "Only one change succeeded",
+      "rows": [
+        [
+          "Session A",
+          "HTTP 204"
+        ],
+        [
+          "Session B",
+          "HTTP 403"
+        ],
+        [
+          "Changes saved",
+          "1 of 2"
+        ]
+      ],
+      "conclusion": "The second attempt cannot overwrite the first accepted change."
+    },
+    {
+      "step": 3,
+      "source": "only-winner",
+      "tag": "Credentials checked privately",
+      "call": "POST  /v1/login",
+      "args": "Try the original password and both replacements without displaying any credentials.",
+      "status": "Only the accepted replacement works",
+      "rows": [
+        [
+          "Original",
+          "HTTP 401"
+        ],
+        [
+          "Replacement A",
+          "HTTP 200"
+        ],
+        [
+          "Replacement B",
+          "HTTP 401"
+        ]
+      ],
+      "conclusion": "The password accepted in the previous step is the only one that opens a new session."
+    },
+    {
+      "step": 4,
+      "source": "both-preserved",
+      "tag": "After the change",
+      "call": "GET  /v1/settings/profile",
+      "args": "Check the two original sessions again and open the diary using session B.",
+      "status": "Both original sessions still work",
+      "rows": [
+        [
+          "Session A",
+          "HTTP 200"
+        ],
+        [
+          "Session B",
+          "HTTP 200"
+        ],
+        [
+          "Diary",
+          "Open"
+        ]
+      ],
+      "conclusion": "The owner keeps both sessions. No additional login is needed to view the diary."
+    }
+  ],
+  "passed": true,
+  "frames": 96,
+  "finished": "2026-12-14T18:16:15.526Z"
+}

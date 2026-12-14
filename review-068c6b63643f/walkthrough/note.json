@@ -1,51 +1,35 @@
 {
-  "category": "Concurrent password change",
-  "title": "Allow only one password change to win",
-  "ui": "If two Settings tabs submit different passwords with the same current password, only one change should succeed. Both signed-in sessions stay open.",
-  "action": "The animation compares the two actual HTTP races on synthetic accounts. The clock test also verifies that a correct password stays blocked through second 899 and works at second 900.",
-  "source": "Settings · password race",
-  "tests": [
-    "red",
-    "green",
-    "4 failed",
-    "4 passed"
-  ],
+  "title": "Submit two password changes at once",
+  "ui": "The left pane runs two calls on the same current password while the right pane shows the actual diary and Settings. The previous version reported success twice. Now one call succeeds and the other fails.",
+  "action": "Only the winning password opens a new session. Both existing sessions still open the diary. The recording excludes credentials and password fields.",
   "links": [
     [
-      "Before race",
+      "Recorded actions",
+      "walkthrough/trace.json"
+    ],
+    [
+      "Previous race",
       "probes/lock-before.json"
-    ],
-    [
-      "After race",
-      "probes/lock-after.json"
-    ],
-    [
-      "Failing test",
-      "tdd/red.log"
-    ],
-    [
-      "Passing test",
-      "tdd/green.log"
-    ]
-  ],
-  "rows": [
-    [
-      "Before · both changes report success",
-      "204  /  204",
-      "Both submissions used the same old password. Only one new password could work despite two success responses.",
-      "red"
-    ],
-    [
-      "After · second submission is rejected",
-      "204  /  403",
-      "The second password check waits for the first update, then sees that the old password has changed."
-    ],
-    [
-      "Read the profile in each existing session",
-      "200  /  200",
-      "Both sessions still work. A new login succeeds with the winning password only."
     ]
   ],
   "head": "068c6b63643f6cf3ef4b3978b314b287cba2bd95",
-  "kind": "Visual summary of recorded test results. No application UI is simulated."
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Submit two password changes at once",
+    "ui": "The left pane runs two calls on the same current password while the right pane shows the actual diary and Settings. The previous version reported success twice. Now one call succeeds and the other fails.",
+    "action": "Only the winning password opens a new session. Both existing sessions still open the diary. The recording excludes credentials and password fields.",
+    "movie": "focus-ui/focus.mp4",
+    "first": "focus-ui/01-two-sessions.png",
+    "last": "focus-ui/04-both-preserved.png",
+    "links": [
+      [
+        "Recorded actions",
+        "walkthrough/trace.json"
+      ],
+      [
+        "Previous race",
+        "probes/lock-before.json"
+      ]
+    ]
+  }
 }
