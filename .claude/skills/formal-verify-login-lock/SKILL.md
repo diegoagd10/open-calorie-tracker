@@ -1,6 +1,6 @@
 ---
 name: formal-verify-login-lock
-description: Formally verify the login lock of open-calorie-tracker (the limit on wrong passwords and the 15 minute lock in AuthService.login) with a TLA+ model, every step of which is replayed on the real code. Use before and after any change to apps/api/src/auth/auth.service.ts, auth.controller.ts, users.service.ts or the login constants in packages/shared/src/auth.ts, and for any change to login attempts, lockout, rate limits or API statuses 401, 423 and 429 of POST /v1/login.
+description: Formally verify the login lock of open-calorie-tracker (the limit on wrong passwords and the 15 minute lock in AuthService.login) with a TLA+ model, every step of which is replayed on the real code. Use before and after any change to apps/api/src/auth/auth.service.ts, auth.controller.ts, auth.module.ts, the WebProvider interface or manual adapter, users.service.ts or the login constants in packages/shared/src/auth.ts, and for any change to login attempts, lockout, rate limits or API statuses 401, 423 and 429 of POST /v1/login.
 ---
 
 # Formally verify the login lock
@@ -54,7 +54,7 @@ Read every result with the pstack `/statechart` skill, on `LoginLock.tla`, `Logi
    ```bash
    cd .claude/skills/formal-verify-login-lock
    SYNC=$(git log -1 --format=%H -- coverage.json)
-   git -C ../../.. diff "$SYNC" -- apps/api/src/auth/auth.service.ts apps/api/src/auth/auth.controller.ts apps/api/src/users/users.service.ts packages/shared/src/auth.ts
+   git -C ../../.. diff "$SYNC" -- apps/api/src/auth/auth.service.ts apps/api/src/auth/auth.controller.ts apps/api/src/auth/auth.module.ts apps/api/src/auth/web/{web-provider,manual-web-provider}.ts apps/api/src/users/users.service.ts packages/shared/src/auth.ts
    ```
 2. Update `LoginLock.tla` from the code, not from the result. Keep each stretch of code without an `await` as one action.
 3. When a status changes on purpose, update `EXPECTED` in `replay.spec.ts`. When `MAX_FAILED_ATTEMPTS` changes, update it in `LoginLock.cfg` and `view.ts`, keep `MaxArrivals` above twice its value, and keep the states under the 500 that `/statechart` draws.
@@ -67,9 +67,9 @@ Read every result with the pstack `/statechart` skill, on `LoginLock.tla`, `Logi
 | ----------------------------------------------- | -------------------------------------------------------------------- |
 | `ArriveWrong`, `ArriveRight`                    | `login` up to its first `await`, where `reserveCheck` takes a slot   |
 | `RefuseLocked`, `RefuseFull`                    | The 423 and 429 of `reserveCheck`                                    |
-| `WrongCounted`, `WrongLocks`                    | `login` from the end of `verifyPassword` to the 401 or 423           |
-| `RightConfirmed`                                | `login` from the end of `verifyPassword` to `issueAccessToken`       |
-| `CheckThrows`                                   | The `finally` of `login` when the lookup or the check throws         |
+| `WrongCounted`, `WrongLocks`                    | `login` when `signIn` returns null, through the 401 or 423           |
+| `RightConfirmed`                                | `login` when `signIn` returns a session, through the 200             |
+| `CheckThrows`                                   | The `finally` of `login` when the provider throws                    |
 | `LockRunsOut`                                   | `lockedUntil` passes, and `currentAttempts` then starts over         |
 | `failures`, `checking`, `lock`                  | `Attempts`                                                           |
 | `wrong`, `right`, `guesses`, `letInWhileLocked` | Nothing in the code. They record what really happens, for the rules. |
@@ -79,5 +79,5 @@ Read every result with the pstack `/statechart` skill, on `LoginLock.tla`, `Logi
 - One IP and username, 5 attempts, and at most 11 logins that reach a check. Those 11 cover two whole lock cycles.
 - One API process. A restart clears the attempts, and two processes would each have their own.
 - Left out: how the IP is found (`TRUST_PROXY`, `X-Forwarded-For`), the time a check takes, the size of `AuthService.attempts`, token lifetime, and an attacker with many IPs.
-- The replay mocks `verifyPassword` and the user lookup, so it does not check Argon2 or SQL.
+- The replay runs against both a controlled provider and the manual provider. The latter mocks `verifyPassword` and the user lookup, leaving Argon2 and SQL to the API tests.
 - The search within a tick covers 20 microtasks after a wrong password.
