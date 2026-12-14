@@ -1,6 +1,6 @@
 {
-  "apps/api/src/auth/auth.controller.ts": "af71604c9504e23d0b7e25c07d11e4914c1edf0b",
-  "apps/api/src/auth/auth.service.ts": "46f24d48ca21b149902e45aebd8ae748a41783a7",
+  "apps/api/src/auth/auth.controller.ts": "ea4d11f57445db6de115d7a0528f1d8f58947c11",
+  "apps/api/src/auth/auth.service.ts": "a758e08033ab7270f99c86d144b6f191b26f1b52",
   "apps/api/src/users/users.service.ts": "2ad1afa18c4a570ac794967fcf5485eab77bfc99",
   "packages/shared/src/auth.ts": "c7a0abf39c25533990991a2a2d00f1124517400d"
 }

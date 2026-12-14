@@ -70,7 +70,7 @@ describe('REST and MCP authorization (e2e)', () => {
   it('rejects two Authorization headers before dispatch', async () => {
     const token = await signAccessToken({ scope: 'water-entries:read' })
     const url = await app.getUrl()
-    const headers = { authorization: [`Bearer ${token}`, 'Bearer ignored'] }
+    const headers = { Authorization: [`Bearer ${token}`, 'Bearer ignored'] }
     for (const [method, path] of [
       ['GET', water],
       ['POST', '/v1/mcp'],

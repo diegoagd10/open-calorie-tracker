@@ -9,9 +9,6 @@ import {
   ACCESS_TOKEN_TTL_SECONDS,
   ACCOUNT_LOCK_DURATION_SECONDS,
   API_ACCESS_TOKEN_TTL_SECONDS,
-  API_SCOPES,
-  type ApiScope,
-  type ApiTokenResponse,
   type ChangePasswordInput,
   INCORRECT_CURRENT_PASSWORD_MESSAGE,
   type LoginInput,
@@ -19,16 +16,19 @@ import {
   MAX_FAILED_ATTEMPTS,
   type RegisterInput,
 } from '@open-calorie-tracker/shared'
-import { SignJWT, jwtVerify } from 'jose'
+import { SignJWT, errors, jwtVerify } from 'jose'
 import { randomUUID } from 'node:crypto'
 import { AppConfig } from '../config/config.js'
 import type { User } from '../db/schema.js'
 import { UsersService, normalizeUsername } from '../users/users.service.js'
 import { hashPassword, verifyPassword } from './password.js'
+import { actorFromClaims, type RestActor, userIdSchema, type WebActor } from './policy/actors.js'
+
+export type TokenSubject = { userId: number; scopes: readonly string[] | undefined }
 
 type Attempts = { failures: number; checking: number; lockedUntil: number | undefined }
 
-export type TokenSubject = { userId: number; scopes: string[] | undefined }
+const webActor = (userId: number): WebActor => ({ kind: 'web', userId: userIdSchema.parse(userId) })
 
 const dummyHash = hashPassword('dummy-password-for-timing')
 
@@ -74,12 +74,12 @@ export class AuthService {
 
     attempts.failures = 0
     if (attempts.checking === 0) this.attempts.delete(attemptsKey)
-    return { accessToken: await this.issueAccessToken(user.id) }
+    return { accessToken: await this.issueAccessToken(webActor(user.id)) }
   }
 
   async register(input: RegisterInput): Promise<LoginResponse> {
     const userId = await this.users.register(input)
-    return { accessToken: await this.issueAccessToken(userId) }
+    return { accessToken: await this.issueAccessToken(webActor(userId)) }
   }
 
   async changePassword(
@@ -94,44 +94,33 @@ export class AuthService {
     await this.users.setPassword(userId, newPassword)
   }
 
-  async issueApiToken(userId: number): Promise<ApiTokenResponse> {
-    const scopes = [...API_SCOPES]
-    return {
-      accessToken: await this.issueAccessToken(userId, scopes),
-      tokenType: 'Bearer',
-      expiresIn: API_ACCESS_TOKEN_TTL_SECONDS,
-      scopes,
-    }
-  }
-
-  async verifyAccessToken(token: string): Promise<TokenSubject | undefined> {
+  async verifyAccessToken(token: string): Promise<RestActor | null> {
     const { secret, issuer, audience } = this.config.jwt
     try {
       const { payload } = await jwtVerify(token, secret, {
         issuer,
         audience,
         algorithms: ['HS256'],
+        requiredClaims: ['exp', 'sub'],
       })
-      const { scope } = payload
-      return {
-        userId: Number(payload.sub),
-        scopes: typeof scope === 'string' ? scope.split(' ') : undefined,
-      }
-    } catch {
-      return undefined
+      return actorFromClaims(payload)
+    } catch (error) {
+      if (error instanceof errors.JOSEError) return null
+      throw error
     }
   }
 
-  private issueAccessToken(userId: number, scopes?: ApiScope[]): Promise<string> {
+  issueAccessToken(actor: RestActor): Promise<string> {
     const { secret, issuer, audience } = this.config.jwt
     const issuedAt = Math.floor(Date.now() / 1000)
-    const ttl = scopes === undefined ? ACCESS_TOKEN_TTL_SECONDS : API_ACCESS_TOKEN_TTL_SECONDS
+    const ttl = actor.kind === 'web' ? ACCESS_TOKEN_TTL_SECONDS : API_ACCESS_TOKEN_TTL_SECONDS
+    const claims = actor.kind === 'web' ? {} : { scope: actor.scopes.join(' ') }
 
-    return new SignJWT(scopes === undefined ? {} : { scope: scopes.join(' ') })
+    return new SignJWT(claims)
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setIssuer(issuer)
       .setAudience(audience)
-      .setSubject(String(userId))
+      .setSubject(String(actor.userId))
       .setJti(randomUUID())
       .setIssuedAt(issuedAt)
       .setExpirationTime(issuedAt + ttl)
