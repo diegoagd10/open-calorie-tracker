@@ -63,3 +63,21 @@ export const INVALID_TOKENS = [
   ['is not a valid token', () => Promise.resolve('not-a-token')],
   ['has expired', () => signAccessToken(Math.floor(Date.now() / 1000) - 60)],
 ] as const
+
+export const webEnvironment = (env: NodeJS.ProcessEnv) => {
+  const web = { ...env }
+  for (const name of [
+    'OCT_WEB_SECRET',
+    'OCT_ISSUER_SECRET',
+    'OCT_TOKEN_HASH_KEY',
+    'OCT_READER_ID',
+    'OCT_READER_SECRET',
+    'OCT_READER_FILE',
+    'API_KEY_SECRET',
+    'JWT_SECRET',
+    'JWT_ISSUER',
+    'JWT_AUDIENCE',
+  ])
+    delete web[name]
+  return web
+}

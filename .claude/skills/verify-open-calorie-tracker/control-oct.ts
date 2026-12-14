@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { TIME_ZONE } from '../../../apps/web/test/browser.ts'
-import { API_KEY_SECRET, JWT, SEED_USER } from '../../../apps/web/test/fixtures.ts'
+import { API_KEY_SECRET, JWT, SEED_USER, webEnvironment } from '../../../apps/web/test/fixtures.ts'
 import { api, click, goto, login, playwright, press, screenshot, snapshot, type } from './drive.ts'
 import {
   COMMANDS,
@@ -233,18 +233,8 @@ const BUILD_NEXT =
   'If next build failed on a lock, stop `pnpm dev:web` and the web tests in this checkout, then rerun up'
 
 const childEnv = (cwd: string, env: Record<string, string>) => {
-  const inherited = { ...process.env }
-  if (cwd === webDir) {
-    for (const name of [
-      'OCT_WEB_SECRET',
-      'API_KEY_SECRET',
-      'JWT_SECRET',
-      'JWT_ISSUER',
-      'JWT_AUDIENCE',
-    ])
-      delete inherited[name]
-  }
-  return { ...inherited, ...env }
+  const child = { ...process.env, ...env }
+  return cwd === webDir ? webEnvironment(child) : child
 }
 
 const run = async (

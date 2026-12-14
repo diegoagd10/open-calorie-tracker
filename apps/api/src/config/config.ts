@@ -1,3 +1,4 @@
+import { oauthConfig, type OAuthConfig } from './oauth.js'
 import { z } from 'zod'
 
 const envSchema = z.object({
@@ -31,6 +32,7 @@ export class AppConfig {
     readonly apiKeySecret: string,
     readonly webSecret: string,
     readonly openFoodFacts: { url: string; userAgent: string },
+    readonly oauth: OAuthConfig | undefined,
   ) {}
 
   static fromEnv(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -53,6 +55,7 @@ export class AppConfig {
       parsed.API_KEY_SECRET,
       parsed.OCT_WEB_SECRET,
       { url: parsed.OPEN_FOOD_FACTS_URL, userAgent: parsed.OPEN_FOOD_FACTS_USER_AGENT },
+      oauthConfig(env),
     )
   }
 }

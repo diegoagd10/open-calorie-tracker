@@ -270,3 +270,27 @@ the retained P14 image or a newer compatible image against the **current** datab
 secrets. Confirm the latest password and any new account still work. Never restore pre-cutover
 passwords. If the outcome is unclear, preserve the hold and reconcile the marker, journal and
 schema before reopening traffic.
+
+## Private OAuth reader
+
+Connector access defaults to `OCT_MCP_OAUTH=off`. The API ignores unused OAuth variables in
+this mode. This revision has no public OAuth routes. Keep production disabled.
+
+For an isolated rehearsal, supply the existing API settings and four values to the API process
+alone. Choose the exact HTTPS origin without a path or trailing slash in `OCT_PUBLIC_API_ORIGIN`.
+Generate separate random values for `OCT_ISSUER_SECRET` and `OCT_TOKEN_HASH_KEY` using
+`openssl rand -hex 32` for each. Keep both stable and independent of the JWT, web and API key
+secrets. Set `OCT_READER_FILE` to an absolute path in a dedicated owner-only directory (0700)
+outside the repository and outside SQLite. Keep credentials and intermediate files private.
+
+Run `node dist/provision-reader.js` in the built API image under the deployment lock. Run only
+one provisioning command at a time. It registers one confidential client bound to the origin's
+`/mcp` resource. An interrupted run can resume using the same path and its `.pending` directory.
+Repeating the command checks the existing credential and fails on missing, disabled or altered
+client state. Never print the file, include it in verification output or send it to Next.
+
+Use the deployment secret store to import `readerId` and `readerSecret` from this 0600 JSON file
+as `OCT_READER_ID` and `OCT_READER_SECRET`. A test API with `OCT_MCP_OAUTH=read` or `append` now
+verifies the reader at startup through the private SDK. No reader credentials belong in a request
+to the application. For rotation, provision a replacement at a new protected path, validate it,
+switch the API secret references, then retire the previous reader.
