@@ -1,10 +1,13 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter'
 import { mcp } from '@better-auth/mcp'
+import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import { betterAuth, type BetterAuthPlugin } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { createHmac, randomBytes } from 'node:crypto'
 import type { IssuerConfig, ReaderCredentials } from '../../config/oauth.js'
 import type { Database } from '../../db/database.js'
+import { clientDiscovery, matchesClientRequest } from './clients.js'
+import { issuerScopes } from './metadata.js'
 import { issuerSchema } from './schema.js'
 
 export const issuerHasher =
@@ -27,17 +30,11 @@ const bootstrapOptions = (initial: string, credentials: ReaderCredentials) => {
   }
 }
 
-const namesReader = (input: unknown) =>
-  typeof input === 'object' &&
-  input !== null &&
-  'client_id' in input &&
-  typeof input.client_id === 'string' &&
-  input.client_id.startsWith('oct_reader_')
-
 const configure = <Plugins extends BetterAuthPlugin[]>(
   database: Database,
   config: IssuerConfig,
   plugins: Plugins,
+  transport?: ClientMetadataResourceFetch,
   bootstrap?: ReturnType<typeof bootstrapOptions>,
 ) =>
   betterAuth({
@@ -56,8 +53,15 @@ const configure = <Plugins extends BetterAuthPlugin[]>(
           ctx.path === '/oauth2/authorize' ||
           ctx.path === '/oauth2/token' ||
           ctx.path === '/oauth2/revoke'
-        if (restricted && (namesReader(ctx.query) || namesReader(ctx.body))) {
-          throw new APIError('BAD_REQUEST', { error: 'unauthorized_client' })
+        if (
+          restricted &&
+          !matchesClientRequest(
+            config.origin,
+            ctx.path,
+            ctx.path === '/oauth2/authorize' ? ctx.query : ctx.body,
+          )
+        ) {
+          throw new APIError('BAD_REQUEST', { error: 'invalid_client' })
         }
         return Promise.resolve()
       }),
@@ -74,12 +78,10 @@ const configure = <Plugins extends BetterAuthPlugin[]>(
         storeTokens: { hash: issuerHasher(config) },
         loginPage: '/connect',
         consentPage: '/connect',
-        scopes:
-          config.mode === 'append'
-            ? ['meals:read', 'meals:append', 'offline_access']
-            : ['meals:read', 'offline_access'],
+        scopes: issuerScopes(config),
         grantTypes: ['authorization_code', 'refresh_token'],
         allowDynamicClientRegistration: false,
+        extensions: [{ clientDiscovery: clientDiscovery(transport) }],
         ...bootstrap,
       }),
     ] as const,
@@ -89,7 +91,8 @@ export const createIssuer = <Plugins extends BetterAuthPlugin[] = []>(
   database: Database,
   config: IssuerConfig,
   plugins?: Plugins,
-) => configure(database, config, plugins ?? [])
+  transport?: ClientMetadataResourceFetch,
+) => configure(database, config, plugins ?? [], transport)
 
 export type Issuer = ReturnType<typeof createIssuer<[]>>
 
@@ -99,7 +102,7 @@ export const registerReader = async (
   credentials: ReaderCredentials,
 ) => {
   const initial = randomBytes(32).toString('base64url')
-  const issuer = configure(database, config, [], bootstrapOptions(initial, credentials))
+  const issuer = configure(database, config, [], undefined, bootstrapOptions(initial, credentials))
   const result = await issuer.api.registerOAuthClient({
     headers: new Headers({ Authorization: 'Bearer ' + initial }),
     body: {
