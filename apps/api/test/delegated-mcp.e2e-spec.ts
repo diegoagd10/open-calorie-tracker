@@ -217,3 +217,104 @@ it('requests only read access in read mode and withholds unavailable writes', as
   expect(denied.status).toBe(403)
   expect(denied.headers['www-authenticate']).toContain('insufficient_scope')
 })
+
+it.each([claude, chatgpt])(
+  'logs one meal per intent with explicit append approval for $client_name',
+  async (client) => {
+    const { app, fixture, http, connect, post, call, revoke } = await start()
+    const token = (
+      await connect(client, fixture.credentials, ['meals:read', 'meals:append', 'offline_access'])
+    ).access_token
+    const list = await post(rpc('tools/list'), token)
+    const schemes = [{ type: 'oauth2', scopes: ['meals:read', 'meals:append'] }]
+    expect(list.body).toMatchObject({
+      result: {
+        tools: [
+          { name: 'get_meals' },
+          { name: 'get_food_entry' },
+          {
+            name: 'log_food',
+            securitySchemes: schemes,
+            _meta: { securitySchemes: schemes },
+            annotations: {
+              readOnlyHint: false,
+              destructiveHint: false,
+              idempotentHint: true,
+              openWorldHint: false,
+            },
+            inputSchema: { required: expect.arrayContaining(['requestId']) as unknown },
+          },
+        ],
+      },
+    })
+    const meal = {
+      name: 'Snack',
+      quantity: 2,
+      servingSize: '  1  bar ',
+      calories: 80,
+      protein: 1,
+      loggedAt: '2026-10-26T13:00:00Z',
+    }
+    const args = { ...meal, requestId: randomUUID() }
+    for (const invalid of [
+      meal,
+      { ...meal, requestId: 'bad' },
+      { ...args, userId: 2 },
+      { ...args, servingSizeId: 1 },
+      { ...args, servingSize: ' ' },
+      { ...args, quantity: 0 },
+    ])
+      expect((await call(token, 'log_food', invalid)).isError).toBe(true)
+    for (const tool of [
+      'update_food_entry',
+      'delete_food_entry',
+      'create_serving_size',
+      'log_water',
+    ])
+      expect((await call(token, tool, args)).isError).toBe(true)
+    const [one, two] = await Promise.all([
+      call(token, 'log_food', args),
+      call(token, 'log_food', { ...args, servingSize: 'bag' }),
+    ])
+    expect(one.structuredContent).toMatchObject({
+      type: 'food',
+      name: 'Snack',
+      calories: 160,
+      protein: 2,
+      quantity: 2,
+    })
+    expect(two).toEqual(one)
+    expect(one.structuredContent).not.toHaveProperty('userId')
+    expect(one.structuredContent).not.toHaveProperty('requestId')
+    expect(JSON.parse(one.content[0]?.text ?? '')).toEqual(one.structuredContent)
+    const { id, servingSize } = z
+      .object({ id: z.int(), servingSize: z.enum(['1 bar', 'bag']) })
+      .parse(one.structuredContent)
+    const login = await http.post('/v1/login').send(fixture.credentials)
+    const bearer = 'Bearer ' + z.object({ accessToken: z.string() }).parse(login.body).accessToken
+    const diary = async () =>
+      (await http.get('/v1/daily-log').query(day).set('Authorization', bearer)).body as unknown
+    const sizes = async () =>
+      (await http.get('/v1/serving-sizes').set('Authorization', bearer)).body as unknown
+    expect(await diary()).toMatchObject({ entries: [{ id, name: 'Snack', servingSize }] })
+    expect(await sizes()).toMatchObject([{ name: servingSize }])
+    await http
+      .delete('/v1/food-entries/' + id)
+      .set('Authorization', bearer)
+      .expect(204)
+    expect((await call(token, 'log_food', { ...args, servingSize: 'different' })).isError).toBe(
+      true,
+    )
+    const access = app.get(OAuthAccess)
+    const actor = await access.resolve(token)
+    expect((await revoke(client, token)).status).toBe(200)
+    vi.spyOn(access, 'resolve').mockResolvedValueOnce(actor)
+    expect(
+      (await call(token, 'log_food', { ...args, requestId: randomUUID(), servingSize: 'new' }))
+        .isError,
+    ).toBe(true)
+    expect((await post(rpc('tools/list'), token)).status).toBe(401)
+    expect(await diary()).toMatchObject({ entries: [] })
+    expect(await sizes()).toMatchObject([{ name: servingSize }])
+  },
+)
