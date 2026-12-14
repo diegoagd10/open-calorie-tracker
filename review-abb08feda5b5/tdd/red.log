@@ -1,0 +1,55 @@
+2026-12-14T10:52:52-05:00
+HEAD 0b6df8a7d2445075e6a8f3ef5c4260ef3fa3eb27
+Policy test b3b3465a133aaf7561138ab82bf814571b666b92
+MCP test e943353e0f3af016d1e0a667919d51459a73fb01
+pnpm --filter api exec vp test run src/auth/policy/actors.spec.ts test/mcp.e2e-spec.ts -t "account routes|explicit grant|B4|B5" --reporter=verbose
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ × src/auth/policy/actors.spec.ts > keeps account routes open to web sessions and closed to API keys 3ms
+   → allowsRoute is not a function
+ × src/auth/policy/actors.spec.ts > requires an explicit grant for every scope used by a tool 0ms
+   → allowsTool is not a function
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for full access 189ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for read access 104ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for write access 88ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B5 — log_food needs both writes before it can create a serving size 60ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/auth/policy/actors.spec.ts > keeps account routes open to web sessions and closed to API keys
+TypeError: allowsRoute is not a function
+ ❯ src/auth/policy/actors.spec.ts:8:10
+      6|
+      7| it('keeps account routes open to web sessions and closed to API keys',…
+      8|   expect(allowsRoute({ kind: 'web', userId }, undefined)).toBe(true)
+       |          ^
+      9|   expect(allowsRoute(food, undefined)).toBe(false)
+     10|   expect(allowsRoute(food, 'food-entries:write')).toBe(true)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/auth/policy/actors.spec.ts > requires an explicit grant for every scope used by a tool
+TypeError: allowsTool is not a function
+ ❯ src/auth/policy/actors.spec.ts:16:10
+     14| it('requires an explicit grant for every scope used by a tool', () => {
+     15|   const required = ['food-entries:write', 'serving-sizes:write'] as co…
+     16|   expect(allowsTool(food, [])).toBe(false)
+       |          ^
+     17|   expect(allowsTool(food, required)).toBe(false)
+     18|   expect(allowsTool({ ...food, scopes: ['serving-sizes:write'] }, requ…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 failed | 4 passed | 95 skipped (101)
+   Start at  10:52:52
+   Duration  894ms (tests 51%, import 29%, transform 19%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in ~/.codex/worktrees/oct-auth-p05/
+  │ open-calorie-tracker/apps/api
+
+Exit 1

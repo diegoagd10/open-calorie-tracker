@@ -1,0 +1,14 @@
+2026-12-14T10:54:55-05:00 abb08feda5b58b27480cc79a8a17f2a809f5eff2 pnpm install --frozen-lockfile
+Passed install
+2026-12-14T10:54:55-05:00 abb08feda5b58b27480cc79a8a17f2a809f5eff2 pnpm --filter web exec next typegen
+Passed next
+2026-12-14T10:54:55-05:00 abb08feda5b58b27480cc79a8a17f2a809f5eff2 pnpm check
+2026-12-14T10:54:55-05:00 abb08feda5b58b27480cc79a8a17f2a809f5eff2 .claude/formal-verification/check-all.ts
+Passed check
+2026-12-14T10:54:56-05:00 abb08feda5b58b27480cc79a8a17f2a809f5eff2 bash /tmp/oct-chain/eslint.sh /tmp/oct-chain/p05/gates/lint /tmp/oct-chain/p04/gates/lint
+Passed eslint
+2026-12-14T10:54:57-05:00 abb08feda5b58b27480cc79a8a17f2a809f5eff2 pnpm test:cov
+Passed coverage
+2026-12-14T10:55:09-05:00 abb08feda5b58b27480cc79a8a17f2a809f5eff2 pnpm --filter api exec drizzle-kit generate
+Passed schema
+Passed formal

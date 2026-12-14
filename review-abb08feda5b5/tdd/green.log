@@ -1,0 +1,21 @@
+2026-12-14T10:54:52-05:00
+HEAD abb08feda5b58b27480cc79a8a17f2a809f5eff2
+Policy test b3b3465a133aaf7561138ab82bf814571b666b92
+MCP test e943353e0f3af016d1e0a667919d51459a73fb01
+pnpm --filter api exec vp test run src/auth/policy/actors.spec.ts test/mcp.e2e-spec.ts -t "account routes|explicit grant|B4|B5" --reporter=verbose
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ✓ src/auth/policy/actors.spec.ts > keeps account routes open to web sessions and closed to API keys 1ms
+ ✓ src/auth/policy/actors.spec.ts > requires an explicit grant for every scope used by a tool 0ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for full access 176ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for read access 89ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for write access 78ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B5 — log_food needs both writes before it can create a serving size 58ms
+
+ Test Files  2 passed (2)
+      Tests  6 passed | 95 skipped (101)
+   Start at  10:54:52
+   Duration  722ms (tests 58%, import 36%, transform 5%, worker 1%)
+
+Exit 0

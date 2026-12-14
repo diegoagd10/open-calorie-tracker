@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+
+ Test Files  4 passed (4)
+      Tests  180 passed (180)
+   Start at  10:53:49
+   Duration  8.43s (tests 93%, import 6%, transform 1%)
+

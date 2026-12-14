@@ -1,0 +1,75 @@
+{
+  "commit": "abb08feda5b58b27480cc79a8a17f2a809f5eff2",
+  "at": "2026-12-14T15:54:55.413Z",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/v1/register",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/v1/settings/api-keys",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/v1/token",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/serving-sizes",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/daily-log",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/serving-sizes",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/daily-log",
+      "status": 200
+    }
+  ],
+  "tool": "log_food",
+  "limited": {
+    "withheld": "serving-sizes:write",
+    "listed": false,
+    "toolError": "Insufficient scope",
+    "servingSizes": 0,
+    "entries": 0
+  },
+  "full": {
+    "tools": 14,
+    "listed": true,
+    "servingSizes": 1,
+    "entries": 1
+  }
+}

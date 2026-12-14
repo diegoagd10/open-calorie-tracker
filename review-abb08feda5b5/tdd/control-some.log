@@ -1,0 +1,62 @@
+2026-12-14T10:53:48-05:00
+HEAD 0b6df8a7d2445075e6a8f3ef5c4260ef3fa3eb27
+Policy test b3b3465a133aaf7561138ab82bf814571b666b92
+MCP test e943353e0f3af016d1e0a667919d51459a73fb01
+pnpm --filter api exec vp test run src/auth/policy/actors.spec.ts test/mcp.e2e-spec.ts -t "account routes|explicit grant|B4|B5" --reporter=verbose
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ✓ src/auth/policy/actors.spec.ts > keeps account routes open to web sessions and closed to API keys 1ms
+ × src/auth/policy/actors.spec.ts > requires an explicit grant for every scope used by a tool 3ms
+   → expected true to be false // Object.is equality
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for full access 186ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for read access 93ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for write access 73ms
+ × test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B5 — log_food needs both writes before it can create a serving size 60ms
+   → expected [ 'get_daily_log', 'log_food', …(11) ] to not include 'log_food'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B5 — log_food needs both writes before it can create a serving size
+AssertionError: expected [ 'get_daily_log', 'log_food', …(11) ] to not include 'log_food'
+ ❯ test/mcp.e2e-spec.ts:444:42
+    442|         API_SCOPES.filter((scope) => scope !== 'serving-sizes:write').…
+    443|       )
+    444|       expect(await toolNames(token)).not.toContain('log_food')
+       |                                          ^
+    445|       expect(await failed('log_food', OATMEAL, token)).toBe(INSUFFICIE…
+    446|       expect(await servingSizes()).toEqual([])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/auth/policy/actors.spec.ts > requires an explicit grant for every scope used by a tool
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/auth/policy/actors.spec.ts:17:38
+     15|   const required = ['food-entries:write', 'serving-sizes:write'] as co…
+     16|   expect(allowsTool(food, [])).toBe(false)
+     17|   expect(allowsTool(food, required)).toBe(false)
+       |                                      ^
+     18|   expect(allowsTool({ ...food, scopes: ['serving-sizes:write'] }, requ…
+     19|   expect(allowsTool({ ...food, scopes: required }, required)).toBe(tru…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 4 passed | 95 skipped (101)
+   Start at  10:53:48
+   Duration  740ms (tests 57%, import 35%, transform 6%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in ~/.codex/worktrees/oct-auth-p05/
+  │ open-calorie-tracker/apps/api
+
+Exit 1
