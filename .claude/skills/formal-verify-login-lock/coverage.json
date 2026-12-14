@@ -1,6 +1,6 @@
 {
   "apps/api/src/auth/auth.controller.ts": "c0597fc70a4c1df425db36df683158bcdebdb9dd",
-  "apps/api/src/auth/auth.module.ts": "5c3a2cf0cbef11206c58a222671771374f37ff3d",
+  "apps/api/src/auth/auth.module.ts": "d371627cfb4658680819f91be27ceffda9076cbe",
   "apps/api/src/auth/auth.service.ts": "5d09333a2496c36fac92ef30592014c8489e68db",
   "apps/api/src/auth/web/better-auth/client.ts": "993b074ccb7d9d1af1524b1b12ded397b039b705",
   "apps/api/src/auth/web/better-auth/login.ts": "109eec025c513177110b9a7e32f6d549f113d23e",

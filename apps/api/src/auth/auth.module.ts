@@ -10,6 +10,8 @@ import { ApiKeysService } from './api-keys/api-keys.service.js'
 import { AuthController } from './auth.controller.js'
 import { AuthService } from './auth.service.js'
 import { JwtAccess } from './jwt-access.js'
+import { OAuthAccess } from './oauth/access.js'
+import { OAuthTokens } from './oauth/tokens.js'
 import { OAuthRuntime } from './oauth/runtime.js'
 import { BetterAuthWebProvider } from './web/better-auth/provider.js'
 import { withLegacySessions } from './web/legacy.js'
@@ -20,6 +22,8 @@ import { WebProvider } from './web/web-provider.js'
   controllers: [AuthController],
   providers: [
     OAuthRuntime,
+    OAuthAccess,
+    OAuthTokens,
     AuthService,
     AccessTokens,
     JwtAccess,
@@ -43,6 +47,8 @@ import { WebProvider } from './web/web-provider.js'
   ],
   exports: [
     OAuthRuntime,
+    OAuthAccess,
+    OAuthTokens,
     AuthService,
     JwtAccess,
     WebProvider,

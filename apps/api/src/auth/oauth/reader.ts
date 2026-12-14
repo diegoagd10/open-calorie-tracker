@@ -37,6 +37,7 @@ export const issuerReader = (issuer: Issuer, config: OAuthConfig) => {
         !parsed.success ||
         parsed.data.iss !== config.origin + '/api/auth' ||
         parsed.data.aud !== resource ||
+        parsed.data.exp * 1000 <= Date.now() ||
         parsed.data.client_id.startsWith('oct_reader_')
       )
         return inactive
