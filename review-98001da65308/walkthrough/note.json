@@ -1,0 +1,46 @@
+{
+  "category": "Consent decisions",
+  "title": "Cancel a request without creating a grant",
+  "ui": "The consent logic runs inside a private test server. The sign-in screen and buttons reach the application in a later change.",
+  "action": "The local checks cover both simulated clients on fresh and converted accounts. They inspect the callback and count any web sessions left by approval.",
+  "source": "Private consent · four combinations",
+  "tests": [
+    "red",
+    "green",
+    "3 failed",
+    "40 passed"
+  ],
+  "links": [
+    [
+      "Decision results",
+      "probes/consent-proof.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Decline the connection",
+      "access_denied",
+      "Cancellation returns to the exact registered destination without an authorization code."
+    ],
+    [
+      "Change the pending request",
+      "400",
+      "Tampering fails before an approval can be used. The private action is also absent from the public router."
+    ],
+    [
+      "Grant fewer permissions",
+      "0 web sessions",
+      "The reduced grant supports code exchange and renewal. The issuer leaves no diary session behind."
+    ]
+  ],
+  "head": "98001da65308f02a5e9a9793aa691eb85d3a7cc0",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
