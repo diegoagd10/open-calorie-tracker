@@ -1,0 +1,35 @@
+{
+  "title": "Review and reduce permissions before signing in",
+  "ui": "In the local HTTPS rehearsal, open **Connect**. Meal reading is required. **Log food** starts off. Turn it on, turn off **Stay connected**, then reduce access to reading only.",
+  "action": "Press **Cancel**. OCT returns a denial and no authorization code. The clip shows the actual permission controls. The test intercepted the redirect locally and captured no credentials.",
+  "links": [
+    [
+      "Toggle and cancel trace",
+      "media/clip.json"
+    ],
+    [
+      "Ten browser cases",
+      "probes/browser.json"
+    ]
+  ],
+  "head": "465ac119380227808a84cbd2ea68f7d617a97c15",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Review and reduce permissions before signing in",
+    "ui": "In the local HTTPS rehearsal, open **Connect**. Meal reading is required. **Log food** starts off. Turn it on, turn off **Stay connected**, then reduce access to reading only.",
+    "action": "Press **Cancel**. OCT returns a denial and no authorization code. The clip shows the actual permission controls. The test intercepted the redirect locally and captured no credentials.",
+    "movie": "media/permissions.mp4",
+    "first": "cards/permissions.png",
+    "last": "cards/permissions-mobile.png",
+    "links": [
+      [
+        "Toggle and cancel trace",
+        "media/clip.json"
+      ],
+      [
+        "Ten browser cases",
+        "probes/browser.json"
+      ]
+    ]
+  }
+}
