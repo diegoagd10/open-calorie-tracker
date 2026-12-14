@@ -1,0 +1,104 @@
+{
+  "head": "abb08feda5b58b27480cc79a8a17f2a809f5eff2",
+  "sha": "abb08feda5b58b27480cc79a8a17f2a809f5eff2",
+  "started": "2026-12-14T18:15:48.919Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "limited-tools",
+      "tag": "Limited grant",
+      "call": "tools/list",
+      "args": "The test grant can write food entries but cannot create serving sizes.",
+      "status": "Food logging is hidden",
+      "rows": [
+        [
+          "food-entries:write",
+          "Granted"
+        ],
+        [
+          "serving-sizes:write",
+          "Missing"
+        ],
+        [
+          "log_food",
+          "Hidden"
+        ]
+      ],
+      "conclusion": "The same tool requires both permissions when called by name."
+    },
+    {
+      "step": 2,
+      "source": "limited-denied",
+      "tag": "Limited grant",
+      "call": "log_food",
+      "args": "Oatmeal · 1 bowl · 150 kcal",
+      "status": "Insufficient scope",
+      "denied": true,
+      "rows": [
+        [
+          "Tool result",
+          "Refused"
+        ],
+        [
+          "Food entries",
+          "0"
+        ],
+        [
+          "Serving sizes",
+          "0"
+        ]
+      ],
+      "conclusion": "The diary and serving size catalog are both empty after the refused request."
+    },
+    {
+      "step": 3,
+      "source": "all-scopes",
+      "tag": "Full API grant",
+      "call": "tools/list",
+      "args": "Check the same tool with both permissions from an exchanged API key.",
+      "status": "Food logging is available",
+      "rows": [
+        [
+          "food-entries:write",
+          "Granted"
+        ],
+        [
+          "serving-sizes:write",
+          "Granted"
+        ],
+        [
+          "log_food",
+          "Listed"
+        ]
+      ],
+      "conclusion": "The full grant exposes 14 tools. Submit the same meal with this grant."
+    },
+    {
+      "step": 4,
+      "source": "full-accepted",
+      "tag": "Full API grant",
+      "call": "log_food",
+      "args": "Oatmeal · 1 bowl · 150 kcal",
+      "status": "Oatmeal saved",
+      "rows": [
+        [
+          "Food entries",
+          "1"
+        ],
+        [
+          "Serving sizes",
+          "1"
+        ],
+        [
+          "Energy",
+          "150 kcal"
+        ]
+      ],
+      "conclusion": "The owner’s diary shows the same entry the API returned. The catalog contains one bowl."
+    }
+  ],
+  "passed": true,
+  "frames": 86,
+  "finished": "2026-12-14T18:16:00.431Z"
+}

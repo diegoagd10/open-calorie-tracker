@@ -1,50 +1,35 @@
 {
-  "category": "MCP tool permissions",
-  "title": "Keep an unauthorized meal out of the diary",
-  "ui": "Without permission to create a serving size, the integration cannot add a meal. The diary and serving-size list must both stay empty.",
-  "action": "The test calls log_food by name even when the tool is hidden, then repeats with all required permissions. These are measured database counts from the two runs.",
-  "source": "Nest HTTP + SQLite",
-  "tests": [
-    "red",
-    "green",
-    "2 failed",
-    "6 passed"
-  ],
+  "title": "Watch a missing permission block food logging",
+  "ui": "With serving-sizes:write missing, the local client cannot see log_food. Calling it by name also fails. Both the serving-size list and the visible diary stay empty.",
+  "action": "Give the integration the complete permission set. The same 150 kcal bowl of oatmeal now appears in the live Food Log alongside the client response.",
   "links": [
     [
-      "Before",
-      "probes/denial-before.json"
+      "Recorded actions",
+      "walkthrough/trace.json"
     ],
     [
-      "After",
+      "Database counts",
       "probes/denial-after.json"
-    ],
-    [
-      "Failing test",
-      "tdd/red.log"
-    ],
-    [
-      "Passing test",
-      "tdd/green.log"
-    ]
-  ],
-  "rows": [
-    [
-      "Remove serving-sizes:write",
-      "log_food hidden",
-      "Listing the tools no longer offers an operation that requires the missing permission."
-    ],
-    [
-      "Invoke the hidden tool by name",
-      "0 foods · 0 sizes",
-      "The client receives Insufficient scope. Neither table changes."
-    ],
-    [
-      "Grant both permissions and repeat",
-      "1 food · 1 size",
-      "The tool appears in the list and saves an entry together with its serving size."
     ]
   ],
   "head": "abb08feda5b58b27480cc79a8a17f2a809f5eff2",
-  "kind": "Visual summary of recorded test results. No application UI is simulated."
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Watch a missing permission block food logging",
+    "ui": "With serving-sizes:write missing, the local client cannot see log_food. Calling it by name also fails. Both the serving-size list and the visible diary stay empty.",
+    "action": "Give the integration the complete permission set. The same 150 kcal bowl of oatmeal now appears in the live Food Log alongside the client response.",
+    "movie": "focus-ui/demo.mp4",
+    "first": "focus-ui/start.png",
+    "last": "focus-ui/result.png",
+    "links": [
+      [
+        "Recorded actions",
+        "walkthrough/trace.json"
+      ],
+      [
+        "Database counts",
+        "probes/denial-after.json"
+      ]
+    ]
+  }
 }
