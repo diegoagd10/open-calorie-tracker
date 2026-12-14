@@ -148,3 +148,47 @@ SSH_ORIGINAL_COMMAND=check CALORIE_STACK=/volume1/docker/calorie CALORIE_STATE=/
 
 UGOS sets `SSH_ORIGINAL_COMMAND` to the whole command of every SSH session. The script reads that
 variable before its arguments, so pass the request there. An argument alone gets `RESULT rejected`.
+
+## Rehearse recovery before changing the schema
+
+A merge updates images. The server keeps its own copy of `~/bin/calorie-deploy`, Compose files
+and environment. Hold automatic deployment or defer merges that change the schema. On each
+authorized target, install the reviewed script atomically while no deploy is running. Compare
+`sha256sum ~/bin/calorie-deploy` with the reviewed file. Run the following from a checkout.
+
+```bash
+deploy/test-calorie-deploy ~/bin/calorie-deploy
+```
+
+This drill uses disposable SQLite databases and substitutes local functions for Docker and
+health checks. Record the host, revision, digest and results. Also rehearse the actual images on
+an isolated copy with the intended Compose configuration. Check both health endpoints and a
+newer write after recovery. Repeat the interrupted recovery case after restart. Keep the tunnel
+closed through the drill. Only resume deployment after each target passes.
+
+## Recover an unhealthy release
+
+Exit 20 means the previous images passed health checks against the current database. This
+requires the same schema and migration history, an intact database and no broken references.
+The script never copies an old backup over newer writes.
+
+Exit 30 means automatic recovery stopped. A failed rollback, changed schema, interrupted
+restore or unreadable journal requires maintenance. The script stops both services and records
+a hold in `$CALORIE_STATE/maintenance`, outside SQLite. A retry checks this directory even
+if the journal is missing. A check reports an interruption with exit 4.
+
+1. Close both tunnel routes. Verify the containers are stopped and no other writer can run.
+   Preserve the current database, WAL, journal, backups and logs. If Docker or the state
+   volume failed, keep the routes blocked until both are available.
+2. On a copy, inspect the migration journal, schema and any cutover marker. Run
+   `PRAGMA integrity_check` and `PRAGMA foreign_key_check`. Resolve discrepancies before
+   starting anything. Use a compatible image and its original secrets on the latest data.
+   After an account conversion this must be a version that reads the converted accounts.
+3. With traffic still closed, verify health, current sign-in, diary continuity and revocations.
+   Archive the incident journal and any partial restore, then remove the empty maintenance
+   directory under the deployment lock. Run the manual check before reopening the routes.
+
+Restoring data after physical loss needs separate approval. Reconcile later writes and
+revocations in isolation. Block uncertain credentials, preserve the original cutover time and
+invalidate old sessions and tokens before reopening. Keep the API key encryption secret for
+valid keys. Confirm revoked access still fails.
