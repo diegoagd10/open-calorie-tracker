@@ -1,3 +1,4 @@
+import { mountDelegatedMcp } from '../src/mcp/delegated-http.js'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { Test } from '@nestjs/testing'
 import { createHash, randomBytes } from 'node:crypto'
@@ -28,6 +29,7 @@ export const oauthHttpFixture = async (url: string, mode: 'read' | 'append' = 'a
     const app = module.createNestApplication<NestExpressApplication>({ logger: false })
     app.set('trust proxy', config.trustProxy)
     mountOAuthHttp(app, fixture.profiles.fetch)
+    mountDelegatedMcp(app)
     mount?.(app)
     await app.init()
     const runtime = fixture.configureRuntime(app)
