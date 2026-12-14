@@ -1,0 +1,46 @@
+{
+  "category": "Provider test",
+  "title": "Release the signup slot after a failed insert",
+  "ui": "The running app still uses the original provider. This private test checks whether a failed first registration leaves the installation usable.",
+  "action": "The SDK runs on a separate synthetic database. A storage failure rolls back the owner, a retry can register, and sign-in then reaches the same account.",
+  "source": "Better Auth · private fixture",
+  "tests": [
+    "red",
+    "green",
+    "10 failed",
+    "11 passed"
+  ],
+  "links": [
+    [
+      "Provider timings",
+      "probes/perf-private-after.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Start two initial registrations",
+      "One slot",
+      "Registration reserves the single first-account slot before it waits for the provider."
+    ],
+    [
+      "Interrupt the account insert",
+      "Owner rolled back",
+      "A failed account write must leave no partial owner or permanent reservation behind."
+    ],
+    [
+      "Register again and sign in",
+      "Same owner",
+      "The follow-up login returns a signed browser credential for the registered account. No public switch occurs here."
+    ]
+  ],
+  "head": "edb4b956e14bd5da5de885d988707351b05727a2",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
