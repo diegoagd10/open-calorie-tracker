@@ -276,3 +276,72 @@ export {
   issuerOauthConsent,
   issuerOauthClientAssertion,
 } from '../auth/oauth/schema.js'
+
+export const oauthClientVersions = sqliteTable('oauth_client_versions', {
+  clientId: text('client_id').primaryKey(),
+  version: integer('version').notNull().default(0),
+})
+
+const oauthClientId = () =>
+  text('client_id')
+    .notNull()
+    .references(() => oauthClientVersions.clientId)
+
+export const oauthIntents = sqliteTable(
+  'oauth_intents',
+  {
+    nonceHash: text('nonce_hash').primaryKey(),
+    clientId: oauthClientId(),
+    clientVersion: integer('client_version').notNull(),
+    signedQuery: text('signed_query').notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+    consumedAt: timestamp('consumed_at'),
+  },
+  (table) => [index('oauth_intents_expiry').on(table.expiresAt)],
+)
+
+export const oauthSubjects = sqliteTable('oauth_subjects', {
+  subjectHash: text('subject_hash').primaryKey(),
+  sub: text('sub').unique(),
+  authorizationCodeId: text('authorization_code_id').unique(),
+})
+
+const oauthGrant = () => ({
+  ownerId: integer('owner_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  clientId: oauthClientId(),
+  grantId: text('grant_id').notNull().unique(),
+  scopes: text('scopes').notNull(),
+  approvedAt: timestamp('approved_at').notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+})
+
+export const oauthPending = sqliteTable(
+  'oauth_pending',
+  {
+    ...oauthGrant(),
+    sub: text('sub').primaryKey(),
+    expectedRevision: integer('expected_revision').notNull(),
+  },
+  (table) => [
+    index('oauth_pending_owner').on(table.ownerId, table.clientId),
+    index('oauth_pending_expiry').on(table.expiresAt),
+  ],
+)
+
+export const oauthConnections = sqliteTable(
+  'oauth_connections',
+  {
+    ...oauthGrant(),
+    sub: text('sub').unique(),
+    revision: integer('revision').notNull(),
+    revokedAt: timestamp('revoked_at'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ownerId, table.clientId] }),
+    index('oauth_connections_expiry')
+      .on(table.expiresAt)
+      .where(sql`${table.revokedAt} IS NULL`),
+  ],
+)
