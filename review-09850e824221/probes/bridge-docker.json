@@ -1,0 +1,151 @@
+{
+  "head": "09850e82422107b1c155bf85b31467e882b1f89c",
+  "at": "2026-12-14T16:50:29.645Z",
+  "apiImage": "sha256:d5156eb6957824c46a636272516fc3867dd394f19032a5474ac00cb797d0ed1e",
+  "webImage": "sha256:4e6f3d17b629f783130f44662156bc686e2d4e59ddcc7cd92f04b30e32af76f1",
+  "operations": [
+    {
+      "what": "API-only credential configuration",
+      "value": true
+    },
+    {
+      "what": "Doctor opens and ends a session",
+      "value": {
+        "manual": true,
+        "marked": false,
+        "owners": 1,
+        "accounts": 0,
+        "sessions": 0,
+        "water": 0
+      }
+    },
+    {
+      "what": "Session state, repeated logout, independent login, profile and cleanup",
+      "value": {
+        "manual": true,
+        "marked": false,
+        "owners": 1,
+        "accounts": 0,
+        "sessions": 0,
+        "water": 0
+      }
+    },
+    {
+      "what": "Existing API key, API JWT and MCP retained independently of web login",
+      "value": true
+    },
+    {
+      "what": "P13 transaction on isolated verification database, ms",
+      "value": 6
+    },
+    {
+      "what": "Same bridge image to healthy HTTP, ms",
+      "value": 729
+    },
+    {
+      "what": "Doctor opens and ends a session",
+      "value": {
+        "manual": false,
+        "marked": true,
+        "owners": 1,
+        "accounts": 1,
+        "sessions": 0,
+        "water": 1
+      }
+    },
+    {
+      "what": "API-only credential configuration",
+      "value": true
+    },
+    {
+      "what": "Session state, repeated logout, independent login, profile and cleanup",
+      "value": {
+        "manual": false,
+        "marked": true,
+        "owners": 1,
+        "accounts": 1,
+        "sessions": 0,
+        "water": 1
+      }
+    },
+    {
+      "what": "Existing API key, API JWT and MCP retained independently of web login",
+      "value": true
+    },
+    {
+      "what": "Existing API key, API JWT and MCP retained independently of web login",
+      "value": true
+    },
+    {
+      "what": "Previous HttpOnly cookie remains intact after password change, old password gone, independent session survived and temporary session ended",
+      "value": {
+        "manual": false,
+        "marked": true,
+        "owners": 1,
+        "accounts": 1,
+        "sessions": 1,
+        "water": 1
+      }
+    },
+    {
+      "what": "Same bridge image to healthy HTTP, ms",
+      "value": 722
+    },
+    {
+      "what": "Existing API key, API JWT and MCP retained independently of web login",
+      "value": true
+    },
+    {
+      "what": "Retained bridge restarts over latest native password, diary and key writes, old password stays unusable, legacy browser logout clears cookie",
+      "value": {
+        "manual": false,
+        "marked": true,
+        "owners": 1,
+        "accounts": 1,
+        "sessions": 0,
+        "water": 1
+      }
+    },
+    {
+      "what": "Same bridge image to healthy HTTP, ms",
+      "value": 836
+    },
+    {
+      "what": "Doctor opens and ends a session",
+      "value": {
+        "manual": false,
+        "marked": true,
+        "owners": 1,
+        "accounts": 1,
+        "sessions": 0,
+        "water": 0
+      }
+    },
+    {
+      "what": "Converted reset, setup, first native registration and restart",
+      "value": {
+        "manual": false,
+        "marked": true,
+        "owners": 1,
+        "accounts": 1,
+        "sessions": 0,
+        "water": 0
+      }
+    },
+    {
+      "what": "Converted LSK exercise and session cleanup",
+      "value": {
+        "manual": false,
+        "marked": true,
+        "owners": 1,
+        "accounts": 1,
+        "sessions": 0,
+        "water": 0
+      }
+    },
+    {
+      "what": "Complete",
+      "value": true
+    }
+  ]
+}

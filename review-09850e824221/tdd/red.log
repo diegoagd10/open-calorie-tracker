@@ -1,0 +1,87 @@
+2026-12-14T16:33:43+00:00
+9185959bf166f8b7c2cce1ee94492165f9636691
+694c937bbc75050c7f57b5951de4316fe1808406
+e69d47301a08553cc7938581ecda61a7118a38d1
+0f124083eaf1bafd75687b0b43b9bfaa0d479095
+f724c5214d983c78f1c2730ea03fa73e02bf2ac9
+Command: pnpm --filter api exec vp test run src/auth/web/legacy.spec.ts test/web-bridge.e2e-spec.ts test/session.e2e-spec.ts test/db-scripts.e2e-spec.ts --reporter=verbose
+ ✓ src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > honors a valid pre-conversion expiry and the exact final second 6ms
+ × src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects an absent issue date 3ms
+ ✓ src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects an absent expiry 1ms
+ × src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects a fractional issue date 1ms
+ × src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects a fractional expiry 1ms
+ × src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects an issue date after conversion 0ms
+ × src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects an extended lifetime 1ms
+ ✓ src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects a non-positive lifetime 0ms
+ ✓ src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects a token that expired before the window ends 0ms
+ ✓ src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects invalid scopes 0ms
+ ✓ src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > keeps the independent API token lifetime beyond the web window 0ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with manual (e2e) > reports setup, anonymous and authenticated without returning account or credential data 106ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with manual (e2e) > keeps API keys and exchanged JWTs out of web sessions 40ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with manual (e2e) > stays anonymous with a malformed token 33ms
+ × test/web-bridge.e2e-spec.ts > web provider selection on restart > retains the manual writer on an unconverted database even with a web secret 109ms
+ × test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a partial conversion with marker with manual schema 33ms
+ × test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a partial conversion with missing marker 32ms
+ × test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a partial conversion with future cutoff 32ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with manual (e2e) > stays anonymous with an expired token 38ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with manual (e2e) > stays anonymous with a token signed with another secret 32ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with manual (e2e) > does not select a credential from duplicate authorization fields 51ms
+ × test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a partial conversion with unpaired owner 24ms
+ × test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a converted database without its own web secret 10ms
+ × test/web-bridge.e2e-spec.ts > web provider selection on restart > honors the old session, changes through a temporary native session and preserves the original cutoff 41ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with manual (e2e) > closes the current session repeatedly without setting cookies or touching a second session 65ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with manual (e2e) > does not report a provider outage as an anonymous session or a successful logout 11ms
+ × test/web-bridge.e2e-spec.ts > web provider selection on restart > shares the limited login with password changes from an existing cookie 35ms
+ × test/web-bridge.e2e-spec.ts > web provider selection on restart > closes the temporary session on a mismatched owner or a failed change 51ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > reports setup, anonymous and authenticated without returning account or credential data 60ms
+ × test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > keeps API keys and exchanged JWTs out of web sessions 31ms
+ × test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > stays anonymous with a malformed token 25ms
+ × test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > stays anonymous with an expired token 26ms
+ × test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > stays anonymous with a token signed with another secret 28ms
+ × test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > does not select a credential from duplicate authorization fields 31ms
+ × test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > closes the current session repeatedly without setting cookies or touching a second session 27ms
+ ✓ test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > does not report a provider outage as an anonymous session or a successful logout 13ms
+ × test/db-scripts.e2e-spec.ts > database scripts (e2e) > seeds and resets converted fixtures without opening a web session 191ms
+ ✓ test/db-scripts.e2e-spec.ts > database scripts (e2e) > db:reset > deletes every user 283ms
+ ✓ test/db-scripts.e2e-spec.ts > database scripts (e2e) > db:reset > refuses to run against a production database 279ms
+ FAIL  test/db-scripts.e2e-spec.ts > database scripts (e2e) > seeds and resets converted fixtures without opening a web session
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > keeps API keys and exchanged JWTs out of web sessions
+ ❯ test/session.e2e-spec.ts:59:7
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > stays anonymous with a malformed token
+ ❯ test/session.e2e-spec.ts:75:7
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > stays anonymous with an expired token
+ ❯ test/session.e2e-spec.ts:75:7
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > stays anonymous with a token signed with another secret
+ ❯ test/session.e2e-spec.ts:75:7
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > does not select a credential from duplicate authorization fields
+ ❯ test/session.e2e-spec.ts:82:7
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout with converted (e2e) > closes the current session repeatedly without setting cookies or touching a second session
+ ❯ test/session.e2e-spec.ts:91:7
+ FAIL  test/web-bridge.e2e-spec.ts > web provider selection on restart > retains the manual writer on an unconverted database even with a web secret
+ ❯ test/web-bridge.e2e-spec.ts:67:8
+ FAIL  test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a partial conversion with marker with manual schema
+ FAIL  test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a partial conversion with missing marker
+ FAIL  test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a partial conversion with future cutoff
+ FAIL  test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a partial conversion with unpaired owner
+ ❯ test/web-bridge.e2e-spec.ts:90:25
+ FAIL  test/web-bridge.e2e-spec.ts > web provider selection on restart > refuses a converted database without its own web secret
+ ❯ test/web-bridge.e2e-spec.ts:98:25
+ FAIL  test/web-bridge.e2e-spec.ts > web provider selection on restart > honors the old session, changes through a temporary native session and preserves the original cutoff
+ ❯ test/web-bridge.e2e-spec.ts:104:12
+ FAIL  test/web-bridge.e2e-spec.ts > web provider selection on restart > shares the limited login with password changes from an existing cookie
+ ❯ test/web-bridge.e2e-spec.ts:138:74
+ FAIL  test/web-bridge.e2e-spec.ts > web provider selection on restart > closes the temporary session on a mismatched owner or a failed change
+ ❯ test/web-bridge.e2e-spec.ts:148:5
+ FAIL  src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects an absent issue date
+ FAIL  src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects a fractional issue date
+ FAIL  src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects a fractional expiry
+ FAIL  src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects an issue date after conversion
+ FAIL  src/auth/web/legacy.spec.ts > JWT web compatibility after conversion > rejects an extended lifetime
+AssertionError: expected { kind: 'web', userId: 1 } to be null
+ ❯ src/auth/web/legacy.spec.ts:46:72
+ Test Files  4 failed (4)
+      Tests  21 failed | 18 passed (39)
+   Duration  3.08s (tests 70%, import 23%, transform 7%)
+Exit status: 1
+2026-12-14T16:33:46+00:00
+Head 9185959bf166f8b7c2cce1ee94492165f9636691

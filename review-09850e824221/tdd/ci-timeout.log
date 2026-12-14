@@ -1,0 +1,5 @@
+56a5e35b5a0cb85dca09a8ab77b01833368f3f7b
+2026-12-14T16:44:22.7331152Z  FAIL  test/db-scripts.e2e-spec.ts > database scripts (e2e) > seeds and resets converted fixtures without opening a web session
+2026-12-14T16:44:22.7335805Z TestTimeoutError: Test timed out in 5000ms.
+2026-12-14T16:44:22.7392323Z       Tests  1 failed | 811 passed (812)
+2026-12-14T16:44:22.7453203Z ##[error]TestTimeoutError: Test timed out in 5000ms.

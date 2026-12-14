@@ -1,0 +1,144 @@
+{
+  "before": "0bb8403d079507f7c73ca365792792bb2ea08153",
+  "after": "09850e82422107b1c155bf85b31467e882b1f89c",
+  "interleaved": true,
+  "unit": "ms",
+  "errors": 0,
+  "method": "3 rounds, 5 warmups, 50 sequential requests per route and a separate burst of 5. Compare the median of three p95s. This is a budget check only.",
+  "limit": "before plus the greater of 10ms and 20% of before for existing routes",
+  "routes": {
+    "L.login.200": {
+      "base": {
+        "medianP50": 15.0325,
+        "medianP95": 16.3235,
+        "rangeP95": [
+          15.9433,
+          20.7616
+        ],
+        "maxBurst": 37.5026
+      },
+      "head": {
+        "medianP50": 13.3019,
+        "medianP95": 15.1735,
+        "rangeP95": [
+          14.8237,
+          23.3736
+        ],
+        "maxBurst": 38.9135
+      },
+      "limit": 26.3235,
+      "passed": true
+    },
+    "L.login.401": {
+      "base": {
+        "medianP50": 15.3653,
+        "medianP95": 19.3994,
+        "rangeP95": [
+          17.1278,
+          24.0338
+        ],
+        "maxBurst": 38.0357
+      },
+      "head": {
+        "medianP50": 13.1311,
+        "medianP95": 17.1882,
+        "rangeP95": [
+          14.5109,
+          20.0397
+        ],
+        "maxBurst": 31.5496
+      },
+      "limit": 29.3994,
+      "passed": true
+    },
+    "S.diary.200": {
+      "base": {
+        "medianP50": 1.5672,
+        "medianP95": 2.7755,
+        "rangeP95": [
+          2.4335,
+          3.5653
+        ],
+        "maxBurst": 6.9244
+      },
+      "head": {
+        "medianP50": 2.0484,
+        "medianP95": 3.6236,
+        "rangeP95": [
+          3.2771,
+          4.47
+        ],
+        "maxBurst": 9.1751
+      },
+      "limit": 12.775500000000001,
+      "passed": true
+    },
+    "S.expired.307.200": {
+      "base": {
+        "medianP50": 2.6721,
+        "medianP95": 3.6562,
+        "rangeP95": [
+          3.299,
+          4.2519
+        ],
+        "maxBurst": 9.3316
+      },
+      "head": {
+        "medianP50": 2.8064,
+        "medianP95": 4.1904,
+        "rangeP95": [
+          3.8873,
+          4.2267
+        ],
+        "maxBurst": 11.7896
+      },
+      "limit": 13.6562,
+      "passed": true
+    },
+    "K.exchange.200": {
+      "base": {
+        "medianP50": 0.4067,
+        "medianP95": 0.7165,
+        "rangeP95": [
+          0.5087,
+          0.7293
+        ],
+        "maxBurst": 1.6618
+      },
+      "head": {
+        "medianP50": 0.4353,
+        "medianP95": 0.5783,
+        "rangeP95": [
+          0.4876,
+          0.8935
+        ],
+        "maxBurst": 1.6609
+      },
+      "limit": 10.7165,
+      "passed": true
+    },
+    "K.water.200": {
+      "base": {
+        "medianP50": 0.4293,
+        "medianP95": 0.5511,
+        "rangeP95": [
+          0.4312,
+          0.9341
+        ],
+        "maxBurst": 3.1233
+      },
+      "head": {
+        "medianP50": 0.3326,
+        "medianP95": 0.42,
+        "rangeP95": [
+          0.3985,
+          0.4204
+        ],
+        "maxBurst": 1.4189
+      },
+      "limit": 10.5511,
+      "passed": true
+    }
+  },
+  "passed": true
+}
