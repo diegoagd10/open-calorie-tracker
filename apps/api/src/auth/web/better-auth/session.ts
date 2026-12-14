@@ -1,6 +1,6 @@
 import { InternalServerErrorException } from '@nestjs/common'
-import type { WebSession } from '../web-provider.js'
-import { WEB_PREFIX, type WebClient, webSession } from './client.js'
+import { WEB_PREFIX, type WebSession } from '../web-provider.js'
+import { type WebClient, webSession } from './client.js'
 
 export const sessionHeaders = (credential: string): Headers | undefined => {
   if (!credential.startsWith(WEB_PREFIX)) return undefined

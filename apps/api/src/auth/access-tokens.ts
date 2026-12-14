@@ -6,13 +6,14 @@ import {
 import { SignJWT, errors, jwtVerify } from 'jose'
 import { randomUUID } from 'node:crypto'
 import { AppConfig } from '../config/config.js'
+import { inLegacyWindow } from './web/legacy.js'
 import { actorFromClaims, type RestActor } from './policy/actors.js'
 
 @Injectable()
 export class AccessTokens {
   constructor(private readonly config: AppConfig) {}
 
-  async verifyAccessToken(token: string): Promise<RestActor | null> {
+  async verifyAccessToken(token: string, cutoff?: number): Promise<RestActor | null> {
     const { secret, issuer, audience } = this.config.jwt
     try {
       const { payload } = await jwtVerify(token, secret, {
@@ -21,7 +22,10 @@ export class AccessTokens {
         algorithms: ['HS256'],
         requiredClaims: ['exp', 'sub'],
       })
-      return actorFromClaims(payload)
+      const actor = actorFromClaims(payload)
+      if (actor?.kind === 'web' && cutoff !== undefined && !inLegacyWindow(payload, cutoff))
+        return null
+      return actor
     } catch (error) {
       if (error instanceof errors.JOSEError) return null
       throw error

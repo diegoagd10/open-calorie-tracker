@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import type { Browser, Locator, Page, Route } from 'playwright'
-import { afterAll, beforeAll, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, expect, it, onTestFinished } from 'vite-plus/test'
+import { convertedWeb } from '../../../apps/api/test/converted-web.js'
 import { Database } from '../../../apps/api/src/db/database.js'
 import { seedUser } from '../../../apps/api/src/db/seed.js'
-import { type TestApp, createTestApp, accessTokenFor } from '../../../apps/api/test/app.js'
+import { createTestApp, accessTokenFor } from '../../../apps/api/test/app.js'
 import { type Step, replayPlan } from '../../formal-verification/graph.ts'
 import { buildFoodLog, chromium } from './food-log.ts'
 
@@ -54,30 +55,18 @@ const KINDS: Kind[] = [
 
 const ascending = (a: number, b: number) => a - b
 
-let app: TestApp
 let apiUrl: string
 let browser: Browser
 let script: string
 
 beforeAll(async () => {
   script = await buildFoodLog()
-  app = await createTestApp()
-  await app.listen(0)
-  apiUrl = `http://localhost:${(app.getHttpServer().address() as AddressInfo).port}`
   browser = await chromium.launch()
 })
 
 afterAll(async () => {
   await browser.close()
-  await app.close()
 })
-
-const newUser = async (username: string) => {
-  const database = app.get(Database)
-  const password = 'correct-horse-battery-staple'
-  await seedUser(database, { username, password })
-  return accessTokenFor(app, username, password)
-}
 
 type ApiRequest = { method: string; path: string; body: string | null }
 
@@ -203,12 +192,25 @@ const graph = process.env['STATE_GRAPH']
 if (graph === undefined) throw new Error('Run check.ts, which makes the state graph')
 const { paths, steps } = replayPlan(readFileSync(graph, 'utf8'))
 
-it.each(KINDS)('adding $name does what the model says', async (kind) => {
+const scenarios = KINDS.flatMap((kind) =>
+  ['manual', 'converted'].map((schema) => ({ ...kind, schema })),
+)
+
+it.each(scenarios)('adding $name with $schema sessions does what the model says', async (kind) => {
+  const app = kind.schema === 'manual' ? await createTestApp() : (await convertedWeb()).app
+  if (kind.schema === 'manual') onTestFinished(() => app.close())
+  await app.listen(0)
+  apiUrl = `http://localhost:${(app.getHttpServer().address() as AddressInfo).port}`
+  const database = app.get(Database)
+  const password = 'correct-horse-battery-staple'
   const queue = [...paths.entries()]
+  for (const [index] of queue) {
+    await seedUser(database, { username: `${kind.name}${index}`, password })
+  }
   const worker = async () => {
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       const [index, path] = next
-      const token = await newUser(`${kind.name}${index}`)
+      const token = await accessTokenFor(app, `${kind.name}${index}`, password)
       try {
         const context = await browser.newContext({ timezoneId: TIME_ZONE, locale: 'en-US' })
         try {
@@ -225,5 +227,8 @@ it.each(KINDS)('adding $name does what the model says', async (kind) => {
     }
   }
   await Promise.all(Array.from({ length: PAGES }, worker))
-  console.log(`Replayed ${steps} steps of adding ${kind.name} on the Food Log and the API`)
+  expect(await database.db.query.webSessions.findMany({ columns: { id: true } })).toEqual([])
+  console.log(
+    `Replayed ${steps} steps of adding ${kind.name} on the Food Log and the API (${kind.schema})`,
+  )
 })
