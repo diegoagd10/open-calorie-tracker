@@ -1,0 +1,7 @@
+pnpm --filter api exec vp test run src/config/oauth.spec.ts test/db-scripts.e2e-spec.ts test/issuer-startup.e2e-spec.ts
+RUN  v5.1.2 <checkout>/apps/api
+Test Files  3 passed (3)
+Tests  42 passed (42)
+Start at  12:20:02
+Duration  8.24s (tests 87%, import 12%, transform 1%)
+Exit 0

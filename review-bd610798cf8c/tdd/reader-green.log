@@ -1,0 +1,16 @@
+RUN  v5.1.2 <checkout>/apps/api
+✓ test/issuer-reader.e2e-spec.ts > offline reader recovery > recovers a pending credential before SDK registration 119ms
+✓ test/issuer-reader.e2e-spec.ts > offline reader recovery > recovers a pending credential after SDK registration 36ms
+✓ test/issuer-reader.e2e-spec.ts > offline reader recovery > does not repair or reactivate a disabled reader 24ms
+✓ test/issuer-reader.e2e-spec.ts > offline reader recovery > does not repair or reactivate a forgotten reader 19ms
+✓ test/issuer-reader.e2e-spec.ts > offline reader recovery > does not repair or reactivate a unlinked reader 19ms
+✓ test/issuer-reader.e2e-spec.ts > offline reader recovery > does not repair or reactivate a wrong-resource reader 24ms
+✓ test/issuer-reader.e2e-spec.ts > offline reader recovery > does not repair or reactivate a extra-resource reader 18ms
+✓ test/issuer-reader.e2e-spec.ts > offline reader recovery > refuses exposed, linked or absent deployment state 17ms
+✓ test/issuer-reader.e2e-spec.ts > private OAuth issuer > maps each registered SDK model and lookup to the private Drizzle projection 28ms
+✓ test/issuer-reader.e2e-spec.ts > private OAuth issuer > keeps credential setup and introspection inaccessible over HTTP 48ms
+✓ test/issuer-reader.e2e-spec.ts > private OAuth issuer > introspects only active opaque access for the exact MCP resource after restarting 48ms
+Test Files  1 passed (1)
+Tests  11 passed (11)
+Start at  12:20:11
+Duration  858ms (tests 50%, import 44%, transform 5%)
