@@ -1,0 +1,105 @@
+{
+  "head": "192ee278800eb5cfe99ea3d26e494d12b84be68e",
+  "sha": "192ee278800eb5cfe99ea3d26e494d12b84be68e",
+  "started": "2026-12-14T18:16:12.418Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "web-access",
+      "tag": "Browser session",
+      "call": "POST /v1/mcp",
+      "args": "Try the browser credential on the integration endpoint.",
+      "status": "Web session refused by MCP",
+      "denied": true,
+      "rows": [
+        [
+          "Read own profile",
+          "HTTP 200"
+        ],
+        [
+          "List MCP tools",
+          "HTTP 401"
+        ],
+        [
+          "Water entries",
+          "0"
+        ]
+      ],
+      "conclusion": "The signed-in owner can open the diary and Settings. MCP requires an API credential."
+    },
+    {
+      "step": 2,
+      "source": "api-access",
+      "tag": "API token",
+      "call": "GET /v1/settings/profile",
+      "args": "Exchange a local API key and try to open the owner’s profile.",
+      "status": "Settings remain private",
+      "denied": true,
+      "rows": [
+        [
+          "API key exchange",
+          "HTTP 200"
+        ],
+        [
+          "Profile request",
+          "HTTP 403"
+        ],
+        [
+          "Available MCP tools",
+          "14"
+        ]
+      ],
+      "conclusion": "The token can call the water tool. It cannot read the owner’s Settings."
+    },
+    {
+      "step": 3,
+      "source": "water-created",
+      "tag": "API key",
+      "call": "log_water",
+      "args": "Record one glass using the API key directly through MCP.",
+      "status": "Water saved",
+      "rows": [
+        [
+          "Entry",
+          "1"
+        ],
+        [
+          "Amount",
+          "8 fl oz"
+        ],
+        [
+          "Diary entries",
+          "1"
+        ]
+      ],
+      "conclusion": "The browser opens the owner’s updated diary and shows the saved glass of water."
+    },
+    {
+      "step": 4,
+      "source": "water-rest",
+      "tag": "API token",
+      "call": "GET /v1/water-entries/1",
+      "args": "Read the same entry with a food-only grant and a grant that can read water.",
+      "status": "Water read permission enforced",
+      "rows": [
+        [
+          "Food-only grant",
+          "HTTP 403"
+        ],
+        [
+          "Water read grant",
+          "HTTP 200"
+        ],
+        [
+          "Returned amount",
+          "8 fl oz"
+        ]
+      ],
+      "conclusion": "REST and MCP refer to the same entry. The food-only grant cannot read it."
+    }
+  ],
+  "passed": true,
+  "frames": 91,
+  "finished": "2026-12-14T18:16:25.798Z"
+}

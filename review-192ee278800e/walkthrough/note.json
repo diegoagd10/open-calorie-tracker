@@ -1,50 +1,35 @@
 {
-  "category": "Caller permissions",
-  "title": "Separate diary sessions from integration access",
-  "ui": "The owner can still open **Settings**. An integration cannot use its API token to read the owner profile. An authorized water read remains available.",
-  "action": "The preview shows real HTTP status codes for different callers. Both builds returned the same results for valid requests. The new unit tests cover the normalized actor and malformed grants.",
-  "source": "Nest HTTP · two builds",
-  "tests": [
-    "red",
-    "green",
-    "25 failed",
-    "26 passed"
-  ],
+  "title": "Check a water entry from the app and the API",
+  "ui": "The local client on the left tries the wrong kind of credential on each surface. The live diary on the right then shows a new 8 fl oz water entry from the authorized MCP call.",
+  "action": "The food-only grant cannot read the water entry. The authorized request returns 200 for the same entry. This keeps the previous behavior while centralizing the caller checks.",
   "links": [
     [
-      "Previous requests",
-      "probes/compat-before.json"
+      "Recorded actions",
+      "walkthrough/trace.json"
     ],
     [
-      "Current requests",
+      "Credential matrix",
       "probes/compat-after.json"
-    ],
-    [
-      "Failing test",
-      "tdd/red.log"
-    ],
-    [
-      "Passing test",
-      "tdd/green.log"
-    ]
-  ],
-  "rows": [
-    [
-      "Web credential on the MCP endpoint",
-      "401",
-      "A browser session cannot take the place of an integration credential."
-    ],
-    [
-      "API token on the owner profile",
-      "403",
-      "A recognized integration has no permission to get the profile that Settings uses."
-    ],
-    [
-      "Read a water entry with / without scope",
-      "200  /  403",
-      "The authorized caller reads the water entry. Removing its read permission closes the same route."
     ]
   ],
   "head": "192ee278800eb5cfe99ea3d26e494d12b84be68e",
-  "kind": "Visual summary of recorded test results. No application UI is simulated."
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Check a water entry from the app and the API",
+    "ui": "The local client on the left tries the wrong kind of credential on each surface. The live diary on the right then shows a new 8 fl oz water entry from the authorized MCP call.",
+    "action": "The food-only grant cannot read the water entry. The authorized request returns 200 for the same entry. This keeps the previous behavior while centralizing the caller checks.",
+    "movie": "focus-ui/demo.mp4",
+    "first": "focus-ui/start.png",
+    "last": "focus-ui/result.png",
+    "links": [
+      [
+        "Recorded actions",
+        "walkthrough/trace.json"
+      ],
+      [
+        "Credential matrix",
+        "probes/compat-after.json"
+      ]
+    ]
+  }
 }
