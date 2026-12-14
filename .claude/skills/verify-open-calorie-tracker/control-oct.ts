@@ -182,7 +182,19 @@ const diagnose = async (state: State, instance: Instance): Promise<Check[]> => {
       })
       expect(response.ok, `POST /v1/login answered ${response.status}`)
       const accessToken = field(await response.json(), 'accessToken')
-      expect(typeof accessToken === 'string', 'the login response has no accessToken')
+      if (typeof accessToken !== 'string' || !accessToken) throw new Error('Missing accessToken')
+      const headers = { Authorization: `Bearer ${accessToken}` }
+      try {
+        const session = await fetchWithin(`${state.apiUrl}/v1/session`, { headers })
+        expect(session.ok, `GET /v1/session answered ${session.status}`)
+        expect(
+          field(await session.json(), 'state') === 'authenticated',
+          'Login did not open a session',
+        )
+      } finally {
+        const logout = await fetchWithin(`${state.apiUrl}/v1/logout`, { method: 'POST', headers })
+        expect(logout.status === 204, `POST /v1/logout answered ${logout.status}`)
+      }
     }),
     await check(
       'browser',

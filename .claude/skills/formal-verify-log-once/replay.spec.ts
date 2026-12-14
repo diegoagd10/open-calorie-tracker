@@ -4,12 +4,7 @@ import type { Browser, Locator, Page, Route } from 'playwright'
 import { afterAll, beforeAll, expect, it } from 'vite-plus/test'
 import { Database } from '../../../apps/api/src/db/database.js'
 import { seedUser } from '../../../apps/api/src/db/seed.js'
-import {
-  type TestApp,
-  createTestApp,
-  signAccessToken,
-  userIdOf,
-} from '../../../apps/api/test/app.js'
+import { type TestApp, createTestApp, accessTokenFor } from '../../../apps/api/test/app.js'
 import { type Step, replayPlan } from '../../formal-verification/graph.ts'
 import { buildFoodLog, chromium } from './food-log.ts'
 
@@ -79,8 +74,9 @@ afterAll(async () => {
 
 const newUser = async (username: string) => {
   const database = app.get(Database)
-  await seedUser(database, { username, password: 'correct-horse-battery-staple' })
-  return signAccessToken({ subject: String(await userIdOf(database, username)) })
+  const password = 'correct-horse-battery-staple'
+  await seedUser(database, { username, password })
+  return accessTokenFor(app, username, password)
 }
 
 type ApiRequest = { method: string; path: string; body: string | null }
@@ -213,13 +209,18 @@ it.each(KINDS)('adding $name does what the model says', async (kind) => {
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       const [index, path] = next
       const token = await newUser(`${kind.name}${index}`)
-      const context = await browser.newContext({ timezoneId: TIME_ZONE, locale: 'en-US' })
       try {
-        const page = await context.newPage()
-        page.setDefaultTimeout(SHOWN.timeout)
-        await replayPath(kind, page, token, path)
+        const context = await browser.newContext({ timezoneId: TIME_ZONE, locale: 'en-US' })
+        try {
+          const page = await context.newPage()
+          page.setDefaultTimeout(SHOWN.timeout)
+          await replayPath(kind, page, token, path)
+        } finally {
+          await context.close()
+        }
       } finally {
-        await context.close()
+        const logout = await callApi(token, { method: 'POST', path: '/logout', body: null })
+        expect(logout.status).toBe(204)
       }
     }
   }

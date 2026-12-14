@@ -24,3 +24,9 @@ export type LoginInput = z.infer<typeof loginSchema>
 export const loginResponseSchema = z.object({ accessToken: z.string().min(1) })
 
 export type LoginResponse = z.infer<typeof loginResponseSchema>
+
+export const sessionResponseSchema = z.strictObject({
+  state: z.enum(['setup', 'anonymous', 'authenticated']),
+})
+
+export type SessionResponse = z.infer<typeof sessionResponseSchema>
