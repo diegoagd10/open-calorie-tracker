@@ -1,0 +1,16 @@
+2026-12-14T12:43:47-05:00 274ad0976a6fc07d0cf8e4701eaa6dfc67508459 pnpm install --frozen-lockfile
+Passed install
+2026-12-14T12:43:47-05:00 274ad0976a6fc07d0cf8e4701eaa6dfc67508459 pnpm --filter web exec next typegen
+Passed next
+2026-12-14T12:43:48-05:00 274ad0976a6fc07d0cf8e4701eaa6dfc67508459 pnpm check
+2026-12-14T12:43:48-05:00 274ad0976a6fc07d0cf8e4701eaa6dfc67508459 .claude/formal-verification/check-all.ts
+Passed check
+2026-12-14T12:43:48-05:00 274ad0976a6fc07d0cf8e4701eaa6dfc67508459 bash /tmp/oct-chain/eslint.sh /tmp/oct-chain/p25/gates/lint /tmp/oct-chain/p23/gates/lint
+Passed eslint
+2026-12-14T12:43:50-05:00 274ad0976a6fc07d0cf8e4701eaa6dfc67508459 pnpm test:cov
+Passed coverage
+2026-12-14T12:44:11-05:00 274ad0976a6fc07d0cf8e4701eaa6dfc67508459 pnpm --filter api exec drizzle-kit generate
+Passed schema
+Passed formal
+2026-12-14T12:45:18-05:00 274ad0976a6fc07d0cf8e4701eaa6dfc67508459 flock /tmp/oct-chain/web.lock pnpm --filter web exec vp test run
+Passed web

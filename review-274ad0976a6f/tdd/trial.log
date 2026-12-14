@@ -1,0 +1,115 @@
+2026-12-14T17:40:43+00:00
+67e8f09658e3982cc023dabc809b4ca253997eaf
+cd61596670d7fa3dfe287136a75f703a1389452d
+Command: pnpm --filter api exec vp test run test/delegated-mcp.e2e-spec.ts test/mcp.e2e-spec.ts --reporter=verbose
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A1 — diego's API key opens an MCP session 186ms
+ ✓ test/delegated-mcp.e2e-spec.ts > challenges on the canonical resource before reading a request, and rejects other methods and origins 176ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A2 — a token exchanged from the key works too 124ms
+ ✓ test/delegated-mcp.e2e-spec.ts > lists and invokes only permitted food reads for Claude 280ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > keeps the token scoped after revocation until second 600 after issuance 123ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A3 — every request made with a key records its use 86ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A4 — a request with an exchanged token does not touch the key 88ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A5 — an unknown key gets 401 before any JSON-RPC 86ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A5 — an expired key gets 401 before any JSON-RPC 79ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A5 — a revoked key gets 401 before any JSON-RPC 85ms
+ ✓ test/delegated-mcp.e2e-spec.ts > lists and invokes only permitted food reads for ChatGPT 289ms
+ ✓ test/delegated-mcp.e2e-spec.ts > does not accept web or API credentials as delegated tokens 117ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A6 — no Authorization header gets 401 "Unauthorized" 113ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A6 — a Basic Authorization header gets 401 "Unauthorized" 95ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A6 — a malformed token gets 401 "Unauthorized" 74ms
+ ✓ test/delegated-mcp.e2e-spec.ts > bounds JSON input, fails closed on a reader outage, and throttles one IP 201ms
+ ✓ test/delegated-mcp.e2e-spec.ts > requests only read access in read mode and withholds unavailable writes 131ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A6 — an expired token gets 401 "Unauthorized" 76ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A6 — a token signed with another secret gets 401 "Unauthorized" 80ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A6 — diego's login token gets 401 "Unauthorized" 65ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A7 — GET /v1/mcp gets 405 62ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > A7 — DELETE /v1/mcp gets 405 73ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B1 — a key sees every tool 72ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > names the unit of calories, every nutrient and water in the food and log tools 73ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > publishes the numeric quantity range for logging and updating food 70ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B2 — a token with daily-log:read sees only ["get_daily_log"] 64ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B2 — a token with food-entries:read sees only ["get_food_entry"] 61ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B2 — a token with food-entries:write sees only ["delete_food_entry"] 64ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B2 — a token with food-entries:write serving-sizes:write sees only ["log_food","update_food_entry","delete_food_entry","create_serving_size"] 69ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B2 — a token with water-entries:read water-entries:write sees only ["log_water","get_water_entry","update_water_entry","delete_water_entry"] 63ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B2 — a token with serving-sizes:read sees only ["list_serving_sizes"] 68ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B3 — calling a tool outside the token's scopes 76ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for full access 102ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for read access 87ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B4 — discovery and execution agree for write access 93ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > B — discovering tools > B5 — log_food needs both writes before it can create a serving size 83ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > C — daily log > C1 — reading a day returns what GET /v1/daily-log returns 65ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > C — daily log > C2 — the day follows the given time zone 61ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > C — daily log > C3 — an empty day 65ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > C — daily log > C4 — ana's entries never show in diego's log 59ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > C — daily log > C5 — a date that is not YYYY-MM-DD is a tool error with the REST message 65ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > C — daily log > C5 — a date that does not exist is a tool error with the REST message 58ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > C — daily log > C5 — an unknown time zone is a tool error with the REST message 60ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D1 — logging food with a serving size name, per serving 69ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > logs quantity 0.01 with totals 1.5 kcal and 0.12 g 63ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > logs quantity 0.5 with totals 75 kcal and 6 g 63ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > logs quantity 1.5 with totals 225 kcal and 18 g 62ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > logs quantity 2.62 with totals 393 kcal and 31.44 g 60ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > logs quantity 20 with totals 3000 kcal and 240 g 59ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D2 — an existing serving size is reused after normalizing 59ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D3 — logging on another day 60ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D4 — reading one entry, per serving 60ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D5 — updating an entry replaces its fields and keeps its time 58ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D6 — deleting an entry 59ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D7 — a blank name is a tool error with the shared message 63ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D7 — a name over the maximum is a tool error with the shared message 60ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D7 — a blank serving size is a tool error with the shared message 57ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D7 — calories over the maximum is a tool error with the shared message 56ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > D7 — calories with three decimals is a tool error with the shared message 60ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > returns an MCP tool error for quantity 0 with >=0.01 62ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > returns an MCP tool error for quantity 2.625 with Can have two decimals 64ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > returns an MCP tool error for quantity 20.01 with <=20 62ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > D — food entries > returns an MCP tool error for quantity 21 with <=20 67ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > E — water entries > E1 — logging water in US fl oz 58ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > E — water entries > E1b — a retry with the same requestId logs food and water once 61ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > E — water entries > reports deleted requests per entry type and leaves the day empty 66ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > E — water entries > E2 — logging water on another day 57ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > E — water entries > E3 — reading, updating and deleting water 64ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > E — water entries > E4 — no amount is a tool error with the shared message 56ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > E — water entries > E4 — an amount over the maximum is a tool error with the shared message 56ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > E — water entries > E4 — an amount with two decimals is a tool error with the shared message 63ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > F — serving sizes > F1 — listing serving sizes 81ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > F — serving sizes > F2 — creating a serving size, or getting the existing one 57ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > G — ownership and missing entries > G1 — ana's entry in get_food_entry answers like a missing one 74ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > G — ownership and missing entries > G1 — ana's entry in update_food_entry answers like a missing one 75ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > G — ownership and missing entries > G1 — ana's entry in delete_food_entry answers like a missing one 75ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > G — ownership and missing entries > G1 — ana's entry in get_water_entry answers like a missing one 73ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > G — ownership and missing entries > G1 — ana's entry in update_water_entry answers like a missing one 81ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > G — ownership and missing entries > G1 — ana's entry in delete_water_entry answers like a missing one 74ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > G — ownership and missing entries > G1 — a missing entry in get_food_entry answers like a missing one 75ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > G — ownership and missing entries > G1 — a missing entry in get_water_entry answers like a missing one 76ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M1 — a token with weight-entries:read sees get_weight_history and not log_weight 53ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M2 — a token with weight-entries:write sees log_weight 53ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M3 — no tool changes the weight goal or deletes a weight 57ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M4 — log_weight without a date logs today's weight in the given time zone 60ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M5 — log_weight again the same day replaces today's weight 62ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M6 — log_weight logs the weight of a past day 57ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M7 — log_weight on a past day already logged replaces that day's weight 59ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M8 — log_weight on tomorrow is a tool error and logs nothing 60ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M9 — a weight under 50 is a tool error and logs nothing 57ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M9 — a weight over 999 is a tool error and logs nothing 54ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M9 — a weight with two decimals is a tool error and logs nothing 59ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M10 — get_weight_history answers what the page shows, as GET /v1/weight-history does 65ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M11 — get_weight_history answers the weights of a range, with their trend 56ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M12 — without a goal, get_weight_history answers no goal and no figures that need one 56ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > weight > M13 — ana's weights never show in diego's history 69ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > get_product > F1 — get_product is listed last, for tokens with "products:read" 59ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > get_product > F2 — get_product answers the same model as the API 54ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > get_product > F3 — an invalid barcode comes back as a tool error 56ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > get_product > F3 — a product Open Food Facts does not have comes back as a tool error 53ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > get_product > F3 — Open Food Facts answering 500 comes back as a tool error 56ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > get_product > F4 — get_product with {} comes back as an invalid barcode 71ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > get_product > F4 — get_product with {"barcode":null} comes back as an invalid barcode 54ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > get_product > F4 — get_product with {"barcode":3017620422003} comes back as an invalid barcode 54ms
+ ✓ test/mcp.e2e-spec.ts > MCP (e2e) > get_product > F5 — a token without "products:read" neither lists nor runs get_product 58ms
+ Test Files  2 passed (2)
+      Tests  105 passed (105)
+   Duration  7.47s (tests 87%, import 11%, transform 2%)
+Exit status: 0
+2026-12-14T17:40:51+00:00
+Head 67e8f09658e3982cc023dabc809b4ca253997eaf

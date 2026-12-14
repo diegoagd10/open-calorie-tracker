@@ -1,0 +1,11 @@
+{
+  "sha": "b4fb28265008fea13cf2a7965a449526582babe6",
+  "phase": "before",
+  "started": "2026-12-14T17:40:13.358Z",
+  "scope": "Loopback Nest with a disposable SQLite database, signed synthetic clients, two synthetic owners, PKCE, no external service.",
+  "checks": [],
+  "passed": true,
+  "mcpWithoutCredential": 404,
+  "keyTools": 14,
+  "finished": "2026-12-14T17:40:15.517Z"
+}
