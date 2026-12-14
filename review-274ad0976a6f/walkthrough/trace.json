@@ -1,0 +1,99 @@
+{
+  "sha": "274ad0976a6fc07d0cf8e4701eaa6dfc67508459",
+  "started": "2026-12-14T18:04:53.957Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "granted-tools",
+      "tag": "Available tools",
+      "call": "tools/list",
+      "args": "Use the permissions granted to this client.",
+      "status": "2 tools available",
+      "rows": [
+        [
+          "get_meals",
+          "Read"
+        ],
+        [
+          "get_food_entry",
+          "Read"
+        ]
+      ],
+      "conclusion": "This client can read its owner’s food entries. It has no write permission."
+    },
+    {
+      "step": 2,
+      "source": "daily-food",
+      "tag": "Daily food",
+      "call": "get_meals",
+      "args": "2026-12-14  ·  UTC",
+      "status": "1 food entry returned",
+      "rows": [
+        [
+          "Name",
+          "Oatmeal"
+        ],
+        [
+          "Energy",
+          "150 kcal"
+        ],
+        [
+          "Serving size",
+          "bowl"
+        ]
+      ],
+      "conclusion": "The diary includes water. The client receives the food entry only."
+    },
+    {
+      "step": 3,
+      "source": "owner-only",
+      "tag": "Access by entry ID",
+      "call": "get_food_entry",
+      "args": "Request a record from each of two local users.",
+      "status": "Only the owner’s record is visible",
+      "rows": [
+        [
+          "Owner’s entry",
+          "Oatmeal"
+        ],
+        [
+          "Other owner’s entry",
+          "Denied"
+        ],
+        [
+          "Private fields returned",
+          "0"
+        ]
+      ],
+      "conclusion": "The other account’s entry stays private. The visible diary is unchanged."
+    },
+    {
+      "step": 4,
+      "source": "write-refused",
+      "tag": "Hidden tool",
+      "call": "log_food",
+      "args": "Try to add Greek yogurt with read access only.",
+      "status": "Write permission required",
+      "denied": true,
+      "rows": [
+        [
+          "Tool result",
+          "Refused"
+        ],
+        [
+          "New food entries",
+          "0"
+        ],
+        [
+          "New serving sizes",
+          "0"
+        ]
+      ],
+      "conclusion": "A direct call to the hidden write tool fails. The diary still has one food entry."
+    }
+  ],
+  "passed": true,
+  "frames": 111,
+  "finished": "2026-12-14T18:05:08.186Z"
+}

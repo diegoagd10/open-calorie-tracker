@@ -1,0 +1,35 @@
+{
+  "title": "Read breakfast without write access",
+  "ui": "The left pane is a local MCP client with a synthetic read-only grant. The right pane is the live Food Log. The client sees the owner’s oatmeal and cannot read another owner’s entry.",
+  "action": "Watch the final request. Calling log_food directly is refused. Greek yogurt never appears in the diary and no serving size is added. This is a local signed-client rehearsal.",
+  "links": [
+    [
+      "Recorded actions",
+      "walkthrough/trace.json"
+    ],
+    [
+      "Two client profiles",
+      "probes/compat-mcp.json"
+    ]
+  ],
+  "head": "274ad0976a6fc07d0cf8e4701eaa6dfc67508459",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Read breakfast without write access",
+    "ui": "The left pane is a local MCP client with a synthetic read-only grant. The right pane is the live Food Log. The client sees the owner’s oatmeal and cannot read another owner’s entry.",
+    "action": "Watch the final request. Calling log_food directly is refused. Greek yogurt never appears in the diary and no serving size is added. This is a local signed-client rehearsal.",
+    "movie": "focus-ui/focus.mp4",
+    "first": "focus-ui/01-granted-tools.png",
+    "last": "focus-ui/04-write-refused.png",
+    "links": [
+      [
+        "Recorded actions",
+        "walkthrough/trace.json"
+      ],
+      [
+        "Two client profiles",
+        "probes/compat-mcp.json"
+      ]
+    ]
+  }
+}
