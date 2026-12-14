@@ -1,0 +1,50 @@
+{
+  "category": "Client identity",
+  "title": "Verify the two allowed client profiles",
+  "ui": "The public website stays unchanged. The issuer checks the client identity and exact callback before starting an approval.",
+  "action": "The network probe fetched public client metadata only. A separate local SDK exercise checked token exchange and renewal. Neither provider account was connected.",
+  "source": "Public metadata · local issuer",
+  "tests": [
+    "red",
+    "green",
+    "27 failed",
+    "44 passed"
+  ],
+  "links": [
+    [
+      "Metadata requests",
+      "probes/network-proof.json"
+    ],
+    [
+      "Local exchange",
+      "probes/after-grants.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Resolve the Claude profile",
+      "HTTP 200",
+      "The issuer accepted the exact identity and registered callback. Claude uses a public client profile."
+    ],
+    [
+      "Resolve the ChatGPT profile",
+      "HTTP 200",
+      "The second profile requires the registered callback and a signed client assertion for token exchange."
+    ],
+    [
+      "Use local signing keys for the exchange",
+      "Fixture accepted",
+      "The isolated test covers the exchange and refresh without sending a user credential to either provider."
+    ]
+  ],
+  "head": "d89cf748bd7e62abcfcece50cfc52aa51a9a9c99",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
