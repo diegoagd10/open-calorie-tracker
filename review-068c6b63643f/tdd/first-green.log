@@ -1,0 +1,28 @@
+2026-12-14T15:58:47+00:00
+ae7b43611d5d20d6ac0665e3cf10d825fd734a2a
+M  apps/api/src/auth/access-token.guard.ts
+M  apps/api/src/auth/access-token.spec.ts
+A  apps/api/src/auth/access-tokens.ts
+M  apps/api/src/auth/api-keys/api-key-access.ts
+M  apps/api/src/auth/auth.module.ts
+M  apps/api/src/auth/auth.service.ts
+A  apps/api/src/auth/web/manual-web-provider.ts
+A  apps/api/src/auth/web/web-provider.ts
+M  apps/api/src/settings/password/password.controller.ts
+M  apps/api/src/users/users.service.ts
+24104ea0406b3ae67951c2005c36c047eda469b4
+6b9195691e962209cdadb8be225ced8dc8c4891c
+d734fa7040a8a1065a18d1c2aef4ef1be304d548
+Command: pnpm --filter api exec vp test run src/auth/web/web-provider.spec.ts test/settings/password.e2e-spec.ts -t web\ provider\ coordination\|allows\ just\ one\ change
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+
+ Test Files  2 passed (2)
+      Tests  4 passed | 18 skipped (22)
+   Start at  10:58:47
+   Duration  672ms (import 53%, tests 35%, transform 11%, worker 1%)
+
+Exit status: 0
+2026-12-14T15:58:48+00:00
+Head ae7b43611d5d20d6ac0665e3cf10d825fd734a2a

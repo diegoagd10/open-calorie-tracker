@@ -1,0 +1,16 @@
+2026-12-14T16:00:09.147426+00:00 LoginLock negative control in isolated P06 checkout
+Original SHA-256 44138e51012a7a6d8fdfad508e491ae225a8127ff5db759d63bf7b25c0d49297
+Mutation: Refuse the fifth valid slot, preserving the configured bound.
+Exit status: 1
+PASS  GuessLimit holds in all 469 states
+PASS  LockHolds holds in all 469 states
+PASS  NotShutOut holds in all 469 states
+FAIL  The replay on AuthService.login failed
+AssertionError: expected [ 'ArriveWrong: checking', …(4) ] to deeply equal [ 'ArriveWrong: checking', …(4) ]
+    "ArriveWrong: checking",
+    "ArriveWrong: checking",
+    "ArriveWrong: checking",
+-   "ArriveWrong: checking",
++   "ArriveWrong: refused 429",
+Restored SHA-256 44138e51012a7a6d8fdfad508e491ae225a8127ff5db759d63bf7b25c0d49297
+2026-12-14T16:00:13.646422+00:00

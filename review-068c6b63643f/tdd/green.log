@@ -1,0 +1,18 @@
+2026-12-14T16:01:25+00:00
+068c6b63643f6cf3ef4b3978b314b287cba2bd95
+e94c40d7df916608e3bc5b40544ddf40cbe148ce
+6b9195691e962209cdadb8be225ced8dc8c4891c
+d734fa7040a8a1065a18d1c2aef4ef1be304d548
+Command: pnpm --filter api exec vp test run src/auth/web/web-provider.spec.ts test/settings/password.e2e-spec.ts -t web\ provider\ coordination\|allows\ just\ one\ change
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+
+ Test Files  2 passed (2)
+      Tests  4 passed | 18 skipped (22)
+   Start at  11:01:26
+   Duration  560ms (import 53%, tests 40%, transform 6%, worker 1%)
+
+Exit status: 0
+2026-12-14T16:01:26+00:00
+Head 068c6b63643f6cf3ef4b3978b314b287cba2bd95

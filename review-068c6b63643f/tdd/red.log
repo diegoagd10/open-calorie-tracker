@@ -1,0 +1,105 @@
+2026-12-14T15:57:36+00:00
+ae7b43611d5d20d6ac0665e3cf10d825fd734a2a
+24104ea0406b3ae67951c2005c36c047eda469b4
+6b9195691e962209cdadb8be225ced8dc8c4891c
+d734fa7040a8a1065a18d1c2aef4ef1be304d548
+Command: pnpm --filter api exec vp test run src/auth/web/web-provider.spec.ts test/settings/password.e2e-spec.ts -t web\ provider\ coordination\|allows\ just\ one\ change
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ❯ src/auth/web/web-provider.spec.ts (3 tests | 3 failed) 7ms
+   ❯ web provider coordination (3)
+     × returns only the provider credential from registration and login 2ms
+     × releases a failed provider call without consuming a password attempt 3ms
+     × queues password changes by owner across sessions and continues after a failure 0ms
+ ❯ test/settings/password.e2e-spec.ts (19 tests | 1 failed | 18 skipped) 191ms
+   ❯ settings: password (e2e) (19)
+     ❯ PUT /v1/settings/password (19)
+       × allows just one change when two sessions submit the same current password 190ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/settings/password.e2e-spec.ts > settings: password (e2e) > PUT /v1/settings/password > allows just one change when two sessions submit the same current password
+AssertionError: expected [ 204, 204 ] to deeply equal [ 204, 403 ]
+
+- Expected
++ Received
+
+  [
+    204,
+-   403,
++   204,
+  ]
+
+ ❯ test/settings/password.e2e-spec.ts:81:62
+     79|         change(withNewPassword(alternative), second),
+     80|       ])
+     81|       expect([one.status, two.status].sort((a, b) => a - b)).toEqual([…
+       |                                                              ^
+     82|
+     83|       expect(await loginStatus(PASSWORD)).toBe(401)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/auth/web/web-provider.spec.ts > web provider coordination > returns only the provider credential from registration and login
+TypeError: this.users.register is not a function
+ ❯ AuthService.register src/auth/auth.service.ts:79:37
+     77|
+     78|   async register(input: RegisterInput): Promise<LoginResponse> {
+     79|     const userId = await this.users.register(input)
+       |                                     ^
+     80|     return { accessToken: await this.issueAccessToken(webActor(userId)…
+     81|   }
+ ❯ src/auth/web/web-provider.spec.ts:31:37
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/auth/web/web-provider.spec.ts > web provider coordination > releases a failed provider call without consuming a password attempt
+AssertionError: expected TypeError: this.users.findByUsername is n… to be Error: offline // Object.is equality
+
+- Expected
++ Received
+
+- Error {
+-   "message": "offline",
++ TypeError {
++   "message": "this.users.findByUsername is not a function",
+  }
+
+ ❯ src/auth/web/web-provider.spec.ts:43:28
+     41|     const attempt = () => auth.login(login, '127.0.0.1')
+     42|
+     43|     await expect(attempt()).rejects.toBe(offline)
+       |                            ^
+     44|     for (const status of [401, 401, 401, 401, 423, 423]) {
+     45|       await expect(attempt()).rejects.toMatchObject({ status })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/auth/web/web-provider.spec.ts > web provider coordination > queues password changes by owner across sessions and continues after a failure
+TypeError: this.users.findById is not a function
+ ❯ AuthService.changePassword src/auth/auth.service.ts:87:35
+     85|     { currentPassword, newPassword }: ChangePasswordInput,
+     86|   ): Promise<void> {
+     87|     const user = await this.users.findById(userId)
+       |                                   ^
+     88|     if (user === undefined || !(await verifyPassword(currentPassword, …
+     89|       throw new ForbiddenException(INCORRECT_CURRENT_PASSWORD_MESSAGE)
+ ❯ src/auth/web/web-provider.spec.ts:63:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed | 18 skipped (22)
+   Start at  10:57:36
+   Duration  600ms (import 50%, tests 27%, transform 22%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in ~/.codex/worktrees/oct-auth-p06/
+  │ open-calorie-tracker/apps/api
+
+Exit status: 1
+2026-12-14T15:57:37+00:00
+Head ae7b43611d5d20d6ac0665e3cf10d825fd734a2a

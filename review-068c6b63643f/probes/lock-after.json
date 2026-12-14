@@ -1,0 +1,37 @@
+{
+  "commit": "068c6b63643f6cf3ef4b3978b314b287cba2bd95",
+  "clean": true,
+  "at": "2026-12-14T16:01:25.268Z",
+  "server": "Nest HTTP on loopback, in-memory SQLite, synthetic users, controlled Date",
+  "register": 201,
+  "mixedCaseWrong": [
+    401,
+    401,
+    401,
+    401,
+    423
+  ],
+  "correctAfter899s": 423,
+  "correctAfter900s": 200,
+  "passwordChange": 204,
+  "oldThenNew": [
+    401,
+    200
+  ],
+  "originalSessions": [
+    200,
+    200
+  ],
+  "racingChanges": [
+    204,
+    403
+  ],
+  "racingLogins": [
+    200,
+    401
+  ],
+  "sessionsAfterRace": [
+    200,
+    200
+  ]
+}
