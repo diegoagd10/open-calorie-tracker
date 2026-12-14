@@ -1,7 +1,7 @@
 # Deploying Open Calorie Tracker
 
 Production runs on **svc-master**, a UGREEN NAS running UGOS Pro, behind the NAS's Cloudflare
-tunnel. Every merge to `main` deploys itself once CI passes. Images are built on GitHub, never on
+tunnel. Automatic deployment from `main` requires passing CI and `DEPLOY_ON_MERGE=true`. Images are built on GitHub, never on
 the server.
 
 ## How a deploy runs
@@ -271,26 +271,81 @@ secrets. Confirm the latest password and any new account still work. Never resto
 passwords. If the outcome is unclear, preserve the hold and reconcile the marker, journal and
 schema before reopening traffic.
 
-## Private OAuth reader
+## Rehearse OAuth over HTTPS
 
-Connector access defaults to `OCT_MCP_OAUTH=off`. The API ignores unused OAuth variables in
-this mode. This revision has no public OAuth routes. Keep production disabled.
+Keep production in `OCT_MCP_OAUTH=off`. Only use a separately approved rehearsal stack. Create one disposable database through the bridge and conversion procedure above, and another through first registration. Use synthetic owners. Keep the original server, its credentials and its tunnel routes out of the rehearsal.
 
-For an isolated rehearsal, supply the existing API settings and four values to the API process
-alone. Choose the exact HTTPS origin without a path or trailing slash in `OCT_PUBLIC_API_ORIGIN`.
-Generate separate random values for `OCT_ISSUER_SECRET` and `OCT_TOKEN_HASH_KEY` using
-`openssl rand -hex 32` for each. Keep both stable and independent of the JWT, web and API key
-secrets. Set `OCT_READER_FILE` to an absolute path in a dedicated owner-only directory (0700)
-outside the repository and outside SQLite. Keep credentials and intermediate files private.
+1. Hold deployment. Install the reviewed Compose file alongside the target’s override and private environment file on the rehearsal host. A new image alone leaves those files unchanged. Keep `.env` at 0600 and the data and deployment directories at 0700. Check ACLs. Set `OCT_MCP_OAUTH=off`, run `docker compose config -q`, and recreate both containers. Check that only the API receives the web, JWT, API key and OAuth settings. Compare environment names and presence in memory. Never print the full environment, rendered configuration, container inspection or secret file.
+2. Use one API process per database. Keep the host ports on loopback or remove them on an isolated test network. Terminate TLS with a verified certificate on port 443. Set `OCT_PUBLIC_API_ORIGIN` to that exact HTTPS origin without a path, query, fragment, trailing slash or explicit default port. A hostname change requires a newly provisioned reader and new client approvals.
+3. Put the consent and MCP listener on its own host. Require that exact Host, preserve Origin, the challenge and the consent cookie, disable caching and deny all other paths and methods. Never expose `/v1`, Next, introspection or registration through this listener. Accept only these requests.
 
-Run `node dist/provision-reader.js` in the built API image under the deployment lock. Run only
-one provisioning command at a time. It registers one confidential client bound to the origin's
-`/mcp` resource. An interrupted run can resume using the same path and its `.pending` directory.
-Repeating the command checks the existing credential and fails on missing, disabled or altered
-client state. Never print the file, include it in verification output or send it to Next.
+   | Method       | Path                                                                                                                                     |
+   | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+   | GET          | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server/api/auth` |
+   | GET          | `/api/auth/oauth2/authorize`                                                                                                             |
+   | POST         | `/api/auth/oauth2/token`, `/api/auth/oauth2/revoke`, `/mcp`                                                                              |
+   | GET and POST | `/connect` without a query. POST requires the exact origin and the app verifies the intent cookie and CSRF token.                        |
 
-Use the deployment secret store to import `readerId` and `readerSecret` from this 0600 JSON file
-as `OCT_READER_ID` and `OCT_READER_SECRET`. A test API with `OCT_MCP_OAUTH=read` or `append` now
-verifies the reader at startup through the private SDK. No reader credentials belong in a request
-to the application. For rotation, provision a replacement at a new protected path, validate it,
-switch the API secret references, then retire the previous reader.
+4. Strip incoming forwarding headers. Set the verified caller address at the last trusted hop. For a tunnel, accept a single `CF-Connecting-IP` only from the authenticated tunnel peer on a private network. Set API `TRUST_PROXY` to the actual trusted sources. Verify that Next and the consent form see the same client IP and ignore a spoofed header. Test the per-minute limits separately for OAuth and MCP, 120 per IP and 600 per client. Limit OAuth forms and queries to 16 KiB and MCP bodies to 64 KiB.
+5. Use local metadata and signing keys for disconnected tests. An authorized hosted rehearsal also needs outbound HTTPS for the exact client documents and ChatGPT key set in [the client profiles](../apps/api/src/auth/oauth/clients.ts). Test again after a cold restart. The SDK can revalidate metadata while checking an active grant. If that lookup fails, access can be denied even when discovery and health pass.
+
+### Private OAuth reader
+
+Generate separate random `OCT_ISSUER_SECRET` and `OCT_TOKEN_HASH_KEY` values with `openssl rand -hex 32` for each. Keep them independent of `JWT_SECRET`, `OCT_WEB_SECRET`, `API_KEY_SECRET` and the reader. Supply the origin and those keys to the API only. Keep them stable across normal restarts.
+
+Under the deployment lock, stop writers. Mount a dedicated private directory outside the database and checkout into one short-lived API container. The directory must belong to the container user, have mode 0700 and contain no symlinks. Set `READER_DIR` to its absolute path. With the reviewed image and environment in place, run the following once.
+
+```bash
+docker compose run --rm --no-deps -T \
+  -e OCT_MCP_OAUTH=off -e OCT_READER_FILE=/reader/active.json \
+  -v "${READER_DIR:?Set the protected reader directory}:/reader" \
+  api node dist/provision-reader.js
+```
+
+Repeat the same command to verify the existing credential or resume an interrupted provisioning with its `.pending` directory. Keep the resulting JSON file at 0600. Import `readerId` and `readerSecret` directly into the secret store as `OCT_READER_ID` and `OCT_READER_SECRET`. Only the one-off container uses `OCT_READER_FILE`.
+
+Set `OCT_MCP_OAUTH=read`, run `docker compose config -q` and recreate the services. A missing, disabled or mismatched reader must prevent startup. Check both health endpoints, native sign-in and the [OAuth recipe](../.claude/skills/verify-open-calorie-tracker/features/oauth.md) on each database. From outside the application network require 401 and the canonical resource challenge on an anonymous `POST /mcp` over HTTPS. Confirm a real authorized read. Use `append` only for the approved food-logging test and require fresh consent for writing.
+
+For rotation, use a new file in the protected directory. Verify it, switch both API secret references, recreate the API and repeat an authorized read before retiring the previous client. If verification fails, return to the previous reader with ingress closed. Once the replacement works, stop writers and retire the old reader in a transaction with foreign keys enabled. Bind both IDs privately. Require exactly one deleted row and recheck active and rejected introspection after restart.
+
+```sql
+DELETE FROM issuer_oauth_client
+WHERE clientId = :previous AND clientId <> :replacement
+  AND name = 'OCT internal reader';
+```
+
+### Pause, reduce or close access
+
+- **Pause.** Close the external listener, set the mode to `off` and recreate the API. Verify that discovery and delegated endpoints return 404 on the private API. Owners can still disconnect in Settings or use their web session on `DELETE /v1/settings/connections/<grantId>`. Unexpired grants can work again after a pause.
+- **Reduce.** Change `append` to `read` with ingress closed. Before serving, the API discards pending write approvals and closes write grants. Check that existing read-only clients work and earlier write credentials fail even after changing back to `append`.
+- **Emergency shutdown or permanent removal.** Close ingress immediately. Stop the API, workers and CLI writers under the deployment lock and set the mode to `off`. Preserve the current database and WAL. With approval for revocation, verify the target and schema, then run this transaction once against the stopped database using a client that halts on error. It revokes **every owner’s** grants and keeps the revision history. Do not reopen on any error.
+
+```sql
+PRAGMA foreign_keys = ON;
+BEGIN IMMEDIATE;
+DELETE FROM oauth_intents;
+DELETE FROM oauth_pending;
+UPDATE oauth_client_versions SET version = version + 1;
+UPDATE oauth_connections SET sub = NULL, revision = revision + 1,
+  revoked_at = CAST(ROUND(unixepoch('subsec') * 1000) AS INTEGER)
+WHERE revoked_at IS NULL;
+UPDATE oauth_subjects SET sub = NULL, authorization_code_id = NULL;
+DELETE FROM issuer_verification;
+DELETE FROM issuer_user;
+COMMIT;
+```
+
+Require zero live bindings, pending approvals, intents, technical users, issuer sessions, verification codes, consents, access tokens and refresh tokens. Check integrity and foreign keys. Restart in `off` mode. Verify owner access and an empty connection list. In rehearsal only, briefly enable read access and confirm the old tokens fail, then return to `off`.
+
+### Recover after physical data loss
+
+An image failure follows [the normal recovery procedure](#recover-an-unhealthy-release) on the **latest** database. Restoration requires separate approval for data loss.
+
+1. Close ingress. Record a maintenance hold outside SQLite and preserve the latest data, WAL and deployment journal. Work on an isolated restore with no other writers. Validate integrity, foreign keys and the migration journal. Convert older copies offline if needed. Keep the original cutover instant. If that instant cannot be verified, keep access closed.
+2. Reconcile every later write and revocation, including passwords, diary changes and API keys. Check owner and native account pairing by ID. Block access for uncertain credentials pending authorized recovery. Keep an account or installation closed if the current password cannot be established. Preserve `API_KEY_SECRET` for verified keys and withhold any key of uncertain status until reissued.
+3. Apply the emergency revocation transaction to the recovered copy. Purge `ba_session` and `ba_verification` and retire all restored internal readers. Rotate the external token HMAC, issuer, web session and JWT secrets together while offline. Provision a new reader. Keep issuer, audience and the original cutover time intact.
+4. Require old sessions, JWTs, removed keys, access and refresh tokens to fail. Verify the current password, a retained API key, the diary, both MCP paths and the absence of restored grants. Follow the [recovery recipe](../.claude/skills/verify-open-calorie-tracker/features/recovery.md). Only release the maintenance hold after all checks pass and the authorized operator accepts reconciliation.
+
+### Monitor without storing requests
+
+Count outcomes by surface, provider, known client and coarse error category. Alert on unexpected 5xx, shifts in 401, 403, 423 or 429 responses, revision mismatches, excess permissions or acceptance of a retired session. Close the affected route and repeat the recovery checks on a security or data failure. Disable request logging, tracing and dumps at the proxy, tunnel and backend. Exclude headers, cookies, credentials, callback URLs, query strings, request bodies, verifiers, diary data and personal identifiers from logs, metrics and evidence.

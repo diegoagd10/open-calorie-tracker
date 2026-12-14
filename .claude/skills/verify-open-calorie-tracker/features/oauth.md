@@ -42,6 +42,13 @@ All eight connector requests must return 404. The final Settings request must re
 
 Run `pnpm --filter api exec vp test run test/mode.e2e-spec.ts test/oauth-http.e2e-spec.ts test/oauth-flow.e2e-spec.ts` with dependencies installed. The tests create isolated SQLite fixtures for read and append modes and exercise simulated client metadata, authorization, token exchange, renewal and removal. They use no hosted client account.
 
+For an authorized HTTPS rehearsal, follow [the deployment procedure](../../../../deploy/README.md#rehearse-oauth-over-https) on both an imported owner and a newly registered owner. Use separate synthetic databases. Keep production off.
+
+1. Run `node --test .claude/skills/verify-open-calorie-tracker/compose.spec.ts` with the Compose plugin installed. This renders dummy settings and verifies that the web app and verification stack receive no issuer credentials.
+2. Reach the dedicated HTTPS origin from outside the API network on port 443. Check the certificate and exact hostname. Require 401 on `POST /mcp` without credentials, with `WWW-Authenticate` pointing to the configured protected resource metadata. Both resource paths must name the same issuer. The issuer must omit registration and introspection endpoints.
+3. Use local client metadata for an offline rehearsal. Complete an S256 flow for each client, including a signed client assertion for ChatGPT. Check reduced access, explicit consent for logging and offline access, renewal, and actual tool access after a reader rotation and restart. Switching to `read` must retire earlier write authority. Switching back must not revive it.
+4. Return to `off`. Confirm 404 on the connector surface, then disconnect an existing app in Settings. Recheck on reload. Follow the emergency procedure before retiring an issuer permanently. Capture only mode, status codes, aggregate counts and the application revision.
+
 ## Gotchas
 
 - Do not enable connectors on a shared installation for this recipe. The local fixture does not establish compatibility with hosted accounts.
