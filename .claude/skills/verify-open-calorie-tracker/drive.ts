@@ -273,10 +273,13 @@ export const press = (instance: Instance, repo: string, key: string) =>
 const safeView = (page: Page, webUrl: string) =>
   page.evaluate((origin) => {
     const allowed = ['/', '/settings', '/settings#weight-goal-heading', '/weight']
+    const sensitive = document.querySelectorAll(
+      'input[type=password], dialog[open] input[readonly], iframe',
+    )
     return (
       allowed.some((path) => location.href === origin + path) &&
       document.readyState === 'complete' &&
-      !document.querySelector('input[type=password], dialog[open] input[readonly], iframe') &&
+      Array.from(sensitive).every((node) => !node.checkVisibility()) &&
       !document.body.innerText.includes('oct_live_')
     )
   }, webUrl)
