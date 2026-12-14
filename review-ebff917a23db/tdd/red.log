@@ -1,0 +1,51 @@
+2026-12-14T15:39:19+00:00
+5aaedc5ae9c236be679d0a1e42f8b9092de71592
+Command: flock /tmp/oct-chain/web.lock pnpm --filter web exec vp test run --config /tmp/oct-chain/p01/tdd/unit.config.mjs test/logout.e2e-spec.ts -t summarizes\ a\ session\ cookie
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ test/logout.e2e-spec.ts (17 tests | 1 failed | 16 skipped) 5ms
+   × summarizes a session cookie without exposing its value 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/logout.e2e-spec.ts > summarizes a session cookie without exposing its value
+AssertionError: expected { name: 'access_token', …(7) } to deeply equal { Object (path, expires, ...) }
+
+- Expected
++ Received
+
+  {
++   "domain": "localhost",
+    "expires": 1800000000,
+    "httpOnly": true,
++   "name": "access_token",
+    "path": "/",
+    "sameSite": "Strict",
+    "secure": true,
++   "value": "synthetic-marker",
+  }
+
+ ❯ test/logout.e2e-spec.ts:32:40
+     30|   }
+     31|
+     32|   expect(await sessionCookie(context)).toEqual({
+       |                                        ^
+     33|     path: '/',
+     34|     expires: 1_800_000_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 16 skipped (17)
+   Start at  10:39:19
+   Duration  452ms (import 74%, transform 24%, tests 1%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in ~/.codex/worktrees/oct-auth-
+  │ implementation/open-calorie-tracker/apps/web
+
+Exit status: 1
+2026-12-14T15:39:19+00:00

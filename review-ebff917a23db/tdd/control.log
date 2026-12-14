@@ -1,0 +1,14 @@
+2026-12-14T15:41:39+00:00
+ebff917a23db538f572ef0a001397f81ed1fbd92
+Command: pnpm --filter api exec vp test run test/mcp.e2e-spec.ts -t second\ 600\ after\ issuance
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 94 skipped (95)
+   Start at  10:41:39
+   Duration  515ms (import 50%, tests 35%, transform 14%, worker 1%)
+
+Exit status: 0
+2026-12-14T15:41:40+00:00

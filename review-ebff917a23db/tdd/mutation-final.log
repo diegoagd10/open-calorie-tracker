@@ -1,0 +1,45 @@
+2026-12-14T15:41:38+00:00
+ebff917a23db538f572ef0a001397f81ed1fbd92
+Command: pnpm --filter api exec vp test run --config /tmp/oct-chain/p01/tdd/expiry-mutation.config.mjs test/mcp.e2e-spec.ts -t second\ 600\ after\ issuance
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ❯ test/mcp.e2e-spec.ts (95 tests | 1 failed | 94 skipped) 176ms
+   ❯ MCP (e2e) (95)
+     ❯ A — connecting (16)
+       × keeps the token scoped after revocation until second 600 after issuance 175ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/mcp.e2e-spec.ts > MCP (e2e) > A — connecting > keeps the token scoped after revocation until second 600 after issuance
+AssertionError: expected 200 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 200
+
+ ❯ test/mcp.e2e-spec.ts:249:38
+    247|
+    248|       vi.setSystemTime(at(600_000))
+    249|       expect((await water()).status).toBe(401)
+       |                                      ^
+    250|       expect((await rpc('tools/list', {}, token)).status).toBe(401)
+    251|     })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 94 skipped (95)
+   Start at  10:41:38
+   Duration  526ms (import 49%, tests 38%, transform 13%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in ~/.codex/worktrees/oct-auth-
+  │ implementation/open-calorie-tracker/apps/api
+
+Exit status: 1
+2026-12-14T15:41:39+00:00

@@ -1,0 +1,14 @@
+2026-12-14T15:41:38+00:00
+ebff917a23db538f572ef0a001397f81ed1fbd92
+Command: flock /tmp/oct-chain/web.lock pnpm --filter web exec vp test run --config /tmp/oct-chain/p01/tdd/unit.config.mjs test/logout.e2e-spec.ts -t summarizes\ a\ session\ cookie
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 16 skipped (17)
+   Start at  10:41:38
+   Duration  357ms (import 87%, transform 11%, tests 1%, worker 1%)
+
+Exit status: 0
+2026-12-14T15:41:38+00:00

@@ -1,0 +1,16 @@
+0bb8403d079507f7c73ca365792792bb2ea08153 2026-12-14T10:27:23-05:00 Merge pull request #73 from diegoagd10/codex/auth-architecture-plan
+5aaedc5ae9c236be679d0a1e42f8b9092de71592 2026-12-14T10:38:12-05:00 test(auth): expose cookie values in the existing session test helper
+ebff917a23db538f572ef0a001397f81ed1fbd92 2026-12-14T10:41:38-05:00 test(auth): pin session, key revocation and MCP contracts
+ apps/api/test/api-tokens.e2e-spec.ts        | 24 +++++++++++++--
+ apps/api/test/auth.e2e-spec.ts              | 42 ++++++++++++++++++++++---
+ apps/api/test/mcp.e2e-spec.ts               | 35 +++++++++++++++++++++
+ apps/api/test/register.e2e-spec.ts          | 17 +++++++++-
+ apps/api/test/settings/password.e2e-spec.ts | 18 ++++++-----
+ apps/web/test/login.e2e-spec.ts             | 27 ++++++++--------
+ apps/web/test/logout.e2e-spec.ts            | 48 ++++++++++++++++++++++++-----
+ apps/web/test/register.e2e-spec.ts          | 23 +++++++-------
+ apps/web/test/session.ts                    |  8 +++--
+ 9 files changed, 191 insertions(+), 51 deletions(-)
+Application source unchanged.
+The failing unit assertion reports the synthetic fixture string. These runs used no live credentials.
+The mutation changed expiry during one test run in memory. The control ran the same test against the unmodified source.
