@@ -1,23 +1,23 @@
-import { createBridgeApp } from './bridge-app.js'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
 import { expect, it, onTestFinished } from 'vite-plus/test'
+import { users } from '../src/db/schema.js'
 import { AuthService } from '../src/auth/auth.service.js'
 import { WebProvider } from '../src/auth/web/web-provider.js'
-import { withBearer } from './app.js'
+import { createTestApp, signAccessToken, withBearer } from './app.js'
 import { convertedWeb } from './converted-web.js'
 
-const manual = async () => {
-  const app = await createBridgeApp()
+const fresh = async () => {
+  const app = await createTestApp()
   onTestFinished(() => app.close())
   return app
 }
 
 it.each([
-  { provider: 'manual', start: manual },
-  { provider: 'Better Auth', start: async () => (await convertedWeb()).app },
+  { storage: 'fresh', start: fresh },
+  { storage: 'converted', start: async () => (await convertedWeb()).app },
 ])(
-  '$provider accepts one concurrent change per current password and preserves both sessions',
+  '$storage installation accepts one concurrent change per current password and preserves both sessions',
   async ({ start }) => {
     const app = await start()
     const auth = app.get(AuthService)
@@ -72,3 +72,13 @@ it.each([
     })
   },
 )
+
+it('rejects invalid credentials, API actors and a session whose owner is gone', async () => {
+  const { web, database } = await convertedWeb()
+  const password = randomUUID()
+  const { credential } = await web.signUp({ username: 'Ana', password, confirmPassword: password })
+  expect(await web.resolve(randomUUID())).toBeNull()
+  expect(await web.resolve(await signAccessToken({ scope: 'water-entries:read' }))).toBeNull()
+  await database.db.delete(users)
+  expect(await web.resolve(credential)).toBeNull()
+})

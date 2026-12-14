@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { z } from 'zod'
 import { Database } from './db/database.js'
-import { users } from './db/schema.js'
+import { resetNativeUsers } from './auth/web/better-auth/maintenance.js'
 
 const envSchema = z.object({
   NODE_ENV: z.string().optional(),
@@ -15,12 +15,7 @@ if (env.NODE_ENV === 'production') throw new Error('Refusing to reset a producti
 
 const database = await Database.connect(env.DATABASE_URL)
 try {
-  if (database.identity.kind === 'better-auth') {
-    const { resetNativeUsers } = await import('./auth/web/better-auth/maintenance.js')
-    await resetNativeUsers(database, database.identity.secret)
-  } else {
-    await database.db.delete(users)
-  }
+  await resetNativeUsers(database, database.identity.secret)
 } finally {
   database.close()
 }

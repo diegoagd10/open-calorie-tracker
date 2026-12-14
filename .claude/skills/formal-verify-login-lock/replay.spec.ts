@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { AccessTokens } from '../../../apps/api/src/auth/access-tokens.js'
 import { AuthService } from '../../../apps/api/src/auth/auth.service.js'
 import { JwtAccess } from '../../../apps/api/src/auth/jwt-access.js'
@@ -7,11 +7,11 @@ import { withLegacySessions } from '../../../apps/api/src/auth/web/legacy.js'
 import { userIdSchema } from '../../../apps/api/src/auth/policy/actors.js'
 import type * as NativeClient from '../../../apps/api/src/auth/web/better-auth/client.js'
 import { BetterAuthWebProvider } from '../../../apps/api/src/auth/web/better-auth/provider.js'
-import { ManualWebProvider } from '../../../apps/api/src/auth/web/manual-web-provider.js'
 import type { WebProvider, WebSession } from '../../../apps/api/src/auth/web/web-provider.js'
-import type { AppConfig } from '../../../apps/api/src/config/config.js'
-import type { Database } from '../../../apps/api/src/db/database.js'
+import { AppConfig } from '../../../apps/api/src/config/config.js'
+import { Database } from '../../../apps/api/src/db/database.js'
 import { UsersService } from '../../../apps/api/src/users/users.service.js'
+import { TEST_ENV } from '../../../apps/api/test/app.js'
 import { controlledLogin } from '../../../apps/api/test/controlled-login.js'
 import {
   ACCOUNT_LOCK_DURATION_SECONDS,
@@ -43,11 +43,6 @@ const { checks, verify } = vi.hoisted(() => {
   return { checks, verify }
 })
 
-vi.mock('../../../apps/api/src/auth/password.js', () => ({
-  hashPassword: () => Promise.resolve('hash'),
-  verifyPassword: verify,
-}))
-
 vi.mock('../../../apps/api/src/auth/web/better-auth/client.js', async (importOriginal) => ({
   ...(await importOriginal<typeof NativeClient>()),
   webClient: () => controlledLogin(verify),
@@ -57,23 +52,9 @@ const IP = '203.0.113.1'
 const RIGHT = 'right'
 const WRONG = 'wrong'
 
-const database = {
-  db: {
-    select: () => ({
-      from: () => ({
-        where: () => ({ get: () => Promise.resolve({ id: 1, passwordHash: 'hash' }) }),
-      }),
-    }),
-  },
-} as unknown as Database
-
-const config = {
-  jwt: {
-    secret: new TextEncoder().encode('test-secret-that-is-long-enough-for-hs256'),
-    issuer: 'api',
-    audience: 'web',
-  },
-} as AppConfig
+const config = AppConfig.fromEnv(TEST_ENV)
+const database = await Database.connect(config.databaseUrl, config.webSecret)
+afterAll(() => database.close())
 
 const fake: WebProvider = {
   signIn: ({ password }) =>
@@ -95,13 +76,9 @@ const providers = [
   {
     name: 'Better Auth',
     web: withLegacySessions(
-      new BetterAuthWebProvider(database, 'test', new UsersService(database)),
+      new BetterAuthWebProvider(database, config.webSecret, new UsersService(database)),
       new JwtAccess(new AccessTokens(config), database),
     ),
-  },
-  {
-    name: 'manual',
-    web: new ManualWebProvider(database, new UsersService(database), new AccessTokens(config)),
   },
 ]
 

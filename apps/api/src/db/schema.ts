@@ -22,7 +22,7 @@ const oncePerRequest = (
 const serialId = () => integer('id').primaryKey({ autoIncrement: true })
 const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' })
 
-export const webUserColumns = () => ({
+export const users = sqliteTable('users', {
   id: serialId(),
   username: text('username').notNull().unique(),
   displayUsername: text('display_username'),
@@ -33,8 +33,6 @@ export const webUserColumns = () => ({
   createdAt: timestamp('created_at'),
   updatedAt: timestamp('updated_at'),
 })
-
-export const users = sqliteTable('users', webUserColumns())
 
 export const webCutover = sqliteTable(
   'oct_cutover',

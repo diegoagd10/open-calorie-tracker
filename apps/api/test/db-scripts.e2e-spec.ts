@@ -23,8 +23,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { AppConfig } from '../src/config/config.js'
 import { rehearseCutover } from './web-cutover.js'
 import { TEST_ENV } from './app.js'
-import { bridgeDatabase } from './bridge-database.js'
-import { hashPassword } from '../src/auth/password.js'
+import { bridgeDatabase, previousHash } from './bridge-database.js'
 import { Database } from '../src/db/database.js'
 
 const apiDir = fileURLToPath(new URL('..', import.meta.url))
@@ -166,7 +165,7 @@ describe('database scripts (e2e)', () => {
     beforeEach(async () => {
       const bridge = await bridgeDatabase(databaseUrl)
       try {
-        const passwordHash = await hashPassword(PASSWORD)
+        const passwordHash = await previousHash(PASSWORD)
         await bridge.db.run(
           sql`INSERT INTO users(username,password_hash) VALUES('ana',${passwordHash})`,
         )
@@ -269,7 +268,7 @@ describe('database scripts (e2e)', () => {
       expect(existsSync(pending())).toBe(false)
       const current = await Database.connect(databaseUrl, secret)
       try {
-        expect(current.identity.kind).toBe('better-auth')
+        expect(current.identity.cutoff).toBeGreaterThan(0)
         expect(await current.db.all(sql`SELECT user_id FROM ba_account`)).toEqual([{ user_id: 1 }])
       } finally {
         current.close()

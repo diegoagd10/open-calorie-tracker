@@ -1,8 +1,9 @@
-import { SignJWT } from 'jose'
-import { describe, expect, it } from 'vite-plus/test'
+import { SignJWT, decodeJwt } from 'jose'
+import { describe, expect, expectTypeOf, it } from 'vite-plus/test'
 import { TEST_ENV } from '../../test/app.js'
 import { AppConfig } from '../config/config.js'
 import { AccessTokens } from './access-tokens.js'
+import { type ApiKeyActor, userIdSchema } from './policy/actors.js'
 
 const config = AppConfig.fromEnv(TEST_ENV)
 const { issuer, audience, secret } = config.jwt
@@ -20,8 +21,24 @@ const signed = (claims: Record<string, unknown>, alg = 'HS256', key = secret) =>
     .sign(key)
 
 describe('access token verification', () => {
-  it('accepts the web session without a scope claim', async () => {
-    expect(await tokens.verifyAccessToken(await signed({}))).toEqual({ kind: 'web', userId: 7 })
+  it('requires a recorded cutoff to accept an old web credential', async () => {
+    const cutoff = Math.floor(Date.now() / 1000)
+    const token = await signed({ iat: cutoff })
+    expect(await tokens.verifyAccessToken(token, cutoff)).toEqual({ kind: 'web', userId: 7 })
+    expect(await tokens.verifyAccessToken(token)).toBeNull()
+  })
+
+  it('issues ten-minute API credentials that verify independently of the web cutoff', async () => {
+    expectTypeOf<AccessTokens['issueAccessToken']>().parameter(0).toEqualTypeOf<ApiKeyActor>()
+    const actor: ApiKeyActor = {
+      kind: 'api-key',
+      userId: userIdSchema.parse(7),
+      scopes: ['water-entries:read'],
+    }
+    const token = await tokens.issueAccessToken(actor)
+    expect(await tokens.verifyAccessToken(token)).toEqual(actor)
+    const { exp, iat } = decodeJwt(token)
+    expect(exp).toBe(Number(iat) + 600)
   })
 
   it('keeps only the granted scopes on an API key actor', async () => {
@@ -53,14 +70,22 @@ describe('access token verification', () => {
     ['an unknown scope', { scope: 'water-entries:read unknown' }],
     ['an empty permission', { scope: 'water-entries:read  food-entries:read' }],
   ] as const)('rejects %s', async (_case, claims) => {
-    expect(await tokens.verifyAccessToken(await signed(claims))).toBeNull()
+    expect(
+      await tokens.verifyAccessToken(await signed({ scope: 'water-entries:read', ...claims })),
+    ).toBeNull()
   })
 
   it('rejects a token signed by another key', async () => {
-    expect(await tokens.verifyAccessToken(await signed({}, 'HS256', new Uint8Array(32)))).toBeNull()
+    expect(
+      await tokens.verifyAccessToken(
+        await signed({ scope: 'water-entries:read' }, 'HS256', new Uint8Array(32)),
+      ),
+    ).toBeNull()
   })
 
   it('rejects a different algorithm even with the right key', async () => {
-    expect(await tokens.verifyAccessToken(await signed({}, 'HS512'))).toBeNull()
+    expect(
+      await tokens.verifyAccessToken(await signed({ scope: 'water-entries:read' }, 'HS512')),
+    ).toBeNull()
   })
 })

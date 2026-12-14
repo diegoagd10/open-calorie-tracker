@@ -9,6 +9,8 @@ import { AppModule } from '../src/app.module.js'
 import { WebProvider } from '../src/auth/web/web-provider.js'
 import { AppConfig } from '../src/config/config.js'
 import { Database } from '../src/db/database.js'
+import { bridgeDatabase } from './bridge-database.js'
+import { rehearseCutover } from './web-cutover.js'
 import { TEST_ENV } from './app.js'
 
 export const createConvertedApp = async (config: AppConfig) => {
@@ -29,6 +31,12 @@ export const convertedWeb = async () => {
     DATABASE_URL: `file:${join(dir, 'isolated.sqlite')}`,
     OCT_WEB_SECRET: randomBytes(32).toString('hex'),
   })
+  const prior = await bridgeDatabase(config.databaseUrl)
+  try {
+    await rehearseCutover(prior.db, config)
+  } finally {
+    prior.close()
+  }
   const app = await createConvertedApp(config)
   onTestFinished(async () => {
     await app.close()

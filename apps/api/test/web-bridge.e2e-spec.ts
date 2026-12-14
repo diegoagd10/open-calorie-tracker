@@ -1,4 +1,4 @@
-import { createBridgeApp } from './bridge-app.js'
+import { bridgeDatabase, previousHash } from './bridge-database.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,13 +6,11 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import request from 'supertest'
 import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test'
-import { AccessTokens } from '../src/auth/access-tokens.js'
-import { userIdSchema } from '../src/auth/policy/actors.js'
 import { WebProvider } from '../src/auth/web/web-provider.js'
 import { AppConfig } from '../src/config/config.js'
 import { Database } from '../src/db/database.js'
 import { seedUser } from '../src/db/seed.js'
-import { TEST_ENV, withBearer } from './app.js'
+import { TEST_ENV, signAccessToken, withBearer } from './app.js'
 import { createConvertedApp } from './converted-web.js'
 import { rehearseCutover } from './web-cutover.js'
 
@@ -26,21 +24,19 @@ const fixture = async () => {
     DATABASE_URL: `file:${join(dir, 'bridge.db')}`,
     OCT_WEB_SECRET: randomBytes(32).toString('hex'),
   })
-  const legacy = await createBridgeApp(config)
-  onTestFinished(() => legacy.close())
-  const manual = legacy.get(Database)
+  const manual = await bridgeDatabase(config.databaseUrl)
+  onTestFinished(manual.close)
+  const digest = await previousHash(password)
+  await manual.db.run(sql`INSERT INTO users(username,password_hash) VALUES(${username},${digest})`)
   return { config, manual }
 }
 
 const migrated = async () => {
   const { config, manual } = await fixture()
-  const issue = (id: number) =>
-    new AccessTokens(config).issueAccessToken({ kind: 'web', userId: userIdSchema.parse(id) })
-  await seedUser(manual, { username, password })
-  const previous = await issue(1)
-  const missingOwner = await issue(2)
   const cutoff = await rehearseCutover(manual.db, config)
   manual.close()
+  const previous = await signAccessToken({ expiresAt: cutoff + 60 })
+  const missingOwner = await signAccessToken({ subject: '2', expiresAt: cutoff + 60 })
   const app = await createConvertedApp(config)
   onTestFinished(() => app.close())
   const database = app.get(Database)
@@ -57,23 +53,17 @@ const migrated = async () => {
   return { app, database, config, previous, missingOwner, cutoff, http, login, change, count }
 }
 
-describe('web provider selection on restart', () => {
-  it('reproduces the manual writer on an isolated bridge fixture', async () => {
-    const { config, manual } = await fixture()
-    manual.close()
-    const app = await createBridgeApp(config)
-    onTestFinished(() => app.close())
-    const http = request(app.getHttpServer())
-    const response = await http
-      .post('/v1/register')
-      .send({ username, password, confirmPassword: password })
-      .expect(201)
-    const { accessToken } = response.body as { accessToken: string }
-    expect(accessToken.split('.').length).toBe(3)
-    await withBearer(http.get('/v1/settings/profile'), accessToken).expect(200, { username })
-    expect(await app.get(Database).db.get(sql`SELECT count(*) AS n FROM ba_account`)).toEqual({
-      n: 0,
-    })
+describe('web sessions after migration', () => {
+  it('lets an inactive owner use the previous password through the native provider', async () => {
+    const { app, count } = await migrated()
+    const provider = app.get(WebProvider)
+    const session = await provider.signIn({ username: username.toUpperCase(), password })
+    expect(session?.actor.userId).toBe(1)
+    if (!session) throw new Error('Missing fixture session')
+    expect(session.credential.startsWith('oct_web_')).toBe(true)
+    await provider.end(session)
+    expect(await provider.resolve(session.credential)).toBeNull()
+    expect(await count()).toBe(0)
   })
 
   it.each([
@@ -88,7 +78,6 @@ describe('web provider selection on restart', () => {
     ['unpaired owner', true, 'DELETE FROM ba_account'],
   ] as const)('refuses a partial conversion with %s', async (_case, converted, statement) => {
     const { manual, config } = await fixture()
-    await seedUser(manual, { username, password })
     if (converted) await rehearseCutover(manual.db, config)
     await manual.db.run(sql.raw(statement))
     manual.close()
