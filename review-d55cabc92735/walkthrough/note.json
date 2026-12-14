@@ -1,0 +1,46 @@
+{
+  "category": "Connection revisions",
+  "title": "Protect a newer grant from an old disconnect",
+  "ui": "There is no connection list in this build. The storage test reproduces what happens when two browser tabs replace the same approval.",
+  "action": "Two independent SQLite handles competed to replace one grant. The original disconnect could not remove the winner. A later intentional disconnect retired both old subjects.",
+  "source": "Two SQLite connections",
+  "tests": [
+    "red",
+    "green",
+    "1 failed",
+    "18 passed"
+  ],
+  "links": [
+    [
+      "Race and restart",
+      "probes/compat-grants.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Approve a client for one owner",
+      "First grant",
+      "Creating the grant adds no owner session or technical issuer session."
+    ],
+    [
+      "Race two replacements",
+      "One winner",
+      "The database accepts one revision. A stale disconnect for the old grant leaves the replacement active."
+    ],
+    [
+      "Disconnect the winner and reopen",
+      "0 live grants",
+      "Neither retired subject regains access after reopening. The diary still contains 10,001 entries."
+    ]
+  ],
+  "head": "d55cabc927356e46bca288571efde9aedf43c977",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
