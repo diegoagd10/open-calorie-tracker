@@ -10,8 +10,17 @@ import { Reflector } from '@nestjs/core'
 import { type ApiScope, INSUFFICIENT_SCOPE_MESSAGE } from '@open-calorie-tracker/shared'
 import type { Request } from 'express'
 import { AuthService } from './auth.service.js'
+import type { RestActor } from './policy/actors.js'
 
-type AuthenticatedRequest = Request & { userId?: number }
+type AuthenticatedRequest = Request & { actor?: RestActor }
+
+export const bearerToken = (request: Request): string => {
+  const fields = request.headersDistinct['authorization']
+  const token =
+    fields?.length === 1 ? /^Bearer ([A-Za-z0-9._~+/-]+=*)$/.exec(fields[0] ?? '')?.[1] : undefined
+  if (token === undefined) throw new UnauthorizedException()
+  return token
+}
 
 export const RequiresScope = Reflector.createDecorator<ApiScope>()
 
@@ -24,27 +33,25 @@ export class AccessTokenGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>()
-    const [scheme, token] = request.headers.authorization?.split(' ') ?? []
-    const subject =
-      scheme === 'Bearer' && token ? await this.auth.verifyAccessToken(token) : undefined
-    if (subject === undefined) throw new UnauthorizedException()
+    const actor = await this.auth.verifyAccessToken(bearerToken(request))
+    if (actor === null) throw new UnauthorizedException()
 
-    if (subject.scopes !== undefined) {
+    if (actor.kind === 'api-key') {
       const required = this.reflector.getAllAndOverride(RequiresScope, [
         context.getHandler(),
         context.getClass(),
       ])
-      if (required === undefined || !subject.scopes.includes(required)) {
+      if (required === undefined || !actor.scopes.includes(required)) {
         throw new ForbiddenException(INSUFFICIENT_SCOPE_MESSAGE)
       }
     }
 
-    request.userId = subject.userId
+    request.actor = actor
     return true
   }
 }
 
 export const UserId = createParamDecorator(
   (_data: unknown, context: ExecutionContext) =>
-    context.switchToHttp().getRequest<AuthenticatedRequest>().userId,
+    context.switchToHttp().getRequest<AuthenticatedRequest>().actor?.userId,
 )
