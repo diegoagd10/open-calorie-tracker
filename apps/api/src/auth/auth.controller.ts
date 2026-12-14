@@ -10,7 +10,7 @@ import {
 } from '@open-calorie-tracker/shared'
 import { Body, Controller, HttpCode, HttpStatus, Ip, Post } from '@nestjs/common'
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js'
-import { ApiKeysService } from '../settings/api-keys/api-keys.service.js'
+import { ApiKeysService } from './api-keys/api-keys.service.js'
 import { AuthService } from './auth.service.js'
 
 @Controller('v1')

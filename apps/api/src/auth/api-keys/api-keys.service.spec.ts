@@ -7,8 +7,8 @@ import { AppConfig } from '../../config/config.js'
 import { Database } from '../../db/database.js'
 import { DbModule } from '../../db/db.module.js'
 import { seedApiKey, seedUser } from '../../db/seed.js'
-import { ApiKeysService } from '../../settings/api-keys/api-keys.service.js'
 import { AuthModule } from '../auth.module.js'
+import { ApiKeysService } from './api-keys.service.js'
 
 it('lets an AuthModule consumer read an encrypted key and identify its owner until expiry', async () => {
   const consumer = await Test.createTestingModule({
