@@ -42,8 +42,12 @@ export const logIn = async (context: BrowserContext, username: string) => {
   return accessToken
 }
 
-export const sessionCookie = async (context: BrowserContext) =>
-  (await context.cookies()).find((cookie) => cookie.name === 'access_token')
+export const sessionCookie = async (context: Pick<BrowserContext, 'cookies'>) => {
+  const cookie = (await context.cookies()).find((item) => item.name === 'access_token')
+  if (cookie === undefined) return undefined
+  const { httpOnly, secure, sameSite, path, expires } = cookie
+  return { httpOnly, secure, sameSite, path, expires }
+}
 
 export const signedInPage = async (
   browser: Browser,

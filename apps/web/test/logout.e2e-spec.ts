@@ -87,10 +87,14 @@ describe('Log out (e2e)', () => {
       .getSetCookie()
       .find((cookie) => cookie.startsWith('access_token='))
     if (header === undefined) return undefined
-    const [pair = '', ...attributes] = header.split(';').map((part) => part.trim())
+    const [pair, ...attributes] = header.split(';').map((part) => part.trim().toLowerCase())
     return {
-      value: pair.slice('access_token='.length),
-      attributes: attributes.map((a) => a.toLowerCase()),
+      empty: pair === 'access_token=',
+      expiresImmediately: attributes.includes('max-age=0'),
+      root: attributes.includes('path=/'),
+      httpOnly: attributes.includes('httponly'),
+      secure: attributes.includes('secure'),
+      strict: attributes.includes('samesite=strict'),
     }
   }
 
@@ -185,11 +189,14 @@ describe('Log out (e2e)', () => {
       const response = await postLogout(token)
 
       expect(response.status).toBe(204)
-      const cookie = sessionSetCookie(response)
-      expect(cookie?.value).toBe('')
-      expect(cookie?.attributes).toEqual(
-        expect.arrayContaining(['max-age=0', 'path=/', 'httponly', 'secure', 'samesite=strict']),
-      )
+      expect(sessionSetCookie(response)).toEqual({
+        empty: true,
+        expiresImmediately: true,
+        root: true,
+        httpOnly: true,
+        secure: true,
+        strict: true,
+      })
     })
 
     it('answers 204 without a session cookie', async () => {

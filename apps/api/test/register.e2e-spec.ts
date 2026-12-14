@@ -7,7 +7,7 @@ import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { Database } from '../src/db/database.js'
 import { seedUser } from '../src/db/seed.js'
-import { type TestApp, createTestApp } from './app.js'
+import { type TestApp, createTestApp, withBearer } from './app.js'
 
 const USERNAME = 'ana'
 const PASSWORD = 'correct-horse-battery-staple'
@@ -66,6 +66,15 @@ describe('registration (e2e)', () => {
       const response = await register(VALID)
 
       expect(response.status).toBe(201)
+      expect(Object.keys(response.body as object)).toEqual(['accessToken'])
+      expect('set-cookie' in response.headers).toBe(false)
+      const { accessToken } = response.body as { accessToken: string }
+      const profile = await withBearer(
+        request(app.getHttpServer()).get('/v1/settings/profile'),
+        accessToken,
+      )
+      expect(profile.status).toBe(200)
+      expect(profile.body).toEqual({ username: USERNAME })
       expect((await storedUsers()).map((user) => user.username)).toEqual([USERNAME])
     })
 
@@ -97,6 +106,11 @@ describe('registration (e2e)', () => {
       const response = await register(VALID)
 
       expect(response.status).toBe(409)
+      expect(response.body).toEqual({
+        statusCode: 409,
+        error: 'Conflict',
+        message: 'An account already exists',
+      })
       expect((await storedUsers()).map((user) => user.username)).toEqual(['existing'])
     })
 
@@ -144,6 +158,7 @@ describe('registration (e2e)', () => {
       })
 
       it.each([
+        ['a single-letter username', { ...VALID, username: 'A' }],
         [
           `a ${USERNAME_MAX_LENGTH}-character username`,
           { ...VALID, username: 'a'.repeat(USERNAME_MAX_LENGTH) },

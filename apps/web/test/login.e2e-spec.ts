@@ -1,5 +1,4 @@
 import {
-  ACCESS_TOKEN_TTL_SECONDS,
   GENERIC_ERROR_MESSAGE,
   MAX_FAILED_ATTEMPTS,
   PASSWORD_MAX_LENGTH,
@@ -10,6 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { alertIn } from './browser'
 import { clearFault, injectFault } from './fault-proxy'
 import { SEEDED, SEED_USER } from './fixtures'
+import { sessionCookie } from './session'
 
 const { proxyUrl: PROXY_URL, webUrl: WEB_URL } = SEEDED
 
@@ -52,16 +52,14 @@ describe('Login page (e2e)', () => {
 
   const submit = async (username: string, password: string) => {
     await fill(username, password)
-    await Promise.all([
+    const [response] = await Promise.all([
       page.waitForResponse((response) => response.request().method() === 'POST'),
       submitButton().click(),
     ])
+    return response.status()
   }
 
   const alertText = () => alertIn(page.getByRole('form', { name: 'Log in' })).textContent()
-
-  const accessTokenCookie = async () =>
-    (await page.context().cookies()).find((cookie) => cookie.name === 'access_token')
 
   it('renders the username and password fields', async () => {
     expect(await usernameField().getAttribute('type')).toBe('text')
@@ -134,24 +132,25 @@ describe('Login page (e2e)', () => {
   it('logs in, stores the session in a secure HTTP-only cookie and redirects home', async () => {
     const loggedInAt = Date.now() / 1000
 
-    await submit(SEED_USER.username, SEED_USER.password)
+    expect(await submit(SEED_USER.username, SEED_USER.password)).toBe(204)
     await page.waitForURL(`${WEB_URL}/`)
 
-    const cookie = await accessTokenCookie()
+    const cookie = await sessionCookie(page.context())
     expect(cookie?.httpOnly).toBe(true)
     expect(cookie?.secure).toBe(true)
     expect(cookie?.sameSite).toBe('Strict')
     expect(cookie?.path).toBe('/')
-    expect(cookie?.expires).toBeCloseTo(loggedInAt + ACCESS_TOKEN_TTL_SECONDS, -1)
-    expect(await page.evaluate(() => document.cookie)).not.toContain('access_token')
+    expect(cookie?.expires).toBeCloseTo(loggedInAt + 30 * 24 * 60 * 60, -1)
+    expect((await page.context().cookies()).length).toBe(1)
+    expect(await page.evaluate(() => document.cookie.includes('access_token='))).toBe(false)
   })
 
   it('shows an error and sets no cookie when the credentials are wrong', async () => {
-    await submit(SEED_USER.username, 'wrong-password')
+    expect(await submit(SEED_USER.username, 'wrong-password')).toBe(401)
 
     expect(await alertText()).toBe('Invalid username or password')
     expect(page.url()).toBe(`${WEB_URL}/login`)
-    expect(await accessTokenCookie()).toBeUndefined()
+    expect(await sessionCookie(page.context())).toBeUndefined()
   })
 
   it('tells the user when the account gets locked', async () => {
@@ -162,7 +161,7 @@ describe('Login page (e2e)', () => {
     expect(await alertText()).toBe(
       'Your account has been locked after too many failed login attempts. Please try again later.',
     )
-    expect(await accessTokenCookie()).toBeUndefined()
+    expect(await sessionCookie(page.context())).toBeUndefined()
   })
 
   describe('backend failures', () => {
@@ -173,7 +172,7 @@ describe('Login page (e2e)', () => {
 
       expect(await alertText()).toBe(GENERIC_ERROR_MESSAGE)
       expect(page.url()).toBe(`${WEB_URL}/login`)
-      expect(await accessTokenCookie()).toBeUndefined()
+      expect(await sessionCookie(page.context())).toBeUndefined()
     })
 
     it('shows a generic error when the backend is unreachable', async () => {
@@ -183,7 +182,7 @@ describe('Login page (e2e)', () => {
 
       expect(await alertText()).toBe(GENERIC_ERROR_MESSAGE)
       expect(page.url()).toBe(`${WEB_URL}/login`)
-      expect(await accessTokenCookie()).toBeUndefined()
+      expect(await sessionCookie(page.context())).toBeUndefined()
     })
   })
 })
