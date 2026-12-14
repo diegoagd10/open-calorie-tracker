@@ -1,3 +1,4 @@
+import { mountDelegatedMcp } from './mcp/delegated-http.js'
 import { mountOAuthHttp } from './auth/oauth/http/router.js'
 import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import { NestFactory } from '@nestjs/core'
@@ -13,7 +14,10 @@ export const createApp = async (options?: {
     process.env['NODE_ENV'] === 'test' ? { logger: false } : {},
   )
   app.set('trust proxy', app.get(AppConfig).trustProxy)
-  if (options?.oauth) mountOAuthHttp(app, options.oauth.transport)
+  if (app.get(AppConfig).oauth) {
+    mountOAuthHttp(app, options?.oauth?.transport)
+    mountDelegatedMcp(app)
+  }
   app.enableShutdownHooks()
   return app
 }

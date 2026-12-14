@@ -1,3 +1,4 @@
+import { styleSource } from './style.js'
 import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import { BadRequestException, HttpException } from '@nestjs/common'
 import type { NestExpressApplication } from '@nestjs/platform-express'
@@ -48,18 +49,23 @@ export const mountOAuthHttp = (
   const ipLimit = new OAuthRateLimit(120)
   const clientLimit = new OAuthRateLimit(600)
 
-  const render = async (res: Response, nonce: string, status: number) => {
+  const render = async (
+    res: Response,
+    nonce: string,
+    status: number,
+    selected?: readonly string[],
+  ) => {
     const intent = await consent.inspect(nonce)
     if (status !== 200) setIntent(res, nonce, intent.expiresAt)
     res.set('Referrer-Policy', 'same-origin')
     res.set(
       'Content-Security-Policy',
-      `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' ${intent.client.redirectUri}`,
+      `default-src 'none'; style-src ${styleSource}; frame-ancestors 'none'; base-uri 'none'; form-action 'self' ${intent.client.redirectUri}`,
     )
     res
       .status(status)
       .type('html')
-      .send(consentView(intent, csrf(config.issuerSecret, nonce), status))
+      .send(consentView(intent, csrf(config.issuerSecret, nonce), status, selected))
   }
 
   const decide = async (req: Request, res: Response, ip: string) => {
@@ -69,7 +75,8 @@ export const mountOAuthHttp = (
     const { client } = await consent.inspect(nonce)
     if (!clientLimit.allow(client.id)) return fail(res, 429, 'slow_down')
     const result = await consent.decide(nonce, input, ip)
-    if ('retry' in result) return render(res, result.retry, result.status)
+    if ('retry' in result)
+      return render(res, result.retry, result.status, input.accept ? input.scopes : undefined)
     clearIntent(res)
     return redirect(res, result.redirect)
   }
