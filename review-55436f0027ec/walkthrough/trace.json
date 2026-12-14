@@ -1,0 +1,122 @@
+{
+  "sha": "55436f0027ecc741d2cd4f59af4fb23fafb033db",
+  "started": "2026-12-14T18:21:03.065Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "discovery",
+      "tag": "Protected resource",
+      "call": "POST /mcp",
+      "args": "Request the tool list before authorization.",
+      "status": "Sign-in required",
+      "rows": [
+        [
+          "Challenge",
+          "HTTP 401"
+        ],
+        [
+          "Resource",
+          "/mcp"
+        ],
+        [
+          "Verified issuer",
+          "/api/auth"
+        ]
+      ],
+      "conclusion": "Only public metadata is available. No hosted account is connected."
+    },
+    {
+      "step": 2,
+      "source": "read",
+      "tag": "Read-only approval",
+      "call": "get_meals",
+      "args": "Compare one local breakfast with the live diary.",
+      "status": "Oatmeal returned",
+      "rows": [
+        [
+          "Client method",
+          "none"
+        ],
+        [
+          "Tools listed",
+          "2"
+        ],
+        [
+          "Energy",
+          "150 kcal"
+        ]
+      ],
+      "conclusion": "The result matches the owner’s food entry. Water is not part of the response."
+    },
+    {
+      "step": 3,
+      "source": "denied",
+      "tag": "Read-only approval",
+      "call": "delete_food_entry",
+      "args": "Ask the connector to delete breakfast.",
+      "status": "Request refused",
+      "denied": true,
+      "rows": [
+        [
+          "Food entries",
+          "1"
+        ],
+        [
+          "Changes",
+          "0"
+        ]
+      ],
+      "conclusion": "The client has no delete tool. Breakfast remains in the diary."
+    },
+    {
+      "step": 4,
+      "source": "refresh",
+      "tag": "Stay connected",
+      "call": "refresh_token",
+      "args": "Renew permission through the local issuer.",
+      "status": "Access refreshed",
+      "rows": [
+        [
+          "New refresh token",
+          "Yes"
+        ],
+        [
+          "Tools listed",
+          "2"
+        ],
+        [
+          "Owner approvals",
+          "1"
+        ]
+      ],
+      "conclusion": "The owner sees the connection in Settings and can remove it."
+    },
+    {
+      "step": 5,
+      "source": "disconnect",
+      "tag": "Owner revocation",
+      "call": "Disconnect",
+      "args": "Disconnect from Settings. Retry both credentials.",
+      "status": "Access removed",
+      "rows": [
+        [
+          "Connected apps",
+          "0"
+        ],
+        [
+          "Old access",
+          "HTTP 401"
+        ],
+        [
+          "Old refresh",
+          "HTTP 400"
+        ]
+      ],
+      "conclusion": "Both credentials are now refused. This rehearsal used a local client profile."
+    }
+  ],
+  "passed": true,
+  "frames": 119,
+  "finished": "2026-12-14T18:21:16.553Z"
+}

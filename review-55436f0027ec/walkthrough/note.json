@@ -1,0 +1,35 @@
+{
+  "title": "Read a breakfast and disconnect Claude’s test profile",
+  "ui": "Follow the bowl of oatmeal from the diary to the read result. The read-only client cannot delete it. After renewal, the owner removes the connection in Settings.",
+  "action": "The app pane shows the running OCT interface. The other pane is a local public-client simulator. Hosted Claude was skipped at the owner’s request.",
+  "links": [
+    [
+      "Recorded steps",
+      "focus-ui/report.json"
+    ],
+    [
+      "Migrated owner",
+      "probes/compat-migrated.json"
+    ]
+  ],
+  "head": "55436f0027ecc741d2cd4f59af4fb23fafb033db",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Read a breakfast and disconnect Claude’s test profile",
+    "ui": "Follow the bowl of oatmeal from the diary to the read result. The read-only client cannot delete it. After renewal, the owner removes the connection in Settings.",
+    "action": "The app pane shows the running OCT interface. The other pane is a local public-client simulator. Hosted Claude was skipped at the owner’s request.",
+    "movie": "focus-ui/focus.mp4",
+    "first": "focus-ui/01-discovery.png",
+    "last": "focus-ui/05-disconnect.png",
+    "links": [
+      [
+        "Recorded steps",
+        "focus-ui/report.json"
+      ],
+      [
+        "Migrated owner",
+        "probes/compat-migrated.json"
+      ]
+    ]
+  }
+}
