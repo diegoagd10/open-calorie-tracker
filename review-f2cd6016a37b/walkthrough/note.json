@@ -1,0 +1,47 @@
+{
+  "category": "Session boundary",
+  "title": "Expire a session at exactly 30 days",
+  "ui": "This adapter runs in the private test fixture. The existing sign-in page is unchanged. The owner should have to sign in again at expiry.",
+  "action": "The raw SDK kept the session active at the exact boundary. It also reported logout success after a failed deletion. The provider now checks both outcomes.",
+  "source": "Controlled clock · SDK observations",
+  "tests": [
+    "red",
+    "green",
+    "7 failed",
+    "8 passed"
+  ],
+  "links": [
+    [
+      "Raw SDK results",
+      "probes/sdk-observations.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Inspect SDK session at exact expiry",
+      "Still active",
+      "The SDK fixture accepted the credential at its recorded deadline. Extending the session would violate the fixed lifetime.",
+      "red"
+    ],
+    [
+      "Check through the OCT provider",
+      "Expired",
+      "The provider compares the deadline itself. The session stops working at the exact boundary."
+    ],
+    [
+      "Simulate a failed logout deletion",
+      "Retry verified",
+      "The provider checks whether the session survived. A retry removes the credential."
+    ]
+  ],
+  "head": "f2cd6016a37b788ed5008caf22ee5bf179637e06",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
