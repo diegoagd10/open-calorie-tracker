@@ -9,8 +9,10 @@ import {
   loginSchema,
 } from '@open-calorie-tracker/shared'
 import { type FormEvent, useState } from 'react'
+import { Alert } from '@/components/alert'
 import { AuthForm } from '@/components/auth-form'
 import { Field } from '@/components/field'
+import { LOGOUT_WARNING } from '@/lib/logout-warning'
 import { type FieldErrors, fieldErrorsFrom, passwordInput, usernameInput } from '@/lib/form'
 
 type FieldName = keyof LoginInput
@@ -83,6 +85,9 @@ export function LoginForm() {
       error={formError}
       onSubmit={handleSubmit}
     >
+      <div id={LOGOUT_WARNING.id} className="hidden target:block">
+        <Alert>{LOGOUT_WARNING.message}</Alert>
+      </div>
       <Field
         label="Username"
         name="username"
