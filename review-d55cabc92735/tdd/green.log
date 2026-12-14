@@ -1,0 +1,29 @@
+2026-12-14T17:13:17+00:00
+d55cabc927356e46bca288571efde9aedf43c977
+51535a379b88d06f982f9d1d603e20637af9f635
+7f0fb262da43dd560b438bc49d9d90bd8b8d2a2e
+Command: pnpm --filter api exec vp test run src/auth/oauth/connections/schema.spec.ts src/auth/oauth/connections/store.spec.ts --reporter=verbose
+ ✓ src/auth/oauth/connections/schema.spec.ts > installs the private connection tables without granting access or creating accounts 14ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > allows a single consumption, hides the nonce and admits approval once after consumption 67ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > rotates a retry once and retains only the original time remaining 48ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > invalidates a stale intent on a client change without affecting a different owner or client 44ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > leaves an existing connection intact on code expiry and checks the absolute grant deadline 38ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > activates at most one replacement per revision, preserves other grants and never revives a retired subject 44ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > orders simultaneous disconnect and replacement by their conditional writes 41ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > keeps a replacement only if it wins an expiry race and rejects the competing approval on restart 39ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > revokes before a delayed approval and keeps other active grants independent 45ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > rolls back activation and revocation if the client version cannot be updated 38ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > rejects removed owners and expired, consumed or stale intents before persisting a new approval 41ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > binds a well-formed issuer code digest to one approval across activation 41ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > allows just one of two simultaneous valid exchanges for the same subject 34ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > declines invalid scopes [] 35ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > declines invalid scopes [ 'meals:append' ] 36ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > declines invalid scopes [ 'offline_access' ] 34ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > declines invalid scopes [ 'meals:read', 'meals:read' ] 34ms
+ ✓ src/auth/oauth/connections/store.spec.ts > durable connection lifetimes on two SQLite connections > declines invalid scopes [ 'meals:read', 'food-entries:write' ] 34ms
+ Test Files  2 passed (2)
+      Tests  18 passed (18)
+   Duration  1.03s (tests 66%, import 30%, transform 3%, worker 1%)
+Exit status: 0
+2026-12-14T17:13:18+00:00
+Head d55cabc927356e46bca288571efde9aedf43c977

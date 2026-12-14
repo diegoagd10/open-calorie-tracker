@@ -1,0 +1,15 @@
+2026-12-14T17:11:41.611463+00:00 LogOnce negative control in isolated P18 checkout
+Original SHA-256 01668c91f630329cba2877310aa5f7fcc05b573ef042c614e3a74ad529cf29a3
+Mutation: omit the request id on an insert, leaving the configured bounds intact.
+Exit status: 1
+PASS  OneEntry holds in all 105 states
+PASS  ListIsTrue holds in all 105 states
+PASS  ShownStays holds in all 105 states
+FAIL  The replay on the Food Log and the API failed
+PASS  InsertEveryPress breaks OneEntry
+PASS  AttemptWins breaks ShownStays
+PASS  LastArrivalWins breaks ShownStays
+PASS  NoReloadOnCancel breaks ListIsTrue
+PASS  apps/api/drizzle/0009_protect_deletes_and_normalize_serving_sizes.sql is as confirmed
+Restored SHA-256 01668c91f630329cba2877310aa5f7fcc05b573ef042c614e3a74ad529cf29a3
+2026-12-14T17:11:55.337113+00:00

@@ -1,0 +1,21 @@
+2026-12-14T17:09:04+00:00
+c1633b6385b38945d14a062cceaf3ee3e28e1141
+51535a379b88d06f982f9d1d603e20637af9f635
+7f0fb262da43dd560b438bc49d9d90bd8b8d2a2e
+Command: pnpm --filter api exec vp test run src/auth/oauth/connections/schema.spec.ts src/auth/oauth/connections/store.spec.ts --reporter=verbose
+ × src/auth/oauth/connections/schema.spec.ts > installs the private connection tables without granting access or creating accounts 26ms
+ FAIL  src/auth/oauth/connections/store.spec.ts [ src/auth/oauth/connections/store.spec.ts ]
+ ❯ src/auth/oauth/connections/store.spec.ts:10:1
+ FAIL  src/auth/oauth/connections/schema.spec.ts > installs the private connection tables without granting access or creating accounts
+AssertionError: expected [] to deeply equal [ 'oauth_client_versions', …(3) ]
+-   "oauth_client_versions",
+-   "oauth_connections",
+-   "oauth_intents",
+-   "oauth_pending",
+ ❯ src/auth/oauth/connections/schema.spec.ts:14:43
+ Test Files  2 failed (2)
+      Tests  1 failed (1)
+   Duration  854ms (import 53%, transform 33%, tests 10%, worker 4%)
+Exit status: 1
+2026-12-14T17:09:05+00:00
+Head c1633b6385b38945d14a062cceaf3ee3e28e1141

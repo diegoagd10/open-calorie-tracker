@@ -1,0 +1,10 @@
+{
+  "head": "d55cabc927356e46bca288571efde9aedf43c977",
+  "version": "v9.39.5",
+  "config": "eslint:recommended + typescript-eslint:recommended",
+  "files": 317,
+  "issues": 13,
+  "base": "fd2fdab68d6ba7887bb66a9b2c94e260de17e2fb",
+  "added": [],
+  "removed": []
+}

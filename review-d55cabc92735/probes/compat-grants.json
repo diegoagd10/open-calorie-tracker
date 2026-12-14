@@ -1,0 +1,78 @@
+{
+  "started": "2026-12-14T17:16:00.278Z",
+  "scope": "Disposable SQLite, loopback-only Nest HTTP, compiled builds. Upgraded copy of a converted synthetic database.",
+  "sources": {
+    "p17": "fd2fdab68d6ba7887bb66a9b2c94e260de17e2fb",
+    "p18": "d55cabc927356e46bca288571efde9aedf43c977"
+  },
+  "checks": [
+    {
+      "name": "P17 created a diary entry and a live web session",
+      "tables": 0,
+      "live": 0,
+      "owners": 1,
+      "accounts": 1,
+      "sessions": 1,
+      "entries": 10001,
+      "subjects": 0,
+      "technicalSessions": 0
+    },
+    {
+      "name": "P18 read the entry and the web session. Issuer and MCP routes remained absent",
+      "tables": 5,
+      "live": 0,
+      "owners": 1,
+      "accounts": 1,
+      "sessions": 1,
+      "entries": 10001,
+      "subjects": 0,
+      "technicalSessions": 0
+    },
+    {
+      "name": "P18 made a first grant without adding web or issuer sessions",
+      "tables": 5,
+      "live": 1,
+      "owners": 1,
+      "accounts": 1,
+      "sessions": 1,
+      "entries": 10001,
+      "subjects": 0,
+      "technicalSessions": 0
+    },
+    {
+      "name": "Two SQLite connections raced to replace the same grant. One won and a stale DELETE left it valid",
+      "tables": 5,
+      "live": 1,
+      "owners": 1,
+      "accounts": 1,
+      "sessions": 1,
+      "entries": 10001,
+      "subjects": 0,
+      "technicalSessions": 0
+    },
+    {
+      "name": "P17 reopened and read the diary without deleting the new tables or changing the grant",
+      "tables": 5,
+      "live": 1,
+      "owners": 1,
+      "accounts": 1,
+      "sessions": 1,
+      "entries": 10001,
+      "subjects": 0,
+      "technicalSessions": 0
+    },
+    {
+      "name": "P18 checked the winning grant, disconnected, reopened, rejected both retired subjects and signed out",
+      "tables": 5,
+      "live": 0,
+      "owners": 1,
+      "accounts": 1,
+      "sessions": 0,
+      "entries": 10001,
+      "subjects": 0,
+      "technicalSessions": 0
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-14T17:16:02.388Z"
+}
