@@ -34,12 +34,12 @@ export const issued = async (response: Response) => {
 
 type Client = typeof claude | typeof chatgpt
 
-export const grantFixture = async (url: string) => {
+export const grantFixture = async (url: string, mode: 'read' | 'append' = 'append') => {
   const profiles = clientFixtures()
   const config = AppConfig.fromEnv({
     ...TEST_ENV,
     DATABASE_URL: url,
-    OCT_MCP_OAUTH: 'append',
+    OCT_MCP_OAUTH: mode,
     OCT_PUBLIC_API_ORIGIN: 'https://oct.invalid',
     OCT_ISSUER_SECRET: opaque(),
     OCT_TOKEN_HASH_KEY: opaque(),
