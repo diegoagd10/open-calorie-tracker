@@ -1,13 +1,10 @@
 import { Injectable } from '@nestjs/common'
-import {
-  ACCESS_TOKEN_TTL_SECONDS,
-  API_ACCESS_TOKEN_TTL_SECONDS,
-} from '@open-calorie-tracker/shared'
+import { API_ACCESS_TOKEN_TTL_SECONDS } from '@open-calorie-tracker/shared'
 import { SignJWT, errors, jwtVerify } from 'jose'
 import { randomUUID } from 'node:crypto'
 import { AppConfig } from '../config/config.js'
 import { inLegacyWindow } from './web/legacy.js'
-import { actorFromClaims, type RestActor } from './policy/actors.js'
+import { actorFromClaims, type ApiKeyActor, type RestActor } from './policy/actors.js'
 
 @Injectable()
 export class AccessTokens {
@@ -23,7 +20,7 @@ export class AccessTokens {
         requiredClaims: ['exp', 'sub'],
       })
       const actor = actorFromClaims(payload)
-      if (actor?.kind === 'web' && cutoff !== undefined && !inLegacyWindow(payload, cutoff))
+      if (actor?.kind === 'web' && (cutoff === undefined || !inLegacyWindow(payload, cutoff)))
         return null
       return actor
     } catch (error) {
@@ -32,20 +29,18 @@ export class AccessTokens {
     }
   }
 
-  issueAccessToken(actor: RestActor): Promise<string> {
+  issueAccessToken(actor: ApiKeyActor): Promise<string> {
     const { secret, issuer, audience } = this.config.jwt
     const issuedAt = Math.floor(Date.now() / 1000)
-    const ttl = actor.kind === 'web' ? ACCESS_TOKEN_TTL_SECONDS : API_ACCESS_TOKEN_TTL_SECONDS
-    const claims = actor.kind === 'web' ? {} : { scope: actor.scopes.join(' ') }
 
-    return new SignJWT(claims)
+    return new SignJWT({ scope: actor.scopes.join(' ') })
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setIssuer(issuer)
       .setAudience(audience)
       .setSubject(String(actor.userId))
       .setJti(randomUUID())
       .setIssuedAt(issuedAt)
-      .setExpirationTime(issuedAt + ttl)
+      .setExpirationTime(issuedAt + API_ACCESS_TOKEN_TTL_SECONDS)
       .sign(secret)
   }
 }

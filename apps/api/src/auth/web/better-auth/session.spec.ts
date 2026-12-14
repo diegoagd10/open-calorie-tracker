@@ -2,12 +2,13 @@ import {
   ACCESS_TOKEN_TTL_SECONDS,
   INCORRECT_CURRENT_PASSWORD_MESSAGE,
 } from '@open-calorie-tracker/shared'
+import { verify } from '@node-rs/argon2'
 import { sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { convertedWeb, createConvertedApp } from '../../../../test/converted-web.js'
 import { AuthService } from '../../auth.service.js'
-import { hashPassword, verifyPassword } from '../../password.js'
+import { previousHash } from '../../../../test/bridge-database.js'
 import { webSchema } from './schema.js'
 
 const username = 'ana'
@@ -85,7 +86,7 @@ describe('native password changes', () => {
     const { app, web, config, database } = await convertedWeb()
     const { credential } = await web.signUp(input)
     const previous = `Ａ${randomUUID()}`
-    const original = await hashPassword(previous)
+    const original = await previousHash(previous)
     await database.db.update(webSchema.account).set({ password: original })
     const stored = async () => {
       const [row] = await database.db.select().from(webSchema.account)
@@ -108,7 +109,7 @@ describe('native password changes', () => {
     await change(previous)
     const updated = await stored()
     expect(updated.startsWith('$argon2id$v=19$m=19456,t=2,p=1$')).toBe(true)
-    expect(await verifyPassword(next, updated)).toBe(true)
+    expect(await verify(updated, next)).toBe(true)
 
     await app.close()
     const restarted = await createConvertedApp(config)

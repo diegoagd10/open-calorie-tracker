@@ -13,7 +13,7 @@ import * as schema from './schema.js'
 const BUSY_TIMEOUT_MS = 5_000
 
 type Store = LibSQLDatabase<typeof schema>
-type Identity = { kind: 'manual' } | { kind: 'better-auth'; cutoff: number; secret: string }
+type Identity = { cutoff: number; secret: string }
 
 const openSchema = async (db: Store) => {
   const existing = await db.get<{ populated: number }>(
@@ -41,7 +41,7 @@ export class Database implements OnApplicationShutdown {
         throw new Error('The database is not ready for web authentication')
       })
       await backfillServingSizeKeys(db)
-      return new Database(client, db, { kind: 'better-auth', cutoff, secret: webSecret })
+      return new Database(client, db, { cutoff, secret: webSecret })
     } catch (error) {
       client.close()
       throw error

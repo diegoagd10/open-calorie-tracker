@@ -15,11 +15,9 @@ export class JwtAccess {
   ) {}
 
   async resolve(credential: string): Promise<Access | null> {
-    const { identity } = this.database
-    const cutoff = identity.kind === 'better-auth' ? identity.cutoff : undefined
-    const actor = await this.tokens.verifyAccessToken(credential, cutoff)
+    const actor = await this.tokens.verifyAccessToken(credential, this.database.identity.cutoff)
     if (!actor) return null
-    if (actor.kind === 'api-key' || cutoff === undefined) return { actor, credential }
+    if (actor.kind === 'api-key') return { actor, credential }
     const owner = await this.database.db.query.users.findFirst({
       columns: { username: true },
       where: eq(users.id, actor.userId),

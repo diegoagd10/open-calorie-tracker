@@ -10,6 +10,7 @@ import { ApiKeysService } from './api-keys/api-keys.service.js'
 import { AuthController } from './auth.controller.js'
 import { AuthService } from './auth.service.js'
 import { JwtAccess } from './jwt-access.js'
+import { BetterAuthWebProvider } from './web/better-auth/provider.js'
 import { withLegacySessions } from './web/legacy.js'
 import { WebProvider } from './web/web-provider.js'
 
@@ -22,24 +23,12 @@ import { WebProvider } from './web/web-provider.js'
     JwtAccess,
     {
       provide: WebProvider,
-      inject: [Database, UsersService, AccessTokens, JwtAccess],
-      useFactory: async (
-        database: Database,
-        accounts: UsersService,
-        tokens: AccessTokens,
-        jwt: JwtAccess,
-      ): Promise<WebProvider> => {
-        const { identity } = database
-        if (identity.kind === 'manual') {
-          const { ManualWebProvider } = await import('./web/manual-web-provider.js')
-          return new ManualWebProvider(database, accounts, tokens)
-        }
-        const { BetterAuthWebProvider } = await import('./web/better-auth/provider.js')
-        return withLegacySessions(
-          new BetterAuthWebProvider(database, identity.secret, accounts),
+      inject: [Database, UsersService, JwtAccess],
+      useFactory: (database: Database, accounts: UsersService, jwt: JwtAccess): WebProvider =>
+        withLegacySessions(
+          new BetterAuthWebProvider(database, database.identity.secret, accounts),
           jwt,
-        )
-      },
+        ),
     },
     AccessTokenGuard,
     ApiKeyAccess,

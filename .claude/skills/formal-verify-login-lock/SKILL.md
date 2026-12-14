@@ -1,6 +1,6 @@
 ---
 name: formal-verify-login-lock
-description: Formally verify the login lock of open-calorie-tracker (the limit on wrong passwords and the 15 minute lock in AuthService.login) with a TLA+ model, every step of which is replayed on the real code. Use before and after any change to apps/api/src/auth/auth.service.ts, auth.controller.ts, auth.module.ts, the WebProvider interface, manual adapter or Better Auth login, users.service.ts or the login constants in packages/shared/src/auth.ts, and for any change to login attempts, lockout, rate limits or API statuses 401, 423 and 429 of POST /v1/login.
+description: Formally verify the login lock of open-calorie-tracker (the limit on wrong passwords and the 15 minute lock in AuthService.login) with a TLA+ model, every step of which is replayed on the real code. Use before and after any change to apps/api/src/auth/auth.service.ts, auth.controller.ts, auth.module.ts, the WebProvider interface, Better Auth login or prior session handling, users.service.ts or the login constants in packages/shared/src/auth.ts, and for any change to login attempts, lockout, rate limits or API statuses 401, 423 and 429 of POST /v1/login.
 ---
 
 # Formally verify the login lock
@@ -36,7 +36,7 @@ It takes about 5 seconds. It needs Java 11 or later, or mise, which installs Jav
 
 ## Does my change touch it?
 
-It does when it changes a file in `coverage.json`, or when it adds code that reads or writes `AuthService.attempts`, or another way to check a password without a token. Another caller of `verifyPassword` is out of scope only when it needs a token, as `changePassword` does.
+It does when it changes a file in `coverage.json`, or when it adds code that reads or writes `AuthService.attempts`, or another way to check a password without a token. Password changes from earlier sessions also use the shared login limit.
 
 ## Read the result
 
@@ -54,7 +54,7 @@ Read every result with the pstack `/statechart` skill, on `LoginLock.tla`, `Logi
    ```bash
    cd .claude/skills/formal-verify-login-lock
    SYNC=$(git log -1 --format=%H -- coverage.json)
-   git -C ../../.. diff "$SYNC" -- apps/api/src/auth/auth.service.ts apps/api/src/auth/auth.controller.ts apps/api/src/auth/auth.module.ts apps/api/src/auth/web/{web-provider,manual-web-provider,legacy}.ts apps/api/src/auth/web/better-auth/{client,login,provider}.ts apps/api/src/users/users.service.ts packages/shared/src/auth.ts
+   git -C ../../.. diff "$SYNC" -- apps/api/src/auth/auth.service.ts apps/api/src/auth/auth.controller.ts apps/api/src/auth/auth.module.ts apps/api/src/auth/web/{web-provider,legacy}.ts apps/api/src/auth/web/better-auth/{client,login,provider}.ts apps/api/src/users/users.service.ts packages/shared/src/auth.ts
    ```
 2. Update `LoginLock.tla` from the code, not from the result. Keep each stretch of code without an `await` as one action.
 3. When a status changes on purpose, update `EXPECTED` in `replay.spec.ts`. When `MAX_FAILED_ATTEMPTS` changes, update it in `LoginLock.cfg` and `view.ts`, keep `MaxArrivals` above twice its value, and keep the states under the 500 that `/statechart` draws.
@@ -79,5 +79,5 @@ Read every result with the pstack `/statechart` skill, on `LoginLock.tla`, `Logi
 - One IP and username, 5 attempts, and at most 11 logins that reach a check. Those 11 cover two whole lock cycles.
 - One API process. A restart clears the attempts, and two processes would each have their own.
 - Left out: how the IP is found (`TRUST_PROXY`, `X-Forwarded-For`), the time a check takes, the size of `AuthService.attempts`, token lifetime, and an attacker with many IPs.
-- The replay runs against a controlled provider, the manual provider and Better Auth. The manual case controls `verifyPassword` and the user lookup. The native case controls the SDK’s `signInUsername` result and exercises the real provider, signed credential handling and error mapping. The API tests exercise the SDK, Argon2 and SQL together.
+- The replay runs against a controlled provider and Better Auth. The native case controls the SDK’s `signInUsername` result and exercises the real provider, signed credential handling and error mapping. The API tests exercise the SDK, Argon2 and SQL together.
 - The search within a tick covers 20 microtasks after a wrong password.
