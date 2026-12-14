@@ -1,0 +1,14 @@
+# P11 · Test Better Auth sign-up and login in isolation
+
+Read the failed cases from bd81b11 and the passing cases from edb4b95 in tdd. The additional case injects a storage failure during login, checks the generic server response and retries successfully.
+
+The browser clips and paired application probes use the manual provider, which remains active. The separate perf-private comparison exercises a private converted fixture with the actual Better Auth SDK and the existing manual writer. Each uses a disposable database. Registration reserves one slot before awaiting the SDK. A failed account insert rolls back the owner and releases that slot.
+
+
+## How to read this evidence
+
+The two videos show Chromium on local production builds with a synthetic account. Only filtered frames from the verification harness reach the encoder. The recording skips credential fields, redirects, and every live key row. The HTTP summaries retain status codes and safe metadata.
+
+The test logs show the failing case and the passing result. The gates folder contains the formal checks, coverage, schema and lint results. ESLint uses its recommended rules and the TypeScript ESLint recommended rules in a separate install. Only new findings fail the comparison. The repository also runs its full Vite+ check.
+
+The recording script uses the local Playwright dependency, Node 26, ffmpeg and a fresh verification instance. Run it from the matching checkout with the web port and an output directory as arguments.

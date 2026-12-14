@@ -1,0 +1,7 @@
+pnpm --filter api exec vp test run src/auth/web/better-auth/login.spec.ts test/better-auth.e2e-spec.ts
+RUN  v5.1.2 <checkout>/apps/api
+Test Files  2 passed (2)
+Tests  11 passed (11)
+Start at  11:23:25
+Duration  962ms (tests 49%, import 47%, transform 3%)
+Exit 0

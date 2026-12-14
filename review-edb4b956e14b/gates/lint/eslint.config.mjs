@@ -1,0 +1,5 @@
+import js from '@eslint/js'
+import ts from 'typescript-eslint'
+export default ts.config(
+  {files:['**/*.{ts,tsx,mts,cts}'],extends:[js.configs.recommended,...ts.configs.recommended],languageOptions:{parserOptions:{ecmaFeatures:{jsx:true}}}}
+)

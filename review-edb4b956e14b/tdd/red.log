@@ -1,0 +1,50 @@
+pnpm --filter api exec vp test run src/auth/web/better-auth/login.spec.ts test/better-auth.e2e-spec.ts
+RUN  v5.1.2 <checkout>/apps/api
+❯ src/auth/web/better-auth/login.spec.ts (4 tests | 4 failed) 223ms
+❯ native web credentials (3)
+× issues signed browser credentials for the same owner after registration and login 152ms
+× does one dummy hash for the absent username missing 17ms
+× does one dummy hash for the absent username ? 21ms
+❯ native login through the shared attempt limit (1)
+× rejects a sixth simultaneous check without charging an infrastructure failure 30ms
+❯ test/better-auth.e2e-spec.ts (6 tests | 6 failed) 614ms
+❯ web credentials on the isolated converted schema (e2e) (6)
+× registers A and signs in with different casing 157ms
+× registers ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ and signs in with different casing 53ms
+× allows one registration, even when the first response is lost 103ms
+× rolls back a failed account write and releases the signup reservation 142ms
+× keeps the registration rules, uniform rejection and private SDK routes 81ms
+× shares the login lock across casing but keeps another IP independent 76ms
+FAIL  test/better-auth.e2e-spec.ts > web credentials on the isolated converted schema (e2e) > registers A and signs in with different casing
+FAIL  test/better-auth.e2e-spec.ts > web credentials on the isolated converted schema (e2e) > registers ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ and signs in with different casing
+Error: expected 201 "Created", got 500 "Internal Server Error"
+❯ test/better-auth.e2e-spec.ts:38:63
+FAIL  test/better-auth.e2e-spec.ts > web credentials on the isolated converted schema (e2e) > allows one registration, even when the first response is lost
+AssertionError: expected [ 500, 500 ] to deeply equal [ 201, 409 ]
+❯ test/better-auth.e2e-spec.ts:60:74
+FAIL  test/better-auth.e2e-spec.ts > web credentials on the isolated converted schema (e2e) > rolls back a failed account write and releases the signup reservation
+Error: expected 201 "Created", got 500 "Internal Server Error"
+❯ test/better-auth.e2e-spec.ts:76:22
+FAIL  test/better-auth.e2e-spec.ts > web credentials on the isolated converted schema (e2e) > keeps the registration rules, uniform rejection and private SDK routes
+Error: expected 201 "Created", got 500 "Internal Server Error"
+❯ test/better-auth.e2e-spec.ts:85:22
+FAIL  test/better-auth.e2e-spec.ts > web credentials on the isolated converted schema (e2e) > shares the login lock across casing but keeps another IP independent
+Error: expected 201 "Created", got 500 "Internal Server Error"
+❯ test/better-auth.e2e-spec.ts:99:22
+FAIL  src/auth/web/better-auth/login.spec.ts > native web credentials > issues signed browser credentials for the same owner after registration and login
+❯ src/auth/web/better-auth/login.spec.ts:14:19
+Caused by: LibsqlError: SQLITE_ERROR: table users has no column named password_hash
+FAIL  src/auth/web/better-auth/login.spec.ts > native web credentials > does one dummy hash for the absent username missing
+❯ src/auth/web/better-auth/login.spec.ts:31:20
+Caused by: LibsqlError: SQLITE_ERROR: no such column: password_hash
+FAIL  src/auth/web/better-auth/login.spec.ts > native web credentials > does one dummy hash for the absent username ?
+❯ src/auth/web/better-auth/login.spec.ts:31:20
+Caused by: LibsqlError: SQLITE_ERROR: no such column: password_hash
+FAIL  src/auth/web/better-auth/login.spec.ts > native login through the shared attempt limit > rejects a sixth simultaneous check without charging an infrastructure failure
+AssertionError: expected Error: Failed query: select "id", "passwo… { …(2) } to match object { status: 500 }
+❯ src/auth/web/better-auth/login.spec.ts:44:27
+Test Files  2 failed (2)
+Tests  10 failed (10)
+Start at  11:21:14
+Duration  1.66s (import 44%, tests 30%, transform 25%)
+Exit 1
