@@ -1,0 +1,103 @@
+{
+  "sha": "8044d51d3e8463d207133171eaf3085855d07736",
+  "started": "2026-12-14T22:47:30.256Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "granted-tools",
+      "tag": "Available tools",
+      "call": "tools/list",
+      "args": "Use the permissions granted to this client.",
+      "status": "3 tools available",
+      "rows": [
+        [
+          "get_meals",
+          "Read"
+        ],
+        [
+          "get_food_entry",
+          "Read"
+        ],
+        [
+          "log_food",
+          "Add only"
+        ]
+      ],
+      "conclusion": "The client can add food. It cannot edit or delete an entry."
+    },
+    {
+      "step": 2,
+      "source": "two-requests",
+      "tag": "Concurrent requests",
+      "call": "log_food  × 2",
+      "args": "One request ID, two calls. Each proposes a different serving size for Greek yogurt.",
+      "status": "Both calls returned the same entry",
+      "rows": [
+        [
+          "First response",
+          "Entry #3"
+        ],
+        [
+          "Second response",
+          "Entry #3"
+        ],
+        [
+          "Serving size saved",
+          "cup"
+        ]
+      ],
+      "conclusion": "One new entry appears in the diary. The catalog has only one new serving size."
+    },
+    {
+      "step": 3,
+      "source": "retry",
+      "tag": "Retry after a lost reply",
+      "call": "log_food",
+      "args": "Reuse the same request ID with new values for the serving size, quantity and calories.",
+      "status": "The saved values are returned",
+      "rows": [
+        [
+          "Response",
+          "Entry #3"
+        ],
+        [
+          "Energy",
+          "160 kcal"
+        ],
+        [
+          "Quantity",
+          "2"
+        ]
+      ],
+      "conclusion": "The original two servings still total 160 kcal. The retry adds nothing."
+    },
+    {
+      "step": 4,
+      "source": "protected-deletion",
+      "tag": "Protected deletion",
+      "call": "log_food",
+      "args": "The diary owner deletes entry #3. The client retries the original request ID.",
+      "status": "The deleted entry stays deleted",
+      "denied": true,
+      "rows": [
+        [
+          "Owner’s deletion",
+          "HTTP 204"
+        ],
+        [
+          "Client retry",
+          "Refused"
+        ],
+        [
+          "New serving sizes",
+          "0"
+        ]
+      ],
+      "conclusion": "Greek yogurt is gone. The diary returns to its original calorie total."
+    }
+  ],
+  "passed": true,
+  "frames": 111,
+  "finished": "2026-12-14T22:47:45.489Z"
+}
