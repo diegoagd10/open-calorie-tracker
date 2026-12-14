@@ -1,0 +1,37 @@
+Joined baseline (first parent P30, second parent P29)
+59639bd60ed48da5172d8d3556e900949fda7462
+f24596731a37226b949bc23dabc3af361014f514 55436f0027ecc741d2cd4f59af4fb23fafb033db
+2026-12-14T13:18:23-05:00 chore(auth): join Claude and ChatGPT verification recipes for retirement checks
+
+Test-only commit
+8cc1c6f58262ae37d4986325760f08f82dc7f012
+2026-12-14T13:20:27-05:00 test(auth): reject signed web JWTs even before their expiry
+M	apps/api/src/auth/access-token.spec.ts
+M	apps/api/test/access-token.e2e-spec.ts
+100644 blob 6e6b7880a470c33815249a36211881a76edffd82	apps/api/src/auth/access-token.spec.ts
+100644 blob 5ccd4f3d75e041d41a80262900dd053d8e95846b	apps/api/test/access-token.e2e-spec.ts
+
+Implementation commit
+d377d12fadd35b6e42be5815df5435bce301a459
+2026-12-14T13:23:32-05:00 refactor(auth): retire web JWT compatibility after the cutover window
+M	.claude/skills/formal-verify-login-lock/SKILL.md
+M	.claude/skills/formal-verify-login-lock/coverage.json
+M	.claude/skills/formal-verify-login-lock/replay.spec.ts
+M	.claude/skills/verify-open-calorie-tracker/SKILL.md
+M	.claude/skills/verify-open-calorie-tracker/features/session.md
+M	apps/api/src/auth/access-token.guard.ts
+M	apps/api/src/auth/access-tokens.ts
+M	apps/api/src/auth/api-keys/api-key-access.ts
+M	apps/api/src/auth/auth.module.ts
+M	apps/api/src/auth/auth.service.ts
+D	apps/api/src/auth/jwt-access.ts
+M	apps/api/src/auth/policy/actors.ts
+D	apps/api/src/auth/web/legacy.ts
+R081	apps/api/src/auth/web/legacy.spec.ts	apps/api/src/auth/web/retired-jwt.spec.ts
+M	apps/api/src/auth/web/web-provider.ts
+M	apps/api/src/settings/password/password.controller.ts
+M	apps/api/test/web-bridge.e2e-spec.ts
+100644 blob 6e6b7880a470c33815249a36211881a76edffd82	apps/api/src/auth/access-token.spec.ts
+100644 blob 5ccd4f3d75e041d41a80262900dd053d8e95846b	apps/api/test/access-token.e2e-spec.ts
+
+Both test file hashes match. The first passing result was recorded before the implementation commit. The green run repeats both files from the clean implementation commit.

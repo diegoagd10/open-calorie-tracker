@@ -1,0 +1,49 @@
+2026-12-14T18:20:27+00:00
+8cc1c6f58262ae37d4986325760f08f82dc7f012
+6e6b7880a470c33815249a36211881a76edffd82
+5ccd4f3d75e041d41a80262900dd053d8e95846b
+Command: pnpm --filter api exec vp test run src/auth/access-token.spec.ts test/access-token.e2e-spec.ts --reporter=verbose
+ × src/auth/access-token.spec.ts > access token verification > never assigns a web actor to a JWT without a scope 6ms
+ × src/auth/access-token.spec.ts > access token verification > requires scope to be part of the signed claims 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > issues ten-minute API credentials that verify independently of the web cutoff 2ms
+ ✓ src/auth/access-token.spec.ts > access token verification > keeps only the granted scopes on an API key actor 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an absent subject 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a non-string subject 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects zero 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a negative id 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a fractional id 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an id with a leading zero 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a nondecimal id 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an unsafe integer 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an absent expiry 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an expired token 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects another issuer 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects another audience 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a null scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a numeric scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an array of scopes 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an empty scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an unknown scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an empty permission 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a token signed by another key 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a different algorithm even with the right key 0ms
+ × test/access-token.e2e-spec.ts > REST and MCP authorization (e2e) > rejects even a correctly signed, unexpired web JWT issued at cutover 16ms
+ ✓ test/access-token.e2e-spec.ts > REST and MCP authorization (e2e) > rejects a signed non-string scope on both transports 8ms
+ ✓ test/access-token.e2e-spec.ts > REST and MCP authorization (e2e) > uses the method scope first and the class scope when none is declared on the method 9ms
+ ✓ test/access-token.e2e-spec.ts > REST and MCP authorization (e2e) > rejects trailing credentials on REST and MCP 2ms
+ ✓ test/access-token.e2e-spec.ts > REST and MCP authorization (e2e) > rejects two Authorization headers before dispatch 2ms
+ FAIL  test/access-token.e2e-spec.ts > REST and MCP authorization (e2e) > rejects even a correctly signed, unexpired web JWT issued at cutover
+Error: expected { state: 'anonymous' } response body, got { state: 'authenticated' }
+ ❯ test/access-token.e2e-spec.ts:43:56
+ FAIL  src/auth/access-token.spec.ts > access token verification > never assigns a web actor to a JWT without a scope
+AssertionError: expected { kind: 'web', userId: 7 } to be null
+ ❯ src/auth/access-token.spec.ts:27:47
+ FAIL  src/auth/access-token.spec.ts > access token verification > requires scope to be part of the signed claims
+AssertionError: expected { kind: 'web', userId: 7 } to be null
+ ❯ src/auth/access-token.spec.ts:34:37
+ Test Files  2 failed (2)
+      Tests  3 failed | 26 passed (29)
+   Duration  744ms (import 61%, transform 27%, tests 11%)
+Exit status: 1
+2026-12-14T18:20:28+00:00
+Head 8cc1c6f58262ae37d4986325760f08f82dc7f012

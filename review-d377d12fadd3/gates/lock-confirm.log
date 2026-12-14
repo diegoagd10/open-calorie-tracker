@@ -1,0 +1,18 @@
+
+Model of the code, ReserveFirst
+PASS  GuessLimit holds in all 469 states
+PASS  LockHolds holds in all 469 states
+PASS  NotShutOut holds in all 469 states
+
+Replay on the real code
+PASS  Replayed 1566 steps of the model on AuthService.login with the fake provider. Replayed 1566 steps of the model on AuthService.login with the fake with alternating consent and login provider. Replayed 1566 steps of the model on AuthService.login with the Better Auth provider. Replayed 1566 steps of the model on AuthService.login with the Better Auth with alternating consent and login provider
+
+Broken designs that the check must catch
+PASS  CountAfterCheck breaks GuessLimit
+PASS  CountAfterCheck breaks LockHolds
+PASS  LeakOnError breaks NotShutOut
+
+Covered code
+Confirmed .claude/skills/formal-verify-login-lock/coverage.json
+
+The login lock is verified.

@@ -1,0 +1,63 @@
+{
+  "base": "59639bd60ed48da5172d8d3556e900949fda7462",
+  "head": "d377d12fadd35b6e42be5815df5435bce301a459",
+  "started": "2026-12-14T18:24:07.593Z",
+  "scope": "Three local compiled builds on the same disposable SQLite, synthetic owner, both synthetic clients with local metadata. Only the JWT boundary probe changes the API clock.",
+  "steps": [
+    {
+      "tag": "previous",
+      "originalCutoff": true,
+      "existingNativeSession": "authenticated",
+      "newNativeSession": false,
+      "apiKey": true,
+      "originalApiJwt": true,
+      "exchangedApiJwt": true,
+      "keyTools": 14,
+      "activeConnections": 2,
+      "delegatedTools": [
+        2,
+        3
+      ],
+      "finalSecond": "authenticated",
+      "deadline": "anonymous",
+      "postCutover": "anonymous"
+    },
+    {
+      "tag": "candidate",
+      "originalCutoff": true,
+      "existingNativeSession": "authenticated",
+      "newNativeSession": true,
+      "apiKey": true,
+      "originalApiJwt": true,
+      "exchangedApiJwt": true,
+      "keyTools": 14,
+      "activeConnections": 2,
+      "delegatedTools": [
+        2,
+        3
+      ],
+      "finalSecond": "anonymous",
+      "deadline": "anonymous",
+      "postCutover": "anonymous"
+    },
+    {
+      "tag": "rollback",
+      "originalCutoff": true,
+      "existingNativeSession": "authenticated",
+      "newNativeSession": true,
+      "apiKey": true,
+      "originalApiJwt": true,
+      "exchangedApiJwt": true,
+      "keyTools": 14,
+      "activeConnections": 2,
+      "delegatedTools": [
+        2,
+        3
+      ],
+      "deadline": "anonymous",
+      "postCutover": "anonymous"
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-14T18:24:09.124Z"
+}

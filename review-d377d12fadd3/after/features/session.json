@@ -1,0 +1,30 @@
+{
+  "commit": "d377d12fadd35b6e42be5815df5435bce301a459",
+  "feature": "session",
+  "doctor": true,
+  "ok": 12,
+  "expectedFailures": 1,
+  "readsAndWrites": [
+    {
+      "request": "GET /v1/session",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/profile",
+      "status": 200
+    },
+    {
+      "request": "POST /v1/logout",
+      "status": 204
+    },
+    {
+      "request": "POST /v1/logout",
+      "status": 204
+    }
+  ],
+  "screenshots": [
+    "session.png",
+    "session-settings.png"
+  ],
+  "at": "2026-12-14T18:28:10.934715+00:00"
+}

@@ -1,0 +1,58 @@
+{
+  "sha": "59639bd60ed48da5172d8d3556e900949fda7462",
+  "started": "2027-01-13T18:19:52.000Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "last-second",
+      "tag": "Before retirement",
+      "call": "30 days minus 1 second",
+      "args": "The synthetic owner opens the diary with a signed web JWT issued at cutover.",
+      "status": "The original session still works",
+      "rows": [
+        [
+          "Time left",
+          "1 second"
+        ],
+        [
+          "Session",
+          "authenticated"
+        ],
+        [
+          "Profile",
+          "HTTP 200"
+        ]
+      ],
+      "conclusion": "The previous version accepts this cookie through the last valid second."
+    },
+    {
+      "step": 2,
+      "source": "deadline",
+      "tag": "Before retirement",
+      "call": "30 days elapsed",
+      "args": "The same browser sends the same cookie at the exact expiry time.",
+      "status": "The session has expired",
+      "denied": true,
+      "rows": [
+        [
+          "Time left",
+          "0 seconds"
+        ],
+        [
+          "Session",
+          "anonymous"
+        ],
+        [
+          "Profile",
+          "HTTP 401"
+        ]
+      ],
+      "conclusion": "The previous version now asks the owner to log in again."
+    }
+  ],
+  "passed": true,
+  "frames": 50,
+  "finished": "2027-01-13T18:19:53.000Z",
+  "clock": "The API clock is simulated to the last valid and first expired second. started and finished use the simulated time, not elapsed calendar time."
+}
