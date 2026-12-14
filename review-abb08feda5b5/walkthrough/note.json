@@ -1,0 +1,50 @@
+{
+  "category": "MCP tool permissions",
+  "title": "Keep an unauthorized meal out of the diary",
+  "ui": "Without permission to create a serving size, the integration cannot add a meal. The diary and serving-size list must both stay empty.",
+  "action": "The test calls log_food by name even when the tool is hidden, then repeats with all required permissions. These are measured database counts from the two runs.",
+  "source": "Nest HTTP + SQLite",
+  "tests": [
+    "red",
+    "green",
+    "2 failed",
+    "6 passed"
+  ],
+  "links": [
+    [
+      "Before",
+      "probes/denial-before.json"
+    ],
+    [
+      "After",
+      "probes/denial-after.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Remove serving-sizes:write",
+      "log_food hidden",
+      "Listing the tools no longer offers an operation that requires the missing permission."
+    ],
+    [
+      "Invoke the hidden tool by name",
+      "0 foods · 0 sizes",
+      "The client receives Insufficient scope. Neither table changes."
+    ],
+    [
+      "Grant both permissions and repeat",
+      "1 food · 1 size",
+      "The tool appears in the list and saves an entry together with its serving size."
+    ]
+  ],
+  "head": "abb08feda5b58b27480cc79a8a17f2a809f5eff2",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
