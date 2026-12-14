@@ -1,0 +1,29 @@
+2026-12-14T18:03:43+00:00
+Head 465ac119380227808a84cbd2ea68f7d617a97c15
+ec134f6febcd9feefbb8788023a68efa0f139916
+ca88f2de66a3aa6e00638310551811c1e75e06cd
+pnpm --filter api exec vp test run test/mode.e2e-spec.ts test/oauth-http.e2e-spec.ts test/oauth-flow.e2e-spec.ts --reporter=verbose
+RUN  v5.1.2 <checkout>/apps/api
+✓ test/oauth-http.e2e-spec.ts > OAuth test bootstrap > returns only configured discovery data and uses the same root resource alias 279ms
+✓ test/mode.e2e-spec.ts > mounts the complete off public route set through the normal API bootstrap 184ms
+✓ test/mode.e2e-spec.ts > mounts the complete read public route set through the normal API bootstrap 119ms
+✓ test/mode.e2e-spec.ts > mounts the complete append public route set through the normal API bootstrap 87ms
+✓ test/oauth-http.e2e-spec.ts > OAuth test bootstrap > rejects unexpected methods and duplicate, oversized or mislabelled parameters before SDK calls 190ms
+✓ test/oauth-http.e2e-spec.ts > OAuth test bootstrap > never exposes these surfaces while disabled 98ms
+✓ test/oauth-http.e2e-spec.ts > OAuth test bootstrap > preserves state and issuer on a noninteractive failure and rejects crossed callback locally 96ms
+✓ test/oauth-flow.e2e-spec.ts > connects, refreshes and revokes Claude through only the public routes 631ms
+✓ test/oauth-http.e2e-spec.ts > keeps browser confirmation tied to one intention, with clean redirects and no public session 155ms
+✓ test/oauth-flow.e2e-spec.ts > connects, refreshes and revokes ChatGPT through only the public routes 204ms
+✓ test/oauth-flow.e2e-spec.ts > uses the configured read-only mode throughout a full authorization and exchange 128ms
+✓ test/mode.e2e-spec.ts > retires previous write authority before read startup and never restores it on upgrade 522ms
+✓ test/oauth-http.e2e-spec.ts > resolves the same trusted proxy IP as login without accepting a forged earlier hop 199ms
+✓ test/oauth-http.e2e-spec.ts > limits repeated requests by proxy IP and keeps malformed values out of errors and logs 159ms
+✓ test/oauth-http.e2e-spec.ts > denies body confusion and malformed percent-encoding before contacting either client 62ms
+✓ test/mode.e2e-spec.ts > keeps owner removal available during shutdown and honors that removal on restart 176ms
+✓ test/mode.e2e-spec.ts > keeps the API closed until it can retire a previous write connection 145ms
+✓ test/mode.e2e-spec.ts > retires every batch of write requests and approvals without dropping read requests 193ms
+Test Files  3 passed (3)
+Tests  18 passed (18)
+Start at  13:03:43
+Duration  2.33s (tests 62%, import 35%, transform 3%)
+Exit 0

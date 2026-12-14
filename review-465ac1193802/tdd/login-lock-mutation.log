@@ -1,0 +1,15 @@
+2026-12-14T18:00:45.137699+00:00 LoginLock negative control in isolated P27 checkout
+Original SHA-256 2e04056a19b987a37f4ae18a6c257c04cf7e61fc02b984c42f76038ae7be6de2
+Mutation: refuse a check at four occupied slots, leaving the configured bounds intact.
+Exit status: 1
+PASS  GuessLimit holds in all 469 states
+PASS  LockHolds holds in all 469 states
+PASS  NotShutOut holds in all 469 states
+FAIL  The replay on AuthService.login failed
+PASS  CountAfterCheck breaks GuessLimit
+PASS  CountAfterCheck breaks LockHolds
+PASS  LeakOnError breaks NotShutOut
+PASS  apps/api/src/auth/auth.controller.ts is as confirmed
+PASS  apps/api/src/auth/web/better-auth/client.ts is as confirmed
+Restored SHA-256 2e04056a19b987a37f4ae18a6c257c04cf7e61fc02b984c42f76038ae7be6de2
+2026-12-14T18:00:49.932630+00:00

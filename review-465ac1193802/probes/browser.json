@@ -1,0 +1,256 @@
+{
+  "sha": "465ac119380227808a84cbd2ea68f7d617a97c15",
+  "started": "2026-12-14T18:03:46.217Z",
+  "description": "Isolated Chromium through loopback TLS with synthetic accounts, fixture metadata and local keys. Client callbacks intercepted before the network. Credential screens and redirects excluded from media.",
+  "checks": [
+    {
+      "client": "Claude",
+      "decision": "deny",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": false,
+        "denied": true,
+        "fields": 3
+      },
+      "cleared": true,
+      "backRejected": true
+    },
+    {
+      "client": "Claude",
+      "decision": "read",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": true,
+        "denied": false,
+        "fields": 3
+      },
+      "cleared": true,
+      "backRejected": true,
+      "scope": "read only",
+      "tools": [
+        "get_meals",
+        "get_food_entry"
+      ],
+      "entryDelta": 0,
+      "servingDelta": 0,
+      "webSessions": 0
+    },
+    {
+      "client": "Claude",
+      "decision": "append",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": true,
+        "denied": false,
+        "fields": 3
+      },
+      "cleared": true,
+      "backRejected": true,
+      "scope": "read and append",
+      "tools": [
+        "get_meals",
+        "get_food_entry",
+        "log_food"
+      ],
+      "entryDelta": 1,
+      "servingDelta": 1,
+      "webSessions": 0
+    },
+    {
+      "client": "ChatGPT",
+      "decision": "deny",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": false,
+        "denied": true,
+        "fields": 3
+      },
+      "cleared": true,
+      "backRejected": true
+    },
+    {
+      "client": "ChatGPT",
+      "decision": "read",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": true,
+        "denied": false,
+        "fields": 3
+      },
+      "cleared": true,
+      "backRejected": true,
+      "scope": "read only",
+      "tools": [
+        "get_meals",
+        "get_food_entry"
+      ],
+      "entryDelta": 0,
+      "servingDelta": 0,
+      "webSessions": 0
+    },
+    {
+      "client": "ChatGPT",
+      "decision": "append",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": true,
+        "denied": false,
+        "fields": 3
+      },
+      "cleared": true,
+      "backRejected": true,
+      "scope": "read and append",
+      "tools": [
+        "get_meals",
+        "get_food_entry",
+        "log_food"
+      ],
+      "entryDelta": 1,
+      "servingDelta": 1,
+      "webSessions": 0
+    },
+    {
+      "client": "ChatGPT",
+      "decision": "retry",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": false,
+        "denied": true,
+        "fields": 3
+      },
+      "cleared": true,
+      "failedSignIn": 401,
+      "retainedSelections": true,
+      "fieldsCleared": true,
+      "rotated": true,
+      "cancelExcludedCredentials": true,
+      "postCacheMiss": true,
+      "staleGet": 400,
+      "backRejected": true
+    },
+    {
+      "client": "Claude",
+      "decision": "csrf",
+      "status": 400,
+      "callback": false
+    },
+    {
+      "client": "Claude",
+      "decision": "stale",
+      "status": 400,
+      "callback": false
+    },
+    {
+      "client": "ChatGPT",
+      "decision": "deny",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": false,
+        "denied": true,
+        "fields": 3
+      },
+      "cleared": true,
+      "backRejected": true
+    }
+  ],
+  "passed": true,
+  "browserPosts": [
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 401
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 400
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 400
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    }
+  ],
+  "finished": "2026-12-14T18:03:48.801Z"
+}

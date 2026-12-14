@@ -1,0 +1,90 @@
+{
+  "commit": "057e776b1452f3791e6bd4fba8812af7af4b5f7c",
+  "at": "2026-12-14T17:56:47.689Z",
+  "cookie": {
+    "httpOnly": true,
+    "sameSite": "Strict",
+    "secure": true
+  },
+  "expiresIn": 600,
+  "water": 8,
+  "tools": [
+    "get_daily_log",
+    "log_food",
+    "get_food_entry",
+    "update_food_entry",
+    "delete_food_entry",
+    "log_water",
+    "get_water_entry",
+    "update_water_entry",
+    "delete_water_entry",
+    "log_weight",
+    "get_weight_history",
+    "list_serving_sizes",
+    "create_serving_size",
+    "get_product"
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/settings/api-keys",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/token",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/water-entries/1",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/settings/profile",
+      "status": 403
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 401
+    },
+    {
+      "method": "POST",
+      "path": "/v1/token",
+      "status": 401
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/v1/water-entries/1",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/settings/profile",
+      "status": 403
+    }
+  ],
+  "frames": 61
+}

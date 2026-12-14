@@ -1,0 +1,12 @@
+{
+  "screenshots": 2,
+  "clips": [
+    {
+      "name": "permissions.mp4",
+      "frames": 76
+    }
+  ],
+  "ocr": 78,
+  "canaryMatches": 0,
+  "unreadableFrames": []
+}

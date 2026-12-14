@@ -1,0 +1,36 @@
+No config path provided, using default 'drizzle.config.ts'
+Reading config file '<checkout>/apps/api/drizzle.config.ts'
+31 tables
+api_keys 9 columns 3 indexes 1 fks
+daily_goals 9 columns 0 indexes 1 fks
+deleted_requests 4 columns 1 indexes 1 fks
+food_entries 15 columns 2 indexes 3 fks
+food_sources 2 columns 1 indexes 0 fks
+issuer_account 13 columns 1 indexes 1 fks
+issuer_oauth_access_token 15 columns 6 indexes 4 fks
+issuer_oauth_client 36 columns 2 indexes 1 fks
+issuer_oauth_client_assertion 2 columns 0 indexes 0 fks
+issuer_oauth_client_resource 5 columns 3 indexes 2 fks
+issuer_oauth_consent 9 columns 2 indexes 2 fks
+issuer_oauth_refresh_token 18 columns 5 indexes 3 fks
+issuer_oauth_resource 15 columns 1 indexes 0 fks
+issuer_session 8 columns 2 indexes 1 fks
+issuer_user 7 columns 1 indexes 0 fks
+issuer_verification 6 columns 1 indexes 0 fks
+oauth_client_versions 2 columns 0 indexes 0 fks
+oauth_connections 9 columns 3 indexes 2 fks
+oauth_intents 6 columns 1 indexes 1 fks
+oauth_pending 8 columns 3 indexes 2 fks
+oauth_subjects 3 columns 2 indexes 0 fks
+serving_size_keys 3 columns 1 indexes 2 fks
+serving_sizes 3 columns 1 indexes 1 fks
+users 9 columns 2 indexes 0 fks
+water_entries 5 columns 2 indexes 1 fks
+ba_account 13 columns 2 indexes 1 fks
+oct_cutover 2 columns 0 indexes 0 fks
+ba_session 8 columns 2 indexes 1 fks
+ba_verification 6 columns 1 indexes 0 fks
+weight_entries 4 columns 1 indexes 1 fks
+weight_goals 4 columns 0 indexes 1 fks
+
+No schema changes, nothing to migrate 😴

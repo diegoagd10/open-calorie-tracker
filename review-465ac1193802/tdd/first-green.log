@@ -1,0 +1,25 @@
+2026-12-14T18:00:03+00:00
+First pass on the uncommitted implementation staged over the test-only commit. The final clean rerun is green.log.
+Head c437882d8a6d813bb45bf64b9d451e02b82b4b92
+ec134f6febcd9feefbb8788023a68efa0f139916
+ca88f2de66a3aa6e00638310551811c1e75e06cd
+pnpm --filter api exec vp test run src/auth/oauth/http/view.spec.ts test/mode.e2e-spec.ts --reporter=verbose
+RUN  v5.1.2 <checkout>/apps/api
+✓ src/auth/oauth/http/view.spec.ts > connection permissions > shows a permission review before the Claude login 2ms
+✓ src/auth/oauth/http/view.spec.ts > connection permissions > keeps the selected scopes on a failed Claude sign-in 0ms
+✓ src/auth/oauth/http/view.spec.ts > connection permissions > omits write and offline controls when Claude asks only to read 0ms
+✓ src/auth/oauth/http/view.spec.ts > connection permissions > shows a permission review before the ChatGPT login 0ms
+✓ src/auth/oauth/http/view.spec.ts > connection permissions > keeps the selected scopes on a failed ChatGPT sign-in 0ms
+✓ src/auth/oauth/http/view.spec.ts > connection permissions > omits write and offline controls when ChatGPT asks only to read 0ms
+✓ test/mode.e2e-spec.ts > mounts the complete off public route set through the normal API bootstrap 159ms
+✓ test/mode.e2e-spec.ts > mounts the complete read public route set through the normal API bootstrap 133ms
+✓ test/mode.e2e-spec.ts > mounts the complete append public route set through the normal API bootstrap 86ms
+✓ test/mode.e2e-spec.ts > retires previous write authority before read startup and never restores it on upgrade 468ms
+✓ test/mode.e2e-spec.ts > keeps owner removal available during shutdown and honors that removal on restart 191ms
+✓ test/mode.e2e-spec.ts > keeps the API closed until it can retire a previous write connection 158ms
+✓ test/mode.e2e-spec.ts > retires every batch of write requests and approvals without dropping read requests 233ms
+Test Files  2 passed (2)
+Tests  13 passed (13)
+Start at  13:00:03
+Duration  2.21s (tests 62%, import 31%, transform 7%)
+Exit 0

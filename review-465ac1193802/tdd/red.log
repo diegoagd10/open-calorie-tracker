@@ -1,0 +1,48 @@
+2026-12-14T17:59:49+00:00
+Head 057e776b1452f3791e6bd4fba8812af7af4b5f7c
+ec134f6febcd9feefbb8788023a68efa0f139916
+ca88f2de66a3aa6e00638310551811c1e75e06cd
+pnpm --filter api exec vp test run src/auth/oauth/http/view.spec.ts test/mode.e2e-spec.ts --reporter=verbose
+RUN  v5.1.2 <checkout>/apps/api
+× src/auth/oauth/http/view.spec.ts > connection permissions > shows a permission review before the Claude login 7ms
+× src/auth/oauth/http/view.spec.ts > connection permissions > keeps the selected scopes on a failed Claude sign-in 2ms
+✓ src/auth/oauth/http/view.spec.ts > connection permissions > omits write and offline controls when Claude asks only to read 0ms
+× src/auth/oauth/http/view.spec.ts > connection permissions > shows a permission review before the ChatGPT login 1ms
+× src/auth/oauth/http/view.spec.ts > connection permissions > keeps the selected scopes on a failed ChatGPT sign-in 1ms
+✓ src/auth/oauth/http/view.spec.ts > connection permissions > omits write and offline controls when ChatGPT asks only to read 0ms
+✓ test/mode.e2e-spec.ts > mounts the complete off public route set through the normal API bootstrap 112ms
+× test/mode.e2e-spec.ts > mounts the complete read public route set through the normal API bootstrap 62ms
+× test/mode.e2e-spec.ts > mounts the complete append public route set through the normal API bootstrap 40ms
+× test/mode.e2e-spec.ts > retires previous write authority before read startup and never restores it on upgrade 380ms
+✓ test/mode.e2e-spec.ts > keeps owner removal available during shutdown and honors that removal on restart 219ms
+× test/mode.e2e-spec.ts > keeps the API closed until it can retire a previous write connection 139ms
+× test/mode.e2e-spec.ts > retires every batch of write requests and approvals without dropping read requests 169ms
+FAIL  test/mode.e2e-spec.ts > mounts the complete read public route set through the normal API bootstrap
+FAIL  test/mode.e2e-spec.ts > mounts the complete append public route set through the normal API bootstrap
+Error: expected 200 "OK", got 404 "Not Found"
+❯ test/mode.e2e-spec.ts:65:34
+FAIL  test/mode.e2e-spec.ts > retires previous write authority before read startup and never restores it on upgrade
+AssertionError: expected true to be false // Object.is equality
+❯ test/mode.e2e-spec.ts:108:70
+FAIL  test/mode.e2e-spec.ts > keeps the API closed until it can retire a previous write connection
+❯ test/mode.e2e-spec.ts:174:54
+FAIL  test/mode.e2e-spec.ts > retires every batch of write requests and approvals without dropping read requests
+AssertionError: expected { subjects: +0, sessions: +0, …(6) } to match object { pending: 1 }
+❯ test/mode.e2e-spec.ts:234:37
+FAIL  src/auth/oauth/http/view.spec.ts > connection permissions > shows a permission review before the Claude login
+AssertionError: expected '<!doctype html>\n<html lang="en"><hea…' to contain 'Read meals'
+❯ src/auth/oauth/http/view.spec.ts:17:20
+FAIL  src/auth/oauth/http/view.spec.ts > connection permissions > keeps the selected scopes on a failed Claude sign-in
+AssertionError: expected '<!doctype html>\n<html lang="en"><hea…' to contain '<details open>'
+❯ src/auth/oauth/http/view.spec.ts:30:20
+FAIL  src/auth/oauth/http/view.spec.ts > connection permissions > shows a permission review before the ChatGPT login
+AssertionError: expected '<!doctype html>\n<html lang="en"><hea…' to contain 'Read meals'
+❯ src/auth/oauth/http/view.spec.ts:17:20
+FAIL  src/auth/oauth/http/view.spec.ts > connection permissions > keeps the selected scopes on a failed ChatGPT sign-in
+AssertionError: expected '<!doctype html>\n<html lang="en"><hea…' to contain '<details open>'
+❯ src/auth/oauth/http/view.spec.ts:30:20
+Test Files  2 failed (2)
+Tests  9 failed | 4 passed (13)
+Start at  12:59:49
+Duration  2.38s (tests 43%, import 38%, transform 19%)
+Exit 1
