@@ -3,11 +3,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { AccessTokens } from '../../../apps/api/src/auth/access-tokens.js'
 import { AuthService } from '../../../apps/api/src/auth/auth.service.js'
 import { userIdSchema } from '../../../apps/api/src/auth/policy/actors.js'
+import type * as NativeClient from '../../../apps/api/src/auth/web/better-auth/client.js'
+import { BetterAuthWebProvider } from '../../../apps/api/src/auth/web/better-auth/provider.js'
 import { ManualWebProvider } from '../../../apps/api/src/auth/web/manual-web-provider.js'
 import type { WebProvider, WebSession } from '../../../apps/api/src/auth/web/web-provider.js'
 import type { AppConfig } from '../../../apps/api/src/config/config.js'
 import type { Database } from '../../../apps/api/src/db/database.js'
 import { UsersService } from '../../../apps/api/src/users/users.service.js'
+import { controlledLogin } from '../../../apps/api/test/controlled-login.js'
 import {
   ACCOUNT_LOCK_DURATION_SECONDS,
   MAX_FAILED_ATTEMPTS,
@@ -31,12 +34,21 @@ type Action =
   | 'CheckThrows'
   | 'LockRunsOut'
 
-const checks = vi.hoisted((): Check[] => [])
+const { checks, verify } = vi.hoisted(() => {
+  const checks: Check[] = []
+  const verify = (password: string) =>
+    new Promise<boolean>((resolve, reject) => checks.push({ password, resolve, reject }))
+  return { checks, verify }
+})
 
 vi.mock('../../../apps/api/src/auth/password.js', () => ({
   hashPassword: () => Promise.resolve('hash'),
-  verifyPassword: (password: string) =>
-    new Promise<boolean>((resolve, reject) => checks.push({ password, resolve, reject })),
+  verifyPassword: verify,
+}))
+
+vi.mock('../../../apps/api/src/auth/web/better-auth/client.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof NativeClient>()),
+  webClient: () => controlledLogin(verify),
 }))
 
 const IP = '203.0.113.1'
@@ -72,6 +84,10 @@ const fake: WebProvider = {
 
 const providers = [
   { name: 'fake', web: fake },
+  {
+    name: 'Better Auth',
+    web: new BetterAuthWebProvider(database, 'test', new UsersService(database)),
+  },
   {
     name: 'manual',
     web: new ManualWebProvider(database, new UsersService(database), new AccessTokens(config)),
