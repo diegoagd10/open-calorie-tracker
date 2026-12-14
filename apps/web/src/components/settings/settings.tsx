@@ -8,6 +8,7 @@ import { CheckIcon } from '@/components/icons'
 import { useLogOut } from '@/components/use-log-out'
 import { ApiKeysSection } from './api-keys/api-keys-section'
 import { ChangePasswordDialog } from './change-password-dialog'
+import { ConnectionsSection } from './connections'
 import { DailyGoalsSection } from './daily-goals'
 import { WeightGoalSection } from './weight-goal'
 import { INPUT, SECONDARY_BUTTON, Section } from './section'
@@ -89,6 +90,7 @@ export function Settings() {
         <DailyGoalsSection />
         <WeightGoalSection />
         <ApiKeysSection />
+        <ConnectionsSection />
       </main>
     </div>
   )
