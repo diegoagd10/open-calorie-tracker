@@ -16,6 +16,7 @@ import {
   SEED_USER,
   SEEDED,
   TEST_DATA_DIR,
+  webEnvironment,
 } from './fixtures'
 
 const MIDNIGHT_GUARD = { before: 10, after: 5 }
@@ -59,9 +60,14 @@ const waitOutMidnight = async () => {
 const apiDir = fileURLToPath(new URL('../../api', import.meta.url))
 const webDir = fileURLToPath(new URL('..', import.meta.url))
 
+const environmentFor = (cwd: string, env: Record<string, string>) => {
+  const child = { ...process.env, ...env }
+  return cwd === webDir ? webEnvironment(child) : child
+}
+
 const run = (command: string[], cwd: string, env: Record<string, string> = {}) => {
   const [bin = '', ...args] = command
-  return promisify(execFile)(bin, args, { cwd, env: { ...process.env, ...env } })
+  return promisify(execFile)(bin, args, { cwd, env: environmentFor(cwd, env) })
 }
 
 const start = (command: string[], cwd: string, env: Record<string, string>) => {
@@ -70,7 +76,7 @@ const start = (command: string[], cwd: string, env: Record<string, string>) => {
     cwd,
     detached: true,
     stdio: 'inherit',
-    env: { ...process.env, ...env },
+    env: environmentFor(cwd, env),
   })
 }
 
