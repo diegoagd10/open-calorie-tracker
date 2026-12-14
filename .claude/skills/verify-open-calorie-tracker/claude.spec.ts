@@ -6,7 +6,7 @@ import { profiles } from '../../../apps/api/src/auth/oauth/clients.ts'
 const guide = new URL('../../../docs/connect-claude.md', import.meta.url)
 const recipe = new URL('./features/claude.md', import.meta.url)
 
-test('the Claude setup example matches the client accepted by the issuer', async () => {
+await test('the Claude setup example matches the client accepted by the issuer', async () => {
   const profile = profiles.find((client) => client.name === 'Claude')
   assert.ok(profile)
   const page = await readFile(guide, 'utf8')
@@ -19,7 +19,7 @@ test('the Claude setup example matches the client accepted by the issuer', async
   })
 })
 
-test('the Claude rehearsal links to the setup guide and exercises owner settings', async () => {
+await test('the Claude rehearsal links to the setup guide and exercises owner settings', async () => {
   const instructions = await readFile(recipe, 'utf8')
   const relative = instructions.match(/\]\(([^)]+connect-claude\.md)\)/)?.[1]
   assert.ok(relative)
