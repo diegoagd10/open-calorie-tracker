@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script=${1:-$(dirname "$0")/calorie-deploy}
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+grep -qx 'main "\$@"' "$script"
+sha256sum "$script"
+
+run_case() (
+  local scenario=$1 code=0
+  export CALORIE_STACK=$root/$scenario/stack CALORIE_STATE=$root/$scenario/deploy
+  mkdir -p "$CALORIE_STACK" "$CALORIE_STATE/backups"
+  local db=$CALORIE_STACK/sqlite.db events=$CALORIE_STATE/events
+  sqlite3 "$db" '
+    create table __drizzle_migrations (id, hash);
+    create table owners (id primary key, version);
+    create table records (owner references owners(id));
+    insert into owners values(1,1);'
+
+  invoke() (
+    set +e
+    unset SSH_ORIGINAL_COMMAND
+    docker() {
+      case $1 in
+        stop) echo "stop ${!#}" >> "$events" ;;
+        tag|logs|info) return 0 ;;
+        *) return 1 ;;
+      esac
+    }
+    timeout() { [[ $2 == docker && $3 == pull ]]; }
+    source <(sed '/^main "\$@"$/d' "$script")
+    container() { echo "$1"; }
+    running_image() { echo "previous-$1"; }
+    running_revision() { echo "previous"; }
+    database_path() {
+      if [[ $scenario == remounted && -e $JOURNAL ]]; then echo "$db.detached"; else echo "$db"; fi
+    }
+    image_revision() { echo "$TARGET"; }
+    start_tag() {
+      echo "start $2" >> "$events"
+      if [[ $2 == rollback ]]; then
+        [[ $scenario != badimage ]]
+        return
+      fi
+      sqlite3 "$db" 'update owners set version=2;'
+      case $scenario in
+        changed) sqlite3 "$db" 'create table sessions (id);' ;;
+        migrated) sqlite3 "$db" "insert into __drizzle_migrations values(1,'new');" ;;
+        orphan) sqlite3 "$db" 'pragma foreign_keys=off; insert into records values(3);' ;;
+        interrupted|legacy)
+          write_journal rolling-back
+          [[ $scenario == legacy ]] || cp "$BACKUP" "$DATABASE.restoring"
+          exit 42 ;;
+        remounted) exit 42 ;;
+        partial)
+          cp "$BACKUP" "$DATABASE.restoring"
+          exit 42 ;;
+        invalid)
+          sqlite3 "$db" 'pragma foreign_keys=off; insert into records values(3);'
+          exit 42 ;;
+        unknown)
+          echo 'phase=unknown' > "$JOURNAL"
+          exit 42 ;;
+      esac
+      return 1
+    }
+    if [[ $1 == check ]]; then check; fi
+    deploy 0000000000000000000000000000000000000001
+  )
+
+  invoke first > "$CALORIE_STATE/log" || code=$?
+  if [[ $code == 42 ]]; then
+    code=0
+    invoke retry >> "$CALORIE_STATE/log" || code=$?
+  fi
+  [[ $(sqlite3 "$db" 'select version from owners') == 2 ]] ||
+    { echo "FAIL $scenario reverted a newer write"; exit 1; }
+  grep -qx 'stop web' "$events"
+  grep -qx 'stop api' "$events"
+  if [[ $scenario == same ]]; then
+    [[ $code == 20 && ! -e $CALORIE_STATE/in-progress && ! -e $CALORIE_STATE/maintenance ]]
+    grep -qx 'start rollback' "$events"
+  else
+    [[ $code == 30 && -s $CALORIE_STATE/in-progress ]] ||
+      { echo "FAIL $scenario did not stay closed"; exit 1; }
+    [[ -d $CALORIE_STATE/maintenance ]]
+    local starts
+    starts=$(grep -c '^start' "$events")
+    if [[ $scenario == badimage ]]; then
+      [[ $starts == 2 ]]
+      [[ $(tail -2 "$events" | grep -c '^stop') == 2 ]]
+    else
+      [[ $starts == 1 ]]
+    fi
+    mv "$CALORIE_STATE/in-progress" "$CALORIE_STATE/saved"
+    code=0
+    invoke check >> "$CALORIE_STATE/log" || code=$?
+    [[ $code == 4 ]]
+    code=0
+    invoke retry >> "$CALORIE_STATE/log" || code=$?
+    [[ $code == 30 && -d $CALORIE_STATE/maintenance ]]
+    [[ $(grep -c '^start' "$events") == "$starts" ]]
+    [[ $(sqlite3 "$db" 'select version from owners') == 2 ]]
+  fi
+  echo "PASS $scenario"
+)
+for scenario in same changed migrated interrupted legacy unknown badimage orphan partial invalid remounted; do
+  run_case "$scenario"
+done
