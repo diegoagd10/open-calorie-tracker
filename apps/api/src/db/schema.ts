@@ -262,3 +262,17 @@ export const deletedRequests = sqliteTable(
     index('deleted_requests_expiry').on(table.expiresAt),
   ],
 )
+
+export {
+  issuerUser,
+  issuerSession,
+  issuerAccount,
+  issuerVerification,
+  issuerOauthClient,
+  issuerOauthResource,
+  issuerOauthClientResource,
+  issuerOauthRefreshToken,
+  issuerOauthAccessToken,
+  issuerOauthConsent,
+  issuerOauthClientAssertion,
+} from '../auth/oauth/schema.js'

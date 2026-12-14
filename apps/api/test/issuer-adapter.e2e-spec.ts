@@ -26,7 +26,13 @@ const plugins = () => [
     scopes: ['meals:read', 'meals:append', 'offline_access'],
     grantTypes: ['authorization_code', 'refresh_token'],
   }),
-  cimd({ metadataProfile: 'mcp-2026-07-28', isMetadataDocumentUrlAllowed: () => false }),
+  cimd({
+    metadataProfile: 'mcp-2026-07-28',
+    isMetadataDocumentUrlAllowed: () => false,
+    fetchClientMetadataResource: async () => {
+      throw new Error('Unexpected metadata request')
+    },
+  }),
 ]
 
 const prefixed = (model: string) =>
@@ -100,11 +106,14 @@ it('opens and closes a technical session through the private adapter without tou
       plugins: plugins(),
     })
     const { internalAdapter: adapter } = await issuer.$context
-    const subject = await adapter.createUser({
-      name: 'subject',
-      email: 'technical@oct.invalid',
-      emailVerified: false,
-    })
+    const subject = await adapter.createUser(
+      {
+        name: 'subject',
+        email: 'technical@oct.invalid',
+        emailVerified: false,
+      },
+      { method: 'admin' },
+    )
     const session = await adapter.createSession(subject.id)
     expect((await adapter.findSession(session.token))?.user.id).toEqual(subject.id)
     expect(await store.db.all(sql`SELECT userId FROM issuer_session`)).toEqual([
