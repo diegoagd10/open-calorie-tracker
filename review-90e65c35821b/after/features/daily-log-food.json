@@ -1,0 +1,21 @@
+{
+  "commit": "90e65c35821bc8cae33055e735a51a61d41a2c90",
+  "feature": "daily-log-food",
+  "doctor": true,
+  "ok": 31,
+  "expectedFailures": 0,
+  "readsAndWrites": [
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/serving-sizes",
+      "status": 200
+    }
+  ],
+  "screenshots": [
+    "daily-log-food.png"
+  ],
+  "at": "2026-12-14T22:15:22.785977+00:00"
+}

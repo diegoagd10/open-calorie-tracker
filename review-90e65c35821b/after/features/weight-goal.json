@@ -1,0 +1,32 @@
+{
+  "commit": "90e65c35821bc8cae33055e735a51a61d41a2c90",
+  "feature": "weight-goal",
+  "doctor": true,
+  "ok": 28,
+  "expectedFailures": 0,
+  "readsAndWrites": [
+    {
+      "request": "GET /v1/settings/weight-goal",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/weight-history",
+      "status": 200
+    },
+    {
+      "request": "POST /v1/weight-entries",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/weight-history",
+      "status": 200
+    }
+  ],
+  "screenshots": [
+    "weight-goal-before.png",
+    "weight-goal-after.png",
+    "weight-goal-after-mobile.png",
+    "weight-goal-reached.png"
+  ],
+  "at": "2026-12-14T22:17:05.351423+00:00"
+}

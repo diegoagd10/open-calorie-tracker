@@ -1,0 +1,20 @@
+{
+  "rev": "90e65c35821bc8cae33055e735a51a61d41a2c90",
+  "fixture": "604f4639e4df16e47d756368896bdf50e54cacc9",
+  "dataset": "10,000 water entries",
+  "node": "v26.14.0",
+  "unit": "ms",
+  "runs": [
+    430.66,
+    424.65,
+    425.13,
+    434.75,
+    424.48
+  ],
+  "budget": 30000,
+  "health": "GET /v1/health",
+  "errors": 0,
+  "mode": "Converted with P13 fixture",
+  "median": 425.13,
+  "passed": true
+}
