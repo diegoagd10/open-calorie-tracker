@@ -40,15 +40,15 @@ Cada sección delimita los archivos y el resultado de **un** PR. `A` designa `ap
 
 ### P03 · Quitar el ciclo de claves
 
-- [ ] Tras P01. `auth/{auth.module,auth.controller,integrations}`, `settings/api-keys`, `mcp/{mcp.module,mcp.controller}.ts` y `db/seed.ts`.
+- [ ] Tras P01. `auth/{auth.module,auth.controller,api-keys}`, `settings/api-keys`, `mcp/{mcp.module,mcp.controller}.ts` y `db/seed.ts`.
 - [ ] Mover servicio y fábrica de claves a AuthModule, conservar controlador y ruta de Settings. Eliminar ambos `forwardRef`.
 - [ ] Pruebas de cifrado, dueño y vencimiento. Arrancar Nest, listar una clave previa, usarla directamente en MCP y observar `lastUsedAt` actualizado en Settings.
 - [ ] Rendimiento K. Revertir cableado, sin tocar el cifrado.
 
 ### P04 · Hacer explícitos los actores de REST
 
-- [ ] Tras P03. `auth/{auth.service,auth.controller,access-token.guard,integrations,policy}` y consumidor de `mcp/mcp.controller.ts`.
-- [ ] Extraer `IntegrationAccess` y verificación compartida de JWT. Sustituir `scopes === undefined` como decisión de privilegio por actores discriminados. Mantener el formato en emisión.
+- [ ] Tras P03. `auth/{auth.service,auth.controller,access-token.guard,api-keys,policy}` y consumidor de `mcp/mcp.controller.ts`.
+- [ ] Extraer `ApiKeyAccess` y la verificación compartida de JWT. Resolver la clave o su JWT como `ApiKeyActor`. Sustituir `scopes === undefined` como decisión de privilegio por actores discriminados. Mantener el formato en emisión.
 - [ ] Probar firma, algoritmo, iss, aud, exp, sub, scope mal tipado y precedencia método/clase. Reproducir un JWT de main en REST y MCP, otro sin permiso devuelve 403 y la sesión web en MCP da 401.
 - [ ] Rendimiento K y M. Volver al verificador previo.
 
@@ -153,7 +153,7 @@ Cada sección delimita los archivos y el resultado de **un** PR. `A` designa `ap
 ### P19 · Probar canje, renovación y revocación
 
 - [ ] Tras P18. `auth/oauth/{tokens,reader,connections}` y `F/formal-verify-oauth`.
-- [ ] Activar por revisión en el primer canje válido. Validar tokens opacos y conexión antes de entregarlos y en cada uso. Añadir revocación y purga idempotente por sujeto.
+- [ ] Implementar `OAuthAccess`. Activar la conexión por revisión en el primer canje válido. Validar tokens opacos y conexión antes de entregarlos y en cada uso. Añadir revocación y purga idempotente por sujeto.
 - [ ] Canjear con S256 por ambos clientes. Conservar el vínculo si se abandona el código o falla el canje. Probar código duplicado, verifier falso, audiencia cruzada, refresh repetido y revocación en carrera. Tras reiniciar y reconectar, un token tardío sigue rechazado.
 - [ ] Rendimiento G y O. Mantener OAuth apagado, repetir limpieza tras caída.
 
@@ -167,14 +167,14 @@ Cada sección delimita los archivos y el resultado de **un** PR. `A` designa `ap
 ### P21 · Administrar conexiones · Revisión
 
 - [ ] Tras P20. `auth/oauth/connections`, `settings/settings.module.ts`, `W/{app/api,components}`, tipos shared y receta de Settings.
-- [ ] Mostrar en Settings cliente, permisos, fecha y botón de desconexión incluso si se apaga OAuth. Ocultar la sección vacía cuando está apagado.
+- [ ] Mostrar en Settings cliente, permisos, fecha y botón de desconexión incluso si se apaga OAuth. Usar `OAuthAccess.disconnect(owner, grantId)`. Ocultar la sección vacía cuando está apagado.
 - [ ] Con dos conexiones de prueba revocar una dos veces y recargar. Desaparece solo esa, el otro cliente sigue leyendo. Repetir un DELETE de una conexión reemplazada conserva la nueva. Integraciones y otro dueño no pueden revocarla.
 - [ ] Rendimiento G y S. Conservar vía de revocación de operaciones si vuelve la UI anterior.
 
 ### P22 · Leer comidas por MCP delegado
 
 - [ ] Tras P20. `auth/policy`, `mcp` y prueba de transporte aislada.
-- [ ] Crear `/mcp` de lectura con desafío 401, esquemas OAuth y lista limitada a `get_meals` y `get_food_entry`. Reutilizar servicios con dueño y filtro de salida.
+- [ ] Crear `/mcp` de lectura con desafío 401 y esquemas OAuth. Resolver el token con `OAuthAccess.resolve` y comprobar los permisos del `OAuthActor` al listar y ejecutar `get_meals` y `get_food_entry`. Reutilizar servicios con dueño y filtro de salida.
 - [ ] Enviar initialize, list y call por HTTP. Solo comida propia en la zona pedida. Invocar escritura oculta falla sin cambios. Repetir matriz completa de `/v1/mcp`.
 - [ ] Rendimiento M y G. Desmontar el transporte nuevo.
 

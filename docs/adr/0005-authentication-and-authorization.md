@@ -46,8 +46,8 @@ flowchart LR
 ```
 
 - `auth/web` mantiene el límite de intentos y los casos de uso comunes. Un proveedor implementa las operaciones de sesión. `UsersService` conserva las cuentas y escribe el único hash. `users` y `auth` importan las funciones Argon2id puras sin una dependencia Nest inversa.
-- `auth/integrations` es dueño de `ApiKeysService`, canje y JWT de integración. `ApiKeysModule` conserva la ruta de Settings e importa `AuthModule`. Desaparecen ambos `forwardRef`. MCP deja de importar Settings para autenticar una clave.
-- `auth/oauth` contiene el emisor, consentimiento, conexiones e introspección. `auth/policy` decide sobre actores ya verificados. Los adaptadores HTTP extraen credenciales y devuelven errores del protocolo. Solo `auth` conoce los SDK de identidad. Los servicios de comida, agua y peso mantienen las consultas por dueño.
+- `auth/api-keys` contiene `ApiKeysService` e implementa `ApiKeyAccess`. Una clave directa y un JWT emitido al canjearla identifican a un `ApiKeyActor`. `ApiKeysModule` conserva la ruta de Settings e importa `AuthModule`. Desaparecen ambos `forwardRef`. MCP deja de importar Settings para autenticar una clave.
+- `auth/oauth` contiene el emisor, el consentimiento, las conexiones y la introspección. `OAuthAccess` resuelve un token de acceso como `OAuthActor` y permite al propietario desconectar la autorización por `grantId`. `auth/policy` decide sobre actores ya verificados. Los adaptadores HTTP extraen credenciales y devuelven errores del protocolo. Solo `auth` conoce los SDK de identidad. Los servicios de comida, agua y peso mantienen las consultas por dueño.
 - El módulo exporta el guard, decoradores, operaciones de cuenta y resolución por superficie. `McpService` conserva descripciones, validación de argumentos y ejecución. La política recibe requisitos tipados, sin importar el registro de herramientas. Los controladores de negocio no consultan flags.
 
 ### Contrato que debe quedar en código
@@ -58,17 +58,17 @@ Firmas de diseño. `LoginInput`, `LoginResponse`, `ApiTokenResponse` y `ApiScope
 type UserId = number & { readonly __brand: 'UserId' }
 type WebActor = { kind: 'web'; userId: UserId }
 type WebSession = { actor: WebActor; credential: string }
-type Integration = { kind: 'integration'; userId: UserId; scopes: readonly ApiScope[] }
+type ApiKeyActor = { kind: 'api-key'; userId: UserId; scopes: readonly ApiScope[] }
 type Permission = 'meals:read' | 'meals:append'
-type Delegate = {
-  kind: 'delegate'
+type OAuthActor = {
+  kind: 'oauth'
   userId: UserId
   clientId: string
   grantId: string
   permissions: readonly Permission[]
 }
-type RestActor = WebActor | Integration
-type ToolActor = Integration | Delegate
+type RestActor = WebActor | ApiKeyActor
+type ToolActor = ApiKeyActor | OAuthActor
 
 interface WebProvider {
   signIn(input: LoginInput): Promise<WebSession | null>
@@ -77,14 +77,14 @@ interface WebProvider {
   end(session: WebSession): Promise<void>
 }
 
-interface IntegrationAccess {
+interface ApiKeyAccess {
   exchange(apiKey: string): Promise<ApiTokenResponse>
-  resolveJwt(credential: string): Promise<Integration | null>
-  resolveKey(apiKey: string): Promise<Integration | null>
+  resolveJwt(credential: string): Promise<ApiKeyActor | null>
+  resolveKey(apiKey: string): Promise<ApiKeyActor | null>
 }
 
-interface DelegatedAccess {
-  resolve(accessToken: string): Promise<Delegate | null>
+interface OAuthAccess {
+  resolve(accessToken: string): Promise<OAuthActor | null>
   disconnect(owner: WebActor, grantId: string): Promise<void>
 }
 
@@ -116,6 +116,6 @@ Una sola cabecera Bearer bien formada. En REST, un prefijo reservado `oct_web_` 
 
 ### Cómo se amplía
 
-Registrar otra implementación de `WebProvider` en la fábrica de Nest, validar configuración y ejecutar la misma batería con el proveedor nuevo. Un método web sin contraseña requeriría rediseñar la reautenticación. Para otra integración de máquina añadir un verificador en su superficie y mapear permisos explícitos a `Integration`. Un nuevo cliente OAuth exige su perfil exacto y pruebas de consentimiento. Ninguno de estos cambios amplía automáticamente los permisos de otra vía.
+Registrar otra implementación de `WebProvider` en la fábrica de Nest, validar configuración y ejecutar la misma batería con el proveedor nuevo. Un método web sin contraseña requeriría rediseñar la reautenticación. Las integraciones que usan claves de API o sus JWT comparten `ApiKeyAccess`. Un nuevo cliente OAuth exige su perfil exacto y pruebas de consentimiento. Ninguno de estos cambios amplía automáticamente los permisos de otra vía.
 
 La alternativa de un único plugin que emitiera todo obligaría a sustituir también los JWT de API al cambiar el login. Un emisor externo con su propia base y cuentas añadiría sincronización y dos recuperaciones. Elegimos el mismo proceso y SQLite, con instancias, tablas y secretos distintos. El coste es una consulta de autorización por petición OAuth y una disciplina de restauración común. La reserva de login sigue limitada a una instancia. Bloquear el despliegue de una segunda réplica hasta tener reserva compartida y su prueba formal.
