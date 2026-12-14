@@ -51,9 +51,9 @@ describe('connection management while OAuth is off', () => {
     const retained = await grant(second.id)
     const replacement = await grant(first.id)
     await remove(owner, old.grantId).expect(204)
-    const { body } = await list(owner).expect(200).expect('Cache-Control', 'no-store')
-    expect(body).toMatchObject({ enabled: false })
-    expect((body as { connections: unknown[] }).connections).toHaveLength(2)
+    const response = await list(owner).expect(200).expect('Cache-Control', 'no-store')
+    expect(response.body).toMatchObject({ enabled: false })
+    expect((response.body as { connections: unknown[] }).connections).toHaveLength(2)
     await remove(owner, replacement.grantId).expect(204)
     await remove(owner, replacement.grantId).expect(204)
     expect(await store.current(first.id, replacement.sub)).toBeNull()
@@ -94,8 +94,9 @@ it('keeps an independently approved client usable after Settings disconnects one
   await withBearer(http.get(url), owner).expect(200, { enabled: true, connections: [] })
   const removed = await connect(claude)
   const retained = await connect(chatgpt)
-  const { body } = await withBearer(http.get(url), owner).expect(200)
-  const items = (body as { connections: { client: string; grantId: string }[] }).connections
+  const response = await withBearer(http.get(url), owner).expect(200)
+  const items = (response.body as { connections: { client: string; grantId: string }[] })
+    .connections
   expect(items.map((item) => item.client).sort()).toEqual(['ChatGPT', 'Claude'])
   const id = items.find((item) => item.client === 'Claude')?.grantId
   if (!id || !retained.refresh_token) throw new Error('Expected a renewable connection')
