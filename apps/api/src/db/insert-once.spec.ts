@@ -1,3 +1,4 @@
+import { TEST_ENV } from '../../test/app.js'
 import { sql } from 'drizzle-orm'
 import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -13,10 +14,7 @@ describe('insertOnce', () => {
   let ana: number
 
   const newUser = async (username: string) => {
-    const [user] = await database.db
-      .insert(users)
-      .values({ username, passwordHash: 'not-a-hash' })
-      .returning({ id: users.id })
+    const [user] = await database.db.insert(users).values({ username }).returning({ id: users.id })
     if (user === undefined) throw new Error(`${username} was not inserted`)
     return user.id
   }
@@ -31,7 +29,7 @@ describe('insertOnce', () => {
     }))
 
   beforeEach(async () => {
-    database = await Database.connect(':memory:')
+    database = await Database.connect(':memory:', TEST_ENV.OCT_WEB_SECRET)
     ana = await newUser('ana')
   })
 

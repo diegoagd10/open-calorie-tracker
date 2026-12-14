@@ -6,7 +6,7 @@
   "apps/api/src/auth/web/better-auth/login.ts": "109eec025c513177110b9a7e32f6d549f113d23e",
   "apps/api/src/auth/web/better-auth/provider.ts": "87c05cacdc0c0bf9b6c49c94a789460b855f0de7",
   "apps/api/src/auth/web/legacy.ts": "e16214fa004364b702fe9e553778fe2c9ea083a4",
-  "apps/api/src/auth/web/manual-web-provider.ts": "806801ada7ea3bcf960d46cc4b3349ff3940e441",
+  "apps/api/src/auth/web/manual-web-provider.ts": "8b41661f6b3d08c0f4e4f80cd72b6cdc285c9fab",
   "apps/api/src/auth/web/web-provider.ts": "9c0a23a2e6512f9021ba34f7396fe08544e0fc80",
   "apps/api/src/users/users.service.ts": "a542b1dcc0ecefecb326db8d4101f9e9d4813e98",
   "packages/shared/src/auth.ts": "8afaab04e580012ebd8f83bf3235bfa7ce70c22b"

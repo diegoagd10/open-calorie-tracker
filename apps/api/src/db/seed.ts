@@ -13,6 +13,7 @@ import { sourceIdOf } from '../food-entries/food-entries.service.js'
 import { ServingSizesService } from '../serving-sizes/serving-sizes.service.js'
 import { DailyGoalsService } from '../settings/daily-goals/daily-goals.service.js'
 import { normalizeUsername } from '../users/users.service.js'
+import { manualUsers } from './manual-users.js'
 import type { Database } from './database.js'
 import { type FoodSource, apiKeys, foodEntries, users, waterEntries } from './schema.js'
 
@@ -37,9 +38,9 @@ export const seedUser = async (database: Database, user: SeedUser) => {
   }
   const passwordHash = await hashPassword(parsed.password)
   await database.db
-    .insert(users)
+    .insert(manualUsers)
     .values({ username, passwordHash })
-    .onConflictDoUpdate({ target: users.username, set: { passwordHash } })
+    .onConflictDoUpdate({ target: manualUsers.username, set: { passwordHash } })
 }
 
 type ForUser<T> = Omit<T, 'id' | 'userId'> & { username: string }

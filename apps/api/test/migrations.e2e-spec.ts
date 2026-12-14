@@ -1,31 +1,15 @@
 import { type Client, createClient } from '@libsql/client'
 import { totalOf } from '@open-calorie-tracker/shared'
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { Database } from '../src/db/database.js'
+import { bridgeDatabase, migrationsUpTo } from './bridge-database.js'
 import { foodEntries, servingSizes } from '../src/db/schema.js'
 import * as schema from '../src/db/schema.js'
 import { sourceIdOf } from '../src/food-entries/food-entries.service.js'
-
-const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url))
-
-type Journal = { entries: { idx: number; tag: string }[] }
-
-const migrationsUpTo = async (dir: string, tag: string) => {
-  await cp(migrationsFolder, dir, { recursive: true })
-  const journalPath = join(dir, 'meta/_journal.json')
-  const journal = JSON.parse(await readFile(journalPath, 'utf8')) as Journal
-  const last = journal.entries.findIndex((entry) => entry.tag === tag)
-  await writeFile(
-    journalPath,
-    JSON.stringify({ ...journal, entries: journal.entries.slice(0, last + 1) }),
-  )
-}
 
 const insertManualUser = async (client: Client, username: string) => {
   const inserted = await client.execute({
@@ -78,7 +62,7 @@ describe('migration 0008_store_per_serving_values (e2e)', () => {
   })
 
   it('turns each stored Entry total into the Per-serving value that gives it back', async () => {
-    const database = await Database.connect(url)
+    const database = await bridgeDatabase(url)
     const rows = await database.db
       .select({
         name: foodEntries.name,
@@ -132,7 +116,7 @@ describe('migration 0010_expand_web_storage (e2e)', () => {
       try {
         if (populated) await insertManualUser(client, 'ana')
         const before = await client.execute('SELECT id, username, password_hash FROM users')
-        const database = await Database.connect(url)
+        const database = await bridgeDatabase(url)
         database.close()
 
         const columns = (await client.execute('PRAGMA table_info(users)')).rows
@@ -142,7 +126,7 @@ describe('migration 0010_expand_web_storage (e2e)', () => {
         expect(after.rows).toEqual(before.rows)
 
         await insertManualUser(client, 'bob')
-        const reopened = await Database.connect(url)
+        const reopened = await bridgeDatabase(url)
         reopened.close()
         const profiles = await client.execute(
           'SELECT username, email, email_verified FROM users ORDER BY id',
@@ -170,7 +154,7 @@ describe('migration 0010_expand_web_storage (e2e)', () => {
   )
 
   it('ties each credential and session to a real owner and enforces unique identifiers', async () => {
-    const database = await Database.connect(url)
+    const database = await bridgeDatabase(url)
     database.close()
     const client = createClient({ url })
     try {

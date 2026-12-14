@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { SignJWT } from 'jose'
 import request from 'supertest'
@@ -8,6 +9,7 @@ import { seedFoodEntry, seedWaterEntry } from '../src/db/seed.js'
 
 export const TEST_ENV = {
   DATABASE_URL: ':memory:',
+  OCT_WEB_SECRET: randomBytes(32).toString('hex'),
   JWT_SECRET: 'test-secret-that-is-long-enough-for-hs256',
   JWT_ISSUER: 'open-calorie-tracker-api',
   JWT_AUDIENCE: 'open-calorie-tracker-web',

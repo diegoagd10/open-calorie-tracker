@@ -1,14 +1,33 @@
+import { fileURLToPath } from 'node:url'
+import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { sql } from 'drizzle-orm'
 import type { AppConfig } from '../config/config.js'
 import type { Database } from './database.js'
 
 type Store = Database['db']
 
+export const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url))
 const STORAGE_MIGRATION = 1797265073712
 export const CUTOVER_MIGRATION = STORAGE_MIGRATION + 1
 
 const fail = () => {
   throw new Error('The database is not ready for web authentication')
+}
+
+const requireJournal = async (db: Store, until: number) => {
+  const expected = readMigrationFiles({ migrationsFolder }).filter(
+    ({ folderMillis }) => folderMillis <= until,
+  )
+  const rows = await db.all<{ hash: string; created_at: number }>(
+    sql`SELECT hash,created_at FROM __drizzle_migrations WHERE created_at<=${until} ORDER BY created_at`,
+  )
+  if (
+    expected.length !== rows.length ||
+    expected.some(
+      ({ hash, folderMillis }, i) => rows[i]?.hash !== hash || rows[i]?.created_at !== folderMillis,
+    )
+  )
+    fail()
 }
 
 const requireIntegrity = async (db: Store) => {
@@ -18,6 +37,7 @@ const requireIntegrity = async (db: Store) => {
 
 export const assertManualSchema = async (db: Store) => {
   await requireIntegrity(db)
+  await requireJournal(db, STORAGE_MIGRATION)
   const ready = await db.get<{ ok: number }>(sql`SELECT
     (SELECT count(*) FROM pragma_table_info('users') WHERE name IN
       ('password_hash','display_username','name','email','email_verified','image','created_at','updated_at')) = 8
@@ -66,6 +86,7 @@ export const assertReadyForCutover = async (db: Store, config: AppConfig) => {
 
 export const assertConverted = async (db: Store): Promise<number> => {
   await requireIntegrity(db)
+  await requireJournal(db, CUTOVER_MIGRATION)
   const [mark] = await db.all<{ cutoff: number }>(sql`
     SELECT cutoff FROM oct_cutover
     WHERE id = 1 AND cutoff BETWEEN 1 AND unixepoch()

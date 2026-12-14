@@ -4,8 +4,8 @@ import { TEST_ENV } from '../../test/app.js'
 import { AppConfig } from './config.js'
 
 describe('web secret configuration', () => {
-  it('allows the manual writer to run without a web secret', () => {
-    expect(AppConfig.fromEnv(TEST_ENV).webSecret).toBeUndefined()
+  it('blocks startup without a web secret', () => {
+    expect(() => AppConfig.fromEnv({ ...TEST_ENV, OCT_WEB_SECRET: undefined })).toThrow()
   })
 
   it('accepts the independent API-only web secret', () => {

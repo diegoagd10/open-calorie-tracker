@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { Database } from '../../src/db/database.js'
-import { users } from '../../src/db/schema.js'
+import { users, webAccounts } from '../../src/db/schema.js'
 import { seedUser } from '../../src/db/seed.js'
 import { INVALID_TOKENS, type TestApp, accessTokenFor, createTestApp, withBearer } from '../app.js'
 
@@ -56,8 +56,9 @@ describe('settings: password (e2e)', () => {
     (
       await app
         .get(Database)
-        .db.select({ passwordHash: users.passwordHash })
+        .db.select({ passwordHash: webAccounts.password })
         .from(users)
+        .innerJoin(webAccounts, eq(webAccounts.userId, users.id))
         .where(eq(users.username, username))
         .get()
     )?.passwordHash

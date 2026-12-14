@@ -6,7 +6,7 @@ import {
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { Database } from '../src/db/database.js'
-import { users } from '../src/db/schema.js'
+import { users, webAccounts } from '../src/db/schema.js'
 import { seedUser } from '../src/db/seed.js'
 import { type TestApp, createTestApp, withBearer } from './app.js'
 
@@ -88,7 +88,10 @@ describe('registration (e2e)', () => {
     it('stores an Argon2id hash instead of the password', async () => {
       await register(VALID)
 
-      const [user] = await storedUsers()
+      const [user] = await app
+        .get(Database)
+        .db.select({ passwordHash: webAccounts.password })
+        .from(webAccounts)
       expect(user?.passwordHash).toMatch(/^\$argon2id\$/)
       expect(user?.passwordHash).not.toContain(PASSWORD)
     })

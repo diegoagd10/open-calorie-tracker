@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { Test } from '@nestjs/testing'
-import { rehearseCutover } from './web-cutover.js'
 import { onTestFinished } from 'vite-plus/test'
 import { AppModule } from '../src/app.module.js'
 import { WebProvider } from '../src/auth/web/web-provider.js'
@@ -30,12 +29,6 @@ export const convertedWeb = async () => {
     DATABASE_URL: `file:${join(dir, 'isolated.sqlite')}`,
     OCT_WEB_SECRET: randomBytes(32).toString('hex'),
   })
-  const manual = await Database.connect(config.databaseUrl)
-  try {
-    await rehearseCutover(manual.db, config)
-  } finally {
-    manual.close()
-  }
   const app = await createConvertedApp(config)
   onTestFinished(async () => {
     await app.close()

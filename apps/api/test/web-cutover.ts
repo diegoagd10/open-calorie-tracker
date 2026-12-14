@@ -27,7 +27,7 @@ export const rehearseCutover = async (
     await mkdir(join(dir, 'meta'))
     const entries = [{ idx: 0, tag: 'web', when: CUTOVER_MIGRATION, breakpoints: true }]
     await writeFile(join(dir, 'meta', '_journal.json'), JSON.stringify({ entries }))
-    const raw = await readFile(new URL('./fixtures/web-cutover.sql', import.meta.url), 'utf8')
+    const raw = await readFile(new URL('../drizzle/0011_convert_web.sql', import.meta.url), 'utf8')
     const statements = raw.split('--> statement-breakpoint')
     if (fault) {
       const index = statements.findIndex((statement) => statement.trim().startsWith(faults[fault]))

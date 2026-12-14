@@ -4,13 +4,13 @@ import type { Browser, BrowserContext, BrowserContextOptions } from 'playwright'
 import { Database } from '../../api/src/db/database'
 import { seedUser } from '../../api/src/db/seed'
 import { openPage } from './browser'
-import { SEEDED, SEED_USER } from './fixtures'
+import { SEEDED, SEED_USER, OCT_WEB_SECRET } from './fixtures'
 
 const { databasePath, proxyUrl: PROXY_URL, webUrl: WEB_URL } = SEEDED
 
 const PASSWORD = SEED_USER.password
 
-export const connectDatabase = () => Database.connect(`file:${databasePath}`)
+export const connectDatabase = () => Database.connect(`file:${databasePath}`, OCT_WEB_SECRET)
 
 let users = 0
 
