@@ -106,9 +106,16 @@ const settled = async (page: Page, action: () => Promise<unknown>): Promise<bool
 
 const where = async (page: Page) => ({ url: page.url(), title: await page.title() })
 
-const sessionToken = async (page: Page, state: State): Promise<string | undefined> =>
-  (await page.context().cookies(state.webUrl)).find((cookie) => cookie.name === 'access_token')
-    ?.value
+const sessionToken = async (page: Page, state: State): Promise<string | undefined> => {
+  const cookies = await page.context().cookies(state.webUrl)
+  const value = cookies.find((cookie) => cookie.name === 'access_token')?.value
+  if (!value) return undefined
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return undefined
+  }
+}
 
 const noSession = (state: State) =>
   new Failure(
