@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { Database } from '../../api/src/db/database'
 import { alertIn, box, eventually, sameRow } from './browser'
 import { homePage, openHome } from './daily-log'
-import { clearFault, injectFault } from './fault-proxy'
+import { clearFault, injectFault, receivedRequests } from './fault-proxy'
 import { INVALID_TOKENS, SEEDED, SEED_USER } from './fixtures'
 import { header } from './header'
 import { connectDatabase, sessionCookie, signedInPage } from './session'
@@ -126,6 +126,68 @@ describe('Log out (e2e)', () => {
     })
   })
 
+  describe('checking the session', () => {
+    const checks = async () =>
+      (await receivedRequests(PROXY_URL, username)).filter(
+        (request) => request === 'GET /v1/session',
+      )
+
+    it('checks once per navigation without prefetching sessions', async () => {
+      await openLoadedHome()
+      await page.waitForLoadState('networkidle')
+      expect(await checks()).toHaveLength(1)
+
+      await banner.settings().click()
+      await page.waitForURL(`${WEB_URL}/settings`)
+
+      expect(await checks()).toHaveLength(2)
+
+      await banner.foodLog().click()
+      await page.waitForURL(`${WEB_URL}/`)
+
+      expect(await checks()).toHaveLength(3)
+    })
+
+    it('sends the user to login when Nest no longer recognizes the session', async () => {
+      await injectFault(
+        PROXY_URL,
+        { status: 200, body: '{"state":"anonymous"}' },
+        username,
+        'session',
+      )
+
+      await page.goto(`${WEB_URL}/`)
+
+      expect(page.url()).toBe(`${WEB_URL}/login`)
+      expect(await loginForm().isVisible()).toBe(true)
+      expect(await home.title().isVisible()).toBe(false)
+    })
+
+    it.each([
+      ['disconnects', 'connection-reset'],
+      ['answers 503', { status: 503 }],
+      ['returns an invalid state', { status: 200, body: '{"state":"invalid"}' }],
+    ] as const)(
+      'lets the user retry without exposing the diary when Nest %s',
+      async (_case, fault) => {
+        await injectFault(PROXY_URL, fault, username, 'session')
+
+        const response = await page.goto(`${WEB_URL}/`)
+
+        expect(response?.status()).toBe(503)
+        expect(page.url()).toBe(`${WEB_URL}/`)
+        expect(await home.title().isVisible()).toBe(false)
+        expect(await checks()).toHaveLength(1)
+
+        await clearFault(PROXY_URL, username)
+        await page.getByRole('button', { name: 'Try again' }).click()
+
+        await expect.poll(() => home.summary('Calories').isVisible(), eventually).toBe(true)
+        expect(await checks()).toHaveLength(2)
+      },
+    )
+  })
+
   describe('logging out', () => {
     it('deletes the session cookie and shows the login form', async () => {
       await logOut()
@@ -143,11 +205,15 @@ describe('Log out (e2e)', () => {
     })
 
     it('does not bring the Food Log back with the Back button', async () => {
-      await logOut()
+      await openLoadedHome()
+      await banner.settings().click()
+      await page.waitForURL(`${WEB_URL}/settings`)
+      await banner.logOut().click()
+      await page.waitForURL(`${WEB_URL}/login`)
 
       await page.goBack()
 
-      expect(page.url()).not.toBe(`${WEB_URL}/`)
+      expect(page.url()).toBe(`${WEB_URL}/login`)
       expect(await home.title().isVisible()).toBe(false)
     })
 
@@ -187,6 +253,8 @@ describe('Log out (e2e)', () => {
   describe('the /api/logout route', () => {
     it('answers 204 and deletes the session cookie', async () => {
       const response = await postLogout(token)
+
+      expect(await receivedRequests(PROXY_URL, username)).toContain('POST /v1/logout')
 
       expect(response.status).toBe(204)
       expect(sessionSetCookie(response)).toEqual({
@@ -241,14 +309,20 @@ describe('Log out (e2e)', () => {
       expect(await sessionCookie(context)).toBeDefined()
     })
 
-    it('logs out while the API is down', async () => {
+    it.each([
+      ['disconnects', 'connection-reset'],
+      ['answers 500', { status: 500 }],
+    ] as const)('deletes the cookie and warns when remote logout %s', async (_case, fault) => {
       await openLoadedHome()
-      await injectFault(PROXY_URL, 'connection-reset', username)
+      await injectFault(PROXY_URL, fault, username)
 
       await banner.logOut().click()
-      await page.waitForURL(`${WEB_URL}/login`)
+      await page.waitForURL(`${WEB_URL}/login#logout-unconfirmed`)
 
       expect(await sessionCookie(context)).toBeUndefined()
+      expect(await loginForm().isVisible()).toBe(true)
+      expect(await page.getByText(/couldn.t confirm logout on the server/i).isVisible()).toBe(true)
+      expect(await receivedRequests(PROXY_URL, username)).toContain('POST /v1/logout')
     })
   })
 })

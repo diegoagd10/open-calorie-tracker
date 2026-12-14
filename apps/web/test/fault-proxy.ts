@@ -8,6 +8,8 @@ import {
 
 export type Fault = { status: number; body?: string } | { delayMs: number } | 'connection-reset'
 
+type Failure = { fault: Fault; scope: 'session' | 'resource' }
+
 const EVERYONE = Symbol('everyone')
 
 const readBody = async (stream: IncomingMessage) => {
@@ -27,7 +29,7 @@ const usernameIn = (body: Buffer): string | undefined => {
 
 export const startFaultProxy = async (port: number, targetUrl: string): Promise<Server> => {
   const target = new URL(targetUrl)
-  const faults = new Map<string | typeof EVERYONE, Fault>()
+  const faults = new Map<string | typeof EVERYONE, Failure>()
   const requests = new Map<string, string[]>()
   const tokenOwners = new Map<string, string>()
 
@@ -39,7 +41,7 @@ export const startFaultProxy = async (port: number, targetUrl: string): Promise<
 
     if (kind === 'faults') {
       if (req.method === 'PUT')
-        faults.set(user, JSON.parse((await readBody(req)).toString()) as Fault)
+        faults.set(user, JSON.parse((await readBody(req)).toString()) as Failure)
       else faults.delete(user)
       res.writeHead(204).end()
     } else {
@@ -67,7 +69,9 @@ export const startFaultProxy = async (port: number, targetUrl: string): Promise<
     const user = ownerOf(req, body)
     if (user !== undefined)
       requests.set(user, [...(requests.get(user) ?? []), `${req.method} ${req.url}`])
-    const fault = (user === undefined ? undefined : faults.get(user)) ?? faults.get(EVERYONE)
+    const failure = (user === undefined ? undefined : faults.get(user)) ?? faults.get(EVERYONE)
+    const scope = req.url === '/v1/session' ? 'session' : 'resource'
+    const fault = failure?.scope === scope ? failure.fault : undefined
 
     if (fault === 'connection-reset') {
       req.socket.destroy()
@@ -118,8 +122,16 @@ export const startFaultProxy = async (port: number, targetUrl: string): Promise<
 const controlUrl = (proxyUrl: string, kind: 'faults' | 'requests', user?: string) =>
   `${proxyUrl}/__${kind}${user === undefined ? '' : `/${encodeURIComponent(user)}`}`
 
-export const injectFault = (proxyUrl: string, fault: Fault, user?: string) =>
-  fetch(controlUrl(proxyUrl, 'faults', user), { method: 'PUT', body: JSON.stringify(fault) })
+export const injectFault = (
+  proxyUrl: string,
+  fault: Fault,
+  user?: string,
+  scope: Failure['scope'] = 'resource',
+) =>
+  fetch(controlUrl(proxyUrl, 'faults', user), {
+    method: 'PUT',
+    body: JSON.stringify({ fault, scope }),
+  })
 
 export const clearFault = (proxyUrl: string, user?: string) =>
   fetch(controlUrl(proxyUrl, 'faults', user), { method: 'DELETE' })
