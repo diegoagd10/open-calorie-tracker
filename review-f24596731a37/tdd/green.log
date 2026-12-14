@@ -1,0 +1,16 @@
+2026-12-14T18:17:48+00:00
+f24596731a37226b949bc23dabc3af361014f514
+a1b3fda44e0de49389b85883d1bc5fc5d488a97c
+node .claude/skills/verify-open-calorie-tracker/chatgpt.spec.ts
+✔ the ChatGPT setup example matches the client accepted by the issuer (1.188879ms)
+✔ the ChatGPT rehearsal links to the setup guide and exercises owner settings (0.349143ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3.690693
+Exit status: 0
+2026-12-14T18:17:48+00:00

@@ -1,0 +1,26 @@
+2026-12-14T18:14:12+00:00
+85d95e973fc1a2b79fb9cd551900cdeb7a24f085
+84e0dd8a344913574aa892bc725a6b702f56a3a3
+node .claude/skills/verify-open-calorie-tracker/chatgpt.spec.ts
+✖ the ChatGPT setup example matches the client accepted by the issuer (1.156184ms)
+✖ the ChatGPT rehearsal links to the setup guide and exercises owner settings (0.209065ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3.945587
+
+✖ failing tests:
+
+test at .claude/skills/verify-open-calorie-tracker/chatgpt.spec.ts:9:1
+✖ the ChatGPT setup example matches the client accepted by the issuer (1.156184ms)
+  [Error: ENOENT: no such file or directory, open '<checkout>/docs/connect-chatgpt.md'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '<checkout>/docs/connect-chatgpt.md' }
+
+test at .claude/skills/verify-open-calorie-tracker/chatgpt.spec.ts:22:1
+✖ the ChatGPT rehearsal links to the setup guide and exercises owner settings (0.209065ms)
+  [Error: ENOENT: no such file or directory, open '<checkout>/.claude/skills/verify-open-calorie-tracker/features/chatgpt.md'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '<checkout>/.claude/skills/verify-open-calorie-tracker/features/chatgpt.md' }
+Exit status: 1
+2026-12-14T18:14:13+00:00
