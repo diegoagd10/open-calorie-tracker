@@ -1,0 +1,47 @@
+{
+  "category": "Recovery drill",
+  "title": "Keep the latest diary write after a failed deploy",
+  "ui": "The change is in the deployment command. If a schema change makes rollback unsafe, the service stays in maintenance while the latest database is preserved.",
+  "action": "The prior command replaced newer data with a backup during the test. The revised command passed all 11 recovery scenarios. The drill ran against a disposable database.",
+  "source": "deploy/test-calorie-deploy",
+  "tests": [
+    "red",
+    "green",
+    "FAIL changed",
+    "PASS changed"
+  ],
+  "links": [
+    [
+      "Docker recovery",
+      "probes/docker-test.log"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Take a backup and add a later write",
+      "Newer data on disk",
+      "The drill starts from a known backup, then changes the database before simulating a failed health check."
+    ],
+    [
+      "Previous rollback on schema change",
+      "Newer write lost",
+      "The old command replaced the latest database with its earlier backup. The regression test failed.",
+      "red"
+    ],
+    [
+      "Repeat on this build",
+      "Write retained",
+      "The command keeps both services stopped when the schema is uncertain. A compatible rollback keeps the latest data."
+    ]
+  ],
+  "head": "fae587e7afa96d4bacf01cb4a006cc7230426bb3",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
