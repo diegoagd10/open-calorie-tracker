@@ -9,10 +9,11 @@ import {
 import { Reflector } from '@nestjs/core'
 import { type ApiScope, INSUFFICIENT_SCOPE_MESSAGE } from '@open-calorie-tracker/shared'
 import type { Request } from 'express'
-import { AuthService } from './auth.service.js'
+import { AccessTokens } from './access-tokens.js'
 import { allowsRoute, type RestActor } from './policy/actors.js'
+import type { WebSession } from './web/web-provider.js'
 
-type AuthenticatedRequest = Request & { actor?: RestActor }
+type AuthenticatedRequest = Request & { auth?: { actor: RestActor; credential: string } }
 
 export const bearerToken = (request: Request): string => {
   const fields = request.headersDistinct['authorization']
@@ -27,13 +28,14 @@ export const RequiresScope = Reflector.createDecorator<ApiScope>()
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
   constructor(
-    private readonly auth: AuthService,
+    private readonly tokens: AccessTokens,
     private readonly reflector: Reflector,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>()
-    const actor = await this.auth.verifyAccessToken(bearerToken(request))
+    const credential = bearerToken(request)
+    const actor = await this.tokens.verifyAccessToken(credential)
     if (actor === null) throw new UnauthorizedException()
 
     const required = this.reflector.getAllAndOverride(RequiresScope, [
@@ -42,12 +44,20 @@ export class AccessTokenGuard implements CanActivate {
     ])
     if (!allowsRoute(actor, required)) throw new ForbiddenException(INSUFFICIENT_SCOPE_MESSAGE)
 
-    request.actor = actor
+    request.auth = { actor, credential }
     return true
   }
 }
 
 export const UserId = createParamDecorator(
   (_data: unknown, context: ExecutionContext) =>
-    context.switchToHttp().getRequest<AuthenticatedRequest>().actor?.userId,
+    context.switchToHttp().getRequest<AuthenticatedRequest>().auth?.actor.userId,
+)
+
+export const CurrentWebSession = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): WebSession => {
+    const auth = context.switchToHttp().getRequest<AuthenticatedRequest>().auth
+    if (auth?.actor.kind !== 'web') throw new UnauthorizedException()
+    return { actor: auth.actor, credential: auth.credential }
+  },
 )

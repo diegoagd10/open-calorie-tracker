@@ -11,12 +11,12 @@ const session = (id: number): WebSession => ({
   actor: { kind: 'web', userId: userIdSchema.parse(id) },
   credential: randomUUID(),
 })
-const provider = (): WebProvider => ({
-  signUp: vi.fn(),
-  signIn: vi.fn(),
-  resolve: vi.fn(),
-  changePassword: vi.fn(),
-  end: vi.fn(),
+const provider = () => ({
+  signUp: vi.fn<WebProvider['signUp']>(),
+  signIn: vi.fn<WebProvider['signIn']>(),
+  resolve: vi.fn<WebProvider['resolve']>(),
+  changePassword: vi.fn<WebProvider['changePassword']>(),
+  end: vi.fn<WebProvider['end']>(),
 })
 
 describe('web provider coordination', () => {
@@ -24,8 +24,8 @@ describe('web provider coordination', () => {
     const web = provider()
     const registered = session(1)
     const signedIn = session(1)
-    vi.mocked(web.signUp).mockResolvedValue(registered)
-    vi.mocked(web.signIn).mockResolvedValue(signedIn)
+    web.signUp.mockResolvedValue(registered)
+    web.signIn.mockResolvedValue(signedIn)
     const auth = new AuthService(web)
 
     const registration = await auth.register({ ...login, confirmPassword: login.password })
@@ -36,7 +36,7 @@ describe('web provider coordination', () => {
   it('releases a failed provider call without consuming a password attempt', async () => {
     const web = provider()
     const offline = new Error('offline')
-    vi.mocked(web.signIn).mockRejectedValueOnce(offline).mockResolvedValue(null)
+    web.signIn.mockRejectedValueOnce(offline).mockResolvedValue(null)
     const auth = new AuthService(web)
     const attempt = () => auth.login(login, '127.0.0.1')
 
@@ -49,9 +49,12 @@ describe('web provider coordination', () => {
 
   it('queues password changes by owner across sessions and continues after a failure', async () => {
     const web = provider()
-    const pending = Promise.withResolvers<void>()
-    const changes = vi.mocked(web.changePassword)
-    changes.mockReturnValueOnce(pending.promise).mockResolvedValue(undefined)
+    let rejectFirst: ((reason: Error) => void) | undefined
+    const pending = new Promise<void>((_, reject) => {
+      rejectFirst = reject
+    })
+    const changes = web.changePassword
+    changes.mockReturnValueOnce(pending).mockResolvedValue(undefined)
     const auth = new AuthService(web)
     const owner = session(1)
     const anotherSession = session(1)
@@ -64,7 +67,8 @@ describe('web provider coordination', () => {
     expect(changes.mock.calls.map(([s]) => s)).toEqual([owner, otherOwner])
 
     const offline = new Error('offline')
-    pending.reject(offline)
+    if (!rejectFirst) throw new Error('Missing pending change')
+    rejectFirst(offline)
     expect(await results).toEqual([
       { status: 'rejected', reason: offline },
       { status: 'fulfilled', value: undefined },
