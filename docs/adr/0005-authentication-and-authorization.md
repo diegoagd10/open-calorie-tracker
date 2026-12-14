@@ -1,8 +1,8 @@
 # ADR 0005. Autenticación y autorización de OCT
 
-**Propuesta temporal · diciembre de 2026.** P28 elimina este ADR junto con el plan de migración.
+**Propuesta temporal · diciembre de 2026.** P32 elimina este ADR junto con el plan de migración.
 
-El propietario podrá cambiar entre el acceso manual y Better Auth sin mover sus datos ni volver a emitir las claves de sus integraciones. Podrá conectar Claude y ChatGPT por separado, limitar lo que pueden hacer y desconectar uno sin afectar al otro.
+Better Auth será el único responsable del alta, las contraseñas y las sesiones web. Cada propietario conservará su nombre, contraseña, diario y claves de API. Podrá conectar Claude y ChatGPT por separado, limitar sus permisos y desconectar uno sin afectar al otro.
 
 [Plan de entrega](../plans/auth/README.md) · [Contrato OAuth](../plans/auth/oauth.md) · [Pruebas y operación](../plans/auth/checks.md) · [Prototipos](../plans/auth/lab.md)
 
@@ -22,7 +22,7 @@ Eliminar o vencer una clave impide el uso directo y nuevos canjes. Un JWT de API
 
 ## Decisión
 
-Un solo `AuthModule` en `apps/api/src/auth` compone tres responsabilidades independientes al arrancar. El proveedor web se elige una vez mediante `OCT_WEB_AUTH=manual|better-auth`. Los JWT y las claves de API siguen activos en ambos modos. `OCT_MCP_OAUTH=off|read|append` habilita por separado un emisor estable para los dos clientes. Los valores iniciales son `manual` y `off`. Cambiar de proveedor web desactiva el anterior, incluso si el nuevo falla.
+Un solo `AuthModule` en `apps/api/src/auth` compone autenticación web, acceso por clave y autorización delegada. La sustitución del manual es una migración de datos y de código. La aplicación final tiene una sola implementación web. `OCT_MCP_OAUTH=off|read|append` controla por separado las capacidades de los conectores y comienza en `off`.
 
 ```mermaid
 flowchart LR
@@ -45,14 +45,14 @@ flowchart LR
   P --> D[Servicios con userId]
 ```
 
-- `auth/web` mantiene el límite de intentos y los casos de uso comunes. Un proveedor implementa las operaciones de sesión. `UsersService` conserva las cuentas y escribe el único hash. `users` y `auth` importan las funciones Argon2id puras sin una dependencia Nest inversa.
+- `auth/web` aplica la reserva de intentos y coordina las operaciones de cuenta. `WebProvider` encapsula el ciclo completo de credenciales. Better Auth es el único escritor de identidad al finalizar. `UsersService` conserva consultas de perfil y setup. La aplicación conserva los ids de dominio y los límites de acceso.
 - `auth/api-keys` contiene `ApiKeysService` e implementa `ApiKeyAccess`. Una clave directa y un JWT emitido al canjearla identifican a un `ApiKeyActor`. `ApiKeysModule` conserva la ruta de Settings e importa `AuthModule`. Desaparecen ambos `forwardRef`. MCP deja de importar Settings para autenticar una clave.
 - `auth/oauth` contiene el emisor, el consentimiento, las conexiones y la introspección. `OAuthAccess` resuelve un token de acceso como `OAuthActor` y permite al propietario desconectar la autorización por `grantId`. `auth/policy` decide sobre actores ya verificados. Los adaptadores HTTP extraen credenciales y devuelven errores del protocolo. Solo `auth` conoce los SDK de identidad. Los servicios de comida, agua y peso mantienen las consultas por dueño.
 - El módulo exporta el guard, decoradores, operaciones de cuenta y resolución por superficie. `McpService` conserva descripciones, validación de argumentos y ejecución. La política recibe requisitos tipados, sin importar el registro de herramientas. Los controladores de negocio no consultan flags.
 
 ### Contrato que debe quedar en código
 
-Firmas de diseño. `LoginInput`, `LoginResponse`, `ApiTokenResponse` y `ApiScope` vienen de shared. Los tipos con marca se crean al validar datos en el borde. Solo la implementación conoce cómo emitir o leer su credencial.
+Firmas de diseño. `RegisterInput`, `LoginInput`, `ChangePasswordInput`, `LoginResponse`, `ApiTokenResponse` y `ApiScope` vienen de shared. Los tipos con marca se crean al validar datos en el borde. Solo la implementación conoce cómo emitir o leer su credencial.
 
 ```ts
 type UserId = number & { readonly __brand: 'UserId' }
@@ -71,9 +71,10 @@ type RestActor = WebActor | ApiKeyActor
 type ToolActor = ApiKeyActor | OAuthActor
 
 interface WebProvider {
+  signUp(input: RegisterInput): Promise<WebSession>
   signIn(input: LoginInput): Promise<WebSession | null>
   resolve(credential: string): Promise<WebSession | null>
-  verifyCurrent(session: WebSession, password: string): Promise<boolean>
+  changePassword(session: WebSession, input: ChangePasswordInput): Promise<void>
   end(session: WebSession): Promise<void>
 }
 
@@ -98,24 +99,32 @@ interface AccessPolicy {
 
 | Credencial                                                  | REST de negocio       | Cuenta, claves y conexiones | `/v1/mcp`                          | `/mcp` nuevo                  |
 | ----------------------------------------------------------- | --------------------- | --------------------------- | ---------------------------------- | ----------------------------- |
-| Sesión del proveedor activo                                 | Sí                    | Sí                          | 401                                | 401                           |
+| Sesión web vigente                                          | Sí                    | Sí                          | 401                                | 401                           |
 | JWT de API                                                  | Scope requerido o 403 | 403                         | Todos los scopes de la herramienta | 401                           |
 | Clave directa                                               | 401                   | 401                         | Sí, registra uso                   | 401                           |
 | Access token OAuth de OCT                                   | 401                   | 401                         | 401                                | Solo herramientas consentidas |
 | Código, refresh, aserción del cliente o credencial inválida | 401                   | 401                         | 401                                | 401 y desafío                 |
 
-Una sola cabecera Bearer bien formada. En REST, un prefijo reservado `oct_web_` identifica la sesión opaca. Para JWT heredados verificar una vez firma, HS256, emisor, audiencia, expiración y `sub` entero positivo seguro en representación decimal canónica. Solo la **ausencia** de `scope` permite evaluar una sesión manual. Un `scope` presente debe ser una cadena no vacía de permisos conocidos. Cualquier otro valor falla. Mantener un único verificador dentro de `auth`. El adaptador REST llama a ese verificador y reparte el resultado tipado entre la política de integración y el adaptador manual. `resolve` y `resolveJwt` reutilizan ese verificador en las superficies que reciben solo una clase de token. Nunca decidir privilegios por el prefijo o decodificando sin verificar.
+Exigir una sola cabecera Bearer bien formada. En REST el prefijo `oct_web_` dirige al adaptador web. Para un JWT comprobar una sola vez firma, HS256, emisor, audiencia, expiración y `sub` canónico positivo y seguro. Un `scope` presente debe ser una cadena no vacía de permisos conocidos. Ningún error de formato o verificación permite probar otra vía. La ausencia de `scope` solo se admite en el lector web transitorio descrito abajo. El prefijo por sí solo jamás concede acceso. Mantener un verificador en `auth`, compartido por REST y `ApiKeyAccess.resolveJwt`.
 
-### El mismo propietario con ambos proveedores
+### Identidad y credenciales después del corte
 
-1. Preservar `GET /v1/setup`, registro, login y cambio de contraseña. Tras registrar, iniciar sesión con el proveedor seleccionado. Si falla después del alta, la cuenta ya existe y se puede entrar por login. No reintentar el alta. Hacer que el login ordinario y el de consentimiento compartan reserva síncrona, liberación en `finally` y tiempos de bloqueo. Cada intento hace una comprobación costosa incluso para un usuario desconocido. Probar la rama de hash señuelo del SDK. Un error operativo libera la reserva sin contarlo como contraseña incorrecta. Las llamadas internas necesitan este control propio según la [documentación de límites de Better Auth](https://better-auth.com/docs/concepts/rate-limit).
-2. El manual conserva JWT. Better Auth usa [username](https://better-auth.com/docs/plugins/username) con normalización OCT, 1–32 alfanuméricos, hash y verificación Argon2id de OCT. Vistas SQLite de lectura `ba_user` y `ba_account` proyectan `users.id` como texto decimal, nombre normalizado, correo técnico `oct-<id>@oct.invalid` y cuenta `credential` sobre `password_hash`. Sin correo saliente, registro del SDK ni rutas públicas de Better Auth web. Las FK de sesiones apuntan a `users`. Tablas propias `ba_session` y `ba_verification`. Declarar esquema, índices y migración Drizzle explícitos. Probar nombres históricos antes del cambio.
-3. Usar `signInUsername` con `returnHeaders` y [bearer](https://better-auth.com/docs/plugins/bearer) con `requireSignature: true`. Prefijar `set-auth-token`, quitar el prefijo al resolver, consultar `getSession` y comprobar dueño y generación. Rechazar el token crudo. Duración fija de 30 días, sin refresco deslizante ni caché de cookie. `verifyPassword` con esa sesión traduce `INVALID_PASSWORD` a la misma respuesta 403 del manual. Después de comprobar, actualizar el PHC en OCT con condición sobre id y hash leído antes de verificar. Si ya cambió, exigir repetir la operación. Conservar sesiones y conexiones como hoy.
-4. Next sustituye la consulta de setup del proxy por un único `GET /v1/session` sin caché que devuelve `setup | anonymous | authenticated` y acepta solo sesión web para el tercer estado. Si la API falla, mostrar indisponibilidad recuperable sin redirecciones cíclicas. El guard de API sigue siendo obligatorio. Cookie `access_token` HttpOnly, Secure, Strict, ruta `/` y máximo 30 días, sin interpretar el token. `POST /v1/logout` idempotente termina la sesión Better Auth. El manual conserva el cierre local y la validez residual del JWT. Next borra la cookie incluso si falla la API, informa si el cierre remoto quedó sin confirmar y deja de necesitar el secreto JWT.
-5. Un registro persistente `web_auth_state(mode, epoch)` inicia en `manual,0`. El arranque validado cambia modo e incrementa el contador en una escritura condicional antes de servir. Guardar época en JWT web y sesión BA. Aceptar JWT web sin época solo en manual 0. Cambiar o volver exige login. Reiniciar sin cambiar conserva sesiones. Excluir JWT de API y concesiones OAuth del contador. El [procedimiento de recuperación](../plans/auth/checks.md) impide que una versión antigua ignore la época.
+1. **Mismo dueño.** Configurar el [adaptador de base de datos](https://better-auth.com/docs/concepts/database) Drizzle con `transaction: true` y `advanced.database.generateId: 'serial'`. Su modelo `user` escribe sobre `users`. Conservar `users.id` entero, nombre normalizado y todas las referencias de dominio. Convertir el id decimal del SDK una vez a `UserId` validado. Añadir los campos del SDK, `ba_account`, `ba_session` y `ba_verification`. Migrar cada id a una cuenta `providerId='credential'`, `accountId=String(id)`, `userId=id`, con unicidad por proveedor y cuenta y una credencial por dueño. Sesiones y cuentas referencian `users` por FK. Probar el esquema e índices contra la versión fijada.
+2. **Una contraseña por persona.** Durante el [corte](../plans/auth/checks.md) copiar el PHC (la cadena con algoritmo, parámetros, sal y hash) a `ba_account.password` y eliminar `users.password_hash` en la misma transacción. Incluir cuentas inactivas. Better Auth administra el [alta y la contraseña](https://better-auth.com/docs/authentication/email-password). Configurar `emailAndPassword.password.hash/verify` con `@node-rs/argon2`, Argon2id v19, 19 456 KiB, dos pasadas, paralelismo 1 y salida de 32 bytes. El [ensayo Unicode](../plans/auth/lab.md) mostró que el scrypt predeterminado aceptaba otra escritura de la contraseña. Esta elección mantiene la comparación original sin implementar criptografía propia ni imponer un reset. OCT tendrá que actualizar y probar esa dependencia junto con el SDK.
+3. **Registro.** Mantener `GET /v1/setup` y `POST /v1/register` con el esquema compartido, confirmación y contraseña de 8–128 caracteres. Configurar [username](https://better-auth.com/docs/plugins/username) de 1 a 32. Validar alfanuméricos al dar de alta y persistir en minúsculas. La aplicación carece de correo verificado. Usar un alias interno único `oct-<id>@oct.invalid` para cada importado y `owner@oct.invalid` para el primer registro público. Marcarlo sin verificar. Prohibir correo saliente, login por correo, recuperación por email y exposición del alias. No montar handlers web genéricos del SDK.
+4. **Una sola alta pública.** Reservar antes del primer `await`, comprobar base vacía y ejecutar `signUpEmail` internamente con inicio de sesión automático. Liberar en `finally`. Añadir un trigger que impida insertar el alias público si ya hay cualquier usuario. Conservar la ruta de siembra privada para fixtures con alias únicos. Devolver 201 con la sesión o 409 si hay cuenta o reserva. Si falla la creación de la cuenta, revertir el usuario. Si se perdió la respuesta tras confirmar, setup indica login y el propietario puede entrar sin repetir el alta.
+5. **Login y bloqueo.** `signInUsername` valida la contraseña. Dejar pasar al buscador los nombres que permite `loginSchema`, incluidos los que nunca podrían registrarse. El SDK aplica un hash señuelo si no existen. Usar la misma reserva síncrona de OCT por IP y nombre para login y consentimiento. Los [límites del SDK](https://better-auth.com/docs/concepts/rate-limit) no cubren estas llamadas internas. Preservar 401 uniforme, cinco plazas, 429 en saturación, 423 al quinto fallo y 15 minutos de bloqueo. Liberar siempre la plaza, sin sumar fallos de infraestructura. Una sola instancia API hasta tener coordinación compartida y su modelo formal.
+6. **Sesión.** Usar `returnHeaders` y [bearer](https://better-auth.com/docs/plugins/bearer) con `requireSignature: true`. Prefijar `set-auth-token` con `oct_web_`. Quitar el prefijo solo en el adaptador, usar `getSession` y rechazar el token crudo. Caducidad fija de 30 días, sin renovación deslizante ni caché de cookie. `signOut` termina la sesión. `POST /v1/logout` repetido devuelve 204.
+7. **Cambio de contraseña.** Validar el DTO compartido. Ordenar los cambios por dueño desde antes de verificar la contraseña actual, liberar la cola en `finally` y llamar a [`changePassword`](https://better-auth.com/docs/concepts/users-accounts) con `revokeOtherSessions: false`. Traducir `INVALID_PASSWORD` a 403. Preservar sesiones, claves y conexiones. Dos cambios simultáneos con la misma contraseña previa solo pueden tener un ganador.
 
-### Cómo se amplía
+### Quién controla la cookie
 
-Registrar otra implementación de `WebProvider` en la fábrica de Nest, validar configuración y ejecutar la misma batería con el proveedor nuevo. Un método web sin contraseña requeriría rediseñar la reautenticación. Las integraciones que usan claves de API o sus JWT comparten `ApiKeyAccess`. Un nuevo cliente OAuth exige su perfil exacto y pruebas de consentimiento. Ninguno de estos cambios amplía automáticamente los permisos de otra vía.
+Next escribe y borra `access_token` (HttpOnly, Secure, Strict, ruta `/`, máximo 30 días). Transporta el valor opaco, sin interpretar JWT ni propagar cookies internas del SDK. El proxy sustituye su lectura de setup por un solo `GET /v1/session` sin caché por navegación. Nest responde `setup | anonymous | authenticated`. Solo una credencial web válida produce el último estado. Ante indisponibilidad mostrar reintento y evitar bucles. El guard de API vuelve a verificar cada acceso. Al salir, Next elimina la cookie aun si falla la API y avisa si no pudo confirmar el cierre remoto.
 
-La alternativa de un único plugin que emitiera todo obligaría a sustituir también los JWT de API al cambiar el login. Un emisor externo con su propia base y cuentas añadiría sincronización y dos recuperaciones. Elegimos el mismo proceso y SQLite, con instancias, tablas y secretos distintos. El coste es una consulta de autorización por petición OAuth y una disciplina de restauración común. La reserva de login sigue limitada a una instancia. Bloquear el despliegue de una segunda réplica hasta tener reserva compartida y su prueba formal.
+### Un solo cambio de proveedor
+
+La versión puente elige el adaptador según el esquema confirmado en la base. Antes del corte solo escribe el manual. Desde el commit de la migración solo Better Auth puede dar de alta, autenticar contraseñas y emitir sesiones. Retirar la implementación manual tras verificar la conversión. Los JWT web ya emitidos tienen un **lector temporal** separado que nunca firma y se elimina al vencer la última sesión posible. Mantener la fecha del corte en SQLite para que ningún reinicio amplíe esa ventana.
+
+Durante la ventana, aceptar solo JWT web verificados, sin `scope`, de dueño existente, con `iat`, `exp` enteros, `iat ≤ corte`, `iat < exp ≤ iat + 30 días` y reloj anterior a `exp` y a `corte + 30 días`. Logout conserva su efecto local original. Para cambiar contraseña desde esa sesión verificar el nombre del dueño mediante el login limitado de Better Auth, exigir el mismo id y hacer el cambio con la sesión temporal dentro de la cola del dueño. Traducir contraseña incorrecta a 403 y cerrar en `finally`. Conservar el JWT web hasta su vencimiento original. Al retirar el lector, todo JWT sin `scope` se rechaza. Los JWT de API conservan su vida propia de 600 s.
+
+Para reemplazar Better Auth en el futuro se implementa `WebProvider`, se prueba su contrato y se diseña la migración de datos de ese momento. El registro en Nest queda fijo. El emisor OAuth usa otra instancia, tablas y secretos, dentro del mismo proceso y archivo SQLite. Un nuevo cliente exige su perfil y pruebas de consentimiento. La política y el acceso por clave siguen siendo responsabilidad de OCT. El [plugin de claves](https://better-auth.com/docs/plugins/api-key) ensayado cambia lo que puede recuperar el dueño en Settings y cómo expiran las claves.
