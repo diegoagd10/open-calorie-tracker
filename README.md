@@ -20,6 +20,7 @@ install it the way the `Dockerfile` does: `npm install -g corepack@0.36.0 && cor
 pnpm install
 pnpm --filter web exec playwright install chromium   # browser tests
 cp apps/api/.env.example apps/api/.env
+# Set OCT_WEB_SECRET in apps/api/.env to a fresh value from openssl rand -hex 32
 cp apps/web/.env.example apps/web/.env.local
 pnpm --filter api db:seed     # creates the development user (SEED_USER_* in apps/api/.env)
 pnpm dev:api                  # http://localhost:3001
@@ -66,6 +67,7 @@ beside the compose file (`chmod 600`):
 | Variable                         |                                                                                                                                                 |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `JWT_SECRET`                     | Required. Random, at least 32 characters (`openssl rand -hex 32`).                                                                              |
+| `OCT_WEB_SECRET`                 | Required by the API. Use a distinct `openssl rand -hex 32` value. Keep it stable.                                                               |
 | `API_KEY_SECRET`                 | Required. Random, at least 32 characters. Changing it makes stored API keys unreadable.                                                         |
 | `OPEN_FOOD_FACTS_USER_AGENT`     | Required. Names the app and a contact to Open Food Facts, e.g. `OpenCalorieTracker/0.0.1 (https://github.com/diegoagd10/open-calorie-tracker)`. |
 | `DATA_PATH`                      | Required. Host folder for the database, writable by UID 1000.                                                                                   |
@@ -81,6 +83,10 @@ docker compose ps   # both services healthy
 A new database sends every visitor to `/register` until the first account exists, so register
 before exposing the web app. Back up by stopping the stack and copying `DATA_PATH`.
 
-To update, replace the source with the new commit (keeping `.env` and
+**Upgrading an existing manual login database requires the bridge release first.**
+Keep automatic deployment on hold and follow [the offline conversion procedure](deploy/README.md#convert-web-credentials-in-maintenance).
+The API and support tools refuse to open an unconverted database.
+
+For later updates, replace the source with the new commit (keeping `.env` and
 `docker-compose.override.yml`) and run `docker compose up -d --build`; migrations run on startup.
 Tag the running images first to be able to go back.

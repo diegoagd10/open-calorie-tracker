@@ -1,13 +1,14 @@
+import { createBridgeApp } from './bridge-app.js'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
 import { expect, it, onTestFinished } from 'vite-plus/test'
 import { AuthService } from '../src/auth/auth.service.js'
 import { WebProvider } from '../src/auth/web/web-provider.js'
-import { createTestApp, withBearer } from './app.js'
+import { withBearer } from './app.js'
 import { convertedWeb } from './converted-web.js'
 
 const manual = async () => {
-  const app = await createTestApp()
+  const app = await createBridgeApp()
   onTestFinished(() => app.close())
   return app
 }

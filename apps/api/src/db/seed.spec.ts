@@ -9,6 +9,7 @@ import {
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { TEST_ENV } from '../../test/app.js'
+import { resetNativeUsers } from '../auth/web/better-auth/maintenance.js'
 import { Database } from './database.js'
 import { foodSources, servingSizes } from './schema.js'
 import { type SeedFoodEntry, seedApiKey, seedDailyGoals, seedFoodEntry, seedUser } from './seed.js'
@@ -19,7 +20,7 @@ describe('seedUser', () => {
   let database: Database
 
   beforeEach(async () => {
-    database = await Database.connect(':memory:')
+    database = await Database.connect(':memory:', TEST_ENV.OCT_WEB_SECRET)
   })
 
   afterEach(() => {
@@ -28,6 +29,30 @@ describe('seedUser', () => {
 
   const storedUsernames = async () =>
     (await database.db.query.users.findMany()).map((user) => user.username)
+
+  it('replaces the existing credential and removes it on reset, without creating sessions', async () => {
+    await seedUser(database, { username: 'Ana', password: PASSWORD })
+    const password = async () => (await database.db.query.webAccounts.findFirst())?.password
+    const initial = await password()
+    expect(Boolean(initial)).toBe(true)
+    await seedUser(database, { username: 'ANA', password: PASSWORD + '1' })
+    expect(await storedUsernames()).toEqual(['ana'])
+    expect((await password()) !== initial).toBe(true)
+    expect(await database.db.query.webSessions.findMany()).toHaveLength(0)
+    await resetNativeUsers(database, TEST_ENV.OCT_WEB_SECRET)
+    expect(await storedUsernames()).toEqual([])
+    expect(await database.db.query.webAccounts.findMany()).toHaveLength(0)
+  })
+
+  it('rejects an owner missing a credential instead of silently creating another account', async () => {
+    await seedUser(database, { username: 'ana', password: PASSWORD })
+    await database.db.run(sql`DELETE FROM ba_account`)
+    await expect(seedUser(database, { username: 'ana', password: PASSWORD })).rejects.toThrow(
+      'Unable to seed a web account',
+    )
+    expect(await storedUsernames()).toEqual(['ana'])
+    expect(await database.db.query.webAccounts.findMany()).toHaveLength(0)
+  })
 
   it('stores the username in lowercase', async () => {
     await seedUser(database, { username: 'Ana', password: PASSWORD })
@@ -59,7 +84,7 @@ describe('seedFoodEntry', () => {
   let database: Database
 
   beforeEach(async () => {
-    database = await Database.connect(':memory:')
+    database = await Database.connect(':memory:', TEST_ENV.OCT_WEB_SECRET)
     await seedUser(database, { username: 'ana', password: PASSWORD })
   })
 
@@ -163,7 +188,7 @@ describe('seedDailyGoals', () => {
   let database: Database
 
   beforeEach(async () => {
-    database = await Database.connect(':memory:')
+    database = await Database.connect(':memory:', TEST_ENV.OCT_WEB_SECRET)
     await seedUser(database, { username: 'ana', password: PASSWORD })
   })
 
@@ -182,7 +207,7 @@ describe('seedApiKey', () => {
   let database: Database
 
   beforeEach(async () => {
-    database = await Database.connect(':memory:')
+    database = await Database.connect(':memory:', TEST_ENV.OCT_WEB_SECRET)
     await seedUser(database, { username: 'ana', password: PASSWORD })
     await seedUser(database, { username: 'diego', password: PASSWORD })
   })

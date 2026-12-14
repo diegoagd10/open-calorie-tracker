@@ -2,6 +2,7 @@ import { nutrientRecord } from '@open-calorie-tracker/shared'
 import { sql } from 'drizzle-orm'
 import {
   type AnySQLiteColumn,
+  check,
   index,
   integer,
   primaryKey,
@@ -33,10 +34,18 @@ export const webUserColumns = () => ({
   updatedAt: timestamp('updated_at'),
 })
 
-export const users = sqliteTable('users', {
-  ...webUserColumns(),
-  passwordHash: text('password_hash').notNull(),
-})
+export const users = sqliteTable('users', webUserColumns())
+
+export const webCutover = sqliteTable(
+  'oct_cutover',
+  {
+    id: integer('id').primaryKey(),
+    cutoff: integer('cutoff')
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => [check('single_cutover', sql`${table.id}=1`)],
+)
 
 export type User = typeof users.$inferSelect
 

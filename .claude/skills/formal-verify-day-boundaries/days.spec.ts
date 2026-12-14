@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { afterEach, beforeAll, expect, it, vi } from 'vite-plus/test'
 import { DailyLogService } from '../../../apps/api/src/daily-log/daily-log.service.js'
 import { dayQuerySchema, dayRange } from '../../../apps/api/src/daily-log/day.js'
@@ -177,7 +178,7 @@ it.each(rules)('%s holds', (rule) => {
 })
 
 it('the daily log and the summaries put an entry on its own day', async () => {
-  const database = await Database.connect(':memory:')
+  const database = await Database.connect(':memory:', randomBytes(32).toString('hex'))
   try {
     const username = 'ana'
     await seedUser(database, { username, password: 'correct-horse-battery-staple' })

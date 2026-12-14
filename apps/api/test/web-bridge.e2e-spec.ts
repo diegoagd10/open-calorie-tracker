@@ -1,3 +1,4 @@
+import { createBridgeApp } from './bridge-app.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -25,7 +26,9 @@ const fixture = async () => {
     DATABASE_URL: `file:${join(dir, 'bridge.db')}`,
     OCT_WEB_SECRET: randomBytes(32).toString('hex'),
   })
-  const manual = await Database.connect(config.databaseUrl)
+  const legacy = await createBridgeApp(config)
+  onTestFinished(() => legacy.close())
+  const manual = legacy.get(Database)
   return { config, manual }
 }
 
@@ -55,10 +58,10 @@ const migrated = async () => {
 }
 
 describe('web provider selection on restart', () => {
-  it('retains the manual writer on an unconverted database even with a web secret', async () => {
+  it('reproduces the manual writer on an isolated bridge fixture', async () => {
     const { config, manual } = await fixture()
     manual.close()
-    const app = await createConvertedApp(config)
+    const app = await createBridgeApp(config)
     onTestFinished(() => app.close())
     const http = request(app.getHttpServer())
     const response = await http
@@ -75,6 +78,11 @@ describe('web provider selection on restart', () => {
 
   it.each([
     ['marker with manual schema', false, 'CREATE TABLE oct_cutover (id INTEGER, cutoff INTEGER)'],
+    [
+      'modified journal',
+      true,
+      "UPDATE __drizzle_migrations SET hash='other' WHERE created_at=1797265073713",
+    ],
     ['missing marker', true, 'DROP TABLE oct_cutover'],
     ['future cutoff', true, 'UPDATE oct_cutover SET cutoff = unixepoch() + 3600'],
     ['unpaired owner', true, 'DELETE FROM ba_account'],

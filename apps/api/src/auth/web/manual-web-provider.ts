@@ -7,7 +7,7 @@ import {
 } from '@open-calorie-tracker/shared'
 import { eq, sql } from 'drizzle-orm'
 import { Database } from '../../db/database.js'
-import { users } from '../../db/schema.js'
+import { manualUsers as users } from '../../db/manual-users.js'
 import { UsersService, normalizeUsername } from '../../users/users.service.js'
 import { AccessTokens } from '../access-tokens.js'
 import { hashPassword, verifyPassword } from '../password.js'

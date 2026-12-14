@@ -9,6 +9,7 @@ import { TIME_ZONE } from './browser'
 import { startFaultProxy } from './fault-proxy'
 import {
   API_KEY_SECRET,
+  OCT_WEB_SECRET,
   EMPTY,
   type Environment,
   JWT,
@@ -106,6 +107,7 @@ const startEnvironment = async (environment: Environment) => {
       DATABASE_URL: databaseUrl,
       TRUST_PROXY: 'loopback',
       API_KEY_SECRET,
+      OCT_WEB_SECRET,
       OPEN_FOOD_FACTS_USER_AGENT: 'OpenCalorieTracker/web-test (https://example.test)',
       ...jwtEnv,
     }),
@@ -130,6 +132,7 @@ export default async function setup() {
   await Promise.all([
     run(['pnpm', 'db:seed'], apiDir, {
       DATABASE_URL: `file:${SEEDED.databasePath}`,
+      OCT_WEB_SECRET,
       SEED_USER_USERNAME: SEED_USER.username,
       SEED_USER_PASSWORD: SEED_USER.password,
     }),

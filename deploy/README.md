@@ -195,14 +195,13 @@ valid keys. Confirm revoked access still fails.
 
 ## Rehearse the web account conversion
 
-Keep the manual provider active. Provision an independent random secret of at least 32 bytes
+Leave the bridge serving the original database while rehearsing on disposable copies. Provision an independent random secret of at least 32 bytes
 as `OCT_WEB_SECRET` in the API environment. Generate it once, keep it in the deployment secret
 store, and reuse the same value for the bridge and its recovery image. Keep JWT configuration
 and the API key encryption secret unchanged. Check presence in the API and absence in Next
-without printing values. The manual system still starts without the web secret. Rehearsal
-requires it.
+without printing values. Both the rehearsal and the upgraded API require this secret.
 
-The SQL in `apps/api/test/fixtures/web-cutover.sql` runs exclusively on disposable databases.
+Rehearse `apps/api/drizzle/0011_convert_web.sql` exclusively on disposable databases.
 Exercise it with the pinned migrator and an isolated copy of the production API image.
 
 ```bash
@@ -226,3 +225,48 @@ password changes, the diary and API keys before opening traffic.
 Rehearsal grants no authorization to convert a live installation. Keep rollout on hold until
 the bridge image, Compose configuration, secrets and recovery procedure have been verified on
 each target and the operator has approved a time window and an owner for the cutover.
+
+## Convert web credentials in maintenance
+
+Keep automatic deployment off until the operator has installed the bridge, tested recovery
+and approved a maintenance window. Normal API startup, seed and reset refuse an existing
+manual database. A blank install needs `OCT_WEB_SECRET` from the start. Preserve that secret,
+JWT settings and API key encryption secret across every image.
+
+1. Complete the recovery and conversion drills above. Retain the exact P14 API image locally.
+   Record the digest of the running image, the operator, the window and the recovery path.
+   Confirm the reviewed deploy script and Compose files are installed. Verify secret presence
+   in the API and absence from Next without printing values. Keep the maintenance hold outside
+   SQLite until every verification below passes.
+2. Drain traffic and stop the API, jobs, CLI and every writer. Hold the deployment lock. Validate
+   UTC time, disk space, database integrity, foreign keys and migration history. Take a consistent
+   SQLite backup and verify its restored copy in isolation. Close the database cleanly with no
+   pending WAL or rollback journal. Do not replace or modify the database after preparation.
+3. Have the deployment process stage two independent records in a fresh `pending` directory
+   inside its protected cutover state. Mount only that state directory and the intended data
+   into a single offline candidate API container. Run as their owner. Keep both directories
+   private (0700) and files owner-only (0600). Use Unix seconds and lowercase SHA-256 hex.
+   - `prepared.json` records a fresh UUID in `id`, the retained P14 `sha256:…` image ID in
+     `image`, the UTC second of preparation in `preparedAt` and the `database` fingerprint.
+     Join the file's decimal device number, decimal inode and SHA-256 of its exact bytes with
+     `:`, as seen from the container. Confirm the P14 image was running on this installation.
+   - Only after separate operational approval, `approval.json` records the SHA-256 of the exact
+     bytes of `prepared.json` in `preparation`, issue time in `issuedAt` and the end of the
+     approved window in `expiresAt`. Never put either record in a PR or the database.
+4. Pass the complete API configuration, the absolute `file:` database URL, the dedicated state
+   directory as `OCT_CUTOVER_STATE` and the independently verified P14 image ID as
+   `OCT_P14_IMAGE`. Use `node dist/cutover.js` in that container once. This is the only command
+   that converts a manual database. It consumes the pending records before migration. Preserve
+   all spent and rejected directories, including both records. A rejected, interrupted or expired run requires
+   inspection and fresh preparation and approval before any retry.
+5. Keep traffic closed. Check the migration journal, the single cutoff marker, integrity, foreign
+   keys, account and owner counts, and the absence of the old hash column. Compare diary and API
+   key ownership totals. Confirm service health, setup and anonymous session state. Record only
+   revision, timing and totals. Verify a real owner login and diary read privately before retiring
+   the manual provider.
+
+If the transaction aborted, the bridge can still serve the manual schema. After commit, start
+the retained P14 image or a newer compatible image against the **current** database with the same
+secrets. Confirm the latest password and any new account still work. Never restore pre-cutover
+passwords. If the outcome is unclear, preserve the hold and reconcile the marker, journal and
+schema before reopening traffic.

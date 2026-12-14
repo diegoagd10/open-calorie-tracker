@@ -40,6 +40,6 @@ The screenshots show the Food Log and Settings for the authenticated owner. Both
 ## Gotchas
 
 - `api` uses the browser cookie. Run both requests before choosing `Log out`.
-- The manual provider uses stateless JWTs. A 204 acknowledges the request. A copied JWT can remain valid until it expires.
+- Logout revokes the current Better Auth session. A copied JWT from before conversion retains only its original lifetime, capped at 30 days from conversion.
 - Use `pnpm --filter web exec vp test run test/session.e2e-spec.ts test/logout.e2e-spec.ts` for Back, the opaque cookie, request counts, interrupted logout and retry. The tests isolate API failures in a local proxy. Run them separately from the live instance because both use the same Next build directory.
 - The session API tests cover an empty database, anonymous access, expired credentials, and API keys and tokens.

@@ -5,7 +5,8 @@ import { afterAll, beforeAll, expect, it, onTestFinished } from 'vite-plus/test'
 import { convertedWeb } from '../../../apps/api/test/converted-web.js'
 import { Database } from '../../../apps/api/src/db/database.js'
 import { seedUser } from '../../../apps/api/src/db/seed.js'
-import { createTestApp, accessTokenFor } from '../../../apps/api/test/app.js'
+import { createBridgeApp } from '../../../apps/api/test/bridge-app.js'
+import { accessTokenFor } from '../../../apps/api/test/app.js'
 import { type Step, replayPlan } from '../../formal-verification/graph.ts'
 import { buildFoodLog, chromium } from './food-log.ts'
 
@@ -197,7 +198,7 @@ const scenarios = KINDS.flatMap((kind) =>
 )
 
 it.each(scenarios)('adding $name with $schema sessions does what the model says', async (kind) => {
-  const app = kind.schema === 'manual' ? await createTestApp() : (await convertedWeb()).app
+  const app = kind.schema === 'manual' ? await createBridgeApp() : (await convertedWeb()).app
   if (kind.schema === 'manual') onTestFinished(() => app.close())
   await app.listen(0)
   apiUrl = `http://localhost:${(app.getHttpServer().address() as AddressInfo).port}`
