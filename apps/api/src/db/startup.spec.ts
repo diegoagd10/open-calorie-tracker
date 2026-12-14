@@ -33,7 +33,7 @@ describe('web database startup', () => {
     const first = await Database.connect(url, secret)
     const initial = first.identity
     try {
-      expect(initial.kind).toBe('better-auth')
+      expect(initial.cutoff).toBeGreaterThan(0)
       expect(
         await first.db.all(
           sql`SELECT name FROM pragma_table_info('users') WHERE name='password_hash'`,
@@ -44,11 +44,7 @@ describe('web database startup', () => {
     }
     const second = await Database.connect(url, secret)
     try {
-      expect(
-        second.identity.kind === 'better-auth' &&
-          initial.kind === 'better-auth' &&
-          second.identity.cutoff === initial.cutoff,
-      ).toBe(true)
+      expect(second.identity.cutoff).toBe(initial.cutoff)
       expect(await second.db.all(sql`SELECT id FROM oct_cutover`)).toEqual([{ id: 1 }])
       expect(
         await second.db.all(

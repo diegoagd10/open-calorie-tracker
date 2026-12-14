@@ -8,12 +8,11 @@ import {
 } from '@open-calorie-tracker/shared'
 import { eq } from 'drizzle-orm'
 import { ApiKeysService } from '../auth/api-keys/api-keys.service.js'
-import { hashPassword } from '../auth/password.js'
+import { seedNativeUser } from '../auth/web/better-auth/maintenance.js'
 import { sourceIdOf } from '../food-entries/food-entries.service.js'
 import { ServingSizesService } from '../serving-sizes/serving-sizes.service.js'
 import { DailyGoalsService } from '../settings/daily-goals/daily-goals.service.js'
 import { normalizeUsername } from '../users/users.service.js'
-import { manualUsers } from './manual-users.js'
 import type { Database } from './database.js'
 import { type FoodSource, apiKeys, foodEntries, users, waterEntries } from './schema.js'
 
@@ -32,15 +31,7 @@ export const seedUser = async (database: Database, user: SeedUser) => {
   const parsed = parseOrThrow(newUserSchema.safeParse(user))
 
   const username = normalizeUsername(parsed.username)
-  if (database.identity.kind === 'better-auth') {
-    const { seedNativeUser } = await import('../auth/web/better-auth/maintenance.js')
-    return seedNativeUser(database, database.identity.secret, username, parsed.password)
-  }
-  const passwordHash = await hashPassword(parsed.password)
-  await database.db
-    .insert(manualUsers)
-    .values({ username, passwordHash })
-    .onConflictDoUpdate({ target: manualUsers.username, set: { passwordHash } })
+  return seedNativeUser(database, database.identity.secret, username, parsed.password)
 }
 
 type ForUser<T> = Omit<T, 'id' | 'userId'> & { username: string }

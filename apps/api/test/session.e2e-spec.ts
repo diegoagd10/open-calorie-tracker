@@ -1,4 +1,3 @@
-import { createBridgeApp } from './bridge-app.js'
 import { sql } from 'drizzle-orm'
 import { convertedWeb } from './converted-web.js'
 import request from 'supertest'
@@ -6,25 +5,34 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Database } from '../src/db/database.js'
 import { seedApiKey, seedUser } from '../src/db/seed.js'
 import { WebProvider } from '../src/auth/web/web-provider.js'
-import { INVALID_TOKENS, TEST_ENV, type TestApp, accessTokenFor, withBearer } from './app.js'
+import {
+  INVALID_TOKENS,
+  TEST_ENV,
+  type TestApp,
+  accessTokenFor,
+  createTestApp,
+  withBearer,
+} from './app.js'
 
 const account = { username: 'ana', password: 'correct-horse-battery-staple' }
 
-describe.each(['manual', 'converted'])(
+describe.each(['fresh', 'converted'])(
   'Web session discovery and logout with %s (e2e)',
   (schema) => {
     let app: TestApp
 
     beforeEach(async () => {
-      app = schema === 'manual' ? await createBridgeApp() : (await convertedWeb()).app
+      app = schema === 'fresh' ? await createTestApp() : (await convertedWeb()).app
     })
 
     afterEach(async () => {
-      if (schema === 'manual') await app.close()
-      else
+      try {
         expect(await app.get(Database).db.get(sql`SELECT count(*) AS n FROM ba_session`)).toEqual({
           n: 0,
         })
+      } finally {
+        if (schema === 'fresh') await app.close()
+      }
     })
 
     const http = () => request(app.getHttpServer())

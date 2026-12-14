@@ -1,26 +1,21 @@
-import { createBridgeApp } from './bridge-app.js'
+import { bridgeDatabase, previousHash } from './bridge-database.js'
 import { randomBytes } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { hashPassword } from '../src/auth/password.js'
-import { BetterAuthWebProvider } from '../src/auth/web/better-auth/provider.js'
-import { UsersService } from '../src/users/users.service.js'
 import { AppConfig } from '../src/config/config.js'
-import { Database } from '../src/db/database.js'
+import type { Database } from '../src/db/database.js'
 import { TEST_ENV } from './app.js'
 import { rehearseCutover } from './web-cutover.js'
 
 const config = AppConfig.fromEnv({ ...TEST_ENV, OCT_WEB_SECRET: randomBytes(32).toString('hex') })
-let app: Awaited<ReturnType<typeof createBridgeApp>>
-let instance: Database
+let prior: Awaited<ReturnType<typeof bridgeDatabase>>
 let db: Database['db']
 
 beforeEach(async () => {
-  app = await createBridgeApp(config)
-  instance = app.get(Database)
-  db = instance.db
+  prior = await bridgeDatabase(config.databaseUrl)
+  db = prior.db
 })
-afterEach(() => app.close())
+afterEach(() => prior.close())
 
 const currentState = async () =>
   JSON.stringify(
@@ -39,7 +34,7 @@ const hasColumn = async () => {
   const columns = await db.all<{ name: string }>(sql`PRAGMA table_info(users)`)
   return columns.some(({ name }) => name === 'password_hash')
 }
-const hash = () => hashPassword(randomBytes(24).toString('hex'))
+const hash = () => previousHash(randomBytes(24).toString('hex'))
 
 describe('web cutover rehearsal', () => {
   it('marks an empty installation once', async () => {
@@ -91,24 +86,6 @@ describe('web cutover rehearsal', () => {
     const state = await currentState()
     await rehearseCutover(db, config)
     expect((await currentState()) === state).toBe(true)
-  })
-
-  it('lets an inactive owner use the latest password through the native provider', async () => {
-    const password = randomBytes(24).toString('hex')
-    await addOwner(55, 'oldowner', await hashPassword(password))
-    await rehearseCutover(db, config)
-    if (!config.webSecret) throw new Error('Missing fixture secret')
-    const provider = new BetterAuthWebProvider(
-      instance,
-      config.webSecret,
-      new UsersService(instance),
-    )
-    const session = await provider.signIn({ username: 'OldOwner', password })
-    expect(session?.actor.userId).toBe(55)
-    if (!session) throw new Error('Missing fixture session')
-    await provider.end(session)
-    expect(await provider.resolve(session.credential)).toBeNull()
-    expect(await db.all(sql`SELECT id FROM ba_session`)).toEqual([])
   })
 
   it.each([

@@ -1,3 +1,4 @@
+import { hash } from '@node-rs/argon2'
 import { createClient } from '@libsql/client'
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -23,6 +24,9 @@ export const migrationsUpTo = async (dir: string, tag: string) => {
   )
 }
 
+export const previousHash = (password: string) =>
+  hash(password, { memoryCost: 19_456, timeCost: 2, parallelism: 1, outputLen: 32 })
+
 export const bridgeDatabase = async (url: string) => {
   const dir = await mkdtemp(join(tmpdir(), 'oct-manual-'))
   const client = createClient({ url })
@@ -31,7 +35,7 @@ export const bridgeDatabase = async (url: string) => {
     await migrationsUpTo(dir, '0010_expand_web_storage')
     await migrate(db, { migrationsFolder: dir })
     await backfillServingSizeKeys(db)
-    return { db, identity: { kind: 'manual' as const }, close: () => client.close() }
+    return { db, close: () => client.close() }
   } catch (error) {
     client.close()
     throw error

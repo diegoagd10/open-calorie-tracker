@@ -5,8 +5,7 @@ import { afterAll, beforeAll, expect, it, onTestFinished } from 'vite-plus/test'
 import { convertedWeb } from '../../../apps/api/test/converted-web.js'
 import { Database } from '../../../apps/api/src/db/database.js'
 import { seedUser } from '../../../apps/api/src/db/seed.js'
-import { createBridgeApp } from '../../../apps/api/test/bridge-app.js'
-import { accessTokenFor } from '../../../apps/api/test/app.js'
+import { accessTokenFor, createTestApp } from '../../../apps/api/test/app.js'
 import { type Step, replayPlan } from '../../formal-verification/graph.ts'
 import { buildFoodLog, chromium } from './food-log.ts'
 
@@ -194,12 +193,12 @@ if (graph === undefined) throw new Error('Run check.ts, which makes the state gr
 const { paths, steps } = replayPlan(readFileSync(graph, 'utf8'))
 
 const scenarios = KINDS.flatMap((kind) =>
-  ['manual', 'converted'].map((schema) => ({ ...kind, schema })),
+  ['fresh', 'converted'].map((schema) => ({ ...kind, schema })),
 )
 
 it.each(scenarios)('adding $name with $schema sessions does what the model says', async (kind) => {
-  const app = kind.schema === 'manual' ? await createBridgeApp() : (await convertedWeb()).app
-  if (kind.schema === 'manual') onTestFinished(() => app.close())
+  const app = kind.schema === 'fresh' ? await createTestApp() : (await convertedWeb()).app
+  if (kind.schema === 'fresh') onTestFinished(() => app.close())
   await app.listen(0)
   apiUrl = `http://localhost:${(app.getHttpServer().address() as AddressInfo).port}`
   const database = app.get(Database)

@@ -1,7 +1,7 @@
 {
   "apps/api/drizzle/0009_protect_deletes_and_normalize_serving_sizes.sql": "94143e4832fa83ed8620c6fa235d0b5441abb993",
   "apps/api/src/db/insert-once.ts": "704e4566866493f67aa15298a9625ca9e6c4be1b",
-  "apps/api/src/db/schema.ts": "2164186534761eac555310fcc36d7929260e9134",
+  "apps/api/src/db/schema.ts": "7e3de8fd1304dda8a43d5b1f666d15b3da37342e",
   "apps/api/src/food-entries/food-entries.controller.ts": "9388c9d497572c9a9b45587e2e5a01c50c39c82d",
   "apps/api/src/food-entries/food-entries.service.ts": "04dec9b00a897c23013e26673e4e17f3c0910f22",
   "apps/api/src/mcp/mcp.service.ts": "e12178533d952a6f865214f337ede73dbdc2c12e",
