@@ -1,0 +1,43 @@
+{
+  "title": "Submit twice and check the diary for duplicates",
+  "ui": "The left pane is a local MCP client. Watch the Food Log on the right. Two simultaneous calls with the same request ID add exactly one Greek yogurt entry, even though the serving sizes differ.",
+  "action": "Retrying returns the same 160 kcal entry. Delete it from the diary and retry again. The request is refused and only the original oatmeal and water remain.",
+  "links": [
+    [
+      "Concurrent calls",
+      "focus-ui/02-two-requests.png"
+    ],
+    [
+      "Retry",
+      "focus-ui/03-retry.png"
+    ],
+    [
+      "Recorded actions",
+      "focus-ui/report.json"
+    ]
+  ],
+  "head": "4b2719027ed4363e1a1f04d976e1325e359f1c1d",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Submit twice and check the diary for duplicates",
+    "ui": "The left pane is a local MCP client. Watch the Food Log on the right. Two simultaneous calls with the same request ID add exactly one Greek yogurt entry, even though the serving sizes differ.",
+    "action": "Retrying returns the same 160 kcal entry. Delete it from the diary and retry again. The request is refused and only the original oatmeal and water remain.",
+    "movie": "focus-ui/focus.mp4",
+    "first": "focus-ui/01-granted-tools.png",
+    "last": "focus-ui/04-protected-deletion.png",
+    "links": [
+      [
+        "Concurrent calls",
+        "focus-ui/02-two-requests.png"
+      ],
+      [
+        "Retry",
+        "focus-ui/03-retry.png"
+      ],
+      [
+        "Recorded actions",
+        "focus-ui/report.json"
+      ]
+    ]
+  }
+}
