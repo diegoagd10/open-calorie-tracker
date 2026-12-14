@@ -6,7 +6,7 @@ The server has one account. Until it exists, every page leads to `/register`, wh
 
 - `login-fail` keeps the user on `/login` with `Invalid username or password` for a wrong password.
 - `login` logs in with the right password, stores the session in an HTTP-only cookie, and opens the Food Log.
-- `logout` ends the session from `Log out` in the header and shows the login form. After that, `/` leads to `/login`.
+- `logout` clears the browser cookie from `Log out` in the header. After that, `/` leads to `/login`. See [Web sessions](./session.md) for the warning when the server cannot confirm logout.
 - `register` creates the first account at `/register` and logs it in.
 - `register-closed` sends `/register` to `/login` once the account exists.
 

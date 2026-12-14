@@ -568,7 +568,7 @@ const localAppUp = async (
       'web',
       ['pnpm', 'exec', 'next', 'start', '--port', String(ports.web)],
       webDir,
-      { API_URL: urls.api, ...jwtEnv },
+      { API_URL: urls.api },
       ports.web,
       logsDir,
     ),
