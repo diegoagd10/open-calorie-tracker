@@ -1,0 +1,15 @@
+{
+  "started": "2026-12-14T17:40:30.489Z",
+  "sha": "b4fb28265008fea13cf2a7965a449526582babe6",
+  "phase": "before",
+  "scope": "Next production build, real Nest, isolated control-oct, OAuth off, two synthetic ConnectionStore approvals.",
+  "checks": [
+    {
+      "id": "Two active synthetic grants, GET 404, no connected apps control"
+    }
+  ],
+  "result": "passed",
+  "frames": 31,
+  "videoExit": 0,
+  "finished": "2026-12-14T17:40:35.705Z"
+}

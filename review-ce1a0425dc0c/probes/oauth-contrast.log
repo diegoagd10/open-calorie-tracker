@@ -1,0 +1,21 @@
+2026-12-14T17:44:04.746892+00:00
+OAuth model control in the private P24 test checkout. No application instance running.
+Original cd641b46ff7d7ec9f9719656f62e09672684ae2b3f2d23e356fff407100dc2ca
+Mutation omits the revision increment on disconnect. All model bounds and rules are unchanged.
+PASS  CodeOnce holds in all 65 states
+PASS  RevisionMatches holds in all 65 states
+PASS  RetiredStaysOut holds in all 65 states
+PASS  NoLateDelivery holds in all 65 states
+FAIL  The replay on the OAuth grant lifecycle failed
+Error: OAuth replay failed after Approve, Exchange, Disconnect
+PASS  ReplayCode breaks CodeOnce
+PASS  IgnoreRevision breaks RevisionMatches
+PASS  KeepReusedFamily breaks RetiredStaysOut
+PASS  SkipRecheck breaks NoLateDelivery
+PASS  apps/api/drizzle/0013_oauth_connections.sql is as confirmed
+PASS  apps/api/src/auth/oauth/clients.ts is as confirmed
+PASS  apps/api/src/auth/oauth/connections/lifecycle.ts is as confirmed
+PASS  apps/api/src/auth/oauth/consent/action.ts is as confirmed
+Exit 1
+Restored cd641b46ff7d7ec9f9719656f62e09672684ae2b3f2d23e356fff407100dc2ca
+2026-12-14T17:44:11.986123+00:00

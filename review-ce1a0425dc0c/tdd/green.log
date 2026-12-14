@@ -1,0 +1,15 @@
+2026-12-14T12:52:06-05:00
+HEAD ce1a0425dc0c0f86c24b545a3ba7139e1655d951
+100644 1c66c01077dbf209b6ac42d1c50f751fa3a03855 0	apps/api/src/auth/oauth/connections/connections.spec.ts
+100644 fe7f578bbc26c85b7437b831215af252038e2e2a 0	apps/api/test/connections.e2e-spec.ts
+100644 dbf0520bcee29e869ebc157ddd165a798a83b0d2 0	apps/web/test/connections.e2e-spec.ts
+pnpm --filter api exec vp test run src/auth/oauth/connections/connections.spec.ts test/connections.e2e-spec.ts --reporter=verbose
+ ✓ src/auth/oauth/connections/connections.spec.ts > Settings connections > lists only active grants for this owner, without client URLs, subjects or internal versions 101ms
+ ✓ src/auth/oauth/connections/connections.spec.ts > Settings connections > hides expired approvals at the exact recorded deadline 57ms
+ ✓ test/connections.e2e-spec.ts > connection management while OAuth is off > keeps the other client, handles duplicate removal and protects replacement grants 184ms
+ ✓ test/connections.e2e-spec.ts > connection management while OAuth is off > requires a web session and prevents another owner from seeing or removing a grant 91ms
+ ✓ test/connections.e2e-spec.ts > keeps an independently approved client usable after Settings disconnects one client twice 369ms
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Duration  1.33s (import 51%, tests 43%, transform 6%)
+Exit 0

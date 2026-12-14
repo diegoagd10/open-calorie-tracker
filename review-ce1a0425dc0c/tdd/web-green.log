@@ -1,0 +1,14 @@
+2026-12-14T12:54:50-05:00
+HEAD ce1a0425dc0c0f86c24b545a3ba7139e1655d951
+100644 dbf0520bcee29e869ebc157ddd165a798a83b0d2 0	apps/web/test/connections.e2e-spec.ts
+pnpm --filter web exec vp test run test/connections.e2e-spec.ts --reporter=verbose
+ ✓ test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile false) 797ms
+ ✓ test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile true) 540ms
+ ✓ test/connections.e2e-spec.ts > hides an empty section while OAuth is off 205ms
+ ✓ test/connections.e2e-spec.ts > keeps a replaced connection visible after a stale confirmation 312ms
+ ✓ test/connections.e2e-spec.ts > keeps the confirmation open on failure and allows retry 603ms
+ ✓ test/connections.e2e-spec.ts > offers a reload after a failed list request 389ms
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Duration  11.28s (tests 85%, import 15%, transform 1%)
+Exit 0

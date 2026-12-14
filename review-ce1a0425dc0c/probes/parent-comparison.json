@@ -1,0 +1,56 @@
+{
+  "before": "b4fb28265008fea13cf2a7965a449526582babe6",
+  "after": "ce1a0425dc0c0f86c24b545a3ba7139e1655d951",
+  "interleaved": false,
+  "unit": "ms",
+  "errors": 0,
+  "method": "3 rounds, 5 warmups, 50 sequential requests per route and a separate burst of 5. Compare the median of three p95s. This is a budget check only.",
+  "limit": "before plus the greater of 10ms and 20% of before for existing routes",
+  "routes": {
+    "S.diary.200": {
+      "base": {
+        "medianP50": 2.3733,
+        "medianP95": 3.9221,
+        "rangeP95": [
+          2.9239,
+          5.8271
+        ],
+        "maxBurst": 11.6111
+      },
+      "head": {
+        "medianP50": 2.1709,
+        "medianP95": 4.3117,
+        "rangeP95": [
+          3.2409,
+          4.3518
+        ],
+        "maxBurst": 8.6674
+      },
+      "limit": 13.9221,
+      "passed": true
+    },
+    "S.expired.307.200": {
+      "base": {
+        "medianP50": 3.6296,
+        "medianP95": 5.8112,
+        "rangeP95": [
+          4.4073,
+          6.5999
+        ],
+        "maxBurst": 9.7065
+      },
+      "head": {
+        "medianP50": 3.2036,
+        "medianP95": 5.8662,
+        "rangeP95": [
+          3.9313,
+          6.23
+        ],
+        "maxBurst": 10.6558
+      },
+      "limit": 15.8112,
+      "passed": true
+    }
+  },
+  "passed": true
+}

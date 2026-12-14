@@ -1,0 +1,27 @@
+{
+  "started": "2026-12-14T17:55:14.645Z",
+  "sha": "ce1a0425dc0c0f86c24b545a3ba7139e1655d951",
+  "phase": "after",
+  "scope": "Next production build, real Nest, isolated control-oct, OAuth off, two synthetic ConnectionStore approvals.",
+  "checks": [
+    {
+      "id": "Two active grants visible while OAuth is off"
+    },
+    {
+      "id": "Confirmed Claude removal, repeated DELETE 204, ChatGPT still active"
+    },
+    {
+      "id": "Only ChatGPT remains after a full reload"
+    },
+    {
+      "id": "DELETE for replaced grant returns 204 and preserves replacement"
+    },
+    {
+      "id": "390 px viewport shows the replacement without horizontal scroll"
+    }
+  ],
+  "result": "passed",
+  "frames": 44,
+  "videoExit": 0,
+  "finished": "2026-12-14T17:55:24.794Z"
+}

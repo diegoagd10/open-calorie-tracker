@@ -1,0 +1,38 @@
+2026-12-14T12:41:13-05:00
+HEAD 4b698061093343a12e53eb61f9a0bdb9e73f89b7
+100644 dbf0520bcee29e869ebc157ddd165a798a83b0d2 0	apps/web/test/connections.e2e-spec.ts
+pnpm --filter web exec vp test run test/connections.e2e-spec.ts --reporter=verbose
+ × test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile false) 5244ms
+  - waiting for getByRole('region', { name: 'Connected apps' }) to be visible
+ × test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile true) 5109ms
+  - waiting for getByRole('region', { name: 'Connected apps' }) to be visible
+ × test/connections.e2e-spec.ts > hides an empty section while OAuth is off 5067ms
+ × test/connections.e2e-spec.ts > keeps a replaced connection visible after a stale confirmation 5119ms
+  - waiting for getByRole('region', { name: 'Connected apps' }).getByRole('button', { name: 'Disconnect Claude' })
+ × test/connections.e2e-spec.ts > keeps the confirmation open on failure and allows retry 5115ms
+  - waiting for getByRole('region', { name: 'Connected apps' }).getByRole('button', { name: 'Disconnect Claude' })
+ × test/connections.e2e-spec.ts > offers a reload after a failed list request 5110ms
+  - waiting for getByRole('region', { name: 'Connected apps' }).getByRole('alert') to be visible
+ FAIL  test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile false)
+ FAIL  test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile true)
+TimeoutError: locator.waitFor: Timeout 5000ms exceeded.
+  - waiting for getByRole('region', { name: 'Connected apps' }) to be visible
+Serialized Error: { log: [ '  - waiting for getByRole('region', { name: 'Connected apps' }) to be visible' ] }
+ FAIL  test/connections.e2e-spec.ts > hides an empty section while OAuth is off
+TimeoutError: page.waitForResponse: Timeout 5000ms exceeded while waiting for event "response"
+ FAIL  test/connections.e2e-spec.ts > keeps a replaced connection visible after a stale confirmation
+TimeoutError: locator.click: Timeout 5000ms exceeded.
+  - waiting for getByRole('region', { name: 'Connected apps' }).getByRole('button', { name: 'Disconnect Claude' })
+Serialized Error: { log: [ '  - waiting for getByRole('region', { name: 'Connected apps' }).getByRole('button', { name: 'Disconnect Claude' })' ] }
+ FAIL  test/connections.e2e-spec.ts > keeps the confirmation open on failure and allows retry
+TimeoutError: locator.click: Timeout 5000ms exceeded.
+  - waiting for getByRole('region', { name: 'Connected apps' }).getByRole('button', { name: 'Disconnect Claude' })
+Serialized Error: { log: [ '  - waiting for getByRole('region', { name: 'Connected apps' }).getByRole('button', { name: 'Disconnect Claude' })' ] }
+ FAIL  test/connections.e2e-spec.ts > offers a reload after a failed list request
+TimeoutError: locator.waitFor: Timeout 5000ms exceeded.
+  - waiting for getByRole('region', { name: 'Connected apps' }).getByRole('alert') to be visible
+Serialized Error: { log: [ '  - waiting for getByRole('region', { name: 'Connected apps' }).getByRole('alert') to be visible' ] }
+ Test Files  1 failed (1)
+      Tests  6 failed (6)
+   Duration  36.79s (tests 98%, import 2%)
+Exit 1

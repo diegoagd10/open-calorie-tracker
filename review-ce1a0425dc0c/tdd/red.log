@@ -1,0 +1,28 @@
+2026-12-14T12:40:46-05:00
+HEAD 4b698061093343a12e53eb61f9a0bdb9e73f89b7
+100644 1c66c01077dbf209b6ac42d1c50f751fa3a03855 0	apps/api/src/auth/oauth/connections/connections.spec.ts
+100644 e4303586dda58c5c9b90fa5e14158c085cd723e7 0	apps/api/test/connections.e2e-spec.ts
+100644 dbf0520bcee29e869ebc157ddd165a798a83b0d2 0	apps/web/test/connections.e2e-spec.ts
+pnpm --filter api exec vp test run src/auth/oauth/connections/connections.spec.ts test/connections.e2e-spec.ts --reporter=verbose
+ × src/auth/oauth/connections/connections.spec.ts > Settings connections > lists only active grants for this owner, without client URLs, subjects or internal versions 68ms
+ × src/auth/oauth/connections/connections.spec.ts > Settings connections > hides expired approvals at the exact recorded deadline 53ms
+ × test/connections.e2e-spec.ts > connection management while OAuth is off > keeps the other client, handles duplicate removal and protects replacement grants 164ms
+   → expected 204 "No Content", got 404 "Not Found"
+ × test/connections.e2e-spec.ts > connection management while OAuth is off > requires a web session and prevents another owner from seeing or removing a grant 90ms
+   → expected 401 "Unauthorized", got 404 "Not Found"
+ × test/connections.e2e-spec.ts > keeps an independently approved client usable after Settings disconnects one client twice 83ms
+   → expected 200 "OK", got 404 "Not Found"
+ FAIL  test/connections.e2e-spec.ts > connection management while OAuth is off > keeps the other client, handles duplicate removal and protects replacement grants
+Error: expected 204 "No Content", got 404 "Not Found"
+ FAIL  test/connections.e2e-spec.ts > connection management while OAuth is off > requires a web session and prevents another owner from seeing or removing a grant
+Error: expected 401 "Unauthorized", got 404 "Not Found"
+ FAIL  test/connections.e2e-spec.ts > keeps an independently approved client usable after Settings disconnects one client twice
+Error: expected 200 "OK", got 404 "Not Found"
+ FAIL  src/auth/oauth/connections/connections.spec.ts > Settings connections > lists only active grants for this owner, without client URLs, subjects or internal versions
+TypeError: store.list is not a function
+ FAIL  src/auth/oauth/connections/connections.spec.ts > Settings connections > hides expired approvals at the exact recorded deadline
+TypeError: store.list is not a function
+ Test Files  2 failed (2)
+      Tests  5 failed (5)
+   Duration  1.11s (import 49%, tests 29%, transform 22%)
+Exit 1

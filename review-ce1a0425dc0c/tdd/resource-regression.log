@@ -1,0 +1,12 @@
+       × asks the web API only for the profile, the daily goals and the API keys 740ms
+ FAIL  test/settings.e2e-spec.ts > Settings page (e2e) > the sections > asks the web API only for the profile, the daily goals and the API keys
+AssertionError: expected [ 'GET /api/api-keys', …(4) ] to deeply equal [ 'GET /api/api-keys', …(3) ]
+    "GET /api/api-keys",
++   "GET /api/connections",
+    "GET /api/daily-goals",
+    "GET /api/profile",
+    "GET /api/weight-goal",
+    243|         'GET /api/api-keys',
+    244|         'GET /api/daily-goals',
+ Test Files  1 failed | 15 passed (16)
+      Tests  1 failed | 620 passed (621)

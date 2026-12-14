@@ -1,0 +1,12 @@
+{
+  "screenshots": 4,
+  "clips": [
+    {
+      "name": "connections.mp4",
+      "frames": 44
+    }
+  ],
+  "ocr": 48,
+  "canaryMatches": 0,
+  "unreadableFrames": []
+}
