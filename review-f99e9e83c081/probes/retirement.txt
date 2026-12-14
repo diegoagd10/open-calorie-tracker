@@ -1,0 +1,5 @@
+Review of tracked sources on f99e9e83c081bbb5c54150690bd096961981b39e
+No manual provider, helper import or identity selector in API, fixture or LoginLock code.
+Only offline schema and data checks reference the old password column in runtime TypeScript.
+Inspected the sole JWT signer. It requires an API key actor and emits scope with the API TTL.
+Historical migrations match the P15 base exactly.

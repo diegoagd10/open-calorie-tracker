@@ -1,0 +1,135 @@
+{
+  "started": "2026-12-14T17:04:21.217Z",
+  "scope": "Disposable SQLite, loopback-only Nest HTTP, compiled builds. Local synthetic cutover state. No production operation or approval.",
+  "sources": {
+    "reference": "0bb8403d079507f7c73ca365792792bb2ea08153",
+    "p14": "09850e82422107b1c155bf85b31467e882b1f89c",
+    "p16": "f99e9e83c081bbb5c54150690bd096961981b39e",
+    "p15": "04622512f7679a9c156ae095cd4b23d11a09ac00"
+  },
+  "checks": [
+    {
+      "name": "Reference registration, water diary, encrypted key, scoped exchange, MCP reads, inactive owner seeded without login",
+      "integrity": "ok",
+      "legacyPasswordColumn": true,
+      "owners": 2,
+      "water": 1,
+      "food": 1,
+      "servings": 1,
+      "goals": 1,
+      "weights": 7,
+      "keys": 2,
+      "revisions": 10
+    },
+    {
+      "name": "Direct reference to candidate jump refused on startup and seed, exact database bytes retained"
+    },
+    {
+      "name": "P14 retains prior sessions and data",
+      "integrity": "ok",
+      "legacyPasswordColumn": true,
+      "owners": 2,
+      "water": 1,
+      "food": 1,
+      "servings": 1,
+      "goals": 1,
+      "weights": 7,
+      "keys": 2,
+      "revisions": 11
+    },
+    {
+      "name": "P14 without cutover refused even with pending synthetic approval, no database writes"
+    },
+    {
+      "name": "Single synthetic offline cutover and rejected replay",
+      "integrity": "ok",
+      "legacyPasswordColumn": false,
+      "owners": 2,
+      "water": 1,
+      "food": 1,
+      "servings": 1,
+      "goals": 1,
+      "weights": 7,
+      "keys": 2,
+      "revisions": 12,
+      "accounts": 2,
+      "sessions": 0
+    },
+    {
+      "name": "Reference cookie after upgrade",
+      "frames": 40,
+      "reference": "Food Log and Weight",
+      "expired": "/login",
+      "protectedContentAfterExpiry": false,
+      "browser": "Chromium",
+      "api": "real Nest",
+      "cookie": "HttpOnly",
+      "webBuild": "Next production"
+    },
+    {
+      "name": "Valid reference and P14 sessions, rejected expired session, inactive credentials, native login, current key, MCP, password change and logout revocation",
+      "integrity": "ok",
+      "legacyPasswordColumn": false,
+      "owners": 2,
+      "water": 1,
+      "food": 1,
+      "servings": 1,
+      "goals": 1,
+      "weights": 7,
+      "keys": 2,
+      "revisions": 12,
+      "accounts": 2,
+      "sessions": 1
+    },
+    {
+      "name": "P15 rollback on the current database retains seeded account, changed password, native and historic sessions, diary, API key, MCP and original cutoff",
+      "integrity": "ok",
+      "legacyPasswordColumn": false,
+      "owners": 3,
+      "water": 1,
+      "food": 1,
+      "servings": 1,
+      "goals": 1,
+      "weights": 7,
+      "keys": 2,
+      "revisions": 12,
+      "accounts": 3,
+      "sessions": 0
+    },
+    {
+      "name": "Reset disposable copy, zero orphan accounts, sessions and keys",
+      "integrity": "ok",
+      "legacyPasswordColumn": false,
+      "owners": 0,
+      "water": 0,
+      "food": 0,
+      "servings": 0,
+      "goals": 0,
+      "weights": 0,
+      "keys": 0,
+      "revisions": 12,
+      "accounts": 0,
+      "sessions": 0
+    },
+    {
+      "name": "Prior and current scoped JWT and key accepted, expired and revoked key rejected. Pairing, PHCs, encrypted key bytes and diary rows checked across versions. Both MCP credential types initialize, list 14 tools and read. Inactive owner denied access across accounts."
+    },
+    {
+      "name": "Empty installation, setup, native registration, profile and logout",
+      "integrity": "ok",
+      "legacyPasswordColumn": false,
+      "owners": 1,
+      "water": 0,
+      "food": 0,
+      "servings": 0,
+      "goals": 0,
+      "weights": 0,
+      "keys": 0,
+      "revisions": 12,
+      "accounts": 1,
+      "sessions": 0
+    }
+  ],
+  "result": "passed",
+  "finished": "2026-12-14T17:04:34.830Z"
+}

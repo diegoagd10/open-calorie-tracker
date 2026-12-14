@@ -1,0 +1,18 @@
+P15 login-lock model before edits
+PASS  Replayed 1566 steps of the model on AuthService.login with the fake provider. Replayed 1566 steps of the model on AuthService.login with the Better Auth provider. Replayed 1566 steps of the model on AuthService.login with the manual provider
+The login lock is verified.
+Isolated mutation of the Better Auth 401 mapping. Native replay must fail.
+FAIL  The replay on AuthService.login failed
+ FAIL  replay.spec.ts > AuthService.login answers every step using the Better Auth provider
+-   "WrongCounted: 401",
++   "WrongCounted: 500",
+ FAIL  replay.spec.ts > starts no Better Auth check at any microtask after the last wrong password
+P16 candidate with intact SDK error mapping
+PASS  GuessLimit holds in all 469 states
+PASS  LockHolds holds in all 469 states
+PASS  NotShutOut holds in all 469 states
+PASS  Replayed 1566 steps of the model on AuthService.login with the fake provider. Replayed 1566 steps of the model on AuthService.login with the Better Auth provider
+PASS  CountAfterCheck breaks GuessLimit
+PASS  CountAfterCheck breaks LockHolds
+PASS  LeakOnError breaks NotShutOut
+The login lock is verified.

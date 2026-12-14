@@ -1,0 +1,6 @@
+2026-12-14T11:57:48-05:00
+HEAD fd8639bb55454dd951bce18ad6d16270922c721a
+Unit tests 2fdec45c118ee324f95bd796c0fe375051c86602
+pnpm --filter api exec tsc --noEmit --incremental false
+src/auth/access-token.spec.ts(32,81): error TS2344: Type 'ApiKeyActor' does not satisfy the constraint '{ userId: number & $brand<"UserId">; kind: "Expected: literal string: api-key, Actual: literal string: web"; scopes: "Expected: ..., Actual: never"; }'.
+Exit 1

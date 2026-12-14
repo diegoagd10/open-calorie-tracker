@@ -1,0 +1,33 @@
+2026-12-14T11:57:45-05:00
+HEAD fd8639bb55454dd951bce18ad6d16270922c721a
+Unit tests 2fdec45c118ee324f95bd796c0fe375051c86602
+pnpm --filter api exec vp test run src/auth/access-token.spec.ts --reporter=verbose
+ × src/auth/access-token.spec.ts > access token verification > requires a recorded cutoff to accept an old web credential 10ms
+ ✓ src/auth/access-token.spec.ts > access token verification > issues ten-minute API credentials that verify independently of the web cutoff 1ms
+ ✓ src/auth/access-token.spec.ts > access token verification > keeps only the granted scopes on an API key actor 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an absent subject 1ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a non-string subject 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects zero 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a negative id 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a fractional id 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an id with a leading zero 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a nondecimal id 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an unsafe integer 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an absent expiry 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an expired token 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects another issuer 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects another audience 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a null scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a numeric scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an array of scopes 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an empty scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an unknown scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an empty permission 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a token signed by another key 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a different algorithm even with the right key 0ms
+ FAIL  src/auth/access-token.spec.ts > access token verification > requires a recorded cutoff to accept an old web credential
+AssertionError: expected { kind: 'web', userId: 7 } to be null
+ Test Files  1 failed (1)
+      Tests  1 failed | 22 passed (23)
+   Duration  726ms (import 56%, transform 39%, tests 3%, worker 1%)
+Exit 1

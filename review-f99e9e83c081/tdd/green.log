@@ -1,0 +1,31 @@
+2026-12-14T12:04:14-05:00
+HEAD f99e9e83c081bbb5c54150690bd096961981b39e
+Unit tests 2fdec45c118ee324f95bd796c0fe375051c86602
+pnpm --filter api exec vp test run src/auth/access-token.spec.ts --reporter=verbose
+ ✓ src/auth/access-token.spec.ts > access token verification > requires a recorded cutoff to accept an old web credential 9ms
+ ✓ src/auth/access-token.spec.ts > access token verification > issues ten-minute API credentials that verify independently of the web cutoff 1ms
+ ✓ src/auth/access-token.spec.ts > access token verification > keeps only the granted scopes on an API key actor 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an absent subject 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a non-string subject 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects zero 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a negative id 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a fractional id 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an id with a leading zero 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a nondecimal id 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an unsafe integer 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an absent expiry 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an expired token 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects another issuer 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects another audience 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a null scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a numeric scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an array of scopes 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an empty scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an unknown scope 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects an empty permission 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a token signed by another key 0ms
+ ✓ src/auth/access-token.spec.ts > access token verification > rejects a different algorithm even with the right key 0ms
+ Test Files  1 passed (1)
+      Tests  23 passed (23)
+   Duration  773ms (import 85%, transform 10%, tests 3%, worker 1%)
+Exit 0
