@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, it } from 'vite-plus/test'
 import { TEST_ENV } from '../../test/app.js'
 import { AppConfig } from '../config/config.js'
 import { AccessTokens } from './access-tokens.js'
-import { type ApiKeyActor, userIdSchema } from './policy/actors.js'
+import { actorFromClaims, type ApiKeyActor, userIdSchema } from './policy/actors.js'
 
 const config = AppConfig.fromEnv(TEST_ENV)
 const { issuer, audience, secret } = config.jwt
@@ -21,11 +21,17 @@ const signed = (claims: Record<string, unknown>, alg = 'HS256', key = secret) =>
     .sign(key)
 
 describe('access token verification', () => {
-  it('requires a recorded cutoff to accept an old web credential', async () => {
-    const cutoff = Math.floor(Date.now() / 1000)
-    const token = await signed({ iat: cutoff })
-    expect(await tokens.verifyAccessToken(token, cutoff)).toEqual({ kind: 'web', userId: 7 })
+  it('never assigns a web actor to a JWT without a scope', async () => {
+    const now = Math.floor(Date.now() / 1000)
+    const token = await signed({ iat: now, exp: now + 30 * 24 * 60 * 60 })
+    expect(actorFromClaims(decodeJwt(token))).toBeNull()
     expect(await tokens.verifyAccessToken(token)).toBeNull()
+  })
+
+  it('requires scope to be part of the signed claims', () => {
+    const claims = { sub: '7' }
+    Object.setPrototypeOf(claims, { scope: 'food-entries:read' })
+    expect(actorFromClaims(claims)).toBeNull()
   })
 
   it('issues ten-minute API credentials that verify independently of the web cutoff', async () => {

@@ -25,9 +25,8 @@ export class ApiKeyAccess {
     }
   }
 
-  async resolveJwt(credential: string): Promise<ApiKeyActor | null> {
-    const actor = await this.tokens.verifyAccessToken(credential)
-    return actor?.kind === 'api-key' ? actor : null
+  resolveJwt(credential: string): Promise<ApiKeyActor | null> {
+    return this.tokens.verifyAccessToken(credential)
   }
 
   async resolveKey(apiKey: string): Promise<ApiKeyActor> {

@@ -9,7 +9,6 @@ import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test'
 import { WebProvider } from '../src/auth/web/web-provider.js'
 import { AppConfig } from '../src/config/config.js'
 import { Database } from '../src/db/database.js'
-import { seedUser } from '../src/db/seed.js'
 import { TEST_ENV, signAccessToken, withBearer } from './app.js'
 import { createConvertedApp } from './converted-web.js'
 import { rehearseCutover } from './web-cutover.js'
@@ -42,8 +41,8 @@ const migrated = async () => {
   const database = app.get(Database)
   const http = () => request(app.getHttpServer())
   const login = (value: string) => http().post('/v1/login').send({ username, password: value })
-  const change = (currentPassword: string, newPassword: string) =>
-    withBearer(http().put('/v1/settings/password'), previous).send({
+  const change = (currentPassword: string, newPassword: string, token = previous) =>
+    withBearer(http().put('/v1/settings/password'), token).send({
       currentPassword,
       newPassword,
       confirmPassword: newPassword,
@@ -95,30 +94,30 @@ describe('web sessions after migration', () => {
     await expect(reopen).rejects.toThrow('OCT_WEB_SECRET')
   })
 
-  it('honors the old session, changes through a temporary native session and preserves the original cutoff', async () => {
+  it('keeps the native session and original cutoff through password changes and restart', async () => {
     const { app, config, database, previous, missingOwner, cutoff, login, change, http, count } =
       await migrated()
     expect(await database.db.query.users.findMany()).toMatchObject([{ username }])
-    await withBearer(http().get('/v1/session'), missingOwner).expect(200, { state: 'anonymous' })
-    await withBearer(http().get('/v1/serving-sizes'), missingOwner).expect(401)
-    await withBearer(http().get('/v1/session'), previous).expect(200, { state: 'authenticated' })
+    for (const token of [previous, missingOwner]) {
+      await withBearer(http().get('/v1/session'), token).expect(200, { state: 'anonymous' })
+      await withBearer(http().get('/v1/serving-sizes'), token).expect(401)
+      await withBearer(http().post('/v1/logout'), token).expect(204)
+    }
     const { accessToken } = (await login(password).expect(200)).body as { accessToken: string }
     expect(accessToken.startsWith('oct_web_')).toBe(true)
     const next = randomUUID()
-    await change(randomUUID(), next).expect(403)
-    await change(password, next).expect(204)
+    await change(password, next).expect(401)
+    await change(randomUUID(), next, accessToken).expect(403)
+    await change(password, next, accessToken).expect(204)
     expect(await count()).toBe(1)
-    await withBearer(http().post('/v1/logout'), previous).expect(204)
-    for (const token of [previous, accessToken]) {
-      await withBearer(http().get('/v1/settings/profile'), token).expect(200, { username })
-    }
-    await withBearer(http().post('/v1/logout'), accessToken).expect(204)
-    expect(await count()).toBe(0)
     await app.close()
     const reopened = await createConvertedApp(config)
     onTestFinished(() => reopened.close())
     const restarted = request(reopened.getHttpServer())
-    await withBearer(restarted.get('/v1/settings/profile'), previous).expect(200, { username })
+    await withBearer(restarted.get('/v1/settings/profile'), previous).expect(401)
+    await withBearer(restarted.get('/v1/settings/profile'), accessToken).expect(200, { username })
+    await withBearer(restarted.post('/v1/logout'), accessToken).expect(204)
+    await withBearer(restarted.get('/v1/settings/profile'), accessToken).expect(401)
     await restarted.post('/v1/login').send({ username, password }).expect(401)
     const fresh = await restarted.post('/v1/login').send({ username, password: next }).expect(200)
     await withBearer(
@@ -130,28 +129,21 @@ describe('web sessions after migration', () => {
     })
   })
 
-  it('shares the limited login with password changes from an existing cookie', async () => {
+  it('keeps rejected tokens out of the login failure budget', async () => {
     const { login, change, count } = await migrated()
-    for (let i = 0; i < 4; i++) await change(randomUUID(), randomUUID()).expect(403)
-    await login(randomUUID()).expect(423)
-    await change(password, randomUUID()).expect(423)
+    for (let i = 0; i < 5; i++) await change(randomUUID(), randomUUID()).expect(401)
     expect(await count()).toBe(0)
+    await login(password).expect(200)
   })
 
-  it('closes the temporary session on a mismatched owner or a failed change', async () => {
-    const { app, database, change, count } = await migrated()
+  it('never opens a temporary session or dispatches a password change for a JWT', async () => {
+    const { app, change, count } = await migrated()
     const web = app.get(WebProvider)
-    const other = { username: 'other', password: randomUUID() }
-    await seedUser(database, other)
-    const wrong = await web.signIn(other)
-    if (!wrong) throw new Error('Expected a second account')
-    vi.spyOn(web, 'signIn').mockResolvedValueOnce(wrong)
-    await change(password, randomUUID()).expect(403)
-    expect(await count()).toBe(0)
-    vi.spyOn(web, 'changePassword').mockRejectedValueOnce(new Error('unavailable'))
-    await change(password, randomUUID()).expect(500)
-    expect(await count()).toBe(0)
-    await change(password, randomUUID()).expect(204)
+    const signIn = vi.spyOn(web, 'signIn')
+    const passwordChange = vi.spyOn(web, 'changePassword')
+    await change(password, randomUUID()).expect(401)
+    expect(signIn).not.toHaveBeenCalled()
+    expect(passwordChange).not.toHaveBeenCalled()
     expect(await count()).toBe(0)
   })
 })

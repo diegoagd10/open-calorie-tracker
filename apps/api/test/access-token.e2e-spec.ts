@@ -37,6 +37,16 @@ describe('REST and MCP authorization (e2e)', () => {
       .set('Accept', 'application/json, text/event-stream')
       .send({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
 
+  it('rejects even a correctly signed, unexpired web JWT issued at cutover', async () => {
+    const { cutoff } = app.get(Database).identity
+    const token = await signAccessToken({ expiresAt: cutoff + 60 })
+    await withBearer(http().get('/v1/session'), token).expect(200, { state: 'anonymous' })
+    await withBearer(http().get('/v1/settings/profile'), token).expect(401)
+    await withBearer(http().get(water), token).expect(401)
+    await withBearer(list(), token).expect(401)
+    await withBearer(http().post('/v1/logout'), token).expect(204)
+  })
+
   it('rejects a signed non-string scope on both transports', async () => {
     const token = await new SignJWT({ scope: ['water-entries:read'] })
       .setProtectedHeader({ alg: 'HS256' })

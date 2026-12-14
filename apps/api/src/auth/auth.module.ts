@@ -9,13 +9,11 @@ import { ApiKeyAccess } from './api-keys/api-key-access.js'
 import { ApiKeysService } from './api-keys/api-keys.service.js'
 import { AuthController } from './auth.controller.js'
 import { AuthService } from './auth.service.js'
-import { JwtAccess } from './jwt-access.js'
 import { OAuthAccess } from './oauth/access.js'
 import { OAuthTokens } from './oauth/tokens.js'
 import { OAuthMode } from './oauth/mode.js'
 import { OAuthRuntime } from './oauth/runtime.js'
 import { BetterAuthWebProvider } from './web/better-auth/provider.js'
-import { withLegacySessions } from './web/legacy.js'
 import { WebProvider } from './web/web-provider.js'
 
 @Module({
@@ -28,15 +26,11 @@ import { WebProvider } from './web/web-provider.js'
     OAuthTokens,
     AuthService,
     AccessTokens,
-    JwtAccess,
     {
       provide: WebProvider,
-      inject: [Database, UsersService, JwtAccess],
-      useFactory: (database: Database, accounts: UsersService, jwt: JwtAccess): WebProvider =>
-        withLegacySessions(
-          new BetterAuthWebProvider(database, database.identity.secret, accounts),
-          jwt,
-        ),
+      inject: [Database, UsersService],
+      useFactory: (database: Database, accounts: UsersService): WebProvider =>
+        new BetterAuthWebProvider(database, database.identity.secret, accounts),
     },
     AccessTokenGuard,
     ApiKeyAccess,
@@ -52,7 +46,6 @@ import { WebProvider } from './web/web-provider.js'
     OAuthAccess,
     OAuthTokens,
     AuthService,
-    JwtAccess,
     WebProvider,
     AccessTokens,
     AccessTokenGuard,

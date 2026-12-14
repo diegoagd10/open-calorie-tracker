@@ -27,10 +27,10 @@ const permissions = z
   .transform((value) => value.split(' '))
   .pipe(z.array(z.enum(API_SCOPES)))
 
-export const actorFromClaims = (claims: JWTPayload): RestActor | null => {
+export const actorFromClaims = (claims: JWTPayload): ApiKeyActor | null => {
   const id = subject.safeParse(claims.sub)
   if (!id.success) return null
-  if (!Object.hasOwn(claims, 'scope')) return { kind: 'web', userId: id.data }
+  if (!Object.hasOwn(claims, 'scope')) return null
   const scopes = permissions.safeParse(claims['scope'])
   if (!scopes.success) return null
   return { kind: 'api-key', userId: id.data, scopes: scopes.data }
