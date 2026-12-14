@@ -80,19 +80,15 @@ describe('database scripts (e2e)', () => {
     }
   }
 
-  it('seeds and resets converted fixtures without opening a web session', async () => {
+  describe('converted fixtures', () => {
     const secret = randomBytes(32).toString('hex')
-    const config = AppConfig.fromEnv({
-      ...TEST_ENV,
-      DATABASE_URL: databaseUrl,
-      OCT_WEB_SECRET: secret,
-    })
-    const manual = await Database.connect(databaseUrl)
-    try {
-      await rehearseCutover(manual.db, config)
-    } finally {
-      manual.close()
-    }
+    const seedConverted = (username: string) =>
+      run('seed', {
+        OCT_WEB_SECRET: secret,
+        SEED_USER_USERNAME: username,
+        SEED_USER_PASSWORD: PASSWORD,
+      })
+
     const summary = async () => {
       const database = await Database.connect(databaseUrl, secret)
       try {
@@ -103,16 +99,30 @@ describe('database scripts (e2e)', () => {
         database.close()
       }
     }
-    for (const username of ['ana', 'bob', 'ANA']) {
-      await run('seed', {
+
+    beforeEach(async () => {
+      const config = AppConfig.fromEnv({
+        ...TEST_ENV,
+        DATABASE_URL: databaseUrl,
         OCT_WEB_SECRET: secret,
-        SEED_USER_USERNAME: username,
-        SEED_USER_PASSWORD: PASSWORD,
       })
-    }
-    expect(await summary()).toEqual({ owners: 2, accounts: 2, sessions: 0 })
-    await run('reset', { OCT_WEB_SECRET: secret })
-    expect(await summary()).toEqual({ owners: 0, accounts: 0, sessions: 0 })
+      const manual = await Database.connect(databaseUrl)
+      try {
+        await rehearseCutover(manual.db, config)
+      } finally {
+        manual.close()
+      }
+      await seedConverted('ana')
+      await seedConverted('bob')
+    })
+
+    it('seeds and resets converted fixtures without opening a web session', async () => {
+      expect(await summary()).toEqual({ owners: 2, accounts: 2, sessions: 0 })
+      await seedConverted('ANA')
+      expect(await summary()).toEqual({ owners: 2, accounts: 2, sessions: 0 })
+      await run('reset', { OCT_WEB_SECRET: secret })
+      expect(await summary()).toEqual({ owners: 0, accounts: 0, sessions: 0 })
+    })
   })
 
   describe('db:reset', () => {
