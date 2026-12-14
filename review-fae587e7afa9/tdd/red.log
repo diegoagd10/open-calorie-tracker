@@ -1,0 +1,7 @@
+077c64a67dc6b8be80075254423d89563ee3b721
+2026-12-14T11:14:16-05:00
+2e3aec241ce7b7a891a423eabbace6c12711b470a05a466c8259ec76af2455e1  deploy/test-calorie-deploy
+defd2614cdb3d9f7e037544daa9a319b1c45fb138af313d49373f2f023f2e586  deploy/calorie-deploy
+PASS same
+FAIL changed reverted a newer write
+Exit status: 1

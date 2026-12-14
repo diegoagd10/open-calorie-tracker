@@ -1,0 +1,10 @@
+Head fae587e7afa96d4bacf01cb4a006cc7230426bb3
+Isolated verification project oct-verify-5090
+PASS induced health failure
+Rolling back from fae587e
+PASS both original image IDs, health on web and API, newer entry retrieved after restart
+Rolling back from fae587e
+Automatic rollback could not confirm a safe image for the current database.
+Maintenance required. Preserve the current database and /tmp/oct-chain/p09/drill-1797265046/in-progress. See /dev/null
+RESULT rollback-failed
+PASS changed schema kept latest data, both containers stopped, maintenance block and journal persisted
