@@ -21,7 +21,7 @@ const FIELDS: readonly FieldName[] = ['username', 'password', 'confirmPassword']
 const ACCOUNT_EXISTS_ERROR = (
   <>
     An account already exists.{' '}
-    <Link href="/login" className="font-medium underline">
+    <Link prefetch={false} href="/login" className="font-medium underline">
       Log in instead
     </Link>
   </>

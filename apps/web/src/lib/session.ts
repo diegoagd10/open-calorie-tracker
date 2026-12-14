@@ -1,14 +1,7 @@
-import { decodeJwt, jwtVerify } from 'jose'
+import { ACCESS_TOKEN_TTL_SECONDS } from '@open-calorie-tracker/shared'
 import { cookies } from 'next/headers'
-import type { NextRequest } from 'next/server'
 
-const ACCESS_TOKEN_COOKIE = 'access_token'
-
-const requiredEnv = (name: string) => {
-  const value = process.env[name]
-  if (value === undefined || value === '') throw new Error(`${name} is not set`)
-  return value
-}
+export const ACCESS_TOKEN_COOKIE = 'access_token'
 
 const SESSION_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -18,10 +11,9 @@ const SESSION_COOKIE_OPTIONS = {
 } as const
 
 export const startSession = async (accessToken: string) => {
-  const expiresAt = decodeJwt(accessToken).exp ?? 0
   ;(await cookies()).set(ACCESS_TOKEN_COOKIE, accessToken, {
     ...SESSION_COOKIE_OPTIONS,
-    maxAge: Math.max(0, expiresAt - Math.floor(Date.now() / 1000)),
+    maxAge: ACCESS_TOKEN_TTL_SECONDS,
   })
 }
 
@@ -30,18 +22,3 @@ export const endSession = async () => {
 }
 
 export const sessionToken = async () => (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value
-
-export const hasValidSession = async (request: NextRequest): Promise<boolean> => {
-  const token = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value
-  if (token === undefined) return false
-  try {
-    await jwtVerify(token, new TextEncoder().encode(requiredEnv('JWT_SECRET')), {
-      algorithms: ['HS256'],
-      issuer: requiredEnv('JWT_ISSUER'),
-      audience: requiredEnv('JWT_AUDIENCE'),
-    })
-    return true
-  } catch {
-    return false
-  }
-}

@@ -9,7 +9,7 @@ const ICON_LINK =
 
 export function FoodLogLink() {
   return (
-    <Link href="/" aria-label="Food Log" className={ICON_LINK}>
+    <Link prefetch={false} href="/" aria-label="Food Log" className={ICON_LINK}>
       <ForkKnifeIcon className="size-[18px]" />
     </Link>
   )
@@ -18,6 +18,7 @@ export function FoodLogLink() {
 export function WeightLink({ current = false }: { current?: boolean }) {
   return (
     <Link
+      prefetch={false}
       href="/weight"
       aria-label="Weight"
       aria-current={current ? 'page' : undefined}
@@ -30,7 +31,7 @@ export function WeightLink({ current = false }: { current?: boolean }) {
 
 export function SettingsLink() {
   return (
-    <Link href="/settings" aria-label="Settings" className={ICON_LINK}>
+    <Link prefetch={false} href="/settings" aria-label="Settings" className={ICON_LINK}>
       <GearIcon className="size-[18px]" />
     </Link>
   )

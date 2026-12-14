@@ -1,26 +1,27 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { fetchNeedsSetup } from '@/clients/users'
-import { hasValidSession } from '@/lib/session'
+import { fetchSession } from '@/clients/auth'
+import { ACCESS_TOKEN_COOKIE } from '@/lib/session'
+import { SESSION_UNAVAILABLE } from '@/lib/session-unavailable'
 
-const redirectTo = (path: string, request: NextRequest) =>
-  NextResponse.redirect(new URL(path, request.url))
+const headers = { 'Cache-Control': 'private, no-store' }
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const session = await fetchSession(request.cookies.get(ACCESS_TOKEN_COOKIE)?.value)
 
-  const needsSetup = await fetchNeedsSetup()
-  if (needsSetup === undefined) return NextResponse.next()
-
-  if (needsSetup) {
-    return pathname === '/register' ? NextResponse.next() : redirectTo('/register', request)
+  if (session === undefined) {
+    return new NextResponse(SESSION_UNAVAILABLE, {
+      status: 503,
+      headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+    })
   }
 
-  const loggedIn = await hasValidSession(request)
-  if (pathname === '/login' || pathname === '/register') {
-    if (loggedIn) return redirectTo('/', request)
-    return pathname === '/login' ? NextResponse.next() : redirectTo('/login', request)
+  const target = session === 'setup' ? '/register' : session === 'anonymous' ? '/login' : '/'
+  const publicPage = pathname === '/login' || pathname === '/register'
+  if (pathname === target || (session === 'authenticated' && !publicPage)) {
+    return NextResponse.next({ headers })
   }
-  return loggedIn ? NextResponse.next() : redirectTo('/login', request)
+  return NextResponse.redirect(new URL(target, request.url), { headers })
 }
 
 export const config = {
