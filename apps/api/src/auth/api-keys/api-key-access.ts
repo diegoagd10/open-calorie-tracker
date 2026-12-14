@@ -4,7 +4,7 @@ import {
   API_SCOPES,
   type ApiTokenResponse,
 } from '@open-calorie-tracker/shared'
-import { AuthService } from '../auth.service.js'
+import { AccessTokens } from '../access-tokens.js'
 import { type ApiKeyActor, userIdSchema } from '../policy/actors.js'
 import { ApiKeysService } from './api-keys.service.js'
 
@@ -12,13 +12,13 @@ import { ApiKeysService } from './api-keys.service.js'
 export class ApiKeyAccess {
   constructor(
     private readonly keys: ApiKeysService,
-    private readonly auth: AuthService,
+    private readonly tokens: AccessTokens,
   ) {}
 
   async exchange(apiKey: string): Promise<ApiTokenResponse> {
     const actor = await this.resolveKey(apiKey)
     return {
-      accessToken: await this.auth.issueAccessToken(actor),
+      accessToken: await this.tokens.issueAccessToken(actor),
       tokenType: 'Bearer',
       expiresIn: API_ACCESS_TOKEN_TTL_SECONDS,
       scopes: [...actor.scopes],
@@ -26,7 +26,7 @@ export class ApiKeyAccess {
   }
 
   async resolveJwt(credential: string): Promise<ApiKeyActor | null> {
-    const actor = await this.auth.verifyAccessToken(credential)
+    const actor = await this.tokens.verifyAccessToken(credential)
     return actor?.kind === 'api-key' ? actor : null
   }
 
