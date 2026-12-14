@@ -6,8 +6,6 @@ import type { NestExpressApplication } from '@nestjs/platform-express'
 import { Test } from '@nestjs/testing'
 import { rehearseCutover } from './web-cutover.js'
 import { onTestFinished } from 'vite-plus/test'
-import { BetterAuthWebProvider } from '../src/auth/web/better-auth/provider.js'
-import { UsersService } from '../src/users/users.service.js'
 import { AppModule } from '../src/app.module.js'
 import { WebProvider } from '../src/auth/web/web-provider.js'
 import { AppConfig } from '../src/config/config.js'
@@ -15,17 +13,9 @@ import { Database } from '../src/db/database.js'
 import { TEST_ENV } from './app.js'
 
 export const createConvertedApp = async (config: AppConfig) => {
-  const secret = config.webSecret
-  if (!secret) throw new Error('The converted fixture needs a web secret')
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(AppConfig)
     .useValue(config)
-    .overrideProvider(WebProvider)
-    .useFactory({
-      inject: [Database, UsersService],
-      factory: (database: Database, accounts: UsersService) =>
-        new BetterAuthWebProvider(database, secret, accounts),
-    })
     .compile()
   const app = module.createNestApplication<NestExpressApplication>({ logger: false })
   app.set('trust proxy', config.trustProxy)
@@ -40,12 +30,17 @@ export const convertedWeb = async () => {
     DATABASE_URL: `file:${join(dir, 'isolated.sqlite')}`,
     OCT_WEB_SECRET: randomBytes(32).toString('hex'),
   })
+  const manual = await Database.connect(config.databaseUrl)
+  try {
+    await rehearseCutover(manual.db, config)
+  } finally {
+    manual.close()
+  }
   const app = await createConvertedApp(config)
   onTestFinished(async () => {
     await app.close()
     await rm(dir, { recursive: true, force: true })
   })
   const database = app.get(Database)
-  await rehearseCutover(database.db, config)
   return { app, config, database, web: app.get(WebProvider) }
 }

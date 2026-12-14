@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { AccessTokens } from '../../../apps/api/src/auth/access-tokens.js'
 import { AuthService } from '../../../apps/api/src/auth/auth.service.js'
+import { JwtAccess } from '../../../apps/api/src/auth/jwt-access.js'
+import { withLegacySessions } from '../../../apps/api/src/auth/web/legacy.js'
 import { userIdSchema } from '../../../apps/api/src/auth/policy/actors.js'
 import type * as NativeClient from '../../../apps/api/src/auth/web/better-auth/client.js'
 import { BetterAuthWebProvider } from '../../../apps/api/src/auth/web/better-auth/provider.js'
@@ -56,7 +58,13 @@ const RIGHT = 'right'
 const WRONG = 'wrong'
 
 const database = {
-  db: { query: { users: { findFirst: () => Promise.resolve({ id: 1, passwordHash: 'hash' }) } } },
+  db: {
+    select: () => ({
+      from: () => ({
+        where: () => ({ get: () => Promise.resolve({ id: 1, passwordHash: 'hash' }) }),
+      }),
+    }),
+  },
 } as unknown as Database
 
 const config = {
@@ -86,7 +94,10 @@ const providers = [
   { name: 'fake', web: fake },
   {
     name: 'Better Auth',
-    web: new BetterAuthWebProvider(database, 'test', new UsersService(database)),
+    web: withLegacySessions(
+      new BetterAuthWebProvider(database, 'test', new UsersService(database)),
+      new JwtAccess(new AccessTokens(config), database),
+    ),
   },
   {
     name: 'manual',

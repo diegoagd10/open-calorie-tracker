@@ -8,7 +8,7 @@ import { Database } from './database.js'
     {
       provide: Database,
       inject: [AppConfig],
-      useFactory: (config: AppConfig) => Database.connect(config.databaseUrl),
+      useFactory: (config: AppConfig) => Database.connect(config.databaseUrl, config.webSecret),
     },
   ],
   exports: [Database],

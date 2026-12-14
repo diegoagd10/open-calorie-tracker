@@ -26,6 +26,7 @@ export const assertManualSchema = async (db: Store) => {
     AND NOT EXISTS (SELECT 1 FROM ba_account)
     AND NOT EXISTS (SELECT 1 FROM ba_session)
     AND NOT EXISTS (SELECT 1 FROM ba_verification)
+    AND NOT EXISTS (SELECT 1 FROM __drizzle_migrations WHERE created_at >= ${CUTOVER_MIGRATION})
     AND EXISTS (SELECT 1 FROM __drizzle_migrations WHERE created_at = ${STORAGE_MIGRATION}) AS ok`)
   if (!ready?.ok) fail()
 }
@@ -71,6 +72,10 @@ export const assertConverted = async (db: Store): Promise<number> => {
       AND (SELECT count(*) FROM oct_cutover) = 1
       AND EXISTS (SELECT 1 FROM __drizzle_migrations WHERE created_at = ${CUTOVER_MIGRATION})
       AND NOT EXISTS (SELECT 1 FROM pragma_table_info('users') WHERE name = 'password_hash')
+      AND (SELECT count(*) FROM pragma_table_info('users') WHERE name IN
+        ('id','username','display_username','name','email','email_verified','image','created_at','updated_at')) = 9
+      AND (SELECT count(*) FROM sqlite_schema WHERE type='table' AND name IN ('ba_session','ba_verification')) = 2
+      AND EXISTS (SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name = 'first_signup')
       AND (SELECT count(*) FROM ba_account) = (SELECT count(*) FROM users)
       AND NOT EXISTS (
         SELECT 1 FROM users u LEFT JOIN ba_account a ON a.user_id = u.id

@@ -31,6 +31,10 @@ export const seedUser = async (database: Database, user: SeedUser) => {
   const parsed = parseOrThrow(newUserSchema.safeParse(user))
 
   const username = normalizeUsername(parsed.username)
+  if (database.identity.kind === 'better-auth') {
+    const { seedNativeUser } = await import('../auth/web/better-auth/maintenance.js')
+    return seedNativeUser(database, database.identity.secret, username, parsed.password)
+  }
   const passwordHash = await hashPassword(parsed.password)
   await database.db
     .insert(users)
@@ -47,6 +51,7 @@ export type SeedWaterEntry = ForUser<typeof waterEntries.$inferInsert>
 
 const userIdOf = async (database: Database, username: string) => {
   const user = await database.db.query.users.findFirst({
+    columns: { id: true },
     where: eq(users.username, normalizeUsername(username)),
   })
   if (user === undefined) throw new Error(`No user named "${username}"`)

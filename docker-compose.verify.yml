@@ -17,6 +17,7 @@ services:
     profiles: [seed]
     environment:
       NODE_ENV: verification
+      OCT_WEB_SECRET:
       DATABASE_URL: file:/app/data/sqlite.db
       SEED_USER_USERNAME: ${SEED_USER_USERNAME:?Set SEED_USER_USERNAME}
       SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:?Set SEED_USER_PASSWORD}

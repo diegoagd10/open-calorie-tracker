@@ -1,6 +1,13 @@
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common'
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common'
 import {
   ACCOUNT_LOCK_DURATION_SECONDS,
+  INCORRECT_CURRENT_PASSWORD_MESSAGE,
   type ChangePasswordInput,
   type LoginInput,
   type LoginResponse,
@@ -34,6 +41,11 @@ export class AuthService {
   constructor(private readonly web: WebProvider) {}
 
   async login(input: LoginInput, ip: string): Promise<LoginResponse> {
+    const session = await this.signIn(input, ip)
+    return { accessToken: session.credential }
+  }
+
+  private async signIn(input: LoginInput, ip: string): Promise<WebSession> {
     const attemptsKey = JSON.stringify([ip, normalizeUsername(input.username)])
     const attempts = this.reserveCheck(attemptsKey)
 
@@ -51,7 +63,7 @@ export class AuthService {
 
     attempts.failures = 0
     if (attempts.checking === 0) this.attempts.delete(attemptsKey)
-    return { accessToken: session.credential }
+    return session
   }
 
   async register(input: RegisterInput): Promise<LoginResponse> {
@@ -69,16 +81,42 @@ export class AuthService {
     if (session !== null) await this.web.end(session)
   }
 
-  async changePassword(session: WebSession, input: ChangePasswordInput): Promise<void> {
+  async changePassword(session: WebSession, input: ChangePasswordInput, ip = ''): Promise<void> {
     const { userId } = session.actor
     const previous = this.changes.get(userId) ?? Promise.resolve()
-    const change = () => this.web.changePassword(session, input)
+    const change = () =>
+      session.legacyUsername === undefined
+        ? this.web.changePassword(session, input)
+        : this.changeFromLegacySession(userId, session.legacyUsername, input, ip)
     const pending = previous.then(change, change)
     this.changes.set(userId, pending)
     try {
       await pending
     } finally {
       if (this.changes.get(userId) === pending) this.changes.delete(userId)
+    }
+  }
+
+  private async changeFromLegacySession(
+    userId: UserId,
+    username: string,
+    input: ChangePasswordInput,
+    ip: string,
+  ) {
+    let active: WebSession
+    try {
+      active = await this.signIn({ username, password: input.currentPassword }, ip)
+    } catch (error) {
+      if (error instanceof UnauthorizedException)
+        throw new ForbiddenException(INCORRECT_CURRENT_PASSWORD_MESSAGE)
+      throw error
+    }
+    try {
+      if (active.actor.userId !== userId)
+        throw new ForbiddenException(INCORRECT_CURRENT_PASSWORD_MESSAGE)
+      await this.web.changePassword(active, input)
+    } finally {
+      await this.web.end(active)
     }
   }
 

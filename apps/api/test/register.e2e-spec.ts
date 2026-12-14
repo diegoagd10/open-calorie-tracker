@@ -6,6 +6,7 @@ import {
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { Database } from '../src/db/database.js'
+import { users } from '../src/db/schema.js'
 import { seedUser } from '../src/db/seed.js'
 import { type TestApp, createTestApp, withBearer } from './app.js'
 
@@ -32,7 +33,7 @@ describe('registration (e2e)', () => {
 
   const setupStatus = () => request(app.getHttpServer()).get('/v1/setup')
 
-  const storedUsers = () => app.get(Database).db.query.users.findMany()
+  const storedUsers = () => app.get(Database).db.select().from(users)
 
   const seedExistingUser = () =>
     seedUser(app.get(Database), { username: 'existing', password: PASSWORD })

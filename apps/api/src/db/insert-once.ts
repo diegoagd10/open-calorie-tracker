@@ -1,9 +1,8 @@
 import { GoneException, NotFoundException } from '@nestjs/common'
 import { ENTRY_DELETED_MESSAGE } from '@open-calorie-tracker/shared'
 import { and, eq, isNotNull, lte, sql } from 'drizzle-orm'
-import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import type { SQLiteColumn, SQLiteInsertValue, SQLiteTable } from 'drizzle-orm/sqlite-core'
-import type * as schema from './schema.js'
+import type { Database } from './database.js'
 import { deletedRequests, foodEntries, waterEntries } from './schema.js'
 
 type OncePerRequest = SQLiteTable & { userId: SQLiteColumn; requestId: SQLiteColumn }
@@ -26,7 +25,7 @@ type OncePerRequest = SQLiteTable & { userId: SQLiteColumn; requestId: SQLiteCol
  *   every retry. A new id on each retry inserts a row each time.
  */
 export const insertOnce = async <T extends OncePerRequest>(
-  db: LibSQLDatabase<typeof schema>,
+  db: Database['db'],
   table: T,
   values: SQLiteInsertValue<T> & { userId: number; requestId?: string | undefined },
 ): Promise<T['$inferSelect']> => {
@@ -50,7 +49,7 @@ const REQUEST_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
 const nowMs = sql`cast(round(unixepoch('subsec') * 1000) as integer)`
 
 export const removeEntry = async (
-  db: LibSQLDatabase<typeof schema>,
+  db: Database['db'],
   type: 'food' | 'water',
   userId: number,
   id: number,

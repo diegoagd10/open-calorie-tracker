@@ -14,6 +14,14 @@ const env = envSchema.parse(process.env)
 if (env.NODE_ENV === 'production') throw new Error('Refusing to reset a production database')
 
 const database = await Database.connect(env.DATABASE_URL)
-await database.db.delete(users)
-database.close()
+try {
+  if (database.identity.kind === 'better-auth') {
+    const { resetNativeUsers } = await import('./auth/web/better-auth/maintenance.js')
+    await resetNativeUsers(database, database.identity.secret)
+  } else {
+    await database.db.delete(users)
+  }
+} finally {
+  database.close()
+}
 console.log('Deleted every user')
