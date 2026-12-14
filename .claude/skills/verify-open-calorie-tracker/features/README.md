@@ -41,4 +41,4 @@ Each feature file starts with an H1 title and one paragraph about the user-visib
 - [Day navigation](./day-navigation.md) moves between days and weeks and logs entries on the day in view.
 - [Auth](./auth.md) covers a failed login, login, logout, and registering the first account.
 - [Web sessions](./session.md) checks session discovery and repeated logout.
-- [Settings](./settings.md) covers daily goals, the password, and API keys.
+- [Settings](./settings.md) covers daily goals, the password, API keys and connected apps.

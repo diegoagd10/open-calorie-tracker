@@ -1,9 +1,9 @@
 {
   "apps/api/drizzle/0013_oauth_connections.sql": "aa3a870b092977d710c2c7a30eb4ab765344947d",
-  "apps/api/src/auth/oauth/access.ts": "36d7bff9c3e0b3c58c27bc15b0e162057c506a56",
+  "apps/api/src/auth/oauth/access.ts": "84e7437930e43f5effc7fe0ff0a576de19943882",
   "apps/api/src/auth/oauth/clients.ts": "03cfae544ffeada6de6cc39d49b36d0788479061",
   "apps/api/src/auth/oauth/connections/lifecycle.ts": "a08173e61d1b7037ad16bbd71d1e78d366523fa1",
-  "apps/api/src/auth/oauth/connections/store.ts": "e8997e285bbbe135a14fff080d0ded3abd738ba6",
+  "apps/api/src/auth/oauth/connections/store.ts": "df671f21e344b8f0179a9bfea18da2e8aed83f9a",
   "apps/api/src/auth/oauth/consent/action.ts": "12e219de30fdc8365db88bceb20a21ac17a813dc",
   "apps/api/src/auth/oauth/consent/consent.ts": "0c97bfc055bda54647ec7d6a84ecdb590b7a7035",
   "apps/api/src/auth/oauth/issuer.ts": "28685982e2d2eeab77b4aa737c1d0ceaf263dd80",
