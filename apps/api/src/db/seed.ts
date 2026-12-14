@@ -7,10 +7,10 @@ import {
   servingSizeSchema,
 } from '@open-calorie-tracker/shared'
 import { eq } from 'drizzle-orm'
+import { ApiKeysService } from '../auth/api-keys/api-keys.service.js'
 import { hashPassword } from '../auth/password.js'
 import { sourceIdOf } from '../food-entries/food-entries.service.js'
 import { ServingSizesService } from '../serving-sizes/serving-sizes.service.js'
-import { ApiKeysService } from '../settings/api-keys/api-keys.service.js'
 import { DailyGoalsService } from '../settings/daily-goals/daily-goals.service.js'
 import { normalizeUsername } from '../users/users.service.js'
 import type { Database } from './database.js'
