@@ -1,0 +1,55 @@
+{
+  "category": "Recorder safety",
+  "title": "Keep credentials out of published proof",
+  "ui": "The diary looks the same. The verification tool now refuses to capture a sensitive screen and strips private fields from its transcript.",
+  "action": "The preview summarizes the marker test. Open the guarded recording to see which application views the recorder allowed.",
+  "source": "Verification recorder",
+  "tests": [
+    "red",
+    "green",
+    "fail 2",
+    "pass 2"
+  ],
+  "links": [
+    [
+      "Guarded recording",
+      "after/guarded.mp4"
+    ],
+    [
+      "Screen checks",
+      "after/canary.json"
+    ],
+    [
+      "Transcript audit",
+      "after/transcript-audit.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Original transcript contains test marker",
+      "5 of 5 runs",
+      "The old recorder saved the synthetic query value. Only its presence is reported here.",
+      "red"
+    ],
+    [
+      "Filtered transcript contains test marker",
+      "0 of 5 runs",
+      "The route and HTTP outcome remain available. Arguments, authorization data and response bodies stay private."
+    ],
+    [
+      "Request a screenshot during sign-in",
+      "Capture refused",
+      "Credential entry is excluded. On a safe view the recorder can save a screenshot and verify its digest."
+    ]
+  ],
+  "head": "d62044c6a7e8773ef842ab8fe8f9c2cf474713b8",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
