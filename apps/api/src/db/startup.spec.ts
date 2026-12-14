@@ -1,3 +1,6 @@
+import { getTableName } from 'drizzle-orm'
+import { getTableConfig } from 'drizzle-orm/sqlite-core'
+import * as schema from './schema.js'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -54,6 +57,40 @@ describe('web database startup', () => {
       ).toEqual([{ n: 1 }])
     } finally {
       second.close()
+    }
+  })
+
+  it('preserves the declared ownership constraints in the migrated schema', async () => {
+    const { url } = await fixture()
+    const database = await Database.connect(url, secret)
+    try {
+      for (const table of [
+        schema.apiKeys,
+        schema.dailyGoals,
+        schema.deletedRequests,
+        schema.foodEntries,
+        schema.servingSizeKeys,
+        schema.servingSizes,
+        schema.waterEntries,
+        schema.webAccounts,
+        schema.webSessions,
+        schema.weightEntries,
+        schema.weightGoals,
+      ]) {
+        const owner = getTableConfig(table).foreignKeys.find(
+          (key) => key.reference().foreignTable === schema.users,
+        )
+        const column = owner?.reference().columns[0]?.name
+        expect(column).toBe('user_id')
+        expect(owner?.onDelete).toBe('cascade')
+        expect(
+          await database.db.all(
+            sql`SELECT "from","to",on_delete FROM pragma_foreign_key_list(${getTableName(table)}) WHERE "table"='users'`,
+          ),
+        ).toEqual([{ from: column, to: 'id', on_delete: 'CASCADE' }])
+      }
+    } finally {
+      database.close()
     }
   })
 

@@ -7,7 +7,7 @@ const envSchema = z.object({
   JWT_AUDIENCE: z.string().min(1),
   TRUST_PROXY: z.string().optional(),
   API_KEY_SECRET: z.string().min(32),
-  OCT_WEB_SECRET: z.string().min(32).optional(),
+  OCT_WEB_SECRET: z.string().min(32),
   // oxlint-disable-next-line local/no-comments
   // Open Food Facts asks every app to name itself and a contact, e.g. "App/1.0 (https://…)".
   OPEN_FOOD_FACTS_USER_AGENT: z.string().min(1),
@@ -29,7 +29,7 @@ export class AppConfig {
     readonly jwt: { secret: Uint8Array; issuer: string; audience: string },
     readonly trustProxy: boolean | number | string,
     readonly apiKeySecret: string,
-    readonly webSecret: string | undefined,
+    readonly webSecret: string,
     readonly openFoodFacts: { url: string; userAgent: string },
   ) {}
 

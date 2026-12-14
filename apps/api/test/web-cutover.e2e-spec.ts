@@ -1,3 +1,4 @@
+import { createBridgeApp } from './bridge-app.js'
 import { randomBytes } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -10,14 +11,16 @@ import { TEST_ENV } from './app.js'
 import { rehearseCutover } from './web-cutover.js'
 
 const config = AppConfig.fromEnv({ ...TEST_ENV, OCT_WEB_SECRET: randomBytes(32).toString('hex') })
+let app: Awaited<ReturnType<typeof createBridgeApp>>
 let instance: Database
 let db: Database['db']
 
 beforeEach(async () => {
-  instance = await Database.connect(':memory:')
+  app = await createBridgeApp(config)
+  instance = app.get(Database)
   db = instance.db
 })
-afterEach(() => instance.close())
+afterEach(() => app.close())
 
 const currentState = async () =>
   JSON.stringify(
@@ -177,7 +180,12 @@ describe('web cutover rehearsal', () => {
     }
     const state = await currentState()
     await expect(
-      rehearseCutover(db, cause === 'missing-secret' ? AppConfig.fromEnv(TEST_ENV) : config),
+      rehearseCutover(
+        db,
+        cause === 'missing-secret'
+          ? Object.assign(AppConfig.fromEnv(TEST_ENV), { webSecret: '' })
+          : config,
+      ),
     ).rejects.toThrow()
     expect((await currentState()) === state).toBe(true)
   })

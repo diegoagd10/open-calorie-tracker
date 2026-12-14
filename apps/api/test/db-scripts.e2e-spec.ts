@@ -1,9 +1,20 @@
+import { convertOffline } from '../src/db/offline-cutover.js'
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createClient } from '@libsql/client'
 import { sql } from 'drizzle-orm'
-import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import {
+  chmod,
+  symlink,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -67,7 +78,11 @@ describe('database scripts (e2e)', () => {
   })
 
   const run = (script: 'seed' | 'reset' | 'cutover', env: Record<string, string> = {}) =>
-    exec(['node', `${BUILD_DIR}/${script}`], { DATABASE_URL: databaseUrl, ...env })
+    exec(['node', `${BUILD_DIR}/${script}`], {
+      OCT_WEB_SECRET: TEST_ENV.OCT_WEB_SECRET,
+      DATABASE_URL: databaseUrl,
+      ...env,
+    })
 
   const stderrOf = (failure: unknown) =>
     String((failure as { stderr?: unknown } | undefined)?.stderr)
@@ -76,7 +91,7 @@ describe('database scripts (e2e)', () => {
     run('seed', { SEED_USER_USERNAME: username, SEED_USER_PASSWORD: PASSWORD })
 
   const storedUsernames = async () => {
-    const database = await Database.connect(databaseUrl)
+    const database = await Database.connect(databaseUrl, TEST_ENV.OCT_WEB_SECRET)
     try {
       return (await database.db.query.users.findMany()).map((user) => user.username)
     } finally {
@@ -110,7 +125,7 @@ describe('database scripts (e2e)', () => {
         DATABASE_URL: databaseUrl,
         OCT_WEB_SECRET: secret,
       })
-      const manual = await Database.connect(databaseUrl)
+      const manual = await bridgeDatabase(databaseUrl)
       try {
         await rehearseCutover(manual.db, config)
       } finally {
@@ -136,15 +151,17 @@ describe('database scripts (e2e)', () => {
     const path = () => join(dataDir, 'sqlite.db')
     const state = () => join(dataDir, 'deploy')
     const pending = () => join(state(), 'pending')
+    const environment = (overrides: Record<string, string> = {}) => ({
+      ...TEST_ENV,
+      DATABASE_URL: databaseUrl,
+      OCT_WEB_SECRET: secret,
+      OCT_CUTOVER_STATE: state(),
+      OCT_P14_IMAGE: image,
+      ...overrides,
+    })
+
     const command = (overrides: Record<string, string> = {}) =>
-      run('cutover', {
-        ...TEST_ENV,
-        DATABASE_URL: databaseUrl,
-        OCT_WEB_SECRET: secret,
-        OCT_CUTOVER_STATE: state(),
-        OCT_P14_IMAGE: image,
-        ...overrides,
-      })
+      run('cutover', environment(overrides))
 
     beforeEach(async () => {
       const bridge = await bridgeDatabase(databaseUrl)
@@ -174,6 +191,64 @@ describe('database scripts (e2e)', () => {
       await writeFile(join(pending(), 'approval.json'), approval, { mode: 0o600 })
       return id
     }
+
+    it.each([
+      'missing',
+      'corrupt',
+      'tampered',
+      'public',
+      'link',
+      'wal',
+      'journal',
+      'future',
+      'history',
+    ] as const)('fails closed on a %s receipt or database', async (cause) => {
+      if (cause === 'history') {
+        const writer = createClient({ url: databaseUrl })
+        await writer.execute(
+          "UPDATE __drizzle_migrations SET hash='changed' WHERE created_at=1797265073712",
+        )
+        writer.close()
+      }
+      const id = await present()
+      const receipt = join(pending(), 'approval.json')
+      const ready = join(pending(), 'prepared.json')
+      if (cause === 'missing') await rm(receipt)
+      if (cause === 'corrupt') await writeFile(receipt, '{}')
+      if (cause === 'tampered') await writeFile(ready, (await readFile(ready, 'utf8')) + ' ')
+      if (cause === 'public') await chmod(receipt, 0o644)
+      if (cause === 'link') {
+        await rm(receipt)
+        await symlink(ready, receipt)
+      }
+      if (cause === 'wal' || cause === 'journal') await writeFile(path() + '-' + cause, 'pending')
+      if (cause === 'future') {
+        const now = Math.floor(Date.now() / 1000)
+        await writeFile(
+          receipt,
+          JSON.stringify({
+            preparation: digest(await readFile(ready)),
+            issuedAt: now + 60,
+            expiresAt: now + 120,
+          }),
+        )
+      }
+      const before = await readFile(path())
+      await expect(convertOffline(environment())).rejects.toThrow()
+      expect(existsSync(pending())).toBe(false)
+      await present(60, id)
+      await expect(convertOffline(environment())).rejects.toThrow()
+      expect(existsSync(pending())).toBe(false)
+      expect((await readFile(path())).equals(before)).toBe(true)
+    })
+
+    it('requires explicit offline state even for a prepared database', async () => {
+      await present()
+      await expect(convertOffline(environment({ OCT_CUTOVER_STATE: '' }))).rejects.toThrow()
+      await convertOffline(environment())
+      expect(existsSync(pending())).toBe(false)
+      await expect(convertOffline(environment())).rejects.toThrow()
+    })
 
     it('keeps support tools out of a legacy database, even with pending approval', async () => {
       await present()

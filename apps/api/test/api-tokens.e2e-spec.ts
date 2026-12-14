@@ -4,7 +4,7 @@ import {
   INSUFFICIENT_SCOPE_MESSAGE,
   INVALID_API_KEY_MESSAGE,
 } from '@open-calorie-tracker/shared'
-import { decodeJwt, jwtVerify } from 'jose'
+import { jwtVerify } from 'jose'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Database } from '../src/db/database.js'
@@ -125,15 +125,14 @@ describe('API tokens (e2e)', () => {
 
       const { payload } = await jwtVerify(token, new TextEncoder().encode(TEST_ENV.JWT_SECRET))
 
-      const login = decodeJwt(loginToken)
       expect(payload.sub).toBe(String(await userIdOf(database, USERNAME)))
       expect(payload['scope']).toBe(
         'daily-log:read food-entries:read food-entries:write water-entries:read water-entries:write weight-entries:read weight-entries:write serving-sizes:read serving-sizes:write products:read',
       )
       expect(payload.iat).toBe(NOW.getTime() / 1000)
       expect(payload.exp).toBe(NOW.getTime() / 1000 + 600)
-      expect(payload.iss).toBe(login.iss)
-      expect(payload.aud).toEqual(login.aud)
+      expect(payload.iss).toBe(TEST_ENV.JWT_ISSUER)
+      expect(payload.aud).toEqual(TEST_ENV.JWT_AUDIENCE)
     })
 
     it('A3 — a successful exchange records when the key was used', async () => {

@@ -4,20 +4,16 @@ import {
   PASSWORD_MAX_LENGTH,
   USERNAME_MAX_LENGTH,
 } from '@open-calorie-tracker/shared'
-import { decodeJwt, jwtVerify } from 'jose'
+import { WebProvider } from '../src/auth/web/web-provider.js'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Database } from '../src/db/database.js'
 import { seedUser } from '../src/db/seed.js'
-import { TEST_ENV, type TestApp, createTestApp, withBearer } from './app.js'
+import { type TestApp, createTestApp, withBearer } from './app.js'
 
 const USERNAME = 'ana'
 const SEED_USER_ID = '1'
 const PASSWORD = 'correct-horse-battery-staple'
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-
-const secretKey = new TextEncoder().encode(TEST_ENV.JWT_SECRET)
 
 type LoginResponse = { accessToken: string }
 
@@ -43,23 +39,11 @@ describe('POST /v1/login (e2e)', () => {
   }
 
   describe('credentials', () => {
-    it('issues a signed JWT with the expected header and claims', async () => {
-      const issuedAt = Math.floor(Date.now() / 1000)
-
-      const { payload, protectedHeader } = await jwtVerify(await accessTokenFrom(), secretKey, {
-        algorithms: ['HS256'],
-      })
-
-      expect(protectedHeader).toEqual({ alg: 'HS256', typ: 'JWT' })
-      const { jti, iat, ...claims } = payload
-      expect(claims).toEqual({
-        iss: TEST_ENV.JWT_ISSUER,
-        aud: TEST_ENV.JWT_AUDIENCE,
-        sub: SEED_USER_ID,
-        exp: (iat ?? 0) + 30 * 24 * 60 * 60,
-      })
-      expect(jti).toMatch(UUID_PATTERN)
-      expect(iat).toBeCloseTo(issuedAt, -1)
+    it('issues an opaque web credential for the authenticated owner', async () => {
+      const credential = await accessTokenFrom()
+      expect(credential.startsWith('oct_web_')).toBe(true)
+      const session = await app.get(WebProvider).resolve(credential)
+      expect(session?.actor).toEqual({ kind: 'web', userId: Number(SEED_USER_ID) })
     })
 
     it('returns just the session token and expires it exactly 30 days after login', async () => {
@@ -83,11 +67,11 @@ describe('POST /v1/login (e2e)', () => {
       expect((await profile()).status).toBe(401)
     })
 
-    it('issues a unique token id on every login', async () => {
-      const first = decodeJwt(await accessTokenFrom())
-      const second = decodeJwt(await accessTokenFrom())
+    it('issues a unique credential on every login', async () => {
+      const first = await accessTokenFrom()
+      const second = await accessTokenFrom()
 
-      expect(first.jti).not.toBe(second.jti)
+      expect(first !== second).toBe(true)
     })
 
     it('rejects a wrong password with 401 and no token', async () => {
@@ -120,7 +104,10 @@ describe('POST /v1/login (e2e)', () => {
       const response = await login({ username, password: PASSWORD })
 
       expect(response.status).toBe(200)
-      expect(decodeJwt((response.body as LoginResponse).accessToken).sub).toBe(SEED_USER_ID)
+      const session = await app
+        .get(WebProvider)
+        .resolve((response.body as LoginResponse).accessToken)
+      expect(session?.actor.userId).toBe(Number(SEED_USER_ID))
     })
   })
 

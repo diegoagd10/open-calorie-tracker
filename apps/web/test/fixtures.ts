@@ -46,6 +46,7 @@ export const JWT = {
   audience: 'open-calorie-tracker-web',
 }
 
+export const OCT_WEB_SECRET = 'web-test-synthetic-independent-session-secret'
 export const API_KEY_SECRET = 'web-test-api-key-secret-that-is-long-enough'
 
 export const signAccessToken = (expiresAt: number) =>
