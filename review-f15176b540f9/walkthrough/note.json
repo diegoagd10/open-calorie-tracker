@@ -1,0 +1,50 @@
+{
+  "category": "API key continuity",
+  "title": "Reuse an encrypted key across the upgrade",
+  "ui": "An existing integration should keep working. In **Settings → API keys**, its last-use time advances after a request. Removing the key cuts off new direct MCP calls.",
+  "action": "The application behavior is preserved. The first unit test caught a missing service export in the new module. The HTTP probe reused the same synthetic key across builds.",
+  "source": "AuthModule + Nest HTTP",
+  "tests": [
+    "red",
+    "green",
+    "1 failed",
+    "1 passed"
+  ],
+  "links": [
+    [
+      "Prior key",
+      "probes/continuity-before.json"
+    ],
+    [
+      "Upgrade trace",
+      "probes/continuity-after.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "List the earlier key in Settings",
+      "200",
+      "A key encrypted on the previous build remains readable with its existing owner."
+    ],
+    [
+      "Use it on POST /v1/mcp",
+      "14 tools",
+      "The direct request succeeds and the last-use timestamp changes in Settings."
+    ],
+    [
+      "Revoke the key and repeat the request",
+      "401",
+      "The same credential no longer grants direct access. The exercise uses a disposable database."
+    ]
+  ],
+  "head": "f15176b540f9afcbffc2e1194772f7ada3868017",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
