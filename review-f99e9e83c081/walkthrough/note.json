@@ -1,0 +1,35 @@
+{
+  "title": "Open the existing diary with a pre-migration cookie",
+  "ui": "The old browser session still opens the diary with its saved oats and water. Follow **Weight** in the header. The weight history opens without a new login.",
+  "action": "This recording uses an unexpired cookie issued by the original build. The separate lifecycle test rejects an expired cookie and checks that new logins use Better Auth. No cookie value is recorded.",
+  "links": [
+    [
+      "Session lifecycle",
+      "probes/after-lifecycle.json"
+    ],
+    [
+      "Prior build",
+      "cookies-before/prior-session.mp4"
+    ]
+  ],
+  "head": "f99e9e83c081bbb5c54150690bd096961981b39e",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Open the existing diary with a pre-migration cookie",
+    "ui": "The old browser session still opens the diary with its saved oats and water. Follow **Weight** in the header. The weight history opens without a new login.",
+    "action": "This recording uses an unexpired cookie issued by the original build. The separate lifecycle test rejects an expired cookie and checks that new logins use Better Auth. No cookie value is recorded.",
+    "movie": "cookies-after/prior-session.mp4",
+    "first": "cookies-after/diary.png",
+    "last": "cookies-after/weight.png",
+    "links": [
+      [
+        "Session lifecycle",
+        "probes/after-lifecycle.json"
+      ],
+      [
+        "Prior build",
+        "cookies-before/prior-session.mp4"
+      ]
+    ]
+  }
+}
