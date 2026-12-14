@@ -1,0 +1,50 @@
+{
+  "category": "Revocation and restart",
+  "title": "Reject a replayed refresh token after restart",
+  "ui": "The token flow is private at this stage. The change determines whether a disconnected client can keep reading after an API restart.",
+  "action": "The run uses two local client profiles. It checks a bad verifier, the resource audience, token rotation, a duplicate code and a restart against the same database.",
+  "source": "Token exchange · persistent SQLite",
+  "tests": [
+    "red",
+    "green",
+    "2 failed",
+    "19 passed"
+  ],
+  "links": [
+    [
+      "Exchange trace",
+      "probes/compat-grants.json"
+    ],
+    [
+      "Mutation test",
+      "probes/oauth-contrast.log"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Wrong verifier or wrong audience",
+      "400  /  400",
+      "Invalid attempts are rejected without replacing the previous connection."
+    ],
+    [
+      "Exchange and refresh normally",
+      "200  /  200",
+      "Both profiles can refresh once with the correct resource binding. Reusing a spent refresh token retires the family."
+    ],
+    [
+      "Restart and retry retired access",
+      "0 tokens left",
+      "Access stays blocked. Cleanup leaves no residual codes, refresh tokens or web sessions."
+    ]
+  ],
+  "head": "8a94dec5312221f2e0a249a616146c3cebc402de",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
