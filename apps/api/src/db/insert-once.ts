@@ -7,6 +7,18 @@ import { deletedRequests, foodEntries, waterEntries } from './schema.js'
 
 type OncePerRequest = SQLiteTable & { userId: SQLiteColumn; requestId: SQLiteColumn }
 
+const sameRequest = (table: OncePerRequest, userId: number, requestId: string) =>
+  and(eq(table.userId, userId), eq(table.requestId, requestId))
+
+export const foodRequest = (userId: number, requestId: string) => {
+  const saved = sameRequest(foodEntries, userId, requestId)
+  const notDeleted = sql`NOT EXISTS (SELECT 1 FROM deleted_requests
+    WHERE user_id=${userId} AND type='food' AND request_id=${requestId}
+      AND expires_at > unixepoch('subsec') * 1000)`
+  const missing = sql`NOT EXISTS (SELECT 1 FROM ${foodEntries} WHERE ${saved})`
+  return { saved, notDeleted, missing }
+}
+
 // oxlint-disable-next-line local/no-comments
 /**
  * Use it to create a row that a client may send more than once, such as an entry whose answer was
@@ -39,7 +51,7 @@ export const insertOnce = async <T extends OncePerRequest>(
   const saved = await db
     .select()
     .from(table as SQLiteTable)
-    .where(and(eq(table.userId, values.userId), eq(table.requestId, values.requestId ?? '')))
+    .where(sameRequest(table, values.userId, values.requestId ?? ''))
     .get()
   if (saved === undefined) throw new GoneException(ENTRY_DELETED_MESSAGE)
   return saved as T['$inferSelect']

@@ -1,5 +1,7 @@
 type Variables = {
-  dialog: 'form' | 'sending' | 'error' | 'closed'
+  revoked: boolean
+  deleted: boolean
+  dialog: 'delegated' | 'form' | 'sending' | 'error' | 'closed'
   answering: boolean
   rows: Record<string, number>
   list: Record<string, number>
@@ -9,6 +11,7 @@ type Variables = {
 export const title = 'Adding one entry'
 
 const DIALOGS = {
+  delegated: 'Delegated requests',
   form: 'Filling the form',
   sending: 'Sending',
   error: 'Error shown',
@@ -26,11 +29,21 @@ const logOf = ({ dialog, rows, list }: Variables) => {
 
 export const state = (variables: Variables) => {
   const { dialog, answering, listIsTrue } = variables
+  if (dialog === 'delegated') {
+    const access = variables.revoked ? 'Disconnected' : DIALOGS.delegated
+    return access + ', ' + (variables.deleted ? 'protected deletion' : logOf(variables))
+  }
   const shown = answering ? 'Saved, answer on its way' : DIALOGS[dialog]
   return `${shown}, ${logOf(variables)}${listIsTrue ? '' : ' but not on the page'}`
 }
 
 const LABELS: Record<string, string> = {
+  Delegate: 'the calls start',
+  Append1: 'a call arrives',
+  Append2: 'a call arrives',
+  Append3: 'a call arrives',
+  RemoveEntry: 'you delete the food entry',
+  Disconnect: 'you disconnect',
   PressAdd: 'you press Add',
   Arrive1: 'the API saves the entry',
   Arrive2: 'the API saves the entry',

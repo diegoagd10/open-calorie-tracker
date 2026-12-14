@@ -4,5 +4,7 @@ export const allowsDelegatedTool = (actor: OAuthActor, required: readonly Permis
   required.includes('meals:read') &&
   required.every((permission) => actor.permissions.includes(permission))
 
+export const appendPermissions = ['meals:read', 'meals:append'] satisfies Permission[]
+
 export const resourceChallenge = (origin: string, required: readonly Permission[]) =>
   `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp", scope="${required.join(' ')}"`

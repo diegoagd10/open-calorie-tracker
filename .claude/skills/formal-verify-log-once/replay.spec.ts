@@ -7,6 +7,7 @@ import { Database } from '../../../apps/api/src/db/database.js'
 import { seedUser } from '../../../apps/api/src/db/seed.js'
 import { accessTokenFor, createTestApp } from '../../../apps/api/test/app.js'
 import { type Step, replayPlan } from '../../formal-verification/graph.ts'
+import { replayDelegated } from './delegated.ts'
 import { buildFoodLog, chromium } from './food-log.ts'
 
 const ORIGIN = 'http://localhost:9'
@@ -190,7 +191,18 @@ const replayPath = async (kind: Kind, page: Page, token: string, path: Step[]) =
 
 const graph = process.env['STATE_GRAPH']
 if (graph === undefined) throw new Error('Run check.ts, which makes the state graph')
-const { paths, steps } = replayPlan(readFileSync(graph, 'utf8'))
+const plan = replayPlan(readFileSync(graph, 'utf8'))
+const paths = plan.paths.filter((path) => path[0]?.action !== 'Delegate')
+const delegated = plan.paths.filter((path) => path[0]?.action === 'Delegate')
+const steps = new Set(paths.flat()).size
+const delegatedSteps = new Set(delegated.flat()).size
+
+it('checks the grant and logs one delegated food entry across retries', async () => {
+  expect(delegatedSteps).toBeGreaterThan(0)
+  expect(steps + delegatedSteps).toBe(plan.steps)
+  for (const path of delegated) await replayDelegated(path)
+  console.log(`Replayed ${delegatedSteps} steps of delegated food logging on the API and SQLite`)
+})
 
 const scenarios = KINDS.flatMap((kind) =>
   ['fresh', 'converted'].map((schema) => ({ ...kind, schema })),
