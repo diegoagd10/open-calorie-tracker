@@ -1,0 +1,50 @@
+{
+  "category": "Private token reader",
+  "title": "Keep token introspection private",
+  "ui": "No additional browser screen appears. An operator provisions the internal reader separately before enabling connectors.",
+  "action": "The tests cover interrupted provisioning, an invalid reader, absent resource binding and restart. The measured reader ran on a private issuer and a synthetic database.",
+  "source": "Private issuer + reader",
+  "tests": [
+    "red",
+    "green",
+    "23 failed",
+    "42 passed"
+  ],
+  "links": [
+    [
+      "Reader checks",
+      "tdd/reader-green.log"
+    ],
+    [
+      "Timings",
+      "probes/after-perf.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Configure OAuth without its reader",
+      "Startup refused",
+      "The API needs a configured issuer and reader to serve read or append mode."
+    ],
+    [
+      "Provision and restart",
+      "Private lookup",
+      "The internal reader resolves a token against the intended resource. It does not add a public introspection route."
+    ],
+    [
+      "Try a mismatched reader",
+      "Access refused",
+      "A different reader or a missing resource binding cannot supply a valid authorization result."
+    ]
+  ],
+  "head": "bd610798cf8c995e295b6ffff8252ed7c4e7165e",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
