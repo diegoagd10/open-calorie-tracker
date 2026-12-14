@@ -43,10 +43,11 @@ export class ManualWebProvider implements WebProvider {
   }
 
   async signIn({ username, password }: LoginInput): Promise<WebSession | null> {
-    const user = await this.database.db.query.users.findFirst({
-      columns: { id: true, passwordHash: true },
-      where: eq(users.username, normalizeUsername(username)),
-    })
+    const user = await this.database.db
+      .select({ id: users.id, passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.username, normalizeUsername(username)))
+      .get()
     const hash = user?.passwordHash ?? (await dummyHash)
     if (!(await verifyPassword(password, hash)) || !user) return null
     return this.issue(user.id)
@@ -67,10 +68,11 @@ export class ManualWebProvider implements WebProvider {
     { currentPassword, newPassword }: ChangePasswordInput,
   ): Promise<void> {
     const owner = eq(users.id, actor.userId)
-    const user = await this.database.db.query.users.findFirst({
-      columns: { passwordHash: true },
-      where: owner,
-    })
+    const user = await this.database.db
+      .select({ passwordHash: users.passwordHash })
+      .from(users)
+      .where(owner)
+      .get()
     if (!user || !(await verifyPassword(currentPassword, user.passwordHash))) {
       throw new ForbiddenException(INCORRECT_CURRENT_PASSWORD_MESSAGE)
     }

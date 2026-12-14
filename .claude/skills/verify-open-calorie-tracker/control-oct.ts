@@ -232,6 +232,21 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 const BUILD_NEXT =
   'If next build failed on a lock, stop `pnpm dev:web` and the web tests in this checkout, then rerun up'
 
+const childEnv = (cwd: string, env: Record<string, string>) => {
+  const inherited = { ...process.env }
+  if (cwd === webDir) {
+    for (const name of [
+      'OCT_WEB_SECRET',
+      'API_KEY_SECRET',
+      'JWT_SECRET',
+      'JWT_ISSUER',
+      'JWT_AUDIENCE',
+    ])
+      delete inherited[name]
+  }
+  return { ...inherited, ...env }
+}
+
 const run = async (
   command: Argv,
   cwd: string,
@@ -243,7 +258,7 @@ const run = async (
   const out = openSync(log, 'a')
   const child = spawn(bin, args, {
     cwd,
-    env: { ...process.env, ...env },
+    env: childEnv(cwd, env),
     stdio: ['ignore', out, out],
   })
   const code = await new Promise<number | null>((resolve) => child.on('exit', resolve))
@@ -270,7 +285,7 @@ const start = (
   const child = spawn(bin, args, {
     cwd,
     detached: true,
-    env: { ...process.env, ...env },
+    env: childEnv(cwd, env),
     stdio: ['ignore', out, out],
   })
   child.unref()
@@ -310,6 +325,7 @@ const composeEnv = (instance: Instance): Record<string, string> => ({
   API_HOST_PORT: String(instance.ports.api),
   WEB_BIND: '127.0.0.1',
   API_BIND: '127.0.0.1',
+  OCT_WEB_SECRET: process.env['OCT_WEB_SECRET'] ?? randomBytes(32).toString('hex'),
   JWT_SECRET: process.env['JWT_SECRET'] ?? randomBytes(32).toString('hex'),
   API_KEY_SECRET: process.env['API_KEY_SECRET'] ?? randomBytes(32).toString('hex'),
   OPEN_FOOD_FACTS_USER_AGENT:
@@ -530,6 +546,7 @@ const localAppUp = async (
 ): Promise<State['processes']> => {
   const { ports, urls, dataDir } = instance
   const databaseUrl = `file:${join(dataDir, 'db.sqlite')}`
+  const webSecret = process.env['OCT_WEB_SECRET'] ?? randomBytes(32).toString('hex')
   const jwtEnv = { JWT_SECRET: JWT.secret, JWT_ISSUER: JWT.issuer, JWT_AUDIENCE: JWT.audience }
   const buildLog = join(logsDir, 'build.log')
 
@@ -540,6 +557,7 @@ const localAppUp = async (
       apiDir,
       {
         DATABASE_URL: databaseUrl,
+        OCT_WEB_SECRET: webSecret,
         SEED_USER_USERNAME: SEED_USER.username,
         SEED_USER_PASSWORD: SEED_USER.password,
       },
@@ -556,6 +574,7 @@ const localAppUp = async (
       {
         PORT: String(ports.api),
         DATABASE_URL: databaseUrl,
+        OCT_WEB_SECRET: webSecret,
         TRUST_PROXY: 'loopback',
         API_KEY_SECRET,
         OPEN_FOOD_FACTS_USER_AGENT,
@@ -646,7 +665,10 @@ const reset = async (instance: Instance) => {
       next,
     )
   } else {
-    const env = { DATABASE_URL: `file:${join(state.dataDir, 'db.sqlite')}` }
+    const env = {
+      DATABASE_URL: `file:${join(state.dataDir, 'db.sqlite')}`,
+      OCT_WEB_SECRET: process.env['OCT_WEB_SECRET'] ?? randomBytes(32).toString('hex'),
+    }
     await run(['node', 'dist/reset.js'], apiDir, env, log, next)
   }
   return { ok: true, app: state.app, reset: readFileSync(log, 'utf8').trim().split('\n').at(-1) }
@@ -672,7 +694,10 @@ const seed = async (instance: Instance, entry: Record<string, unknown>) => {
       next,
     )
   } else {
-    const env = { DATABASE_URL: `file:${join(state.dataDir, 'db.sqlite')}` }
+    const env = {
+      DATABASE_URL: `file:${join(state.dataDir, 'db.sqlite')}`,
+      OCT_WEB_SECRET: process.env['OCT_WEB_SECRET'] ?? randomBytes(32).toString('hex'),
+    }
     await run(['node', 'dist/seed-food-entry.js', json], apiDir, env, log, next)
   }
   return { ok: true, app: state.app, seeded: readFileSync(log, 'utf8').trim().split('\n').at(-1) }

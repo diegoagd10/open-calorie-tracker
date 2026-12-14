@@ -1,7 +1,8 @@
 import type { ChangePasswordInput, LoginInput, RegisterInput } from '@open-calorie-tracker/shared'
 import type { WebActor } from '../policy/actors.js'
 
-export type WebSession = { actor: WebActor; credential: string }
+export const WEB_PREFIX = 'oct_web_'
+export type WebSession = { actor: WebActor; credential: string; legacyUsername?: string }
 
 export abstract class WebProvider {
   abstract signUp(input: RegisterInput): Promise<WebSession>

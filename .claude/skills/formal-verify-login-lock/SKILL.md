@@ -54,7 +54,7 @@ Read every result with the pstack `/statechart` skill, on `LoginLock.tla`, `Logi
    ```bash
    cd .claude/skills/formal-verify-login-lock
    SYNC=$(git log -1 --format=%H -- coverage.json)
-   git -C ../../.. diff "$SYNC" -- apps/api/src/auth/auth.service.ts apps/api/src/auth/auth.controller.ts apps/api/src/auth/auth.module.ts apps/api/src/auth/web/{web-provider,manual-web-provider}.ts apps/api/src/auth/web/better-auth/{client,login,provider}.ts apps/api/src/users/users.service.ts packages/shared/src/auth.ts
+   git -C ../../.. diff "$SYNC" -- apps/api/src/auth/auth.service.ts apps/api/src/auth/auth.controller.ts apps/api/src/auth/auth.module.ts apps/api/src/auth/web/{web-provider,manual-web-provider,legacy}.ts apps/api/src/auth/web/better-auth/{client,login,provider}.ts apps/api/src/users/users.service.ts packages/shared/src/auth.ts
    ```
 2. Update `LoginLock.tla` from the code, not from the result. Keep each stretch of code without an `await` as one action.
 3. When a status changes on purpose, update `EXPECTED` in `replay.spec.ts`. When `MAX_FAILED_ATTEMPTS` changes, update it in `LoginLock.cfg` and `view.ts`, keep `MaxArrivals` above twice its value, and keep the states under the 500 that `/statechart` draws.
@@ -63,16 +63,16 @@ Read every result with the pstack `/statechart` skill, on `LoginLock.tla`, `Logi
 
 ## How the model maps to the code
 
-| Model                                           | Code in `apps/api/src/auth/auth.service.ts`                          |
-| ----------------------------------------------- | -------------------------------------------------------------------- |
-| `ArriveWrong`, `ArriveRight`                    | `login` up to its first `await`, where `reserveCheck` takes a slot   |
-| `RefuseLocked`, `RefuseFull`                    | The 423 and 429 of `reserveCheck`                                    |
-| `WrongCounted`, `WrongLocks`                    | `login` when `signIn` returns null, through the 401 or 423           |
-| `RightConfirmed`                                | `login` when `signIn` returns a session, through the 200             |
-| `CheckThrows`                                   | The `finally` of `login` when the provider throws                    |
-| `LockRunsOut`                                   | `lockedUntil` passes, and `currentAttempts` then starts over         |
-| `failures`, `checking`, `lock`                  | `Attempts`                                                           |
-| `wrong`, `right`, `guesses`, `letInWhileLocked` | Nothing in the code. They record what really happens, for the rules. |
+| Model                                           | Code in `apps/api/src/auth/auth.service.ts`                             |
+| ----------------------------------------------- | ----------------------------------------------------------------------- |
+| `ArriveWrong`, `ArriveRight`                    | `AuthService.signIn` through the synchronous `reserveCheck`             |
+| `RefuseLocked`, `RefuseFull`                    | The 423 and 429 of `reserveCheck`                                       |
+| `WrongCounted`, `WrongLocks`                    | `AuthService.signIn` when the provider returns null, through 401 or 423 |
+| `RightConfirmed`                                | `AuthService.signIn` on a session and `login` returning 200             |
+| `CheckThrows`                                   | The `finally` of `AuthService.signIn` when the provider throws          |
+| `LockRunsOut`                                   | `lockedUntil` passes, and `currentAttempts` then starts over            |
+| `failures`, `checking`, `lock`                  | `Attempts`                                                              |
+| `wrong`, `right`, `guesses`, `letInWhileLocked` | Nothing in the code. They record what really happens, for the rules.    |
 
 ## Scope
 

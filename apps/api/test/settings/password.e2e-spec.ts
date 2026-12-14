@@ -53,8 +53,14 @@ describe('settings: password (e2e)', () => {
     (await request(app.getHttpServer()).post('/v1/login').send({ username, password })).status
 
   const storedHash = async (username = USERNAME) =>
-    (await app.get(Database).db.query.users.findFirst({ where: eq(users.username, username) }))
-      ?.passwordHash
+    (
+      await app
+        .get(Database)
+        .db.select({ passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.username, username))
+        .get()
+    )?.passwordHash
 
   describe('PUT /v1/settings/password', () => {
     it('answers 204 with no body', async () => {

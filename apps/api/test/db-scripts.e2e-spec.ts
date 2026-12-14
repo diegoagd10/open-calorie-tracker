@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto'
+import { sql } from 'drizzle-orm'
 import { execFile } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -5,6 +7,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { TEST_ENV } from './app.js'
+import { AppConfig } from '../src/config/config.js'
+import { rehearseCutover } from './web-cutover.js'
 import { Database } from '../src/db/database.js'
 
 const apiDir = fileURLToPath(new URL('..', import.meta.url))
@@ -74,6 +79,51 @@ describe('database scripts (e2e)', () => {
       database.close()
     }
   }
+
+  describe('converted fixtures', () => {
+    const secret = randomBytes(32).toString('hex')
+    const seedConverted = (username: string) =>
+      run('seed', {
+        OCT_WEB_SECRET: secret,
+        SEED_USER_USERNAME: username,
+        SEED_USER_PASSWORD: PASSWORD,
+      })
+
+    const summary = async () => {
+      const database = await Database.connect(databaseUrl, secret)
+      try {
+        return await database.db.get(sql`SELECT (SELECT count(*) FROM users) AS owners,
+          (SELECT count(*) FROM ba_account WHERE provider_id='credential') AS accounts,
+          (SELECT count(*) FROM ba_session) AS sessions`)
+      } finally {
+        database.close()
+      }
+    }
+
+    beforeEach(async () => {
+      const config = AppConfig.fromEnv({
+        ...TEST_ENV,
+        DATABASE_URL: databaseUrl,
+        OCT_WEB_SECRET: secret,
+      })
+      const manual = await Database.connect(databaseUrl)
+      try {
+        await rehearseCutover(manual.db, config)
+      } finally {
+        manual.close()
+      }
+      await seedConverted('ana')
+      await seedConverted('bob')
+    })
+
+    it('seeds and resets converted fixtures without opening a web session', async () => {
+      expect(await summary()).toEqual({ owners: 2, accounts: 2, sessions: 0 })
+      await seedConverted('ANA')
+      expect(await summary()).toEqual({ owners: 2, accounts: 2, sessions: 0 })
+      await run('reset', { OCT_WEB_SECRET: secret })
+      expect(await summary()).toEqual({ owners: 0, accounts: 0, sessions: 0 })
+    })
+  })
 
   describe('db:reset', () => {
     it('deletes every user', async () => {
