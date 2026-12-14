@@ -79,5 +79,5 @@ Read every result with the pstack `/statechart` skill, on `LoginLock.tla`, `Logi
 - One IP and username, 5 attempts, and at most 11 logins that reach a check. Those 11 cover two whole lock cycles.
 - One API process. A restart clears the attempts, and two processes would each have their own.
 - Left out: how the IP is found (`TRUST_PROXY`, `X-Forwarded-For`), the time a check takes, the size of `AuthService.attempts`, token lifetime, and an attacker with many IPs.
-- The replay runs against a controlled provider and Better Auth. The native case controls the SDK’s `signInUsername` result and exercises the real provider, signed credential handling and error mapping. The API tests exercise the SDK, Argon2 and SQL together.
+- The replay runs against a controlled provider and Better Auth. It repeats each path with consent and ordinary login alternating on the same IP and username. Both call `AuthService.signIn`. Consent ends its temporary session after the reservation has been released. The native case controls the SDK’s `signInUsername` result and exercises the real provider, signed credential handling and error mapping. The API tests exercise the SDK, Argon2 and SQL together.
 - The search within a tick covers 20 microtasks after a wrong password.
