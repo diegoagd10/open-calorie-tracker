@@ -1,0 +1,145 @@
+{
+  "sha": "16fb94c82db4726bbb4a048c397eecdae57be6d0",
+  "started": "2026-12-14T22:48:39.983Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "discovery",
+      "tag": "Protected resource",
+      "call": "POST /mcp",
+      "args": "Request the tool list before authorization.",
+      "status": "Sign-in required",
+      "rows": [
+        [
+          "Challenge",
+          "HTTP 401"
+        ],
+        [
+          "Resource",
+          "/mcp"
+        ],
+        [
+          "Verified issuer",
+          "/api/auth"
+        ]
+      ],
+      "conclusion": "Only public metadata is available. No hosted account is connected."
+    },
+    {
+      "step": 2,
+      "source": "read",
+      "tag": "Read-only approval",
+      "call": "get_meals",
+      "args": "Compare one local breakfast with the live diary.",
+      "status": "Greek yogurt returned",
+      "rows": [
+        [
+          "Client method",
+          "private_key_jwt"
+        ],
+        [
+          "Tools listed",
+          "2"
+        ],
+        [
+          "Energy",
+          "125 kcal"
+        ]
+      ],
+      "conclusion": "The result matches the owner’s food entry. Water is not part of the response."
+    },
+    {
+      "step": 3,
+      "source": "denied",
+      "tag": "Read-only approval",
+      "call": "log_food",
+      "args": "Request an 80 kcal apple without write access.",
+      "status": "Request refused",
+      "denied": true,
+      "rows": [
+        [
+          "Food entries",
+          "1"
+        ],
+        [
+          "Changes",
+          "0"
+        ]
+      ],
+      "conclusion": "The client must ask the owner to approve food logging."
+    },
+    {
+      "step": 4,
+      "source": "apple",
+      "tag": "New approval",
+      "call": "log_food × 2",
+      "args": "Allow food logging. Reuse one UUID for both requests.",
+      "status": "One apple added",
+      "rows": [
+        [
+          "New entries",
+          "1"
+        ],
+        [
+          "Energy added",
+          "80 kcal"
+        ],
+        [
+          "Duplicate entries",
+          "0"
+        ]
+      ],
+      "conclusion": "The same request returns the saved result. The diary contains one apple."
+    },
+    {
+      "step": 5,
+      "source": "refresh",
+      "tag": "Stay connected",
+      "call": "refresh_token",
+      "args": "Renew permission through the local issuer.",
+      "status": "Access refreshed",
+      "rows": [
+        [
+          "New refresh token",
+          "Yes"
+        ],
+        [
+          "Tools listed",
+          "3"
+        ],
+        [
+          "Owner approvals",
+          "1"
+        ]
+      ],
+      "conclusion": "The owner sees the connection in Settings and can remove it."
+    },
+    {
+      "step": 6,
+      "source": "disconnect",
+      "tag": "Owner revocation",
+      "call": "Disconnect",
+      "args": "Disconnect from Settings. Retry both credentials.",
+      "status": "Access removed",
+      "rows": [
+        [
+          "Connected apps",
+          "0"
+        ],
+        [
+          "Old access",
+          "HTTP 401"
+        ],
+        [
+          "Old refresh",
+          "HTTP 400"
+        ]
+      ],
+      "conclusion": "Both credentials are now refused. This rehearsal used a local client profile."
+    }
+  ],
+  "passed": true,
+  "frames": 142,
+  "finished": "2026-12-14T22:48:56.616Z"
+}

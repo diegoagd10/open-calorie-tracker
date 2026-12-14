@@ -1,0 +1,22 @@
+{
+  "commit": "16fb94c82db4726bbb4a048c397eecdae57be6d0",
+  "feature": "chatgpt",
+  "doctor": true,
+  "ok": 14,
+  "expectedFailures": 0,
+  "readsAndWrites": [
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/connections",
+      "status": 200
+    }
+  ],
+  "screenshots": [
+    "chatgpt-breakfast.png",
+    "chatgpt-settings.png"
+  ],
+  "at": "2026-12-14T22:48:23.783480+00:00"
+}
