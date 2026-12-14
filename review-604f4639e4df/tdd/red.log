@@ -1,0 +1,28 @@
+2026-12-14T11:29:47-05:00
+cc055ab179757500cb8e1e69d3ac2086f96f3bd8
+aac0b27a815368123d0e36b1c652aebd2af5ab09dab13f4c7923aeb72006daf1  apps/api/test/web-cutover.e2e-spec.ts
+pnpm --filter api exec vp test run test/web-cutover.e2e-spec.ts --reporter=verbose
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > marks an empty installation once 16ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > copies the last hash of the active and inactive owners, preserving ids, diary and constraints 95ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > lets an inactive owner use the latest password through the native provider 40ms
+ ✓ test/web-cutover.e2e-spec.ts > web cutover rehearsal > rejects a converted database with missing-credential 23ms
+ ✓ test/web-cutover.e2e-spec.ts > web cutover rehearsal > rejects a converted database with different-account 21ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > rejects a converted database with invalid-marker 21ms
+ ✓ test/web-cutover.e2e-spec.ts > web cutover rehearsal > rejects a converted database with missing-journal 22ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > rolls back before-copy including the migration journal 28ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > rolls back after-copy including the migration journal 27ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > rolls back after-drop including the migration journal 27ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > rolls back after-marker including the migration journal 21ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > refuses missing-secret without mutating the original 21ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > refuses bad-name without mutating the original 24ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > refuses bad-id without mutating the original 21ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > refuses unknown-phc without mutating the original 22ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > refuses bad-salt without mutating the original 21ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > refuses bad-tag without mutating the original 21ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > refuses unexpected-account without mutating the original 22ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > refuses hash-mismatch without mutating the original 26ms
+ × test/web-cutover.e2e-spec.ts > web cutover rehearsal > refuses orphan without mutating the original 27ms
+ Test Files  1 failed (1)
+      Tests  17 failed | 3 passed (20)
+   Duration  1.25s (tests 46%, import 36%, transform 17%)
+Exit status: 1

@@ -1,0 +1,17 @@
+{
+  "commit": "604f4639e4df16e47d756368896bdf50e54cacc9",
+  "image": "sha256:cf1956c2b74f3220c08afdc84168046d56d863e65393f0a982611e22d0b6f944",
+  "migrationSha256": "ba01b72f2bb2e0f81603d3045d6689ebb26c1396436780cf9d8eac23d951c525",
+  "runtime": "v26.13.1",
+  "scope": "Synthetic database in a temporary directory inside the API image",
+  "owners": 2,
+  "waterEntries": 10000,
+  "failedUpdatesRolledBack": 4,
+  "backupAndRestoreMs": 14.91,
+  "connectAndMigrateMs": 16.58,
+  "includingRepeatRestartAndLoginMs": 92.91,
+  "hashesMatch": true,
+  "oldPasswordRejected": true,
+  "noResidualSessions": true,
+  "integrity": true
+}

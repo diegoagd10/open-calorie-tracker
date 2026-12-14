@@ -1,0 +1,46 @@
+{
+  "category": "Offline migration",
+  "title": "Restore a copy after an interrupted conversion",
+  "ui": "There is no new screen in this PR. The conversion runs only on a test database. The deployed login path stays unchanged.",
+  "action": "The Docker rehearsal checked two synthetic owners and 10,000 water entries, interrupted four database updates and verified the restored data.",
+  "source": "Docker · disposable SQLite",
+  "tests": [
+    "red",
+    "green",
+    "17 failed",
+    "20 passed"
+  ],
+  "links": [
+    [
+      "Recovery measurements",
+      "probes/rehearsal.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Create a populated backup",
+      "2 owners · 10,000 entries",
+      "The test copy includes both an active and an inactive account. Conversion must retain the latest credential for each."
+    ],
+    [
+      "Interrupt four writes",
+      "4 rolled back",
+      "Each forced failure rolled back. The restored SQLite copy passed the integrity check."
+    ],
+    [
+      "Restart and sign in",
+      "0 sessions left",
+      "The stored password hashes match, the previous password is rejected and cleanup leaves no active sessions."
+    ]
+  ],
+  "head": "604f4639e4df16e47d756368896bdf50e54cacc9",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
