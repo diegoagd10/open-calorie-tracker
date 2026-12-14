@@ -14,6 +14,12 @@ services:
       JWT_AUDIENCE: ${JWT_AUDIENCE:-open-calorie-tracker-web}
       API_KEY_SECRET: ${API_KEY_SECRET:?Set API_KEY_SECRET to a random string of at least 32 characters}
       OCT_WEB_SECRET: ${OCT_WEB_SECRET:?Set OCT_WEB_SECRET to an independent random value}
+      OCT_MCP_OAUTH: ${OCT_MCP_OAUTH:-off}
+      OCT_PUBLIC_API_ORIGIN: ${OCT_PUBLIC_API_ORIGIN:-}
+      OCT_ISSUER_SECRET: ${OCT_ISSUER_SECRET:-}
+      OCT_TOKEN_HASH_KEY: ${OCT_TOKEN_HASH_KEY:-}
+      OCT_READER_ID: ${OCT_READER_ID:-}
+      OCT_READER_SECRET: ${OCT_READER_SECRET:-}
       # Open Food Facts asks every app to name itself and a contact.
       OPEN_FOOD_FACTS_USER_AGENT: ${OPEN_FOOD_FACTS_USER_AGENT:?Set OPEN_FOOD_FACTS_USER_AGENT to "AppName/Version (contact URL or email)"}
       # Trusts the client IP that the web app, cloudflared or Traefik forwards on private networks.
