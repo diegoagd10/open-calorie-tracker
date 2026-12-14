@@ -1,0 +1,15 @@
+2026-12-14T12:04:45-05:00
+b2cf5c3d88b660536c7fa0c2cc0890be4452765f
+50306a6d884cca94cca12a6e94a34b49e4fd835523680655fa0c516393b09912  apps/api/test/issuer-storage.e2e-spec.ts
+pnpm --filter api exec vp test run test/issuer-storage.e2e-spec.ts test/issuer-adapter.e2e-spec.ts --reporter=verbose
+ × test/issuer-storage.e2e-spec.ts > isolated issuer storage > installs all eleven tables without creating web or technical users 14ms
+ × test/issuer-storage.e2e-spec.ts > isolated issuer storage > permits a client on two resources but rejects a repeated binding 6ms
+ × test/issuer-storage.e2e-spec.ts > isolated issuer storage > enforces a unique assertion id even when expiry differs 6ms
+Caused by: LibsqlError: SQLITE_ERROR: no such table: issuer_oauth_client
+Caused by: SqliteError: no such table: issuer_oauth_client
+Caused by: LibsqlError: SQLITE_ERROR: no such table: issuer_oauth_client_assertion
+Caused by: SqliteError: no such table: issuer_oauth_client_assertion
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Duration  212ms (import 49%, transform 29%, tests 19%, worker 4%)
+Exit status: 1

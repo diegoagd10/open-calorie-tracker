@@ -1,0 +1,19 @@
+{
+  "rev": "fd2fdab68d6ba7887bb66a9b2c94e260de17e2fb",
+  "fixture": "04622512f7679a9c156ae095cd4b23d11a09ac00",
+  "dataset": "10,000 water entries",
+  "node": "v26.14.0",
+  "unit": "ms",
+  "runs": [
+    430.53,
+    433.54,
+    451.07,
+    428.82,
+    415.81
+  ],
+  "budget": 30000,
+  "health": "GET /v1/health",
+  "errors": 0,
+  "median": 430.53,
+  "passed": true
+}

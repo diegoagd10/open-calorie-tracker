@@ -1,0 +1,10 @@
+{
+  "unit": "ms",
+  "method": "Median of five fresh local starts of the built API to /v1/health on separate copies with 10,000 diary entries. Excludes build time. Check foreign keys, database integrity and row count after every launch.",
+  "main": 425.51,
+  "parent": 422.13,
+  "head": 430.53,
+  "threshold": 510.61199999999997,
+  "budget": 30000,
+  "passed": true
+}

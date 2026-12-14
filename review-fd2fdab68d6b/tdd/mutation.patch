@@ -1,0 +1,9 @@
+diff --git i/apps/web/src/components/use-request-id.ts w/apps/web/src/components/use-request-id.ts
+index 075ec66..7406603 100644
+--- i/apps/web/src/components/use-request-id.ts
++++ w/apps/web/src/components/use-request-id.ts
+@@ -1,3 +1,3 @@
+ import { useState } from 'react'
+ 
+-export const useRequestId = () => useState(() => crypto.randomUUID())[0]
++export const useRequestId = () => crypto.randomUUID()

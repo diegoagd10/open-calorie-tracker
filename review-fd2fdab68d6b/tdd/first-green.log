@@ -1,0 +1,19 @@
+2026-12-14T12:05:03-05:00
+dae501558fd25cd34fcc78615cf90d75dde99078
+ M apps/api/drizzle/meta/_journal.json
+ M apps/api/src/db/schema.ts
+?? apps/api/drizzle/0012_issuer_storage.sql
+?? apps/api/drizzle/meta/0012_snapshot.json
+?? apps/api/src/auth/oauth/
+885fb5f0194b1483409103ae003fdde724165d365ede535aa64d5fd7bb9afe4f  apps/api/test/issuer-adapter.e2e-spec.ts
+50306a6d884cca94cca12a6e94a34b49e4fd835523680655fa0c516393b09912  apps/api/test/issuer-storage.e2e-spec.ts
+pnpm --filter api exec vp test run test/issuer-storage.e2e-spec.ts test/issuer-adapter.e2e-spec.ts --reporter=verbose
+ ✓ test/issuer-storage.e2e-spec.ts > isolated issuer storage > installs all eleven tables without creating web or technical users 19ms
+ ✓ test/issuer-storage.e2e-spec.ts > isolated issuer storage > permits a client on two resources but rejects a repeated binding 11ms
+ ✓ test/issuer-storage.e2e-spec.ts > isolated issuer storage > enforces a unique assertion id even when expiry differs 9ms
+ ✓ test/issuer-adapter.e2e-spec.ts > matches each SDK column, index and foreign key under the issuer prefix 25ms
+ ✓ test/issuer-adapter.e2e-spec.ts > opens and closes a technical session through the private adapter without touching web identities 22ms
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Duration  358ms (import 65%, tests 19%, transform 14%, worker 1%)
+Exit status: 0

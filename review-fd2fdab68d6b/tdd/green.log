@@ -1,0 +1,14 @@
+2026-12-14T12:07:36-05:00
+fd2fdab68d6ba7887bb66a9b2c94e260de17e2fb
+3efe2332e579ca4426ff8e92c987fae3becfaf08208ac077e9d9b4b8ae56bc14  apps/api/test/issuer-adapter.e2e-spec.ts
+50306a6d884cca94cca12a6e94a34b49e4fd835523680655fa0c516393b09912  apps/api/test/issuer-storage.e2e-spec.ts
+pnpm --filter api exec vp test run test/issuer-storage.e2e-spec.ts test/issuer-adapter.e2e-spec.ts --reporter=verbose
+ ✓ test/issuer-storage.e2e-spec.ts > isolated issuer storage > installs all eleven tables without creating web or technical users 13ms
+ ✓ test/issuer-storage.e2e-spec.ts > isolated issuer storage > permits a client on two resources but rejects a repeated binding 8ms
+ ✓ test/issuer-storage.e2e-spec.ts > isolated issuer storage > enforces a unique assertion id even when expiry differs 7ms
+ ✓ test/issuer-adapter.e2e-spec.ts > matches each SDK column, index and foreign key under the issuer prefix 25ms
+ ✓ test/issuer-adapter.e2e-spec.ts > opens and closes a technical session through the private adapter without touching web identities 23ms
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Duration  318ms (import 74%, tests 21%, transform 4%, worker 1%)
+Exit status: 0

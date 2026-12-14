@@ -1,0 +1,11 @@
+The negative control returned 1 with a fresh request ID on every render.
+FAIL  The replay on the Food Log and the API failed
+PASS  InsertEveryPress breaks OneEntry
+PASS  AttemptWins breaks ShownStays
+PASS  LastArrivalWins breaks ShownStays
+PASS  NoReloadOnCancel breaks ListIsTrue
+Restored before the final verification.
+2f7f820deff8d9aabe8989a34f8acfae9be06633e5a7049fbd886c99e2fbe27c  apps/web/src/components/use-request-id.ts
+AssertionError: food: PressAdd, RequestLate, PressAdd, Arrive2, Arrive1: expected [ 2, 1 ] to deeply equal [ 2 ]
+AssertionError: food: PressAdd, RequestLate, PressAdd, Arrive2, Arrive1: expected [ 2, 1 ] to deeply equal [ 2 ]
+AssertionError: water: PressAdd, RequestLate, PressAdd, Arrive2, Arrive1: expected [ 2, 1 ] to deeply equal [ 2 ]
