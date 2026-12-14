@@ -1,15 +1,19 @@
-import { randomBytes } from 'node:crypto'
-import { sql } from 'drizzle-orm'
 import { execFile } from 'node:child_process'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createClient } from '@libsql/client'
+import { sql } from 'drizzle-orm'
+import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { TEST_ENV } from './app.js'
 import { AppConfig } from '../src/config/config.js'
 import { rehearseCutover } from './web-cutover.js'
+import { TEST_ENV } from './app.js'
+import { bridgeDatabase } from './bridge-database.js'
+import { hashPassword } from '../src/auth/password.js'
 import { Database } from '../src/db/database.js'
 
 const apiDir = fileURLToPath(new URL('..', import.meta.url))
@@ -62,7 +66,7 @@ describe('database scripts (e2e)', () => {
     await rm(dataDir, { recursive: true, force: true })
   })
 
-  const run = (script: 'seed' | 'reset', env: Record<string, string> = {}) =>
+  const run = (script: 'seed' | 'reset' | 'cutover', env: Record<string, string> = {}) =>
     exec(['node', `${BUILD_DIR}/${script}`], { DATABASE_URL: databaseUrl, ...env })
 
   const stderrOf = (failure: unknown) =>
@@ -113,6 +117,137 @@ describe('database scripts (e2e)', () => {
     expect(await summary()).toEqual({ owners: 2, accounts: 2, sessions: 0 })
     await run('reset', { OCT_WEB_SECRET: secret })
     expect(await summary()).toEqual({ owners: 0, accounts: 0, sessions: 0 })
+  })
+
+  describe('offline web cutover', () => {
+    const digest = (input: string | Buffer) => createHash('sha256').update(input).digest('hex')
+    const image = 'sha256:' + digest('disposable bridge image')
+    const secret = randomBytes(32).toString('hex')
+    const path = () => join(dataDir, 'sqlite.db')
+    const state = () => join(dataDir, 'deploy')
+    const pending = () => join(state(), 'pending')
+    const command = (overrides: Record<string, string> = {}) =>
+      run('cutover', {
+        ...TEST_ENV,
+        DATABASE_URL: databaseUrl,
+        OCT_WEB_SECRET: secret,
+        OCT_CUTOVER_STATE: state(),
+        OCT_P14_IMAGE: image,
+        ...overrides,
+      })
+
+    beforeEach(async () => {
+      const bridge = await bridgeDatabase(databaseUrl)
+      try {
+        const passwordHash = await hashPassword(PASSWORD)
+        await bridge.db.run(
+          sql`INSERT INTO users(username,password_hash) VALUES('ana',${passwordHash})`,
+        )
+      } finally {
+        bridge.close()
+      }
+      await mkdir(state(), { mode: 0o700 })
+    })
+
+    const present = async (seconds = 60, id = randomUUID()) => {
+      const { dev, ino } = await stat(path(), { bigint: true })
+      const database = `${dev}:${ino}:${digest(await readFile(path()))}`
+      const now = Math.floor(Date.now() / 1000)
+      const prepared = JSON.stringify({ id, image, database, preparedAt: now - 30 })
+      const approval = JSON.stringify({
+        preparation: digest(prepared),
+        issuedAt: now - 20,
+        expiresAt: now + seconds,
+      })
+      await mkdir(pending(), { mode: 0o700 })
+      await writeFile(join(pending(), 'prepared.json'), prepared, { mode: 0o600 })
+      await writeFile(join(pending(), 'approval.json'), approval, { mode: 0o600 })
+      return id
+    }
+
+    it('keeps support tools out of a legacy database, even with pending approval', async () => {
+      await present()
+      const before = await readFile(path())
+      const settings = { OCT_WEB_SECRET: secret, OCT_CUTOVER_STATE: state(), OCT_P14_IMAGE: image }
+      await expect(
+        run('seed', { ...settings, SEED_USER_USERNAME: 'new', SEED_USER_PASSWORD: PASSWORD }),
+      ).rejects.toThrow()
+      await expect(run('reset', settings)).rejects.toThrow()
+      expect((await readFile(path())).equals(before)).toBe(true)
+      expect(existsSync(pending())).toBe(true)
+    })
+
+    it('converts once and admits just one concurrent offline process', async () => {
+      await present()
+      const results = await Promise.allSettled([command(), command()])
+      expect(results.filter((result) => result.status === 'fulfilled').length).toBe(1)
+      expect(existsSync(pending())).toBe(false)
+      const current = await Database.connect(databaseUrl, secret)
+      try {
+        expect(current.identity.kind).toBe('better-auth')
+        expect(await current.db.all(sql`SELECT user_id FROM ba_account`)).toEqual([{ user_id: 1 }])
+      } finally {
+        current.close()
+      }
+      await expect(command()).rejects.toThrow()
+    })
+
+    it('consumes expired approvals and refuses reused preparation', async () => {
+      const id = await present(-1)
+      const before = await readFile(path())
+      await expect(command()).rejects.toThrow()
+      expect(existsSync(pending())).toBe(false)
+      await present(60, id)
+      await expect(command()).rejects.toThrow()
+      expect((await readFile(path())).equals(before)).toBe(true)
+      await present()
+      await command()
+    })
+
+    it('binds the approval to the retained image and exact database', async () => {
+      await present()
+      const before = await readFile(path())
+      await expect(
+        command({ OCT_P14_IMAGE: 'sha256:' + digest('another image') }),
+      ).rejects.toThrow()
+      expect(existsSync(pending())).toBe(false)
+      const other = join(dataDir, 'copy.db')
+      await copyFile(path(), other)
+      await present()
+      await expect(command({ DATABASE_URL: 'file:' + other })).rejects.toThrow()
+      expect((await readFile(path())).equals(before)).toBe(true)
+      expect((await readFile(other)).equals(before)).toBe(true)
+    })
+
+    it('refuses a later write and needs fresh preparation after a failed transaction', async () => {
+      await present()
+      const writer = createClient({ url: databaseUrl })
+      await writer.execute("UPDATE users SET username='renamed'")
+      writer.close()
+      const before = await readFile(path())
+      await expect(command()).rejects.toThrow()
+      expect((await readFile(path())).equals(before)).toBe(true)
+      const setup = createClient({ url: databaseUrl })
+      await setup.execute(
+        "CREATE TRIGGER fail_copy BEFORE INSERT ON ba_account BEGIN SELECT RAISE(ABORT,'private_failure'); END",
+      )
+      setup.close()
+      await present()
+      const failure: unknown = await command().catch((error: unknown) => error)
+      expect(stderrOf(failure)).toContain('Web cutover stopped')
+      expect(stderrOf(failure).includes('private_failure')).toBe(false)
+      expect(existsSync(pending())).toBe(false)
+      await expect(command()).rejects.toThrow()
+      const check = createClient({ url: databaseUrl })
+      try {
+        const result = await check.execute(
+          "SELECT count(*) AS n FROM pragma_table_info('users') WHERE name='password_hash'",
+        )
+        expect(result.rows[0]?.['n']).toBe(1)
+      } finally {
+        check.close()
+      }
+    })
   })
 
   describe('db:reset', () => {
