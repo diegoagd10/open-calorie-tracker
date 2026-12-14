@@ -1,0 +1,43 @@
+{
+  "title": "Disconnect one app from Settings",
+  "ui": "Open **Settings → Connected apps**. Before this change the section was missing even with two approvals. The clip starts with both test connections visible while OAuth is off.",
+  "action": "Cancel the first confirmation, then disconnect Claude. Reload Settings. ChatGPT remains connected. The mobile screenshot shows the same result at 390 px. Both clients are local fixtures.",
+  "links": [
+    [
+      "Confirmation",
+      "connections-after/confirm.png"
+    ],
+    [
+      "Mobile",
+      "connections-after/mobile.png"
+    ],
+    [
+      "Repeated disconnect",
+      "connections-after/results.json"
+    ]
+  ],
+  "head": "ce1a0425dc0c0f86c24b545a3ba7139e1655d951",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Disconnect one app from Settings",
+    "ui": "Open **Settings → Connected apps**. Before this change the section was missing even with two approvals. The clip starts with both test connections visible while OAuth is off.",
+    "action": "Cancel the first confirmation, then disconnect Claude. Reload Settings. ChatGPT remains connected. The mobile screenshot shows the same result at 390 px. Both clients are local fixtures.",
+    "movie": "connections-after/connections.mp4",
+    "first": "connections-before/settings.png",
+    "last": "connections-after/reloaded.png",
+    "links": [
+      [
+        "Confirmation",
+        "connections-after/confirm.png"
+      ],
+      [
+        "Mobile",
+        "connections-after/mobile.png"
+      ],
+      [
+        "Repeated disconnect",
+        "connections-after/results.json"
+      ]
+    ]
+  }
+}
