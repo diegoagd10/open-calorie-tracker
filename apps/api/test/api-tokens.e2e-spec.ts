@@ -110,8 +110,10 @@ describe('API tokens (e2e)', () => {
       const response = await exchange({ apiKey: zapier.key })
 
       expect(response.status).toBe(200)
-      expect(response.body).toEqual({
-        accessToken: expect.any(String) as unknown,
+      expect('set-cookie' in response.headers).toBe(false)
+      const { accessToken, ...metadata } = response.body as TokenResponse
+      expect(typeof accessToken === 'string' && accessToken.length > 0).toBe(true)
+      expect(metadata).toEqual({
         tokenType: 'Bearer',
         expiresIn: 600,
         scopes: SCOPES,
@@ -335,6 +337,22 @@ describe('API tokens (e2e)', () => {
 
     const SETTINGS: [string, string, (bearer: string) => request.Test][] = [
       [
+        'PUT',
+        '/v1/settings/weight-goal',
+        (bearer) =>
+          withBearer(
+            http()
+              .put('/v1/settings/weight-goal')
+              .send({ startWeight: 180, goalWeight: 150, date: DATE }),
+            bearer,
+          ),
+      ],
+      [
+        'GET',
+        '/v1/settings/weight-goal',
+        (bearer) => withBearer(http().get('/v1/settings/weight-goal'), bearer),
+      ],
+      [
         'GET',
         '/v1/settings/api-keys',
         (bearer) => withBearer(http().get('/v1/settings/api-keys'), bearer),
@@ -386,6 +404,8 @@ describe('API tokens (e2e)', () => {
 
     const settingsOfDiego = async () => ({
       keys: await keys(),
+      weightGoal: (await withBearer(http().get('/v1/settings/weight-goal'), loginToken))
+        .body as unknown,
       goals: (await withBearer(http().get('/v1/settings/daily-goals'), loginToken)).body as unknown,
       loginStatus: (await http().post('/v1/login').send({ username: USERNAME, password: PASSWORD }))
         .status,

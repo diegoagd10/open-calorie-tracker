@@ -1,5 +1,4 @@
 import {
-  ACCESS_TOKEN_TTL_SECONDS,
   GENERIC_ERROR_MESSAGE,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -11,6 +10,7 @@ import { alertIn } from './browser'
 import { deleteAllUsers } from './database'
 import { clearFault, injectFault } from './fault-proxy'
 import { EMPTY } from './fixtures'
+import { sessionCookie } from './session'
 
 const { apiUrl: API_URL, proxyUrl: PROXY_URL, webUrl: WEB_URL } = EMPTY
 
@@ -65,16 +65,14 @@ describe('Register page (e2e)', () => {
 
   const submit = async (username: string, password: string, confirmPassword = password) => {
     await fill(username, password, confirmPassword)
-    await Promise.all([
+    const [response] = await Promise.all([
       page.waitForResponse((response) => response.request().method() === 'POST'),
       submitButton().click(),
     ])
+    return response.status()
   }
 
   const alert = () => alertIn(page.getByRole('form', { name: 'Create account' }))
-
-  const accessTokenCookie = async () =>
-    (await page.context().cookies()).find((cookie) => cookie.name === 'access_token')
 
   describe('redirects while there is no account', () => {
     it.each(['/', '/login', '/settings'])('sends %s to /register', async (path) => {
@@ -228,16 +226,17 @@ describe('Register page (e2e)', () => {
   it('creates the account, stores the session in a secure HTTP-only cookie and redirects home', async () => {
     const registeredAt = Date.now() / 1000
 
-    await submit(USERNAME, PASSWORD)
+    expect(await submit(USERNAME, PASSWORD)).toBe(204)
     await page.waitForURL(`${WEB_URL}/`)
 
-    const cookie = await accessTokenCookie()
+    const cookie = await sessionCookie(page.context())
     expect(cookie?.httpOnly).toBe(true)
     expect(cookie?.secure).toBe(true)
     expect(cookie?.sameSite).toBe('Strict')
     expect(cookie?.path).toBe('/')
-    expect(cookie?.expires).toBeCloseTo(registeredAt + ACCESS_TOKEN_TTL_SECONDS, -1)
-    expect(await page.evaluate(() => document.cookie)).not.toContain('access_token')
+    expect(cookie?.expires).toBeCloseTo(registeredAt + 30 * 24 * 60 * 60, -1)
+    expect((await page.context().cookies()).length).toBe(1)
+    expect(await page.evaluate(() => document.cookie.includes('access_token='))).toBe(false)
   })
 
   it('tells the user when someone else created the account first', async () => {
@@ -255,7 +254,7 @@ describe('Register page (e2e)', () => {
 
     expect(await alert().textContent()).toContain('An account already exists')
     expect(await alert().getByRole('link').getAttribute('href')).toBe('/login')
-    expect(await accessTokenCookie()).toBeUndefined()
+    expect(await sessionCookie(page.context())).toBeUndefined()
   })
 
   describe('backend failures', () => {
@@ -266,7 +265,7 @@ describe('Register page (e2e)', () => {
 
       expect(await alert().textContent()).toBe(GENERIC_ERROR_MESSAGE)
       expect(page.url()).toBe(`${WEB_URL}/register`)
-      expect(await accessTokenCookie()).toBeUndefined()
+      expect(await sessionCookie(page.context())).toBeUndefined()
     })
 
     it('shows a generic error when the backend is unreachable', async () => {
@@ -276,7 +275,7 @@ describe('Register page (e2e)', () => {
 
       expect(await alert().textContent()).toBe(GENERIC_ERROR_MESSAGE)
       expect(page.url()).toBe(`${WEB_URL}/register`)
-      expect(await accessTokenCookie()).toBeUndefined()
+      expect(await sessionCookie(page.context())).toBeUndefined()
     })
   })
 })

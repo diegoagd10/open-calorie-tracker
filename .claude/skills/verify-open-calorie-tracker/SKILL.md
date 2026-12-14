@@ -44,7 +44,7 @@ A local `up` took 7 seconds in one measured run with no earlier build. `up --doc
 
 `up` prints `"status": "started"` and the state when the instance is usable. When a step fails, `up` stops what it started and points at the logs.
 
-The seed user is `ana` with the password `correct-horse-battery-staple`, the same as in `apps/web/test/fixtures.ts`. The script imports the seed user from that file. A local `up` also takes the JWT settings and `API_KEY_SECRET` from it.
+The seed user is `ana` with the password `correct-horse-battery-staple`, the same as in `apps/web/test/fixtures.ts`. The script imports the seed user from that file. A local `up` supplies JWT settings and `API_KEY_SECRET` from that fixture to Nest. Next receives the API URL and forwards the opaque cookie to Nest for session checks.
 
 `up --docker` passes every setting to Compose through the environment and writes none to disk. `JWT_SECRET` and `API_KEY_SECRET` come from your environment when set, else from 32 fresh random bytes on each start. `OPEN_FOOD_FACTS_USER_AGENT` comes from your environment when set. The `api` and `web` containers keep `NODE_ENV=production`, so `dist/seed` and `dist/reset` refuse to run in them. The `seed` service of `docker-compose.verify.yml` runs the same `api` image with `NODE_ENV=verification` and only runs the seed, seed-food-entry and reset scripts. The overlay also probes the healthchecks every second while the containers start, which changes nothing in production.
 
@@ -104,7 +104,7 @@ To verify a PR, Dependabot's included, check out its branch in a worktree and ru
 
 ## Doctor
 
-Run doctor first whenever anything looks off. It changes nothing.
+Run doctor first whenever anything looks off. It opens a separate session for the seed user and closes it without changing the browser cookie.
 
 ```bash
 .claude/skills/verify-open-calorie-tracker/control-oct.ts doctor [--url URL]
@@ -120,7 +120,7 @@ It returns `app`, `source`, `webUrl`, `apiUrl`, `evidenceDir` and `checks`, a li
 | `port:api`, `port:web`, `port:browser`          | Every pid that `ss -ltnp` shows on the port is in that session.      |
 | `api`                                           | `GET /v1/setup` answers 200 with `needsSetup: false`.                |
 | `web`                                           | `GET /login` answers 200.                                            |
-| `login`                                         | `POST /v1/login` with the seed user returns an `accessToken`.        |
+| `login`                                         | The seed user logs in, authenticates with Nest and logs out.         |
 | `browser`                                       | `GET /json/version` on the CDP endpoint answers 200.                 |
 
 For most failures, `next` tells you to run `up` again, which replaces the broken instance. Read the named log first, because `up` wipes the data dir.

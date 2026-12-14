@@ -186,6 +186,7 @@ export function Weight() {
               <p className="text-sm text-muted">
                 Set your starting and goal weight in{' '}
                 <Link
+                  prefetch={false}
                   href="/settings#weight-goal-heading"
                   className="font-semibold text-accent-text underline"
                 >

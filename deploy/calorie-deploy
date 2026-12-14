@@ -13,13 +13,13 @@ readonly BACKUPS=$STATE/backups
 readonly LOGS=$STATE/logs
 readonly JOURNAL=$STATE/in-progress
 readonly DEPLOYED=$STATE/deployed
+readonly HOLD=$STATE/maintenance
 readonly LOCK=$STATE/lock
 readonly PULL_TIMEOUT_SECONDS=900
 readonly START_TIMEOUT_SECONDS=180
-readonly KEEP_VERSIONS=3 KEEP_BACKUPS=10 KEEP_FAILED=5 KEEP_LOGS=30
+readonly KEEP_VERSIONS=3 KEEP_BACKUPS=10 KEEP_LOGS=30
 
 LOG=/dev/null
-DATABASE_OUTCOME=kept
 
 say() {
   printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$LOG" || true
@@ -130,43 +130,44 @@ read_journal() {
   [[ $TARGET =~ ^[0-9a-f]{40}$ && -n $PHASE && -n $FINGERPRINT && -f $DATABASE && -f $BACKUP ]]
 }
 
-restore_database() {
-  local kept restoring=$DATABASE.restoring suffix
-  kept=$BACKUPS/failed-$(date -u +%Y%m%dT%H%M%SZ)-${TARGET:0:7}.db
-  if ! copy_database "$DATABASE" "$kept"; then
-    for suffix in '' -wal -shm -journal; do
-      [[ ! -e $DATABASE$suffix ]] || cp -p "$DATABASE$suffix" "$kept$suffix" || return 1
-    done
-  fi
-  say "The newer database, with every entry logged meanwhile, is kept in $kept"
-  cp "$BACKUP" "$restoring" && chmod --reference="$DATABASE" "$restoring" &&
-    [[ $(schema_fingerprint "$restoring") == "$FINGERPRINT" ]] && sync "$restoring" || return 1
-  rm -f "$DATABASE-wal" "$DATABASE-shm" "$DATABASE-journal"
-  mv -f "$restoring" "$DATABASE" && sync "$(dirname "$DATABASE")"
+stop_services() {
+  local service id failed=0
+  for service in web api; do
+    id=$(container "$service") || { failed=1; continue; }
+    [[ -z $id ]] || quietly docker stop -t 20 "$id" || failed=1
+  done
+  return "$failed"
+}
+
+hold() {
+  say "$1"
+  mkdir -p "$HOLD" && sync "$STATE" || say "Could not persist $HOLD. Keep the tunnel closed."
+  stop_services || say "Check both containers and block the tunnel immediately."
+  say "Maintenance required. Preserve the current database and $JOURNAL. See $LOG"
+  finish 30 "rollback-failed"
+}
+
+consistent_database() {
+  local result
+  [[ -f $DATABASE && ! -e $DATABASE.restoring ]] || return 1
+  result=$(sqlite3 -readonly "$DATABASE" 'pragma integrity_check; pragma foreign_key_check;' 2>>"$LOG") || return 1
+  [[ $result == ok ]]
 }
 
 roll_back() {
-  local service id
+  local fingerprint
   say "Rolling back from ${TARGET:0:7}"
-  DATABASE_OUTCOME=kept
   write_journal rolling-back || return 1
-  for service in api web; do
-    id=$(container "$service")
-    [[ -z $id ]] && continue
-    quietly docker stop -t 20 "$id" || return 1
-  done
-  if [[ $(schema_fingerprint "$DATABASE") != "$FINGERPRINT" ]]; then
-    restore_database || return 1
-    DATABASE_OUTCOME=restored
-  fi
+  stop_services || return 1
+  consistent_database || return 1
+  fingerprint=$(schema_fingerprint "$DATABASE") || return 1
+  [[ $fingerprint == "$FINGERPRINT" ]] || return 1
   start_tag "$PROJECT" rollback || return 1
-  rm -f "$JOURNAL"
+  rm -f "$JOURNAL" && sync "$STATE"
 }
 
 rollback_failed() {
-  say "The app needs you. The database from before the deploy is in $BACKUP"
-  say "Full log on the server: $LOG"
-  finish 30 "rollback-failed"
+  hold "Automatic rollback could not confirm a safe image for the current database."
 }
 
 record_deployed() {
@@ -175,16 +176,16 @@ record_deployed() {
 }
 
 recover() {
-  read_journal || {
-    say "An interrupted deploy left an unreadable $JOURNAL"
-    finish 30 "rollback-failed"
-  }
+  read_journal || hold "An interrupted deploy left an unreadable $JOURNAL"
+  [[ $PHASE == switching ]] || hold "Rollback was interrupted or the recovery phase is unknown."
+  [[ $(database_path) == "$DATABASE" ]] || hold "The database mount changed during deployment."
+  consistent_database || hold "Cannot verify the database after an interruption."
   say "A deploy of ${TARGET:0:7} was interrupted"
-  if [[ $PHASE == switching ]] && start_tag "$IMAGES" "$TARGET"; then
+  if start_tag "$IMAGES" "$TARGET"; then
     record_deployed
     say "RECOVERED kept-new-version ${TARGET:0:7}"
   elif roll_back; then
-    say "RECOVERED rolled-back database=$DATABASE_OUTCOME"
+    say "RECOVERED rolled-back database=kept"
   else
     rollback_failed
   fi
@@ -203,7 +204,6 @@ prune() {
   done
   {
     newest_first "$BACKUPS" 'before-*.db' | tail -n "+$((KEEP_BACKUPS + 1))"
-    newest_first "$BACKUPS" 'failed-*.db*' | tail -n "+$((KEEP_FAILED + 1))"
     newest_first "$LOGS" '*.log' | tail -n "+$((KEEP_LOGS + 1))"
   } | while read -r file; do rm -f -- "$file"; done
 }
@@ -224,6 +224,7 @@ deploy() {
   : >"$LOG" || not_started "Cannot write $LOG"
   say "Deploying ${requested:0:7}"
 
+  [[ ! -e $HOLD ]] || hold "Maintenance is active."
   [[ ! -e $JOURNAL ]] || recover
 
   if [[ $(running_revision api) == "$requested" && $(running_revision web) == "$requested" ]] &&
@@ -263,7 +264,7 @@ deploy() {
   done
   roll_back || rollback_failed
   say "Full log on the server: $LOG"
-  finish 20 "rolled-back database=$DATABASE_OUTCOME"
+  finish 20 "rolled-back database=kept"
 }
 
 check() {
@@ -271,14 +272,14 @@ check() {
   for tool in docker sqlite3 flock curl; do
     command -v "$tool" >/dev/null || finish 1 "unhealthy missing-$tool"
   done
+  if [[ -e $LOCK ]] && ! flock -n "$LOCK" true; then finish 3 "busy"; fi
+  [[ ! -e $HOLD && ! -e $JOURNAL ]] || finish 4 "interrupted"
   docker info >/dev/null 2>&1 || finish 1 "unhealthy docker-unreachable"
   (cd "$STACK" && docker compose config -q >/dev/null 2>&1) || finish 1 "unhealthy compose-config"
   database_path >/dev/null || finish 1 "unhealthy database-not-found"
   for service in api web; do
     say "$service $(version_name "$(running_revision "$service")")"
   done
-  if [[ -e $LOCK ]] && ! flock -n "$LOCK" true; then finish 3 "busy"; fi
-  [[ ! -e $JOURNAL ]] || finish 4 "interrupted"
   healthy 1 || finish 1 "unhealthy"
   finish 0 "ok"
 }

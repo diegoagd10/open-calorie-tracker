@@ -215,6 +215,41 @@ describe('MCP (e2e)', () => {
       expect((await rpc('tools/list', {}, token)).status).toBe(200)
     })
 
+    it('keeps the token scoped after revocation until second 600 after issuance', async () => {
+      const { waterId } = await seedEntries(database, USERNAME)
+      const other = await seedEntries(database, OTHER_USERNAME)
+      const token = await exchange()
+      vi.setSystemTime(at(60_000))
+      const revoked = await withBearer(
+        http().delete(`/v1/settings/api-keys/${zapier.id}`),
+        loginToken,
+      )
+      expect(revoked.status).toBe(204)
+      expect((await rpc('tools/list')).status).toBe(401)
+      expect((await http().post('/v1/token').send({ apiKey: zapier.key })).status).toBe(401)
+
+      vi.setSystemTime(at(599_000))
+      expect(await toolNames(token)).toEqual(TOOLS)
+      const water = () => withBearer(http().get(`/v1/water-entries/${waterId}`), token)
+      const owned = await water()
+      expect(owned.status).toBe(200)
+      expect(await succeeded('get_water_entry', { id: waterId }, token)).toEqual(owned.body)
+      expect(await failed('get_water_entry', { id: other.waterId }, token)).toBe(
+        ENTRY_NOT_FOUND_MESSAGE,
+      )
+      const profile = await withBearer(http().get('/v1/settings/profile'), token)
+      expect(profile.status).toBe(403)
+      expect(profile.body).toEqual({
+        statusCode: 403,
+        error: 'Forbidden',
+        message: 'Insufficient scope',
+      })
+
+      vi.setSystemTime(at(600_000))
+      expect((await water()).status).toBe(401)
+      expect((await rpc('tools/list', {}, token)).status).toBe(401)
+    })
+
     it('A3 — every request made with a key records its use', async () => {
       vi.setSystemTime(at(5 * 60_000))
 
@@ -357,6 +392,58 @@ describe('MCP (e2e)', () => {
 
       expect(await failed('log_water', { amount: 8 }, token)).toBe(INSUFFICIENT_SCOPE_MESSAGE)
 
+      expect((await dailyLog()).entries).toEqual([])
+    })
+
+    it.each(['full', 'read', 'write'])(
+      'B4 — discovery and execution agree for %s access',
+      async (access) => {
+        const { foodId, waterId } = await seedEntries(database, USERNAME)
+        const calls = [
+          ['get_daily_log', 'read', { date: DATE, timeZone: TIME_ZONE }],
+          ['log_food', 'write', OATMEAL],
+          ['get_food_entry', 'read', { id: foodId }],
+          ['update_food_entry', 'write', { id: foodId, ...OATMEAL }],
+          ['delete_food_entry', 'write', { id: foodId }],
+          ['log_water', 'write', { amount: 8 }],
+          ['get_water_entry', 'read', { id: waterId }],
+          ['update_water_entry', 'write', { id: waterId, amount: 12 }],
+          ['delete_water_entry', 'write', { id: waterId }],
+          ['log_weight', 'write', { weight: 180, timeZone: TIME_ZONE }],
+          ['get_weight_history', 'read', {}],
+          ['list_serving_sizes', 'read', {}],
+          ['create_serving_size', 'write', { name: '1 bowl' }],
+          ['get_product', 'read', { barcode: NUTELLA_BARCODE }],
+        ] as const
+        const token =
+          access === 'full'
+            ? await exchange()
+            : await scopedToken(
+                API_SCOPES.filter((scope) => scope.endsWith(`:${access}`)).join(' '),
+              )
+        const names = await toolNames(token)
+        expect(calls.map(([name]) => name)).toEqual(TOOLS)
+        const products = fakeOpenFoodFacts()
+        try {
+          for (const [name, operation, args] of calls) {
+            const allowed = access === 'full' || operation === access
+            expect(names.includes(name), name).toBe(allowed)
+            if (allowed) await succeeded(name, args, token)
+            else expect(await failed(name, args, token), name).toBe(INSUFFICIENT_SCOPE_MESSAGE)
+          }
+        } finally {
+          products.mockRestore()
+        }
+      },
+    )
+
+    it('B5 — log_food needs both writes before it can create a serving size', async () => {
+      const token = await scopedToken(
+        API_SCOPES.filter((scope) => scope !== 'serving-sizes:write').join(' '),
+      )
+      expect(await toolNames(token)).not.toContain('log_food')
+      expect(await failed('log_food', OATMEAL, token)).toBe(INSUFFICIENT_SCOPE_MESSAGE)
+      expect(await servingSizes()).toEqual([])
       expect((await dailyLog()).entries).toEqual([])
     })
   })

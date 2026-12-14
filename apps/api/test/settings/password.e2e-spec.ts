@@ -71,6 +71,20 @@ describe('settings: password (e2e)', () => {
       expect(await loginStatus(PASSWORD)).toBe(401)
     })
 
+    it('allows just one change when two sessions submit the same current password', async () => {
+      const second = await accessTokenFor(app, USERNAME, PASSWORD)
+      const alternative = 'another-password'
+      const [one, two] = await Promise.all([
+        change(CHANGE),
+        change(withNewPassword(alternative), second),
+      ])
+      expect([one.status, two.status].sort((a, b) => a - b)).toEqual([204, 403])
+
+      expect(await loginStatus(PASSWORD)).toBe(401)
+      expect(await loginStatus(NEW_PASSWORD)).toBe(one.status === 204 ? 200 : 401)
+      expect(await loginStatus(alternative)).toBe(two.status === 204 ? 200 : 401)
+    })
+
     it('stores an Argon2id hash of the new password', async () => {
       const before = await storedHash()
 
@@ -82,15 +96,17 @@ describe('settings: password (e2e)', () => {
       expect(after).not.toContain(NEW_PASSWORD)
     })
 
-    it('keeps the token used for the change working', async () => {
-      await change(CHANGE)
+    it('keeps both active sessions working after a password change', async () => {
+      const second = await accessTokenFor(app, USERNAME, PASSWORD)
+      expect((await change(CHANGE)).status).toBe(204)
 
-      const response = await withBearer(
-        request(app.getHttpServer()).get('/v1/settings/daily-goals'),
-        token,
-      )
-
-      expect(response.status).toBe(200)
+      for (const bearer of [token, second]) {
+        const response = await withBearer(
+          request(app.getHttpServer()).get('/v1/settings/daily-goals'),
+          bearer,
+        )
+        expect(response.status).toBe(200)
+      }
     })
 
     it('rejects a wrong current password with 403 and keeps the password', async () => {

@@ -111,7 +111,6 @@ const startEnvironment = async (environment: Environment) => {
     }),
     start(['pnpm', 'exec', 'next', 'start', '--port', port(environment.webUrl)], webDir, {
       API_URL: environment.proxyUrl,
-      ...jwtEnv,
     }),
   ]
   const proxy = await startFaultProxy(Number(port(environment.proxyUrl)), environment.apiUrl)

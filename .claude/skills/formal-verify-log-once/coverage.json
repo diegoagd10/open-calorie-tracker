@@ -1,10 +1,10 @@
 {
   "apps/api/drizzle/0009_protect_deletes_and_normalize_serving_sizes.sql": "94143e4832fa83ed8620c6fa235d0b5441abb993",
   "apps/api/src/db/insert-once.ts": "469c10d8a53d117df3b4bad8290bd081891ff54c",
-  "apps/api/src/db/schema.ts": "a456f41532b93ad915a1c92496022e0e50324f36",
+  "apps/api/src/db/schema.ts": "87e591151a0646fab7e9928b96cb7c69c3ab6f23",
   "apps/api/src/food-entries/food-entries.controller.ts": "9388c9d497572c9a9b45587e2e5a01c50c39c82d",
   "apps/api/src/food-entries/food-entries.service.ts": "04dec9b00a897c23013e26673e4e17f3c0910f22",
-  "apps/api/src/mcp/mcp.service.ts": "a1c25a1d182d5bc844bea185eb89d4d4ace21b0e",
+  "apps/api/src/mcp/mcp.service.ts": "e12178533d952a6f865214f337ede73dbdc2c12e",
   "apps/api/src/water-entries/water-entries.controller.ts": "65accaadcba1ef26afe0f1398a2528e07c442420",
   "apps/api/src/water-entries/water-entries.service.ts": "b9b89f4e6b9b2b6ed3185725bc97bfd27d063550",
   "apps/web/src/app/api/food-entries/route.ts": "9ff37ff76ed89bed62e73758c17a145991aeba96",

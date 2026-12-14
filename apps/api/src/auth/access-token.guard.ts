@@ -9,42 +9,55 @@ import {
 import { Reflector } from '@nestjs/core'
 import { type ApiScope, INSUFFICIENT_SCOPE_MESSAGE } from '@open-calorie-tracker/shared'
 import type { Request } from 'express'
-import { AuthService } from './auth.service.js'
+import { AccessTokens } from './access-tokens.js'
+import { allowsRoute, type RestActor } from './policy/actors.js'
+import type { WebSession } from './web/web-provider.js'
 
-type AuthenticatedRequest = Request & { userId?: number }
+type AuthenticatedRequest = Request & { auth?: { actor: RestActor; credential: string } }
+
+export const bearerToken = (request: Request): string => {
+  const fields = request.headersDistinct['authorization']
+  const token =
+    fields?.length === 1 ? /^Bearer ([A-Za-z0-9._~+/-]+=*)$/.exec(fields[0] ?? '')?.[1] : undefined
+  if (token === undefined) throw new UnauthorizedException()
+  return token
+}
 
 export const RequiresScope = Reflector.createDecorator<ApiScope>()
 
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
   constructor(
-    private readonly auth: AuthService,
+    private readonly tokens: AccessTokens,
     private readonly reflector: Reflector,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>()
-    const [scheme, token] = request.headers.authorization?.split(' ') ?? []
-    const subject =
-      scheme === 'Bearer' && token ? await this.auth.verifyAccessToken(token) : undefined
-    if (subject === undefined) throw new UnauthorizedException()
+    const credential = bearerToken(request)
+    const actor = await this.tokens.verifyAccessToken(credential)
+    if (actor === null) throw new UnauthorizedException()
 
-    if (subject.scopes !== undefined) {
-      const required = this.reflector.getAllAndOverride(RequiresScope, [
-        context.getHandler(),
-        context.getClass(),
-      ])
-      if (required === undefined || !subject.scopes.includes(required)) {
-        throw new ForbiddenException(INSUFFICIENT_SCOPE_MESSAGE)
-      }
-    }
+    const required = this.reflector.getAllAndOverride(RequiresScope, [
+      context.getHandler(),
+      context.getClass(),
+    ])
+    if (!allowsRoute(actor, required)) throw new ForbiddenException(INSUFFICIENT_SCOPE_MESSAGE)
 
-    request.userId = subject.userId
+    request.auth = { actor, credential }
     return true
   }
 }
 
 export const UserId = createParamDecorator(
   (_data: unknown, context: ExecutionContext) =>
-    context.switchToHttp().getRequest<AuthenticatedRequest>().userId,
+    context.switchToHttp().getRequest<AuthenticatedRequest>().auth?.actor.userId,
+)
+
+export const CurrentWebSession = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): WebSession => {
+    const auth = context.switchToHttp().getRequest<AuthenticatedRequest>().auth
+    if (auth?.actor.kind !== 'web') throw new UnauthorizedException()
+    return { actor: auth.actor, credential: auth.credential }
+  },
 )

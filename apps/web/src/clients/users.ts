@@ -1,16 +1,5 @@
-import { type RegisterInput, setupStatusSchema } from '@open-calorie-tracker/shared'
-import { get, post } from './http'
-
-export const fetchNeedsSetup = async (): Promise<boolean | undefined> => {
-  try {
-    const response = await get('/v1/setup')
-    if (!response.ok) return undefined
-    const body = setupStatusSchema.safeParse(await response.json())
-    return body.success ? body.data.needsSetup : undefined
-  } catch {
-    return undefined
-  }
-}
+import type { RegisterInput } from '@open-calorie-tracker/shared'
+import { post } from './http'
 
 export const register = (input: RegisterInput, clientIp: string) =>
   post('/v1/register', input, clientIp)
