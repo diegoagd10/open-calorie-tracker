@@ -271,6 +271,23 @@ secrets. Confirm the latest password and any new account still work. Never resto
 passwords. If the outcome is unclear, preserve the hold and reconcile the marker, journal and
 schema before reopening traffic.
 
+## Retire legacy web sessions
+
+For every installation serving users, record the last possible issuance of a web JWT in UTC.
+Verify the clock and confirm that the previous issuer stayed disabled for 30 full days after
+that time. Keep the compatible release in place if the timestamp or clock is uncertain. A
+quiet access log cannot establish expiry.
+
+Keep the original cutoff in `oct_cutover` during recovery and rollback. Never advance it.
+Test the retained compatible image against the current database and verify that an expired
+web JWT still fails. Check an existing Better Auth session, a new login, the diary and a
+scoped API token before reopening traffic.
+
+For a first upgrade from manual credentials after retirement, tell users they must sign in again.
+Rehearse the upgrade on a copy, install the verified P14 bridge and follow the
+[offline conversion procedure](#convert-web-credentials-in-maintenance) before starting the
+current release. Keep the bridge image and its digest available for recovery.
+
 ## Rehearse OAuth over HTTPS
 
 Keep production in `OCT_MCP_OAUTH=off`. Only use a separately approved rehearsal stack. Create one disposable database through the bridge and conversion procedure above, and another through first registration. Use synthetic owners. Keep the original server, its credentials and its tunnel routes out of the rehearsal.

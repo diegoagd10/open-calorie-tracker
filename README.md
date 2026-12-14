@@ -92,6 +92,14 @@ before exposing the web app. Back up by stopping the stack and copying `DATA_PAT
 Keep automatic deployment on hold and follow [the offline conversion procedure](deploy/README.md#convert-web-credentials-in-maintenance).
 The API and support tools refuse to open an unconverted database.
 
+### Connect a test diary
+
+After the operator prepares the HTTPS host, follow the guide for [Claude web](docs/connect-claude.md)
+or [ChatGPT web](docs/connect-chatgpt.md). Start with read access. Review each request to add
+food separately. To revoke access, open **Settings** and disconnect the app under **Connected apps**.
+
+### Update an existing stack
+
 For later updates, replace the source with the new commit (keeping `.env` and
 `docker-compose.override.yml`) and run `docker compose up -d --build`; migrations run on startup.
 Tag the running images first to be able to go back.
