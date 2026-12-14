@@ -1,0 +1,17 @@
+2026-12-14T15:51:24+00:00
+192ee278800eb5cfe99ea3d26e494d12b84be68e
+9b116891feff39053420533889f8ff4d9dda5bbd
+059c3f054a1fd4e2a8ea3de4a91d6d9e4247ed2d
+Command: pnpm --filter api exec vp test run src/auth/access-token.spec.ts test/access-token.e2e-spec.ts
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+
+ Test Files  2 passed (2)
+      Tests  26 passed (26)
+   Start at  10:51:24
+   Duration  411ms (import 74%, tests 17%, transform 8%, worker 1%)
+
+Exit status: 0
+2026-12-14T15:51:25+00:00
+Head 192ee278800eb5cfe99ea3d26e494d12b84be68e

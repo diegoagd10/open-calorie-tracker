@@ -1,0 +1,91 @@
+{
+  "at": "2026-12-14T15:47:47.005Z",
+  "base": "0bb8403d079507f7c73ca365792792bb2ea08153",
+  "head": "f15176b540f9afcbffc2e1194772f7ada3868017",
+  "events": [
+    {
+      "source": "main",
+      "method": "POST",
+      "path": "/login",
+      "status": 200
+    },
+    {
+      "source": "candidate",
+      "method": "POST",
+      "path": "/login",
+      "status": 200
+    },
+    {
+      "source": "main",
+      "method": "POST",
+      "path": "/settings/api-keys",
+      "status": 201
+    },
+    {
+      "source": "main",
+      "method": "POST",
+      "path": "/token",
+      "status": 200
+    },
+    {
+      "source": "main",
+      "method": "POST",
+      "path": "/mcp",
+      "status": 200
+    },
+    {
+      "source": "candidate",
+      "method": "POST",
+      "path": "/mcp",
+      "status": 200
+    },
+    {
+      "source": "candidate",
+      "method": "POST",
+      "path": "/mcp",
+      "status": 401
+    },
+    {
+      "source": "candidate",
+      "method": "GET",
+      "path": "/settings/profile",
+      "status": 403
+    },
+    {
+      "source": "candidate",
+      "method": "POST",
+      "path": "/water-entries",
+      "status": 201
+    },
+    {
+      "source": "candidate",
+      "method": "GET",
+      "path": "/water-entries/4",
+      "status": 200
+    },
+    {
+      "source": "candidate",
+      "method": "GET",
+      "path": "/water-entries/4",
+      "status": 403
+    },
+    {
+      "source": "candidate",
+      "method": "POST",
+      "path": "/mcp",
+      "status": 200
+    },
+    {
+      "source": "candidate",
+      "method": "DELETE",
+      "path": "/water-entries/4",
+      "status": 204
+    },
+    {
+      "source": "main",
+      "method": "DELETE",
+      "path": "/settings/api-keys/3",
+      "status": 204
+    }
+  ]
+}

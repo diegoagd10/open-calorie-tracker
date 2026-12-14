@@ -1,0 +1,24 @@
+2026-12-14T15:49:44+00:00
+bc80a99e675b656496075fa0913b7cf17b4ed6e9
+ M apps/api/src/auth/access-token.guard.ts
+ M apps/api/src/auth/auth.controller.ts
+ M apps/api/src/auth/auth.module.ts
+ M apps/api/src/auth/auth.service.ts
+ M apps/api/src/mcp/mcp.controller.ts
+ M apps/api/test/access-token.e2e-spec.ts
+?? apps/api/src/auth/api-keys/api-key-access.ts
+?? apps/api/src/auth/policy/
+9b116891feff39053420533889f8ff4d9dda5bbd
+059c3f054a1fd4e2a8ea3de4a91d6d9e4247ed2d
+Command: pnpm --filter api exec vp test run src/auth test/access-token.e2e-spec.ts test/auth.e2e-spec.ts test/register.e2e-spec.ts test/api-tokens.e2e-spec.ts test/mcp.e2e-spec.ts test/settings
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+
+ Test Files  13 passed (13)
+      Tests  370 passed (370)
+   Start at  10:49:44
+   Duration  7.36s (tests 83%, import 14%, transform 2%)
+
+Exit status: 0
+2026-12-14T15:49:52+00:00

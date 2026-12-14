@@ -1,0 +1,430 @@
+2026-12-14T15:48:13+00:00
+bc80a99e675b656496075fa0913b7cf17b4ed6e9
+9b116891feff39053420533889f8ff4d9dda5bbd
+a9c34ce0b1010df902c2f994a6ee882ab7981205
+Command: pnpm --filter api exec vp test run src/auth/access-token.spec.ts test/access-token.e2e-spec.ts
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ❯ src/auth/access-token.spec.ts (22 tests | 22 failed) 15ms
+   ❯ access token verification (22)
+     × accepts the web session without a scope claim 7ms
+     × keeps only the granted scopes on an API key actor 1ms
+     × rejects an absent subject 1ms
+     × rejects a non-string subject 0ms
+     × rejects zero 0ms
+     × rejects a negative id 0ms
+     × rejects a fractional id 0ms
+     × rejects an id with a leading zero 0ms
+     × rejects a nondecimal id 0ms
+     × rejects an unsafe integer 0ms
+     × rejects an absent expiry 0ms
+     × rejects an expired token 0ms
+     × rejects another issuer 0ms
+     × rejects another audience 0ms
+     × rejects a null scope 0ms
+     × rejects a numeric scope 0ms
+     × rejects an array of scopes 0ms
+     × rejects an empty scope 0ms
+     × rejects an unknown scope 0ms
+     × rejects an empty permission 0ms
+     × rejects a token signed by another key 0ms
+     × rejects a different algorithm even with the right key 0ms
+ ❯ test/access-token.e2e-spec.ts (4 tests | 3 failed) 108ms
+   ❯ REST and MCP authorization (e2e) (4)
+     × rejects a signed non-string scope on both transports 15ms
+     × rejects trailing credentials on REST and MCP 2ms
+     × rejects two Authorization headers before dispatch 2ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 25 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/access-token.e2e-spec.ts > REST and MCP authorization (e2e) > rejects a signed non-string scope on both transports
+AssertionError: expected 200 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 200
+
+ ❯ test/access-token.e2e-spec.ts:48:82
+     46|       .setExpirationTime('10m')
+     47|       .sign(new TextEncoder().encode(TEST_ENV.JWT_SECRET))
+     48|     expect((await withBearer(http().get('/v1/settings/profile'), token…
+       |                                                                                  ^
+     49|     expect((await withBearer(list(), token)).status).toBe(401)
+     50|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/17]⎯
+
+ FAIL  test/access-token.e2e-spec.ts > REST and MCP authorization (e2e) > rejects trailing credentials on REST and MCP
+AssertionError: expected 200 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 200
+
+ ❯ test/access-token.e2e-spec.ts:66:82
+     64|     const token = await signAccessToken({ scope: 'water-entries:read' …
+     65|     const authorization = `Bearer ${token} extra`
+     66|     expect((await http().get(water).set('Authorization', authorization…
+       |                                                                                  ^
+     67|     expect((await list().set('Authorization', authorization)).status).…
+     68|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/17]⎯
+
+ FAIL  test/access-token.e2e-spec.ts > REST and MCP authorization (e2e) > rejects two Authorization headers before dispatch
+AssertionError: expected 200 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 200
+
+ ❯ test/access-token.e2e-spec.ts:86:22
+     84|         call.end()
+     85|       })
+     86|       expect(status).toBe(401)
+       |                      ^
+     87|     }
+     88|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > accepts the web session without a scope claim
+AssertionError: expected { userId: 7, scopes: undefined } to deeply equal { kind: 'web', userId: 7 }
+
+- Expected
++ Received
+
+  {
+-   "kind": "web",
++   "scopes": undefined,
+    "userId": 7,
+  }
+
+ ❯ src/auth/access-token.spec.ts:34:60
+     32| describe('access token verification', () => {
+     33|   it('accepts the web session without a scope claim', async () => {
+     34|     expect(await auth.verifyAccessToken(await signed({}))).toEqual({ k…
+       |                                                            ^
+     35|   })
+     36|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > keeps only the granted scopes on an API key actor
+AssertionError: expected { userId: 7, scopes: [ …(2) ] } to deeply equal { kind: 'api-key', userId: 7, …(1) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,6 @@
+  {
+-   "kind": "api-key",
+    "scopes": [
+      "food-entries:read",
+      "water-entries:read",
+    ],
+    "userId": 7,
+
+ ❯ src/auth/access-token.spec.ts:39:49
+     37|   it('keeps only the granted scopes on an API key actor', async () => {
+     38|     const token = await signed({ scope: 'food-entries:read water-entri…
+     39|     expect(await auth.verifyAccessToken(token)).toEqual({
+       |                                                 ^
+     40|       kind: 'api-key',
+     41|       userId: 7,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects an absent subject
+AssertionError: expected { userId: NaN, scopes: undefined } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "scopes": undefined,
+  "userId": NaN,
+}
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects a non-string subject
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects an id with a leading zero
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects a nondecimal id
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects an absent expiry
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects a null scope
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects a numeric scope
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects an array of scopes
+AssertionError: expected { userId: 7, scopes: undefined } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "scopes": undefined,
+  "userId": 7,
+}
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects zero
+AssertionError: expected { userId: +0, scopes: undefined } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "scopes": undefined,
+  "userId": 0,
+}
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects a negative id
+AssertionError: expected { userId: -7, scopes: undefined } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "scopes": undefined,
+  "userId": -7,
+}
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects a fractional id
+AssertionError: expected { userId: 7.1, scopes: undefined } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "scopes": undefined,
+  "userId": 7.1,
+}
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects an unsafe integer
+AssertionError: expected { userId: 9007199254740992, …(1) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "scopes": undefined,
+  "userId": 9007199254740992,
+}
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects an expired token
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects another issuer
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects another audience
+AssertionError: expected undefined to be null
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects an empty scope
+AssertionError: expected { userId: 7, scopes: [ '' ] } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "scopes": [
+    "",
+  ],
+  "userId": 7,
+}
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects an unknown scope
+AssertionError: expected { userId: 7, scopes: [ …(2) ] } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "scopes": [
+    "water-entries:read",
+    "unknown",
+  ],
+  "userId": 7,
+}
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects an empty permission
+AssertionError: expected { userId: 7, scopes: [ …(3) ] } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "scopes": [
+    "water-entries:read",
+    "",
+    "food-entries:read",
+  ],
+  "userId": 7,
+}
+
+ ❯ src/auth/access-token.spec.ts:66:64
+     64|     ['an empty permission', { scope: 'water-entries:read  food-entries…
+     65|   ] as const)('rejects %s', async (_case, claims) => {
+     66|     expect(await auth.verifyAccessToken(await signed(claims))).toBeNul…
+       |                                                                ^
+     67|   })
+     68|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects a token signed by another key
+AssertionError: expected undefined to be null
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/auth/access-token.spec.ts:70:89
+     68|
+     69|   it('rejects a token signed by another key', async () => {
+     70|     expect(await auth.verifyAccessToken(await signed({}, 'HS256', new …
+       |                                                                                         ^
+     71|   })
+     72|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/17]⎯
+
+ FAIL  src/auth/access-token.spec.ts > access token verification > rejects a different algorithm even with the right key
+AssertionError: expected undefined to be null
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/auth/access-token.spec.ts:74:69
+     72|
+     73|   it('rejects a different algorithm even with the right key', async ()…
+     74|     expect(await auth.verifyAccessToken(await signed({}, 'HS512'))).to…
+       |                                                                     ^
+     75|   })
+     76| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/17]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  25 failed | 1 passed (26)
+   Start at  10:48:14
+   Duration  532ms (import 59%, transform 26%, tests 14%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in ~/.codex/worktrees/oct-auth-p04/
+  │ open-calorie-tracker/apps/api
+
+Exit status: 1
+2026-12-14T15:48:14+00:00
+Head bc80a99e675b656496075fa0913b7cf17b4ed6e9

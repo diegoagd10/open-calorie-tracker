@@ -1,0 +1,30 @@
+f15176b540f9afcbffc2e1194772f7ada3868017 2026-12-14T10:46:20-05:00 refactor(auth): provide ApiKeysService from AuthModule
+bc80a99e675b656496075fa0913b7cf17b4ed6e9 2026-12-14T10:48:13-05:00 test(auth): fail closed on invalid subjects, scopes and bearer headers
+192ee278800eb5cfe99ea3d26e494d12b84be68e 2026-12-14T10:51:24-05:00 refactor(auth): distinguish web sessions and API key actors
+ .../skills/formal-verify-login-lock/coverage.json  |  4 +-
+ apps/api/src/auth/access-token.guard.ts            | 25 +++---
+ apps/api/src/auth/access-token.spec.ts             | 76 ++++++++++++++++++
+ apps/api/src/auth/api-keys/api-key-access.ts       | 37 +++++++++
+ apps/api/src/auth/auth.controller.ts               |  8 +-
+ apps/api/src/auth/auth.module.ts                   |  4 +-
+ apps/api/src/auth/auth.service.ts                  | 47 +++++-------
+ apps/api/src/auth/policy/actors.ts                 | 29 +++++++
+ apps/api/src/mcp/mcp.controller.ts                 | 36 +++------
+ apps/api/test/access-token.e2e-spec.ts             | 89 ++++++++++++++++++++++
+ 10 files changed, 285 insertions(+), 70 deletions(-)
+The same unit test ran on both commits. The duplicate-header HTTP test used a capitalized header name in the final run for Node header types.
+9b116891feff39053420533889f8ff4d9dda5bbd
+9b116891feff39053420533889f8ff4d9dda5bbd
+diff --git a/apps/api/test/access-token.e2e-spec.ts b/apps/api/test/access-token.e2e-spec.ts
+index a9c34ce..059c3f0 100644
+--- a/apps/api/test/access-token.e2e-spec.ts
++++ b/apps/api/test/access-token.e2e-spec.ts
+@@ -70,7 +70,7 @@ describe('REST and MCP authorization (e2e)', () => {
+   it('rejects two Authorization headers before dispatch', async () => {
+     const token = await signAccessToken({ scope: 'water-entries:read' })
+     const url = await app.getUrl()
+-    const headers = { authorization: [`Bearer ${token}`, 'Bearer ignored'] }
++    const headers = { Authorization: [`Bearer ${token}`, 'Bearer ignored'] }
+     for (const [method, path] of [
+       ['GET', water],
+       ['POST', '/v1/mcp'],
