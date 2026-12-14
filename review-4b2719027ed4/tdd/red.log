@@ -1,0 +1,55 @@
+2026-12-14T17:47:24+00:00
+d220e8e9ce640f25c1844d4597d01626bb3fbad6
+1d9772e2b408b3f4b422f6e9a3437762dfc89fb8
+f2c77f9fb07e8f1dce4e410ccb1278c7fd4e87ca
+Command: pnpm --filter api exec vp test run src/food-entries/append.spec.ts test/delegated-mcp.e2e-spec.ts --reporter=verbose
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > commits one entry and one size even if a concurrent retry changes both 96ms
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > shares normalized portions and diary request IDs only within their owner 69ms
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > denies a mismatched actor or narrower token before making any changes 83ms
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after disconnect 71ms
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after replace 67ms
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after expire 89ms
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after reduce 58ms
+ ✓ test/delegated-mcp.e2e-spec.ts > challenges on the canonical resource before reading a request, and rejects other methods and origins 235ms
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > rolls back a new portion when permission lapses after inserting serving_sizes 54ms
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > rolls back a new portion when permission lapses after inserting serving_size_keys 68ms
+ × src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > rolls back a new portion and its key if the entry cannot be saved 95ms
+ ✓ test/delegated-mcp.e2e-spec.ts > lists and invokes only permitted food reads for Claude 365ms
+ ✓ test/delegated-mcp.e2e-spec.ts > lists and invokes only permitted food reads for ChatGPT 252ms
+ ✓ test/delegated-mcp.e2e-spec.ts > does not accept web or API credentials as delegated tokens 97ms
+ ✓ test/delegated-mcp.e2e-spec.ts > bounds JSON input, fails closed on a reader outage, and throttles one IP 211ms
+ ✓ test/delegated-mcp.e2e-spec.ts > requests only read access in read mode and withholds unavailable writes 126ms
+ × test/delegated-mcp.e2e-spec.ts > logs one meal per intent with explicit append approval for Claude 170ms
+ × test/delegated-mcp.e2e-spec.ts > logs one meal per intent with explicit append approval for ChatGPT 209ms
+ FAIL  test/delegated-mcp.e2e-spec.ts > logs one meal per intent with explicit append approval for Claude
+ FAIL  test/delegated-mcp.e2e-spec.ts > logs one meal per intent with explicit append approval for ChatGPT
+AssertionError: expected { result: { tools: [ …(2) ] }, …(2) } to match object { result: { tools: [ …(3) ] } }
+ ❯ test/delegated-mcp.e2e-spec.ts:230:23
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > commits one entry and one size even if a concurrent retry changes both
+TypeError: first.append is not a function
+ ❯ src/food-entries/append.spec.ts:79:13
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > shares normalized portions and diary request IDs only within their owner
+TypeError: first.append is not a function
+ ❯ src/food-entries/append.spec.ts:92:29
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > denies a mismatched actor or narrower token before making any changes
+TypeError: first.append is not a function
+ ❯ src/food-entries/append.spec.ts:132:26
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after disconnect
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after replace
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after expire
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after reduce
+TypeError: first.append is not a function
+ ❯ src/food-entries/append.spec.ts:140:19
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > rolls back a new portion when permission lapses after inserting serving_sizes
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > rolls back a new portion when permission lapses after inserting serving_size_keys
+TypeError: first.append is not a function
+ ❯ src/food-entries/append.spec.ts:156:26
+ FAIL  src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > rolls back a new portion and its key if the entry cannot be saved
+TypeError: first.append is not a function
+ ❯ src/food-entries/append.spec.ts:164:24
+ Test Files  2 failed (2)
+      Tests  12 failed | 6 passed (18)
+   Duration  3.04s (tests 54%, import 33%, transform 13%)
+Exit status: 1
+2026-12-14T17:47:28+00:00
+Head d220e8e9ce640f25c1844d4597d01626bb3fbad6

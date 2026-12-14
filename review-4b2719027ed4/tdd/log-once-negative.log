@@ -1,0 +1,21 @@
+2026-12-14T17:51:11.672632+00:00 LogOnce negative control in isolated P26 checkout
+Original SHA-256 e8a99570390a81fca6ed8d891b78a83139404346b01801365cb800b665c7ba09
+Mutation: ignore grant disconnection for a delayed request, leaving all model bounds intact.
+Exit status: 1
+PASS  OneEntry holds in all 162 states
+PASS  ListIsTrue holds in all 162 states
+PASS  ShownStays holds in all 162 states
+PASS  OneServing holds in all 162 states
+PASS  NoResurrection holds in all 162 states
+PASS  RevocationHolds holds in all 162 states
+FAIL  The replay on the Food Log and the API failed
+PASS  ServingEveryTry breaks OneServing
+PASS  ForgetDelete breaks NoResurrection
+PASS  TrustEarlierGrant breaks RevocationHolds
+PASS  InsertEveryPress breaks OneEntry
+PASS  AttemptWins breaks ShownStays
+PASS  LastArrivalWins breaks ShownStays
+PASS  NoReloadOnCancel breaks ListIsTrue
+AssertionError: Delegated: Delegate, Append1, Disconnect, Append2: expected 'accepted' to be 'ForbiddenException' // Object.is equality
+Restored SHA-256 e8a99570390a81fca6ed8d891b78a83139404346b01801365cb800b665c7ba09
+2026-12-14T17:51:30.558159+00:00

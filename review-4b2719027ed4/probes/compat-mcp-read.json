@@ -1,0 +1,40 @@
+{
+  "sha": "4b2719027ed4363e1a1f04d976e1325e359f1c1d",
+  "phase": "after",
+  "started": "2026-12-14T17:58:15.188Z",
+  "scope": "Loopback Nest with a disposable SQLite database, signed synthetic clients, two synthetic owners, PKCE, no external service.",
+  "checks": [
+    {
+      "client": "Claude",
+      "scope": "meals:read",
+      "toolCount": 2,
+      "entriesOnLocalDate": 1,
+      "entriesNextTimezone": 0,
+      "otherOwner": "denied",
+      "hiddenWrite": "denied",
+      "unchanged": {
+        "entries": 2,
+        "sizes": 2
+      },
+      "afterRevocation": 401
+    },
+    {
+      "client": "ChatGPT",
+      "scope": "meals:read",
+      "toolCount": 2,
+      "entriesOnLocalDate": 1,
+      "entriesNextTimezone": 0,
+      "otherOwner": "denied",
+      "hiddenWrite": "denied",
+      "unchanged": {
+        "entries": 2,
+        "sizes": 2
+      },
+      "afterRevocation": 401
+    }
+  ],
+  "passed": true,
+  "mcpWithoutCredential": 401,
+  "keyTools": 14,
+  "finished": "2026-12-14T17:58:19.399Z"
+}

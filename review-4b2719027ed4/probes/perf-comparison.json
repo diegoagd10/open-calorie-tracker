@@ -1,0 +1,105 @@
+{
+  "sha": "4b2719027ed4363e1a1f04d976e1325e359f1c1d",
+  "units": "ms",
+  "statistic": "median of three p95 values, 50 sequential calls after 5 warmups and followed by a separate 5-request burst in every round.",
+  "errors": 0,
+  "comparison": [
+    {
+      "source": "B main /v1/mcp",
+      "name": "create",
+      "reference": 3.574,
+      "candidate": 2.9872,
+      "ceiling": 13.574,
+      "pass": true
+    },
+    {
+      "source": "B main /v1/mcp",
+      "name": "retry",
+      "reference": 3.1795,
+      "candidate": 6.5249,
+      "ceiling": 13.1795,
+      "pass": true
+    },
+    {
+      "source": "M P25",
+      "name": "initialize",
+      "reference": 0.646,
+      "candidate": 0.7304,
+      "ceiling": 10.646,
+      "pass": true
+    },
+    {
+      "source": "M P25",
+      "name": "list",
+      "reference": 1.2556,
+      "candidate": 1.4118,
+      "ceiling": 11.2556,
+      "pass": true
+    },
+    {
+      "source": "M P25",
+      "name": "read",
+      "reference": 1.1596,
+      "candidate": 1.3129,
+      "ceiling": 11.1596,
+      "pass": true
+    },
+    {
+      "source": "M P25",
+      "name": "oauth.initialize",
+      "reference": 4.324,
+      "candidate": 9.1945,
+      "ceiling": 14.324,
+      "pass": true
+    },
+    {
+      "source": "M P25",
+      "name": "oauth.list",
+      "reference": 4.3522,
+      "candidate": 5.8706,
+      "ceiling": 14.3522,
+      "pass": true
+    },
+    {
+      "source": "M P25",
+      "name": "oauth.read",
+      "reference": 4.1634,
+      "candidate": 5.1758,
+      "ceiling": 14.1634,
+      "pass": true
+    },
+    {
+      "source": "B new route vs /v1/mcp control",
+      "name": "Claude.create",
+      "reference": 3.574,
+      "candidate": 8.9248,
+      "ceiling": 250,
+      "pass": true
+    },
+    {
+      "source": "B new route vs /v1/mcp control",
+      "name": "Claude.retry",
+      "reference": 3.1795,
+      "candidate": 7.6745,
+      "ceiling": 250,
+      "pass": true
+    },
+    {
+      "source": "B new route vs /v1/mcp control",
+      "name": "ChatGPT.create",
+      "reference": 3.574,
+      "candidate": 6.1446,
+      "ceiling": 250,
+      "pass": true
+    },
+    {
+      "source": "B new route vs /v1/mcp control",
+      "name": "ChatGPT.retry",
+      "reference": 3.1795,
+      "candidate": 8.3643,
+      "ceiling": 250,
+      "pass": true
+    }
+  ],
+  "passed": true
+}

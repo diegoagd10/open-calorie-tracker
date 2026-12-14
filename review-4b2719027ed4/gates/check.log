@@ -1,0 +1,3 @@
+$ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && vp check
+pass: All 440 files are correctly formatted (109ms, 24 threads)
+pass: Found no warnings, lint errors, or type errors in 365 files (1.1s, 24 threads)

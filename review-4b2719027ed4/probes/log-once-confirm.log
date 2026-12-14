@@ -1,0 +1,25 @@
+
+Model of the code, RequestId
+PASS  OneEntry holds in all 162 states
+PASS  ListIsTrue holds in all 162 states
+PASS  ShownStays holds in all 162 states
+PASS  OneServing holds in all 162 states
+PASS  NoResurrection holds in all 162 states
+PASS  RevocationHolds holds in all 162 states
+
+Replay on the real code
+PASS  Replayed 32 steps of delegated food logging on the API and SQLite. Replayed 54 steps of adding food on the Food Log and the API (fresh). Replayed 54 steps of adding food on the Food Log and the API (converted). Replayed 54 steps of adding water on the Food Log and the API (fresh). Replayed 54 steps of adding water on the Food Log and the API (converted)
+
+Broken designs that the check must catch
+PASS  ServingEveryTry breaks OneServing
+PASS  ForgetDelete breaks NoResurrection
+PASS  TrustEarlierGrant breaks RevocationHolds
+PASS  InsertEveryPress breaks OneEntry
+PASS  AttemptWins breaks ShownStays
+PASS  LastArrivalWins breaks ShownStays
+PASS  NoReloadOnCancel breaks ListIsTrue
+
+Covered code
+Confirmed .claude/skills/formal-verify-log-once/coverage.json
+
+Logging once is verified.

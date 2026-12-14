@@ -1,0 +1,29 @@
+2026-12-14T17:57:14+00:00
+4b2719027ed4363e1a1f04d976e1325e359f1c1d
+a629f00be5b95fb59e37946a20ae7d34ba882e67
+9f3fd37bae79df95c8112a877651dafca3b77b89
+Command: pnpm --filter api exec vp test run src/food-entries/append.spec.ts test/delegated-mcp.e2e-spec.ts --reporter=verbose
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > commits one entry and one size even if a concurrent retry changes both 101ms
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > shares normalized serving sizes and diary request IDs only within their owner 82ms
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > denies a mismatched actor or narrower token before making any changes 60ms
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after disconnect 51ms
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after replace 56ms
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after expire 53ms
+ ✓ test/delegated-mcp.e2e-spec.ts > challenges on the canonical resource before reading a request, and rejects other methods and origins 176ms
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > checks a delayed call and a saved reply after reduce 54ms
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > rolls back a new serving size when permission lapses after inserting serving_sizes 50ms
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > rolls back a new serving size when permission lapses after inserting serving_size_keys 45ms
+ ✓ src/food-entries/append.spec.ts > delegated food submission on two SQLite connections > rolls back a new serving size and its key if the entry cannot be saved 45ms
+ ✓ test/delegated-mcp.e2e-spec.ts > lists and invokes only permitted food reads for Claude 280ms
+ ✓ test/delegated-mcp.e2e-spec.ts > lists and invokes only permitted food reads for ChatGPT 219ms
+ ✓ test/delegated-mcp.e2e-spec.ts > does not accept web or API credentials as delegated tokens 80ms
+ ✓ test/delegated-mcp.e2e-spec.ts > bounds JSON input, fails closed on a reader outage, and throttles one IP 163ms
+ ✓ test/delegated-mcp.e2e-spec.ts > requests only read access in read mode and withholds unavailable writes 121ms
+ ✓ test/delegated-mcp.e2e-spec.ts > logs one food entry per intent with explicit append approval for Claude 264ms
+ ✓ test/delegated-mcp.e2e-spec.ts > logs one food entry per intent with explicit append approval for ChatGPT 211ms
+ Test Files  2 passed (2)
+      Tests  18 passed (18)
+   Duration  2.38s (tests 62%, import 35%, transform 3%)
+Exit status: 0
+2026-12-14T17:57:17+00:00
+Head 4b2719027ed4363e1a1f04d976e1325e359f1c1d
