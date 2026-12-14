@@ -1,0 +1,28 @@
+{
+  "sha": "98001da65308f02a5e9a9793aa691eb85d3a7cc0",
+  "started": "2026-12-14T17:28:22.560Z",
+  "phase": "before",
+  "scope": "Five local synthetic owners, file-backed SQLite, actual SDK and OCT consent, offline profile documents and assertion keys. No remote service or public routes.",
+  "checks": [
+    {
+      "client": "Claude",
+      "badVerifier": 400,
+      "wrongAudience": 400,
+      "exchange": 200,
+      "refresh": 200,
+      "activeIntrospection": true,
+      "activeGrants": 0
+    },
+    {
+      "client": "ChatGPT",
+      "badVerifier": 400,
+      "wrongAudience": 400,
+      "exchange": 200,
+      "refresh": 200,
+      "activeIntrospection": true,
+      "activeGrants": 0
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-14T17:28:52.079Z"
+}

@@ -1,0 +1,16 @@
+2026-12-14T17:33:39.937246+00:00 OAuthGrant negative control in isolated P22 checkout
+Original SHA-256 67b0cbb50d268d9089d60ea3724f82b82f62f5c6c7421993f96aff2333858794
+Mutation: skip the revision advance at disconnect, leaving the configured bounds intact.
+Exit status: 1
+PASS  CodeOnce holds in all 65 states
+PASS  RevisionMatches holds in all 65 states
+PASS  RetiredStaysOut holds in all 65 states
+PASS  NoLateDelivery holds in all 65 states
+FAIL  The replay on the OAuth grant lifecycle failed
+PASS  ReplayCode breaks CodeOnce
+PASS  IgnoreRevision breaks RevisionMatches
+PASS  KeepReusedFamily breaks RetiredStaysOut
+PASS  SkipRecheck breaks NoLateDelivery
+Error: OAuth replay failed after Approve, Exchange, Disconnect
+Restored SHA-256 67b0cbb50d268d9089d60ea3724f82b82f62f5c6c7421993f96aff2333858794
+2026-12-14T17:33:46.030280+00:00

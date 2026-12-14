@@ -1,0 +1,60 @@
+{
+  "sha": "8a94dec5312221f2e0a249a616146c3cebc402de",
+  "started": "2026-12-14T17:36:13.409Z",
+  "phase": "after",
+  "scope": "Five local synthetic owners, file-backed SQLite, actual SDK and OCT consent, offline profile documents and assertion keys. No remote service or public routes.",
+  "checks": [
+    {
+      "client": "Claude",
+      "badVerifier": 400,
+      "wrongAudience": 400,
+      "exchange": 200,
+      "refresh": 200,
+      "activeIntrospection": true,
+      "actor": "oauth",
+      "permissions": [
+        "meals:read"
+      ],
+      "abandonPreserved": true,
+      "duplicateCodeRejected": true,
+      "reusedRefreshRevoked": true,
+      "retiredAccessDeniedAfterRestart": true,
+      "repeatRevocation": 200,
+      "remaining": {
+        "subjects": 0,
+        "sessions": 0,
+        "codes": 0,
+        "tokens": 0,
+        "refresh": 0,
+        "web": 0
+      }
+    },
+    {
+      "client": "ChatGPT",
+      "badVerifier": 400,
+      "wrongAudience": 400,
+      "exchange": 200,
+      "refresh": 200,
+      "activeIntrospection": true,
+      "actor": "oauth",
+      "permissions": [
+        "meals:read"
+      ],
+      "abandonPreserved": true,
+      "duplicateCodeRejected": true,
+      "reusedRefreshRevoked": true,
+      "retiredAccessDeniedAfterRestart": true,
+      "repeatRevocation": 200,
+      "remaining": {
+        "subjects": 0,
+        "sessions": 0,
+        "codes": 0,
+        "tokens": 0,
+        "refresh": 0,
+        "web": 0
+      }
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-14T17:36:43.114Z"
+}

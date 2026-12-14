@@ -1,0 +1,56 @@
+{
+  "control": "0bb8403d079507f7c73ca365792792bb2ea08153",
+  "parent": "98001da65308f02a5e9a9793aa691eb85d3a7cc0",
+  "candidate": "8a94dec5312221f2e0a249a616146c3cebc402de",
+  "controlMedianP95ms": [
+    {
+      "name": "control.setup",
+      "baseline": null,
+      "ceiling": 200,
+      "p95": 0.3582,
+      "ok": true
+    },
+    {
+      "name": "control.login",
+      "baseline": null,
+      "ceiling": 200,
+      "p95": 16.7734,
+      "ok": true
+    },
+    {
+      "name": "control.key",
+      "baseline": null,
+      "ceiling": 200,
+      "p95": 0.9707,
+      "ok": true
+    }
+  ],
+  "coverage": "Loopback main API-key, setup and login controls. P21 and P22 use five synthetic SQLite owners and SDK fixtures. Time exchange and refresh separately, three rounds with 50 sequential requests and one burst of five, after five warmups.",
+  "routes": {
+    "Claude.token": {
+      "P21": 6.4358,
+      "P22": 11.0131,
+      "threshold": 16.4358,
+      "passed": true
+    },
+    "Claude.refresh": {
+      "P21": 4.1777,
+      "P22": 8.0976,
+      "threshold": 14.1777,
+      "passed": true
+    },
+    "ChatGPT.token": {
+      "P21": 9.4441,
+      "P22": 12.8894,
+      "threshold": 19.4441,
+      "passed": true
+    },
+    "ChatGPT.refresh": {
+      "P21": 6.9847,
+      "P22": 11.4214,
+      "threshold": 16.9847,
+      "passed": true
+    }
+  },
+  "passed": true
+}

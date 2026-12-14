@@ -1,0 +1,136 @@
+
+=== formal-verify-day-boundaries
+
+The real code
+PASS  FirstMoment holds in 252830 cases
+PASS  DaysTile holds in 252830 cases
+PASS  OwnDay holds in 1504496 cases
+PASS  EveryZone holds in 425 cases
+PASS  LogsOnItsDay holds in 9048864 cases
+PASS  The daily log and the summaries hold in 1290 cases
+PASS  The broken guessedOffset breaks FirstMoment
+PASS  The broken guessedOffset breaks OwnDay
+PASS  The broken guessedOffset breaks LogsOnItsDay
+PASS  The broken always24Hours breaks DaysTile
+PASS  The broken onlyTemporalZones breaks EveryZone
+
+Covered code
+PASS  apps/api/src/daily-log/daily-log.service.ts is as confirmed
+PASS  apps/api/src/daily-log/day.ts is as confirmed
+PASS  apps/web/src/components/food-log/selected-day.ts is as confirmed
+
+The start of each day is verified.
+=== formal-verify-day-boundaries passed in 0.8 min
+
+=== formal-verify-log-once
+
+Model of the code, RequestId
+PASS  OneEntry holds in all 105 states
+PASS  ListIsTrue holds in all 105 states
+PASS  ShownStays holds in all 105 states
+
+Replay on the real code
+PASS  Replayed 54 steps of adding food on the Food Log and the API (fresh). Replayed 54 steps of adding food on the Food Log and the API (converted). Replayed 54 steps of adding water on the Food Log and the API (fresh). Replayed 54 steps of adding water on the Food Log and the API (converted)
+
+Broken designs that the check must catch
+PASS  InsertEveryPress breaks OneEntry
+PASS  AttemptWins breaks ShownStays
+PASS  LastArrivalWins breaks ShownStays
+PASS  NoReloadOnCancel breaks ListIsTrue
+
+Covered code
+PASS  apps/api/drizzle/0009_protect_deletes_and_normalize_serving_sizes.sql is as confirmed
+PASS  apps/api/src/db/insert-once.ts is as confirmed
+PASS  apps/api/src/db/schema.ts is as confirmed
+PASS  apps/api/src/food-entries/food-entries.controller.ts is as confirmed
+PASS  apps/api/src/food-entries/food-entries.service.ts is as confirmed
+PASS  apps/api/src/mcp/mcp.service.ts is as confirmed
+PASS  apps/api/src/water-entries/water-entries.controller.ts is as confirmed
+PASS  apps/api/src/water-entries/water-entries.service.ts is as confirmed
+PASS  apps/web/src/app/api/food-entries/route.ts is as confirmed
+PASS  apps/web/src/app/api/water-entries/route.ts is as confirmed
+PASS  apps/web/src/components/food-log/food-log.tsx is as confirmed
+PASS  apps/web/src/components/food-log/use-daily-log.ts is as confirmed
+PASS  apps/web/src/components/food-log/use-entry-submission.tsx is as confirmed
+PASS  apps/web/src/components/food/food-dialog.tsx is as confirmed
+PASS  apps/web/src/components/food/food-requests.ts is as confirmed
+PASS  apps/web/src/components/requests.ts is as confirmed
+PASS  apps/web/src/components/use-request-id.ts is as confirmed
+PASS  apps/web/src/components/use-submission.ts is as confirmed
+PASS  apps/web/src/components/water/add-water-dialog.tsx is as confirmed
+PASS  apps/web/src/components/water/use-water-dialogs.tsx is as confirmed
+PASS  apps/web/src/components/water/water-requests.ts is as confirmed
+PASS  packages/shared/src/create-request.ts is as confirmed
+PASS  packages/shared/src/food.ts is as confirmed
+PASS  packages/shared/src/water.ts is as confirmed
+
+Logging once is verified.
+=== formal-verify-log-once passed in 0.2 min
+
+=== formal-verify-login-lock
+
+Model of the code, ReserveFirst
+PASS  GuessLimit holds in all 469 states
+PASS  LockHolds holds in all 469 states
+PASS  NotShutOut holds in all 469 states
+
+Replay on the real code
+PASS  Replayed 1566 steps of the model on AuthService.login with the fake provider. Replayed 1566 steps of the model on AuthService.login with the fake with alternating consent and login provider. Replayed 1566 steps of the model on AuthService.login with the Better Auth provider. Replayed 1566 steps of the model on AuthService.login with the Better Auth with alternating consent and login provider
+
+Broken designs that the check must catch
+PASS  CountAfterCheck breaks GuessLimit
+PASS  CountAfterCheck breaks LockHolds
+PASS  LeakOnError breaks NotShutOut
+
+Covered code
+PASS  apps/api/src/auth/auth.controller.ts is as confirmed
+PASS  apps/api/src/auth/auth.module.ts is as confirmed
+PASS  apps/api/src/auth/auth.service.ts is as confirmed
+PASS  apps/api/src/auth/web/better-auth/client.ts is as confirmed
+PASS  apps/api/src/auth/web/better-auth/login.ts is as confirmed
+PASS  apps/api/src/auth/web/better-auth/provider.ts is as confirmed
+PASS  apps/api/src/auth/web/legacy.ts is as confirmed
+PASS  apps/api/src/auth/web/web-provider.ts is as confirmed
+PASS  apps/api/src/users/users.service.ts is as confirmed
+PASS  packages/shared/src/auth.ts is as confirmed
+
+The login lock is verified.
+=== formal-verify-login-lock passed in 0.1 min
+
+=== formal-verify-oauth
+
+Model of the code, Conditional
+PASS  CodeOnce holds in all 65 states
+PASS  RevisionMatches holds in all 65 states
+PASS  RetiredStaysOut holds in all 65 states
+PASS  NoLateDelivery holds in all 65 states
+
+Replay on the real code
+PASS  Replayed 208 steps of OAuth exchange and revocation on SQLite with the private issuer
+
+Broken designs that the check must catch
+PASS  ReplayCode breaks CodeOnce
+PASS  IgnoreRevision breaks RevisionMatches
+PASS  KeepReusedFamily breaks RetiredStaysOut
+PASS  SkipRecheck breaks NoLateDelivery
+
+Covered code
+PASS  apps/api/drizzle/0013_oauth_connections.sql is as confirmed
+PASS  apps/api/src/auth/oauth/access.ts is as confirmed
+PASS  apps/api/src/auth/oauth/clients.ts is as confirmed
+PASS  apps/api/src/auth/oauth/connections/lifecycle.ts is as confirmed
+PASS  apps/api/src/auth/oauth/connections/store.ts is as confirmed
+PASS  apps/api/src/auth/oauth/consent/action.ts is as confirmed
+PASS  apps/api/src/auth/oauth/consent/consent.ts is as confirmed
+PASS  apps/api/src/auth/oauth/issuer.ts is as confirmed
+PASS  apps/api/src/auth/oauth/reader.ts is as confirmed
+PASS  apps/api/src/auth/oauth/runtime.ts is as confirmed
+PASS  apps/api/src/auth/oauth/schema.ts is as confirmed
+PASS  apps/api/src/auth/oauth/tokens.ts is as confirmed
+
+The OAuth grant lifecycle is verified.
+=== formal-verify-oauth passed in 0.5 min
+
+All checks took 1.7 min.
+
+All 4 formal verifications pass.

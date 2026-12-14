@@ -1,0 +1,33 @@
+2026-12-14T17:31:29+00:00
+abdc6b45d3ee2a29b4216e3575a63b669cd443ff
+aa74a040e9defe41a84b5e9356a3b3c51896d6c1
+fcafbb3dbb1b2dfd43a6f1dd4c1174159175ef94
+56b415edaf0e6e430389560e6d29f497bd638e21
+93c8d3b9844d7a0df3f39de7673688324796b965
+3af3de2708f23539c6c9d4815d7b33e3257ffff0
+Command: pnpm --filter api exec vp test run src/auth/oauth/access.spec.ts src/auth/oauth/reader.spec.ts test/oauth-recovery.e2e-spec.ts test/oauth-tokens.e2e-spec.ts --reporter=verbose
+ ✓ src/auth/oauth/access.spec.ts > maps only a currently valid grant to a delegated actor and hides the technical subject 2ms
+ ✓ src/auth/oauth/access.spec.ts > requires a known client, an explicit grant and the server mode for each permission 0ms
+ ✓ src/auth/oauth/reader.spec.ts > rejects an expired introspection result even when the issuer reports active 25ms
+ ✓ test/oauth-recovery.e2e-spec.ts > recovers interrupted issuer cleanup on restart while OAuth is off without dropping live replay guards 79ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > verifies Claude S256 access through restart and closes a reused refresh family 230ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > verifies ChatGPT S256 access through restart and closes a reused refresh family 191ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > preserves the Claude grant across a failed or abandoned exchange and refuses code replay 157ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > preserves the ChatGPT grant across a failed or abandoned exchange and refuses code replay 174ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > revokes only the authenticated client and treats an unknown Claude token idempotently 186ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > revokes only the authenticated client and treats an unknown ChatGPT token idempotently 162ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > rejects repeated assertions even when revoking an unknown token 83ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > refuses duplicate and extra grant fields before calling the SDK 88ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > bypasses no check on reader failure, expired connection or forged permissions 83ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > invalidates concurrent refreshes and leaves a later reconnection intact 137ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > discards an exchange response that became stale during final introspection 75ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > revokes first and retries interrupted cleanup without leaking the database error 92ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > rejects an unbound SDK result and keeps the prior grant when the reader is down 136ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > declines malformed fields, unsupported clients and invalid client authentication 79ms
+ ✓ test/oauth-tokens.e2e-spec.ts > private OAuth grant service > keeps authorization disabled offline and permits owner-only disconnect with cleanup 95ms
+ Test Files  4 passed (4)
+      Tests  19 passed (19)
+   Duration  2.46s (tests 60%, import 38%, transform 2%)
+Exit status: 0
+2026-12-14T17:31:32+00:00
+Head abdc6b45d3ee2a29b4216e3575a63b669cd443ff

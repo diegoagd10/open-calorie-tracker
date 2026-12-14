@@ -1,0 +1,33 @@
+2026-12-14T17:29:10+00:00
+abdc6b45d3ee2a29b4216e3575a63b669cd443ff
+aa74a040e9defe41a84b5e9356a3b3c51896d6c1
+fcafbb3dbb1b2dfd43a6f1dd4c1174159175ef94
+56b415edaf0e6e430389560e6d29f497bd638e21
+93c8d3b9844d7a0df3f39de7673688324796b965
+3af3de2708f23539c6c9d4815d7b33e3257ffff0
+Command: pnpm --filter api exec vp test run src/auth/oauth/access.spec.ts src/auth/oauth/reader.spec.ts test/oauth-recovery.e2e-spec.ts test/oauth-tokens.e2e-spec.ts --reporter=verbose
+ × src/auth/oauth/reader.spec.ts > rejects an expired introspection result even when the issuer reports active 27ms
+ × test/oauth-recovery.e2e-spec.ts > recovers interrupted issuer cleanup on restart while OAuth is off without dropping live replay guards 71ms
+ FAIL  test/oauth-tokens.e2e-spec.ts [ test/oauth-tokens.e2e-spec.ts ]
+ ❯ test/oauth-tokens.e2e-spec.ts:8:1
+ FAIL  src/auth/oauth/access.spec.ts [ src/auth/oauth/access.spec.ts ]
+ ❯ src/auth/oauth/access.spec.ts:4:1
+ FAIL  test/oauth-recovery.e2e-spec.ts > recovers interrupted issuer cleanup on restart while OAuth is off without dropping live replay guards
+-   "codes": 0,
+-   "retired": 1,
+-   "sessions": 0,
+-   "subjects": 0,
++   "codes": 1,
++   "retired": 0,
++   "sessions": 1,
++   "subjects": 1,
+ ❯ test/oauth-recovery.e2e-spec.ts:51:23
+ FAIL  src/auth/oauth/reader.spec.ts > rejects an expired introspection result even when the issuer reports active
+AssertionError: expected true to be false // Object.is equality
+ ❯ src/auth/oauth/reader.spec.ts:37:53
+ Test Files  4 failed (4)
+      Tests  2 failed (2)
+   Duration  674ms (import 68%, transform 21%, tests 10%, worker 1%)
+Exit status: 1
+2026-12-14T17:29:11+00:00
+Head abdc6b45d3ee2a29b4216e3575a63b669cd443ff
