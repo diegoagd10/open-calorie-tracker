@@ -1,0 +1,52 @@
+{
+  "head": "b4fb28265008fea13cf2a7965a449526582babe6",
+  "started": "2026-12-14T18:09:30.735Z",
+  "isolated": true,
+  "guardedFrames": 81,
+  "events": [
+    {
+      "action": "Inspect the MCP resource and its accepted scopes",
+      "path": "/.well-known/oauth-protected-resource/mcp",
+      "status": 200,
+      "redirect": false,
+      "cookie": false,
+      "first": 1,
+      "last": 19
+    },
+    {
+      "action": "Inspect OAuth discovery",
+      "path": "/.well-known/oauth-authorization-server/api/auth",
+      "status": 200,
+      "redirect": false,
+      "cookie": false,
+      "first": 20,
+      "last": 38
+    },
+    {
+      "action": "Browse the remaining public metadata",
+      "step": 1,
+      "status": 200,
+      "first": 39,
+      "last": 50
+    },
+    {
+      "action": "Browse the remaining public metadata",
+      "step": 2,
+      "status": 200,
+      "first": 51,
+      "last": 62
+    },
+    {
+      "action": "Submit an unregistered redirect destination",
+      "path": "/api/auth/oauth2/authorize",
+      "status": 400,
+      "redirect": false,
+      "cookie": false,
+      "first": 63,
+      "last": 81
+    }
+  ],
+  "passed": true,
+  "scope": "P23 test-only API bootstrap, Chromium over loopback HTTPS with local metadata. Exact JSON response checks ran before and after every frame. No external redirects, real clients or credentials.",
+  "finished": "2026-12-14T18:09:40.556Z"
+}

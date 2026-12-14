@@ -1,0 +1,43 @@
+{
+  "title": "Inspect discovery and reject a different callback",
+  "ui": "Open the protected resource metadata in Chromium. It advertises one MCP resource and two meal permissions. The next response shows the issuer endpoints.",
+  "action": "The final request supplies an unregistered callback. OCT returns HTTP 400 with invalid_request and sends neither a redirect nor a cookie. The test uses the isolated HTTPS bootstrap. The default app still returns 404.",
+  "links": [
+    [
+      "Requests",
+      "walkthrough/trace.json"
+    ],
+    [
+      "Browser assertions",
+      "probes/browser.json"
+    ],
+    [
+      "Referrer policy",
+      "probes/policy-comparison.json"
+    ]
+  ],
+  "head": "b4fb28265008fea13cf2a7965a449526582babe6",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Inspect discovery and reject a different callback",
+    "ui": "Open the protected resource metadata in Chromium. It advertises one MCP resource and two meal permissions. The next response shows the issuer endpoints.",
+    "action": "The final request supplies an unregistered callback. OCT returns HTTP 400 with invalid_request and sends neither a redirect nor a cookie. The test uses the isolated HTTPS bootstrap. The default app still returns 404.",
+    "movie": "focus-ui/demo.mp4",
+    "first": "focus-ui/start.png",
+    "last": "focus-ui/result.png",
+    "links": [
+      [
+        "Requests",
+        "walkthrough/trace.json"
+      ],
+      [
+        "Browser assertions",
+        "probes/browser.json"
+      ],
+      [
+        "Referrer policy",
+        "probes/policy-comparison.json"
+      ]
+    ]
+  }
+}
