@@ -1,9 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
-import { AccessTokens } from '../../../apps/api/src/auth/access-tokens.js'
 import { AuthService } from '../../../apps/api/src/auth/auth.service.js'
-import { JwtAccess } from '../../../apps/api/src/auth/jwt-access.js'
-import { withLegacySessions } from '../../../apps/api/src/auth/web/legacy.js'
 import { userIdSchema } from '../../../apps/api/src/auth/policy/actors.js'
 import type * as NativeClient from '../../../apps/api/src/auth/web/better-auth/client.js'
 import { BetterAuthWebProvider } from '../../../apps/api/src/auth/web/better-auth/provider.js'
@@ -79,10 +76,7 @@ const providers = [
   { name: 'fake', web: fake },
   {
     name: 'Better Auth',
-    web: withLegacySessions(
-      new BetterAuthWebProvider(database, config.webSecret, new UsersService(database)),
-      new JwtAccess(new AccessTokens(config), database),
-    ),
+    web: new BetterAuthWebProvider(database, config.webSecret, new UsersService(database)),
   },
 ]
 

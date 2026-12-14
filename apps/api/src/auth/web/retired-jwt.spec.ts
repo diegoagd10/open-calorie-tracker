@@ -14,7 +14,7 @@ const sign = (claims: Record<string, unknown>) =>
     .setProtectedHeader({ alg: 'HS256' })
     .sign(secret)
 
-describe('JWT web compatibility after conversion', () => {
+describe('retired web JWTs after conversion', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime((cutoff + 2) * 1000)
@@ -24,12 +24,12 @@ describe('JWT web compatibility after conversion', () => {
     vi.useRealTimers()
   })
 
-  it('honors a valid pre-conversion expiry and the exact final second', async () => {
+  it('rejects a signed JWT even before its original expiry', async () => {
     const token = await sign({ iat: cutoff, exp: cutoff + month })
     vi.setSystemTime((cutoff + month - 1) * 1000)
-    expect(await tokens.verifyAccessToken(token, cutoff)).toEqual({ kind: 'web', userId: 1 })
+    expect(await tokens.verifyAccessToken(token)).toBeNull()
     vi.setSystemTime((cutoff + month) * 1000)
-    expect(await tokens.verifyAccessToken(token, cutoff)).toBeNull()
+    expect(await tokens.verifyAccessToken(token)).toBeNull()
   })
 
   it.each([
@@ -43,14 +43,14 @@ describe('JWT web compatibility after conversion', () => {
     ['a token that expired before the window ends', { iat: cutoff - 1, exp: cutoff + 2 }],
     ['invalid scopes', { iat: cutoff, exp: cutoff + 120, scope: null }],
   ] as const)('rejects %s', async (_case, claims) => {
-    expect(await tokens.verifyAccessToken(await sign(claims), cutoff)).toBeNull()
+    expect(await tokens.verifyAccessToken(await sign(claims))).toBeNull()
   })
 
   it('keeps the independent API token lifetime beyond the web window', async () => {
     const now = cutoff + month + 10
     vi.setSystemTime(now * 1000)
     const token = await sign({ iat: now, exp: now + 600, scope: 'water-entries:read' })
-    expect(await tokens.verifyAccessToken(token, cutoff)).toEqual({
+    expect(await tokens.verifyAccessToken(token)).toEqual({
       kind: 'api-key',
       userId: 1,
       scopes: ['water-entries:read'],

@@ -3,26 +3,22 @@ import { API_ACCESS_TOKEN_TTL_SECONDS } from '@open-calorie-tracker/shared'
 import { SignJWT, errors, jwtVerify } from 'jose'
 import { randomUUID } from 'node:crypto'
 import { AppConfig } from '../config/config.js'
-import { inLegacyWindow } from './web/legacy.js'
-import { actorFromClaims, type ApiKeyActor, type RestActor } from './policy/actors.js'
+import { actorFromClaims, type ApiKeyActor } from './policy/actors.js'
 
 @Injectable()
 export class AccessTokens {
   constructor(private readonly config: AppConfig) {}
 
-  async verifyAccessToken(token: string, cutoff?: number): Promise<RestActor | null> {
+  async verifyAccessToken(token: string): Promise<ApiKeyActor | null> {
     const { secret, issuer, audience } = this.config.jwt
     try {
       const { payload } = await jwtVerify(token, secret, {
         issuer,
         audience,
         algorithms: ['HS256'],
-        requiredClaims: ['exp', 'sub'],
+        requiredClaims: ['exp', 'sub', 'scope'],
       })
-      const actor = actorFromClaims(payload)
-      if (actor?.kind === 'web' && (cutoff === undefined || !inLegacyWindow(payload, cutoff)))
-        return null
-      return actor
+      return actorFromClaims(payload)
     } catch (error) {
       if (error instanceof errors.JOSEError) return null
       throw error
