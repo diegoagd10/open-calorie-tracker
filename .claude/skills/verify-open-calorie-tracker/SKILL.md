@@ -104,7 +104,7 @@ To verify a PR, Dependabot's included, check out its branch in a worktree and ru
 
 ## Doctor
 
-Run doctor first whenever anything looks off. It changes nothing.
+Run doctor first whenever anything looks off. It opens a separate session for the seed user and closes it without changing the browser cookie.
 
 ```bash
 .claude/skills/verify-open-calorie-tracker/control-oct.ts doctor [--url URL]
@@ -120,7 +120,7 @@ It returns `app`, `source`, `webUrl`, `apiUrl`, `evidenceDir` and `checks`, a li
 | `port:api`, `port:web`, `port:browser`          | Every pid that `ss -ltnp` shows on the port is in that session.      |
 | `api`                                           | `GET /v1/setup` answers 200 with `needsSetup: false`.                |
 | `web`                                           | `GET /login` answers 200.                                            |
-| `login`                                         | `POST /v1/login` with the seed user returns an `accessToken`.        |
+| `login`                                         | The seed user logs in, authenticates with Nest and logs out.         |
 | `browser`                                       | `GET /json/version` on the CDP endpoint answers 200.                 |
 
 For most failures, `next` tells you to run `up` again, which replaces the broken instance. Read the named log first, because `up` wipes the data dir.
