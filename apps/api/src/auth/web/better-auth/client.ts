@@ -60,7 +60,13 @@ export const webClient = (database: Database, secret: string) => {
       }),
     ],
   })
-  return { signUpEmail: api.signUpEmail, signInUsername: api.signInUsername }
+  return {
+    signUpEmail: api.signUpEmail,
+    signInUsername: api.signInUsername,
+    getSession: api.getSession,
+    signOut: api.signOut,
+    changePassword: api.changePassword,
+  }
 }
 
 export type WebClient = ReturnType<typeof webClient>

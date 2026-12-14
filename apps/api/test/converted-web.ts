@@ -6,10 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express'
 import { Test } from '@nestjs/testing'
 import { sql } from 'drizzle-orm'
 import { onTestFinished } from 'vite-plus/test'
-import type { LoginInput } from '@open-calorie-tracker/shared'
-import { webClient } from '../src/auth/web/better-auth/client.js'
-import { signIn } from '../src/auth/web/better-auth/login.js'
-import { registration } from '../src/auth/web/better-auth/registration.js'
+import { BetterAuthWebProvider } from '../src/auth/web/better-auth/provider.js'
 import { UsersService } from '../src/users/users.service.js'
 import { AppModule } from '../src/app.module.js'
 import { WebProvider } from '../src/auth/web/web-provider.js'
@@ -26,13 +23,8 @@ export const createConvertedApp = async (config: AppConfig) => {
     .overrideProvider(WebProvider)
     .useFactory({
       inject: [Database, UsersService],
-      factory: (database: Database, accounts: UsersService) => {
-        const client = webClient(database, secret)
-        return {
-          signUp: registration(client, accounts),
-          signIn: (input: LoginInput) => signIn(client, input),
-        } satisfies Pick<WebProvider, 'signUp' | 'signIn'>
-      },
+      factory: (database: Database, accounts: UsersService) =>
+        new BetterAuthWebProvider(database, secret, accounts),
     })
     .compile()
   const app = module.createNestApplication<NestExpressApplication>({ logger: false })
