@@ -1,0 +1,17 @@
+2026-12-14T11:29:37-05:00
+HEAD f2cd6016a37b788ed5008caf22ee5bf179637e06
+Session tests a9dd8c9cde1f0f7d33adfccafa60edb6bab0772b
+Shared contract 20e471f059e47d63548b49c09b2a21d0263c1589
+pnpm --filter api exec vp test run src/auth/web/better-auth/session.spec.ts test/web-provider.e2e-spec.ts --reporter=verbose
+ ✓ src/auth/web/better-auth/session.spec.ts > native browser sessions > requires the web prefix and the signature issued for this session 122ms
+ ✓ src/auth/web/better-auth/session.spec.ts > native browser sessions > expires at exactly 30 days even when read just before the deadline 35ms
+ ✓ src/auth/web/better-auth/session.spec.ts > native browser sessions > reports an undeleted session and lets the caller retry without closing another session 58ms
+ ✓ test/web-provider.e2e-spec.ts > manual accepts one concurrent change per current password and preserves both sessions 278ms
+ ✓ src/auth/web/better-auth/session.spec.ts > native browser sessions > keeps a failed session read distinct from an anonymous request 35ms
+ ✓ src/auth/web/better-auth/session.spec.ts > native password changes > verifies the previous Argon2id hash byte for byte and keeps the new hash across a restart 240ms
+ ✓ test/web-provider.e2e-spec.ts > Better Auth accepts one concurrent change per current password and preserves both sessions 203ms
+ ✓ src/auth/web/better-auth/session.spec.ts > native password changes > keeps the password unchanged and reports storage failures 90ms
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Duration  1.07s (tests 55%, import 41%, transform 4%)
+Exit 0
