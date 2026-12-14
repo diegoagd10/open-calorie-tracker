@@ -91,6 +91,7 @@ await test('P2 — only a safe app view can write a screenshot', async (t) => {
   )
   const capture = (name: string) => screenshot(instance, repo, name, false)
   await page.goto(state.webUrl)
+  await page.setContent('<main>Diary</main><section hidden><input type="password"></section>')
   const safe = await capture('diary.png')
   assert.equal(safe.file, 'diary.png')
   assert.match(safe.sha256 ?? '', /^[a-f0-9]{64}$/)
