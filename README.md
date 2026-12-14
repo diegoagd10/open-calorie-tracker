@@ -56,7 +56,7 @@ Lint and format settings live in the root `vite.config.ts`; test settings live i
 
 ## Deployment
 
-Production deploys itself to svc-master on every merge to `main`: see
+With `DEPLOY_ON_MERGE=true`, a green build of `main` can deploy to svc-master. See
 [`deploy/README.md`](deploy/README.md). The rest of this section covers running the stack anywhere.
 
 `docker-compose.yml` runs the API and the web app from the `Dockerfile` (targets `api` and `web`),
@@ -74,6 +74,11 @@ beside the compose file (`chmod 600`):
 | `WEB_HOST_PORT`, `API_HOST_PORT` | Host ports, 3010 and 3011 by default.                                                                                                           |
 | `WEB_BIND`, `API_BIND`           | Host addresses, `127.0.0.1` by default.                                                                                                         |
 | `TRUST_PROXY`                    | Express "trust proxy", `loopback, uniquelocal` by default.                                                                                      |
+| `OCT_MCP_OAUTH`                  | Defaults to `off`. Only the API receives OAuth configuration.                                                                                   |
+
+For a disposable HTTPS rehearsal, follow [the issuer and recovery procedure](deploy/README.md#rehearse-oauth-over-https)
+before selecting `read` or `append`. Keep production off. The full set of optional API variables
+is in [the API environment example](apps/api/.env.example).
 
 ```bash
 docker compose up -d --build

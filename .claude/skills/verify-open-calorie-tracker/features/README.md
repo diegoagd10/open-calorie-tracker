@@ -43,3 +43,4 @@ Each feature file starts with an H1 title and one paragraph about the user-visib
 - [Web sessions](./session.md) checks session discovery and repeated logout.
 - [Settings](./settings.md) covers daily goals, the password, API keys and connected apps.
 - [OAuth](./oauth.md) checks disabled connector endpoints, owner management and isolated permission flows.
+- [Account recovery](./recovery.md) checks fresh sign-in and refusal of retired sessions and grants.

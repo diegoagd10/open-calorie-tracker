@@ -4,6 +4,13 @@
 # `.claude/skills/verify-open-calorie-tracker/control-oct.ts up --docker`, which sets every variable.
 services:
   api:
+    environment:
+      OCT_MCP_OAUTH: 'off'
+      OCT_PUBLIC_API_ORIGIN: !reset null
+      OCT_ISSUER_SECRET: !reset null
+      OCT_TOKEN_HASH_KEY: !reset null
+      OCT_READER_ID: !reset null
+      OCT_READER_SECRET: !reset null
     healthcheck:
       start_period: 30s
       start_interval: 1s
