@@ -13,7 +13,7 @@ import {
 import { type ApiKeyCreateInput, apiKeyCreateSchema } from '@open-calorie-tracker/shared'
 import { AccessTokenGuard, UserId } from '../../auth/access-token.guard.js'
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js'
-import { ApiKeysService } from './api-keys.service.js'
+import { ApiKeysService } from '../../auth/api-keys/api-keys.service.js'
 
 @Controller()
 @UseGuards(AccessTokenGuard)

@@ -12,8 +12,8 @@ import {
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { API_SCOPES } from '@open-calorie-tracker/shared'
 import type { Request, Response } from 'express'
+import { API_KEY_PREFIX, ApiKeysService } from '../auth/api-keys/api-keys.service.js'
 import { AuthService, type TokenSubject } from '../auth/auth.service.js'
-import { API_KEY_PREFIX, ApiKeysService } from '../settings/api-keys/api-keys.service.js'
 import { McpService } from './mcp.service.js'
 
 @Controller('v1/mcp')
