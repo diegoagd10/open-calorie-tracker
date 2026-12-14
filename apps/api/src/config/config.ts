@@ -7,6 +7,7 @@ const envSchema = z.object({
   JWT_AUDIENCE: z.string().min(1),
   TRUST_PROXY: z.string().optional(),
   API_KEY_SECRET: z.string().min(32),
+  OCT_WEB_SECRET: z.string().min(32).optional(),
   // oxlint-disable-next-line local/no-comments
   // Open Food Facts asks every app to name itself and a contact, e.g. "App/1.0 (https://…)".
   OPEN_FOOD_FACTS_USER_AGENT: z.string().min(1),
@@ -28,11 +29,18 @@ export class AppConfig {
     readonly jwt: { secret: Uint8Array; issuer: string; audience: string },
     readonly trustProxy: boolean | number | string,
     readonly apiKeySecret: string,
+    readonly webSecret: string | undefined,
     readonly openFoodFacts: { url: string; userAgent: string },
   ) {}
 
   static fromEnv(env: NodeJS.ProcessEnv = process.env): AppConfig {
     const parsed = envSchema.parse(env)
+    if (
+      parsed.OCT_WEB_SECRET === parsed.JWT_SECRET ||
+      parsed.OCT_WEB_SECRET === parsed.API_KEY_SECRET
+    ) {
+      throw new Error('OCT_WEB_SECRET must be independent of JWT_SECRET and API_KEY_SECRET')
+    }
 
     return new AppConfig(
       parsed.DATABASE_URL,
@@ -43,6 +51,7 @@ export class AppConfig {
       },
       parseTrustProxy(parsed.TRUST_PROXY),
       parsed.API_KEY_SECRET,
+      parsed.OCT_WEB_SECRET,
       { url: parsed.OPEN_FOOD_FACTS_URL, userAgent: parsed.OPEN_FOOD_FACTS_USER_AGENT },
     )
   }
