@@ -229,7 +229,7 @@ describe('Settings page (e2e)', () => {
       expect(await profile.getByRole('button', { name: 'Change password' }).isEnabled()).toBe(true)
     })
 
-    it('asks the web API only for the profile, the daily goals and the API keys', async () => {
+    it('requests each Settings resource once and makes no other API calls', async () => {
       const apiRequests: string[] = []
       page.on('request', (request) => {
         const { pathname } = new URL(request.url())
@@ -241,6 +241,7 @@ describe('Settings page (e2e)', () => {
       expect(await settings.title().isVisible()).toBe(true)
       expect(apiRequests.sort()).toEqual([
         'GET /api/api-keys',
+        'GET /api/connections',
         'GET /api/daily-goals',
         'GET /api/profile',
         'GET /api/weight-goal',
