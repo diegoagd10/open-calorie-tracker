@@ -2,7 +2,7 @@ import type { ChangePasswordInput, LoginInput, RegisterInput } from '@open-calor
 import type { WebActor } from '../policy/actors.js'
 
 export const WEB_PREFIX = 'oct_web_'
-export type WebSession = { actor: WebActor; credential: string; legacyUsername?: string }
+export type WebSession = { actor: WebActor; credential: string }
 
 export abstract class WebProvider {
   abstract signUp(input: RegisterInput): Promise<WebSession>

@@ -9,11 +9,11 @@ import {
 import { Reflector } from '@nestjs/core'
 import { type ApiScope, INSUFFICIENT_SCOPE_MESSAGE } from '@open-calorie-tracker/shared'
 import type { Request } from 'express'
-import { type Access, JwtAccess } from './jwt-access.js'
-import { allowsRoute } from './policy/actors.js'
+import { ApiKeyAccess } from './api-keys/api-key-access.js'
+import { allowsRoute, type ApiKeyActor } from './policy/actors.js'
 import { WebProvider, WEB_PREFIX, type WebSession } from './web/web-provider.js'
 
-type AuthenticatedRequest = Request & { auth?: Access }
+type AuthenticatedRequest = Request & { auth?: WebSession | { actor: ApiKeyActor } }
 
 export const bearerToken = (request: Request): string => {
   const fields = request.headersDistinct['authorization']
@@ -28,17 +28,20 @@ export const RequiresScope = Reflector.createDecorator<ApiScope>()
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
   constructor(
-    private readonly jwt: JwtAccess,
+    private readonly apiKeys: ApiKeyAccess,
     private readonly web: WebProvider,
     private readonly reflector: Reflector,
   ) {}
 
+  private async resolve(credential: string) {
+    if (credential.startsWith(WEB_PREFIX)) return this.web.resolve(credential)
+    const actor = await this.apiKeys.resolveJwt(credential)
+    return actor && { actor }
+  }
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>()
-    const credential = bearerToken(request)
-    const access = await (credential.startsWith(WEB_PREFIX)
-      ? this.web.resolve(credential)
-      : this.jwt.resolve(credential))
+    const access = await this.resolve(bearerToken(request))
     if (!access) throw new UnauthorizedException()
 
     const required = this.reflector.getAllAndOverride(RequiresScope, [
@@ -61,7 +64,7 @@ export const UserId = createParamDecorator(
 export const CurrentWebSession = createParamDecorator(
   (_data: unknown, context: ExecutionContext): WebSession => {
     const auth = context.switchToHttp().getRequest<AuthenticatedRequest>().auth
-    if (auth?.actor.kind !== 'web') throw new UnauthorizedException()
-    return { ...auth, actor: auth.actor }
+    if (auth?.actor.kind !== 'web' || !('credential' in auth)) throw new UnauthorizedException()
+    return auth
   },
 )

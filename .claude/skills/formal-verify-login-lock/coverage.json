@@ -1,12 +1,11 @@
 {
   "apps/api/src/auth/auth.controller.ts": "c0597fc70a4c1df425db36df683158bcdebdb9dd",
-  "apps/api/src/auth/auth.module.ts": "c1183126b884c4e8cfadeaff3d04c4904924f97d",
-  "apps/api/src/auth/auth.service.ts": "5d09333a2496c36fac92ef30592014c8489e68db",
+  "apps/api/src/auth/auth.module.ts": "cc4cf9312259ea968bbf2d1aa2d008d9a9967468",
+  "apps/api/src/auth/auth.service.ts": "9f22d476e15b734b8a8ddc611155730aa9989cd8",
   "apps/api/src/auth/web/better-auth/client.ts": "993b074ccb7d9d1af1524b1b12ded397b039b705",
   "apps/api/src/auth/web/better-auth/login.ts": "109eec025c513177110b9a7e32f6d549f113d23e",
   "apps/api/src/auth/web/better-auth/provider.ts": "87c05cacdc0c0bf9b6c49c94a789460b855f0de7",
-  "apps/api/src/auth/web/legacy.ts": "e16214fa004364b702fe9e553778fe2c9ea083a4",
-  "apps/api/src/auth/web/web-provider.ts": "9c0a23a2e6512f9021ba34f7396fe08544e0fc80",
+  "apps/api/src/auth/web/web-provider.ts": "913b3c01b0636d581b3582fbf755246ac354151b",
   "apps/api/src/users/users.service.ts": "a542b1dcc0ecefecb326db8d4101f9e9d4813e98",
   "packages/shared/src/auth.ts": "8afaab04e580012ebd8f83bf3235bfa7ce70c22b"
 }
