@@ -1,0 +1,103 @@
+{
+  "sha": "f15176b540f9afcbffc2e1194772f7ada3868017",
+  "started": "2026-12-14T18:16:04.210Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "encrypted-key",
+      "tag": "Before first use",
+      "call": "GET  /v1/settings/api-keys",
+      "args": "Open the same SQLite file on the new API build. The key preview is masked.",
+      "status": "The previous key is available",
+      "rows": [
+        [
+          "Issued on",
+          "ebff917"
+        ],
+        [
+          "Stored ciphertext",
+          "Unchanged"
+        ],
+        [
+          "Last use",
+          "None"
+        ]
+      ],
+      "conclusion": "The owner can still manage the original encrypted key in Settings."
+    },
+    {
+      "step": 2,
+      "source": "tool-access",
+      "tag": "Original credential",
+      "call": "POST  /v1/mcp",
+      "args": "The local client asks for available tools using the previously issued key.",
+      "status": "The API accepts the original key",
+      "rows": [
+        [
+          "Tool discovery",
+          "HTTP 200"
+        ],
+        [
+          "Tools returned",
+          "14"
+        ],
+        [
+          "Last use",
+          "Just now"
+        ]
+      ],
+      "conclusion": "Settings shows the updated timestamp. The stored ciphertext still matches."
+    },
+    {
+      "step": 3,
+      "source": "revoke",
+      "tag": "Owner action",
+      "call": "DELETE /v1/settings/api-keys/{id}",
+      "args": "Revoke the original key as its owner, then refresh Settings.",
+      "status": "The key has been removed",
+      "rows": [
+        [
+          "Revocation",
+          "HTTP 204"
+        ],
+        [
+          "Keys remaining",
+          "0"
+        ],
+        [
+          "Settings",
+          "Empty"
+        ]
+      ],
+      "conclusion": "The removed key no longer appears in the owner’s list."
+    },
+    {
+      "step": 4,
+      "source": "revoked-access",
+      "tag": "After revocation",
+      "call": "POST  /v1/mcp",
+      "args": "Try the same tool request and a fresh token exchange with the revoked key.",
+      "status": "Both requests are refused",
+      "denied": true,
+      "rows": [
+        [
+          "Tool discovery",
+          "HTTP 401"
+        ],
+        [
+          "Token exchange",
+          "HTTP 401"
+        ],
+        [
+          "Keys remaining",
+          "0"
+        ]
+      ],
+      "conclusion": "The previously working key cannot start a new request or obtain a token."
+    }
+  ],
+  "passed": true,
+  "frames": 96,
+  "finished": "2026-12-14T18:16:19.798Z"
+}

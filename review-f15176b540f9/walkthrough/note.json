@@ -1,50 +1,35 @@
 {
-  "category": "API key continuity",
-  "title": "Reuse an encrypted key across the upgrade",
-  "ui": "An existing integration should keep working. In **Settings → API keys**, its last-use time advances after a request. Removing the key cuts off new direct MCP calls.",
-  "action": "The application behavior is preserved. The first unit test caught a missing service export in the new module. The HTTP probe reused the same synthetic key across builds.",
-  "source": "AuthModule + Nest HTTP",
-  "tests": [
-    "red",
-    "green",
-    "1 failed",
-    "1 passed"
-  ],
+  "title": "Use and revoke an existing key after the upgrade",
+  "ui": "In Settings, the original integration remains listed. The local test client uses its encrypted key, and the last-used time changes. The browser never displays a credential value.",
+  "action": "Watch the key disappear after revocation. The next exchange and direct MCP request both return 401. The service moved into AuthModule without changing the encrypted value.",
   "links": [
     [
-      "Prior key",
-      "probes/continuity-before.json"
+      "Recorded actions",
+      "walkthrough/trace.json"
     ],
     [
-      "Upgrade trace",
+      "Upgrade checks",
       "probes/continuity-after.json"
-    ],
-    [
-      "Failing test",
-      "tdd/red.log"
-    ],
-    [
-      "Passing test",
-      "tdd/green.log"
-    ]
-  ],
-  "rows": [
-    [
-      "List the earlier key in Settings",
-      "200",
-      "A key encrypted on the previous build remains readable with its existing owner."
-    ],
-    [
-      "Use it on POST /v1/mcp",
-      "14 tools",
-      "The direct request succeeds and the last-use timestamp changes in Settings."
-    ],
-    [
-      "Revoke the key and repeat the request",
-      "401",
-      "The same credential no longer grants direct access. The exercise uses a disposable database."
     ]
   ],
   "head": "f15176b540f9afcbffc2e1194772f7ada3868017",
-  "kind": "Visual summary of recorded test results. No application UI is simulated."
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Use and revoke an existing key after the upgrade",
+    "ui": "In Settings, the original integration remains listed. The local test client uses its encrypted key, and the last-used time changes. The browser never displays a credential value.",
+    "action": "Watch the key disappear after revocation. The next exchange and direct MCP request both return 401. The service moved into AuthModule without changing the encrypted value.",
+    "movie": "focus-ui/focus.mp4",
+    "first": "focus-ui/01-encrypted-key.png",
+    "last": "focus-ui/04-revoked-access.png",
+    "links": [
+      [
+        "Recorded actions",
+        "walkthrough/trace.json"
+      ],
+      [
+        "Upgrade checks",
+        "probes/continuity-after.json"
+      ]
+    ]
+  }
 }
