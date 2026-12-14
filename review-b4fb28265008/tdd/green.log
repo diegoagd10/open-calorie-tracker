@@ -1,0 +1,20 @@
+2026-12-14T17:38:56+00:00
+Head b4fb28265008fea13cf2a7965a449526582babe6
+d36f71ea97ed69358e1963c6f99212d8eadbda01
+6ca4cfab0d35576370476613dc8b9a603bd0784b
+pnpm --filter api exec vp test run src/app.spec.ts test/oauth-http.e2e-spec.ts --reporter=verbose
+RUN  v5.1.2 <checkout>/apps/api
+✓ src/app.spec.ts > registers OAuth middleware before the Nest parsers when opted in 46ms
+✓ test/oauth-http.e2e-spec.ts > OAuth test bootstrap > returns only configured discovery data and uses the same root resource alias 144ms
+✓ test/oauth-http.e2e-spec.ts > OAuth test bootstrap > rejects unexpected methods and duplicate, oversized or mislabelled parameters before SDK calls 64ms
+✓ test/oauth-http.e2e-spec.ts > OAuth test bootstrap > never exposes these surfaces while disabled 25ms
+✓ test/oauth-http.e2e-spec.ts > OAuth test bootstrap > preserves state and issuer on a noninteractive failure and rejects crossed callback locally 50ms
+✓ test/oauth-http.e2e-spec.ts > keeps browser confirmation tied to one intention, with clean redirects and no public session 108ms
+✓ test/oauth-http.e2e-spec.ts > resolves the same trusted proxy IP as login without accepting a forged earlier hop 160ms
+✓ test/oauth-http.e2e-spec.ts > limits repeated requests by proxy IP and keeps malformed values out of errors and logs 104ms
+✓ test/oauth-http.e2e-spec.ts > denies body confusion and malformed percent-encoding before contacting either client 48ms
+Test Files  2 passed (2)
+Tests  9 passed (9)
+Start at  12:38:57
+Duration  1.23s (import 50%, tests 45%, transform 5%)
+Exit 0

@@ -1,0 +1,26 @@
+{
+  "phase": "Isolated Chromium prototype, internal TLS proxy, synthetic denial with blocked egress and intercepted callback. No credentials entered.",
+  "results": {
+    "no-referrer at page": {
+      "submitOrigin": "opaque",
+      "status": 400,
+      "referrerToLocalApi": "absent",
+      "callback": false,
+      "referrerToSimulatedCallback": null
+    },
+    "same-origin on form element alone": {
+      "submitOrigin": "opaque",
+      "status": 400,
+      "referrerToLocalApi": "absent",
+      "callback": false,
+      "referrerToSimulatedCallback": null
+    },
+    "same-origin on clean page": {
+      "submitOrigin": "exact",
+      "status": 303,
+      "referrerToLocalApi": "clean /connect",
+      "callback": true,
+      "referrerToSimulatedCallback": false
+    }
+  }
+}

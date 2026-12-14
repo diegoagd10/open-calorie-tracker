@@ -1,0 +1,16 @@
+2026-12-14T17:38:58+00:00
+Head b4fb28265008fea13cf2a7965a449526582babe6
+d36f71ea97ed69358e1963c6f99212d8eadbda01
+6ca4cfab0d35576370476613dc8b9a603bd0784b
+pnpm --filter api exec vp test run src/auth/oauth/http/rate-limit.spec.ts test/oauth-flow.e2e-spec.ts --reporter=verbose
+RUN  v5.1.2 <checkout>/apps/api
+✓ src/auth/oauth/http/rate-limit.spec.ts > limits requests by a bounded key for a minute without resetting a busy peer 1ms
+✓ src/auth/oauth/http/rate-limit.spec.ts > refuses new keys rather than evicting busy peers until their windows close 14ms
+✓ test/oauth-flow.e2e-spec.ts > connects, refreshes and revokes Claude through only the public routes 250ms
+✓ test/oauth-flow.e2e-spec.ts > connects, refreshes and revokes ChatGPT through only the public routes 146ms
+✓ test/oauth-flow.e2e-spec.ts > uses the configured read-only mode throughout a full authorization and exchange 98ms
+Test Files  2 passed (2)
+Tests  5 passed (5)
+Start at  12:38:58
+Duration  1.01s (tests 52%, import 41%, transform 6%, worker 1%)
+Exit 0

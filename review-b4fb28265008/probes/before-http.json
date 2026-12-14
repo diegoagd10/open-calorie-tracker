@@ -1,0 +1,53 @@
+{
+  "sha": "8a94dec5312221f2e0a249a616146c3cebc402de",
+  "started": "2026-12-14T17:36:36.628Z",
+  "checks": [
+    {
+      "method": "GET",
+      "path": "/.well-known/oauth-protected-resource/mcp",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/.well-known/oauth-protected-resource",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/.well-known/oauth-authorization-server/api/auth",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/connect",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/oauth2/authorize",
+      "status": 404
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/oauth2/token",
+      "status": 404
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/oauth2/revoke",
+      "status": 404
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/oauth2/register",
+      "status": 404
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/oauth2/introspect",
+      "status": 404
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-14T17:36:37.126Z"
+}

@@ -1,0 +1,45 @@
+2026-12-14T17:36:52+00:00
+Head 8a94dec5312221f2e0a249a616146c3cebc402de
+d36f71ea97ed69358e1963c6f99212d8eadbda01
+6ca4cfab0d35576370476613dc8b9a603bd0784b
+pnpm --filter api exec vp test run src/app.spec.ts test/oauth-http.e2e-spec.ts --reporter=verbose
+RUN  v5.1.2 <checkout>/apps/api
+× src/app.spec.ts > registers OAuth middleware before the Nest parsers when opted in 39ms
+× test/oauth-http.e2e-spec.ts > OAuth test bootstrap > returns only configured discovery data and uses the same root resource alias 127ms
+× test/oauth-http.e2e-spec.ts > OAuth test bootstrap > rejects unexpected methods and duplicate, oversized or mislabelled parameters before SDK calls 47ms
+✓ test/oauth-http.e2e-spec.ts > OAuth test bootstrap > never exposes these surfaces while disabled 28ms
+× test/oauth-http.e2e-spec.ts > OAuth test bootstrap > preserves state and issuer on a noninteractive failure and rejects crossed callback locally 46ms
+× test/oauth-http.e2e-spec.ts > keeps browser confirmation tied to one intention, with clean redirects and no public session 43ms
+× test/oauth-http.e2e-spec.ts > resolves the same trusted proxy IP as login without accepting a forged earlier hop 45ms
+× test/oauth-http.e2e-spec.ts > limits repeated requests by proxy IP and keeps malformed values out of errors and logs 38ms
+× test/oauth-http.e2e-spec.ts > denies body confusion and malformed percent-encoding before contacting either client 41ms
+FAIL  src/app.spec.ts > registers OAuth middleware before the Nest parsers when opted in
+AssertionError: expected "use" to be called with arguments: [ Any<Function> ]
+❯ src/app.spec.ts:24:19
+FAIL  test/oauth-http.e2e-spec.ts > OAuth test bootstrap > returns only configured discovery data and uses the same root resource alias
+Error: expected 200 "OK", got 404 "Not Found"
+❯ test/oauth-http.e2e-spec.ts:76:8
+FAIL  test/oauth-http.e2e-spec.ts > OAuth test bootstrap > rejects unexpected methods and duplicate, oversized or mislabelled parameters before SDK calls
+Error: expected 405 "Method Not Allowed", got 404 "Not Found"
+❯ test/oauth-http.e2e-spec.ts:104:31
+FAIL  test/oauth-http.e2e-spec.ts > OAuth test bootstrap > preserves state and issuer on a noninteractive failure and rejects crossed callback locally
+Error: expected 303 "See Other", got 404 "Not Found"
+❯ test/oauth-http.e2e-spec.ts:147:58
+FAIL  test/oauth-http.e2e-spec.ts > keeps browser confirmation tied to one intention, with clean redirects and no public session
+Error: expected 303 "See Other", got 404 "Not Found"
+❯ begin test/oauth-http.e2e-spec.ts:166:8
+❯ test/oauth-http.e2e-spec.ts:189:19
+FAIL  test/oauth-http.e2e-spec.ts > resolves the same trusted proxy IP as login without accepting a forged earlier hop
+Error: expected 303 "See Other", got 404 "Not Found"
+❯ test/oauth-http.e2e-spec.ts:236:53
+FAIL  test/oauth-http.e2e-spec.ts > limits repeated requests by proxy IP and keeps malformed values out of errors and logs
+Error: expected 400 "Bad Request", got 404 "Not Found"
+❯ test/oauth-http.e2e-spec.ts:267:8
+FAIL  test/oauth-http.e2e-spec.ts > denies body confusion and malformed percent-encoding before contacting either client
+Error: expected 400 "Bad Request", got 404 "Not Found"
+❯ test/oauth-http.e2e-spec.ts:284:34
+Test Files  2 failed (2)
+Tests  8 failed | 1 passed (9)
+Start at  12:36:52
+Duration  1.07s (import 49%, tests 28%, transform 22%)
+Exit 1

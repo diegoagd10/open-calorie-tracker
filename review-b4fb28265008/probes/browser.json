@@ -1,0 +1,120 @@
+{
+  "sha": "b4fb28265008fea13cf2a7965a449526582babe6",
+  "started": "2026-12-14T17:38:59.743Z",
+  "description": "Isolated Chromium, loopback HTTPS proxy, synthetic SQLite accounts, SDK metadata fixtures. External DNS and proxy blocked. Simulated client callbacks intercepted before the network.",
+  "checks": [
+    {
+      "client": "Claude",
+      "decision": "deny",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": false,
+        "denied": true,
+        "fields": 3
+      },
+      "cleared": true
+    },
+    {
+      "client": "Claude",
+      "decision": "approve",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": true,
+        "denied": false,
+        "fields": 3
+      },
+      "cleared": true
+    },
+    {
+      "client": "ChatGPT",
+      "decision": "deny",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": false,
+        "denied": true,
+        "fields": 3
+      },
+      "cleared": true
+    },
+    {
+      "client": "ChatGPT",
+      "decision": "approve",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": true,
+        "denied": false,
+        "fields": 3
+      },
+      "cleared": true
+    },
+    {
+      "client": "ChatGPT",
+      "decision": "deny",
+      "callback": {
+        "referrer": false,
+        "verified": true,
+        "code": false,
+        "denied": true,
+        "fields": 3
+      },
+      "cleared": true
+    }
+  ],
+  "passed": true,
+  "staleTabRejected": true,
+  "browserPosts": [
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 400
+    },
+    {
+      "method": "POST",
+      "referer": "clean",
+      "site": "same-origin",
+      "route": "/connect",
+      "origin": "exact",
+      "status": 303
+    }
+  ],
+  "finished": "2026-12-14T17:39:01.074Z"
+}
