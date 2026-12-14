@@ -6,7 +6,7 @@ import { profiles } from '../../../apps/api/src/auth/oauth/clients.ts'
 const guide = new URL('../../../docs/connect-chatgpt.md', import.meta.url)
 const recipe = new URL('./features/chatgpt.md', import.meta.url)
 
-test('the ChatGPT setup example matches the client accepted by the issuer', async () => {
+await test('the ChatGPT setup example matches the client accepted by the issuer', async () => {
   const profile = profiles.find((client) => client.name === 'ChatGPT')
   assert.ok(profile)
   const page = await readFile(guide, 'utf8')
@@ -19,7 +19,7 @@ test('the ChatGPT setup example matches the client accepted by the issuer', asyn
   })
 })
 
-test('the ChatGPT rehearsal links to the setup guide and exercises owner settings', async () => {
+await test('the ChatGPT rehearsal links to the setup guide and exercises owner settings', async () => {
   const instructions = await readFile(recipe, 'utf8')
   const relative = instructions.match(/\]\(([^)]+connect-chatgpt\.md)\)/)?.[1]
   assert.ok(relative)
