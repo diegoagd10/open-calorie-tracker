@@ -13,6 +13,31 @@ const { proxyUrl: PROXY_URL, webUrl: WEB_URL } = SEEDED
 
 const LOGOUT_URL = `${WEB_URL}/api/logout`
 
+it('summarizes a session cookie without exposing its value', async () => {
+  const context = {
+    cookies: async () => [
+      {
+        name: 'access_token',
+        value: 'synthetic-marker',
+        domain: 'localhost',
+        path: '/',
+        expires: 1_800_000_000,
+        httpOnly: true,
+        secure: true,
+        sameSite: 'Strict' as const,
+      },
+    ],
+  }
+
+  expect(await sessionCookie(context)).toEqual({
+    path: '/',
+    expires: 1_800_000_000,
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Strict',
+  })
+})
+
 describe('Log out (e2e)', () => {
   let browser: Browser
   let database: Database
