@@ -12,6 +12,7 @@ import { AuthService } from './auth.service.js'
 import { JwtAccess } from './jwt-access.js'
 import { OAuthAccess } from './oauth/access.js'
 import { OAuthTokens } from './oauth/tokens.js'
+import { OAuthMode } from './oauth/mode.js'
 import { OAuthRuntime } from './oauth/runtime.js'
 import { BetterAuthWebProvider } from './web/better-auth/provider.js'
 import { withLegacySessions } from './web/legacy.js'
@@ -22,6 +23,7 @@ import { WebProvider } from './web/web-provider.js'
   controllers: [AuthController],
   providers: [
     OAuthRuntime,
+    OAuthMode,
     OAuthAccess,
     OAuthTokens,
     AuthService,

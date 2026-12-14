@@ -23,7 +23,7 @@ The model considers one owner and one client, two approvals and one rotation per
 - **Disconnect** uses the authenticated owner and grant ID. **Restart** reopens the same database. If a reply is in flight, the original request stays alive until its answer is checked.
 - **Deliver** releases a paused introspection result. The caller must check current authorization between receiving that result and returning tokens. Every state compares the pending reply, active grant, approval count and revision.
 
-The replay uses the Claude client profile and local metadata fixtures. The API tests cover ChatGPT signatures, both clients, scope and audience checks, concurrent renewals, interrupted cleanup and cross-client revocation. This model excludes public HTTP routing, client networks, and multiple application instances.
+The replay uses the Claude client profile and local metadata fixtures. The API tests cover ChatGPT signatures, both clients, scope and audience checks, concurrent renewals, interrupted cleanup and cross-client revocation. Read-mode startup closes higher grants through the same disconnect transition. The mode tests cover removal of pending write approvals and signed requests across a restart. This model excludes public HTTP routing, client networks, and multiple application instances.
 
 ## Diagnose and update
 

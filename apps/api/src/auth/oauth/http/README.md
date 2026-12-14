@@ -1,7 +1,7 @@
 # OAuth HTTP adapter
 
 Mount the middleware after configuring Express trust proxy and before Nest initializes its
-body parsers. The test bootstrap opts in explicitly. Only the listed paths and HTTP methods
+body parsers. The API registers both OAuth and MCP in read and append modes. Both stay off by default. Only the listed paths and HTTP methods
 are accepted. All URLs come from the configured origin and the two client profiles.
 
 The consent page has the clean URL `/connect` and rejects query parameters. Its HTML uses
@@ -15,3 +15,11 @@ Local HTTPS tests verified the simulated client callback received no Referer hea
 Each API process limits traffic to 120 requests per IP and 600 requests per client in a
 minute. Each limit tracks up to 4,096 keys. When full, it rejects new keys until a window
 expires. URL-encoded request bodies and authorization queries are limited to 16 KiB.
+
+## Mode changes
+
+When starting in read mode, the API retires grants, pending approvals and unfinished
+requests that include write permission before accepting requests. Read-only connections
+remain valid. Switching back to append mode requires a fresh approval to log food.
+Turning the endpoints off leaves connection management available to the owner. During
+an emergency, keep the endpoints closed and revoke all affected connections separately.

@@ -1,5 +1,5 @@
 import type { OAuthConsent } from '../consent/consent.js'
-
+import { consentStyle } from './style.js'
 export type Intent = Awaited<ReturnType<OAuthConsent['inspect']>>
 const escape = (value: string) =>
   value
@@ -9,10 +9,23 @@ const escape = (value: string) =>
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;')
 
-export const consentView = ({ client, scopes }: Intent, csrf: string, status: number) => {
+const option = (
+  field: 'append' | 'offline',
+  title: string,
+  detail: string,
+  checked: boolean,
+) => `<label class="permission">
+<span><strong>${title}</strong><small>${detail}</small></span>
+<input type="checkbox" name="${field}" value="yes"${checked ? ' checked' : ''}>
+</label>`
+
+export const consentView = (
+  { client, scopes }: Intent,
+  csrf: string,
+  status: number,
+  selected: readonly string[] = ['meals:read', 'offline_access'],
+) => {
   const name = escape(client.name)
-  const append = scopes.includes('meals:append')
-  const offline = scopes.includes('offline_access')
   const message =
     status === 401
       ? 'Check your username and password.'
@@ -21,23 +34,47 @@ export const consentView = ({ client, scopes }: Intent, csrf: string, status: nu
         : status === 429
           ? 'Please wait and try again.'
           : ''
+  const append = scopes.includes('meals:append')
+    ? option(
+        'append',
+        'Log food',
+        'Add food entries and create serving sizes. Existing entries cannot be edited or deleted.',
+        selected.includes('meals:append'),
+      )
+    : ''
+  const offline = scopes.includes('offline_access')
+    ? option(
+        'offline',
+        'Stay connected',
+        'Allow access while you’re away for up to 30 days.',
+        selected.includes('offline_access'),
+      )
+    : ''
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect ${name} to Open Calorie Tracker</title></head><body><main>
-<h1>Connect ${name}</h1>
-<p>${name} can read your meals and individual food entries.</p>
-<p>After your first successful connection, ${name} will replace any previous connection to this account. You can disconnect it in Settings.</p>
-<p>You will return to ${escape(client.redirectUri)}.</p>
-${message ? '<p role="alert">' + message + '</p>' : ''}
-<form action="/connect" method="post">
+<title>Connect ${name} to Open Calorie Tracker</title><style>${consentStyle}</style></head>
+<body><main>
+<header><span aria-hidden="true">OC</span>Open Calorie Tracker</header>
+<form action="/connect" method="post" aria-labelledby="title">
+<h1 id="title">Connect ${name}</h1>
+<p>Choose what ${name} can do with your food log.</p>
 <input type="hidden" name="csrf" value="${escape(csrf)}">
-${append ? '<p><label><input type="checkbox" name="append" value="yes"> Allow logging new food entries. This can also create serving sizes.</label></p>' : ''}
-${offline ? '<p><label><input type="checkbox" name="offline" value="yes" checked> Allow access while you are away for up to 30 days.</label></p>' : ''}
-<p><label>Username <input name="username" autocomplete="username" required></label></p>
-<p><label>Password <input type="password" name="password" autocomplete="current-password" required></label></p>
+<fieldset><legend>Permissions</legend>
+<div class="permission"><span><strong>Read meals</strong><small>View your meals and individual food entries.</small></span><span class="required">Required</span></div>
+${append}${offline}
+</fieldset>
+<p class="note">Connecting replaces any previous ${name} connection. You can disconnect anytime in Settings.</p>
+<details${message ? ' open' : ''}>
+<summary><span class="start">Continue to sign in</span><span class="edit">Review permissions</span></summary>
+${message ? '<p role="alert">' + message + '</p>' : ''}
+<label>Username<input name="username" autocapitalize="none" autocomplete="username" required></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" required></label>
 <button type="submit" name="decision" value="allow">Connect ${name}</button>
-<button type="submit" name="decision" value="deny" formnovalidate>Cancel</button>
+</details>
+<button type="submit" form="cancel" name="decision" value="deny">Cancel</button>
 </form>
-<p>New approvals expire after 30 days. This request expires in five minutes.</p>
+<form id="cancel" hidden action="/connect" method="post"><input type="hidden" name="csrf" value="${escape(csrf)}"></form>
+<footer><span>You’ll return to ${escape(client.redirectUri)}</span>
+Your connection expires after 30 days. This request is valid for five minutes.</footer>
 </main></body></html>`
 }
