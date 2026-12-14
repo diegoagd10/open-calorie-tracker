@@ -76,7 +76,10 @@ describe('database scripts (e2e)', () => {
     await rm(dataDir, { recursive: true, force: true })
   })
 
-  const run = (script: 'seed' | 'reset' | 'cutover', env: Record<string, string> = {}) =>
+  const run = (
+    script: 'seed' | 'reset' | 'cutover' | 'provision-reader',
+    env: Record<string, string> = {},
+  ) =>
     exec(['node', `${BUILD_DIR}/${script}`], {
       OCT_WEB_SECRET: TEST_ENV.OCT_WEB_SECRET,
       DATABASE_URL: databaseUrl,
@@ -331,6 +334,49 @@ describe('database scripts (e2e)', () => {
       } finally {
         check.close()
       }
+    })
+  })
+
+  describe('private OAuth reader provisioning', () => {
+    const key = () => randomBytes(32).toString('hex')
+    const prepare = () => ({
+      ...TEST_ENV,
+      DATABASE_URL: databaseUrl,
+      OCT_PUBLIC_API_ORIGIN: 'https://oct.invalid',
+      OCT_ISSUER_SECRET: key(),
+      OCT_TOKEN_HASH_KEY: key(),
+      OCT_READER_FILE: join(dataDir, 'reader.json'),
+    })
+    it('registers once and only writes the credential to owner-private deployment state', async () => {
+      const env = prepare()
+      const initial = await run('provision-reader', env)
+      const material = await readFile(env.OCT_READER_FILE)
+      expect((await stat(env.OCT_READER_FILE)).mode & 0o777).toBe(0o600)
+      const repeated = await run('provision-reader', env)
+      expect((await readFile(env.OCT_READER_FILE)).equals(material)).toBe(true)
+      for (const { stdout, stderr } of [initial, repeated]) {
+        expect(stdout.trim() === 'OAuth reader verified').toBe(true)
+        expect(stderr.length).toBe(0)
+      }
+      const database = await Database.connect(databaseUrl, env.OCT_WEB_SECRET)
+      try {
+        expect(
+          await database.db.get(sql`SELECT
+          (SELECT count(*) FROM issuer_oauth_client) AS clients,
+          (SELECT count(*) FROM issuer_oauth_client_resource) AS links,
+          (SELECT count(*) FROM issuer_user) AS subjects,
+          (SELECT count(*) FROM users) AS owners`),
+        ).toEqual({ clients: 1, links: 1, subjects: 0, owners: 0 })
+      } finally {
+        database.close()
+      }
+    })
+    it('never prints issuer inputs or SQL when deployment state is invalid', async () => {
+      const env = prepare()
+      await writeFile(env.OCT_READER_FILE, env.OCT_ISSUER_SECRET, { mode: 0o600 })
+      const failure: unknown = await run('provision-reader', env).catch((error: unknown) => error)
+      expect(stderrOf(failure).trim() === 'OAuth reader provisioning failed').toBe(true)
+      expect((await readFile(env.OCT_READER_FILE, 'utf8')) === env.OCT_ISSUER_SECRET).toBe(true)
     })
   })
 
