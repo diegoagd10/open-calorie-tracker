@@ -213,9 +213,11 @@ Cada sección delimita los archivos y el resultado de **un** PR. `A` designa `ap
 - [ ] Ejecutar la [matriz alojada](checks.md) desde ChatGPT. Confirmar `iss`, aserción, respuesta a desafío, lectura reducida, nueva vinculación para alta confirmada, refresh y revocación en ambos modos.
 - [ ] Rendimiento O y B. Quitar instalación de prueba y revocar su conexión.
 
-### P28 · Cerrar la migración · Revisión
+### P28 · Verificar el resultado y eliminar el plan y el ADR 0005 · Revisión
 
-- [ ] Tras P26 y P27. `README.md`, `deploy/README.md` y matriz de aceptación con enlaces a evidencia.
-- [ ] Dejar guía de elección y vuelta atrás. Exigir cuatro combinaciones web/cliente aprobadas, verificación de continuidad de claves y decisión explícita del operador sobre activación.
+- [ ] Tras P26 y P27. Registrar en el cuerpo del PR de cierre la matriz de las cuatro combinaciones de proveedor y cliente, con enlaces a la evidencia de cada una. Si falla una celda, detener el cierre y la activación.
 - [ ] En ensayo final mantener ambos conectores activos, cambiar de proveedor y volver. Conservar sus accesos, claves, JWT de API, datos y PHC. Revocar uno y comprobar el otro. Repetir `append → read → off`.
-- [ ] Rendimiento L, K, M, S, O, G, B y D. Si falla una celda, detener activación. Integrar este documento no cambia producción.
+- [ ] Rendimiento L, K, M, S, O, G, B y D. Ejecutar las sondas de `checks.md` antes de retirar el plan y adjuntar los resultados al PR. La activación en producción requiere una decisión explícita del operador.
+- [ ] Confirmar que las pruebas automatizadas cubren los contratos de acceso, permisos y revocación. Al terminar, **el código es la fuente de verdad del comportamiento**. Limitar `README.md` y `deploy/README.md` a instrucciones de uso, configuración y recuperación. Evitar duplicar la arquitectura o los contratos.
+- [ ] Eliminar `docs/adr/0005-authentication-and-authorization.md` y los cuatro archivos de `docs/plans/auth/` (`README.md`, `oauth.md`, `checks.md` y `lab.md`). Retirar los enlaces a esos documentos sin afectar a otros ADR ni a otros planes.
+- [ ] En el commit final, comprobar que `git ls-files -- docs/adr/0005-authentication-and-authorization.md docs/plans/auth/` no devuelve archivos y que `git grep -nE '0005-authentication-and-authorization|ADR 0005|plans/auth/'` no encuentra referencias. Validar los enlaces relativos restantes y repetir las verificaciones del repositorio sin los documentos temporales.

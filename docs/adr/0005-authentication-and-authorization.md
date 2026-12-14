@@ -1,6 +1,8 @@
 # ADR 0005. Autenticación y autorización de OCT
 
-**Propuesta · diciembre de 2026.** El propietario podrá cambiar entre el acceso manual y Better Auth sin mover sus datos ni volver a emitir las claves de sus integraciones. Podrá conectar Claude y ChatGPT por separado, limitar lo que pueden hacer y desconectar uno sin afectar al otro.
+**Propuesta temporal · diciembre de 2026.** P28 elimina este ADR junto con el plan de migración.
+
+El propietario podrá cambiar entre el acceso manual y Better Auth sin mover sus datos ni volver a emitir las claves de sus integraciones. Podrá conectar Claude y ChatGPT por separado, limitar lo que pueden hacer y desconectar uno sin afectar al otro.
 
 [Plan de entrega](../plans/auth/README.md) · [Contrato OAuth](../plans/auth/oauth.md) · [Pruebas y operación](../plans/auth/checks.md) · [Prototipos](../plans/auth/lab.md)
 
