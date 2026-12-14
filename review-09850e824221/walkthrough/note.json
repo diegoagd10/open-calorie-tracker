@@ -1,0 +1,58 @@
+{
+  "category": "Bridge image",
+  "title": "Restart one API image on both database layouts",
+  "ui": "The three Settings screenshots deliberately look alike. The same owner should reach that page before conversion, after conversion and after changing the password.",
+  "action": "The preview shows the measured account and session counts that the page cannot display. The local bridge retained the diary, integration key and current password through restart.",
+  "source": "Bridge · same Docker image",
+  "tests": [
+    "red",
+    "green",
+    "21 failed",
+    "39 passed"
+  ],
+  "links": [
+    [
+      "Original Settings",
+      "bridge-shots/manual.png"
+    ],
+    [
+      "Converted Settings",
+      "bridge-shots/converted.png"
+    ],
+    [
+      "Changed password",
+      "bridge-shots/changed.png"
+    ],
+    [
+      "Restart events",
+      "probes/bridge-docker.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Open the original database",
+      "1 owner · 0 native accounts",
+      "The bridge serves the original login system before conversion. A doctor check opens and ends a session."
+    ],
+    [
+      "Convert the test copy and restart",
+      "1 owner · 1 native account",
+      "The same image now reads the converted account and the saved water entry. No session is left open by the check."
+    ],
+    [
+      "Change the password and restart again",
+      "Old password rejected",
+      "The new password and latest diary writes survive. The existing API key and MCP access still work."
+    ]
+  ],
+  "head": "09850e82422107b1c155bf85b31467e882b1f89c",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
