@@ -1,0 +1,55 @@
+{
+  "category": "Documentation",
+  "title": "Find the setup guides after retiring the plan",
+  "ui": "This draft changes documentation only. Follow the Claude and ChatGPT links in the main README and the first-upgrade instructions in the deployment guide. The running diary is unchanged.",
+  "action": "The inventory and link checks run against the actual Git tree. New and converted owners passed local rehearsals. Real hosted clients and production sign-in evidence remain pending.",
+  "source": "Git inventory and relative links",
+  "tests": [
+    "red",
+    "green",
+    "fail 4",
+    "pass 5"
+  ],
+  "links": [
+    [
+      "Document test",
+      "tdd/retirement.test.mjs"
+    ],
+    [
+      "New owner",
+      "probes/compat-after-fresh.json"
+    ],
+    [
+      "Migrated owner",
+      "probes/compat-after-migrated.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Before · temporary files",
+      "5 files",
+      "One decision record and four planning documents remain on the parent. Four document checks fail.",
+      "red"
+    ],
+    [
+      "After · follow the links",
+      "38 links",
+      "The five temporary files and their references are gone on this branch. All checked links still resolve."
+    ],
+    [
+      "Operational acceptance",
+      "On hold",
+      "Two local client profiles passed on new and migrated accounts. The live trials and production records are pending."
+    ]
+  ],
+  "head": "1edaa612f9a4f4aa2f92d0994df2e033e4ff014e",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
