@@ -85,6 +85,13 @@
       "when": 1797265073713,
       "tag": "0011_convert_web",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797267902841,
+      "tag": "0012_issuer_storage",
+      "breakpoints": true
     }
   ]
 }
