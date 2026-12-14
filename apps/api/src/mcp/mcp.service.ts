@@ -22,7 +22,7 @@ import {
   waterEntrySchema,
 } from '@open-calorie-tracker/shared'
 import { z } from 'zod'
-import type { TokenSubject } from '../auth/auth.service.js'
+import { type ApiKeyActor, allowsTool } from '../auth/policy/actors.js'
 import { DailyLogService } from '../daily-log/daily-log.service.js'
 import { dayQuerySchema } from '../daily-log/day.js'
 import { FoodEntriesService } from '../food-entries/food-entries.service.js'
@@ -219,8 +219,8 @@ export class McpService {
     ]
   }
 
-  serverFor({ userId, scopes = [] }: TokenSubject): Server {
-    const allowed = (tool: Tool) => tool.scopes.every((scope) => scopes.includes(scope))
+  serverFor(actor: ApiKeyActor): Server {
+    const allowed = (tool: Tool) => allowsTool(actor, tool.scopes)
     const server = new Server(
       { name: 'open-calorie-tracker', version: '0.0.1' },
       { capabilities: { tools: {} } },
@@ -247,7 +247,7 @@ export class McpService {
       }
 
       try {
-        return textOf(await tool.run(userId, parsed.data as never))
+        return textOf(await tool.run(actor.userId, parsed.data as never))
       } catch (error) {
         if (error instanceof GoneException) return errorOf(ENTRY_DELETED_MESSAGE)
         if (error instanceof NotFoundException) {
