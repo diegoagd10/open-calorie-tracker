@@ -1,0 +1,43 @@
+{
+  "title": "Watch a legacy web session expire",
+  "ui": "The previous release shows the diary one second before the cutoff and requests sign-in at the deadline. The candidate refuses a signed web JWT even before expiry. Signing in with Better Auth opens the same diary.",
+  "action": "Watch the session result beside the live diary. The test clock advances on an isolated API. Operators must still verify 30 elapsed days on every served installation.",
+  "links": [
+    [
+      "Clock and steps",
+      "focus-ui/report.json"
+    ],
+    [
+      "Rollback",
+      "probes/compat-retirement.json"
+    ],
+    [
+      "First upgrade",
+      "probes/compat-late.json"
+    ]
+  ],
+  "head": "d377d12fadd35b6e42be5815df5435bce301a459",
+  "kind": "Recorded Chromium views on synthetic data",
+  "source": {
+    "title": "Watch a legacy web session expire",
+    "ui": "The previous release shows the diary one second before the cutoff and requests sign-in at the deadline. The candidate refuses a signed web JWT even before expiry. Signing in with Better Auth opens the same diary.",
+    "action": "Watch the session result beside the live diary. The test clock advances on an isolated API. Operators must still verify 30 elapsed days on every served installation.",
+    "movie": "focus-ui/focus.mp4",
+    "first": "focus-ui/01-last-second.png",
+    "last": "focus-ui/04-native-session.png",
+    "links": [
+      [
+        "Clock and steps",
+        "focus-ui/report.json"
+      ],
+      [
+        "Rollback",
+        "probes/compat-retirement.json"
+      ],
+      [
+        "First upgrade",
+        "probes/compat-late.json"
+      ]
+    ]
+  }
+}
