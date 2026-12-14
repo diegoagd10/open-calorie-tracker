@@ -1,0 +1,6 @@
+567bca8cfa168ada4c3538364d8111626dcc12be 2026-12-14T10:43:29-05:00 test(auth): require AuthModule to export the key service to consumers
+f15176b540f9afcbffc2e1194772f7ada3868017 2026-12-14T10:46:20-05:00 refactor(auth): provide ApiKeysService from AuthModule
+
+The failing test and the passing test differ only in the service import.
+100644 blob f8b1779df758d00470aa70b110f75ad35d076e65	apps/api/src/auth/api-keys/api-keys.service.spec.ts
+100644 blob 02b797c78bd11b99038b643efea9f70d4abf4bd1	apps/api/src/auth/api-keys/api-keys.service.spec.ts

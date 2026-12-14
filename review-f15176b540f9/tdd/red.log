@@ -1,0 +1,40 @@
+2026-12-14T10:43:14-05:00
+Base ebff917a23db538f572ef0a001397f81ed1fbd92
+Test blob f8b1779df758d00470aa70b110f75ad35d076e65
+pnpm --filter api exec vp test run src/auth/api-keys/api-keys.service.spec.ts
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ❯ src/auth/api-keys/api-keys.service.spec.ts (1 test | 1 failed) 15ms
+   × lets an AuthModule consumer read an encrypted key and identify its owner until expiry 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/auth/api-keys/api-keys.service.spec.ts > lets an AuthModule consumer read an encrypted key and identify its owner until expiry
+Error: Nest can't resolve dependencies of the keys (?). Please make sure that the argument ApiKeysService at index [0] is available in the RootTestModule module.
+
+Potential solutions:
+- Is RootTestModule a valid NestJS module?
+- If ApiKeysService is a provider, is it part of the current RootTestModule?
+- If ApiKeysService is exported from a separate @Module, is that module imported within RootTestModule?
+  @Module({
+    imports: [ /* the Module containing ApiKeysService */ ]
+  })
+
+For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+ ❯ TestingInjector.lookupComponentInParentModules ../../node_modules/.pnpm/@nestjs+core@12.6.3_@nestjs+common@12.6.3_reflect-metadata@0.2.2_rxjs@7.8.2_supports-co_e0124341682ccf5ef556f73492abc1aa/node_modules/@nestjs/core/injector/injector.js:473:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  10:43:15
+   Duration  457ms (import 59%, transform 36%, tests 4%, worker 2%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in ~/.codex/worktrees/oct-auth-p03/
+  │ open-calorie-tracker/apps/api
+
+Exit 1

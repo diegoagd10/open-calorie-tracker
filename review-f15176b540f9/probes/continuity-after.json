@@ -1,0 +1,40 @@
+{
+  "commit": "f15176b540f9afcbffc2e1194772f7ada3868017",
+  "at": "2026-12-14T15:46:22.798Z",
+  "events": [
+    {
+      "method": "POST",
+      "path": "/v1/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/settings/api-keys",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/settings/api-keys",
+      "status": 200
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/settings/api-keys/3",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "path": "/v1/mcp",
+      "status": 401
+    }
+  ],
+  "listedPriorKey": true,
+  "mcpTools": 14,
+  "lastUsedAtUpdated": true,
+  "revoked": true
+}

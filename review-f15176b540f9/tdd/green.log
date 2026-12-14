@@ -1,0 +1,14 @@
+2026-12-14T10:44:28-05:00
+Test first commit 567bca8cfa168ada4c3538364d8111626dcc12be
+Test blob 02b797c78bd11b99038b643efea9f70d4abf4bd1
+pnpm --filter api exec vp test run src/auth/api-keys/api-keys.service.spec.ts
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:44:28
+   Duration  668ms (import 59%, tests 22%, transform 18%, worker 1%)
+
+Exit 0
