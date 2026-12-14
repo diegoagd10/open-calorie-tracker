@@ -730,7 +730,10 @@ const main = async (): Promise<void> => {
   if (request === undefined) return print({ ok: true, ...COMMANDS[command] })
   const state = isRecorded(command) ? await readState(request.instance) : undefined
   const result = await attempt(request)
-  if (state?.repo === repo && isRecorded(command)) await record(state, command, rest, result)
+  if (state?.repo === repo && isRecorded(command)) {
+    const args = request.command === 'api' ? [request.method, request.path] : []
+    await record(state, command, args, result)
+  }
   print(result)
   if (!result.ok) process.exitCode = 1
 }

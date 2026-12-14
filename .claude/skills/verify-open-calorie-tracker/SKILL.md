@@ -205,7 +205,11 @@ A proof meets these standards:
 
 Screenshots go to `/tmp/oct-verify-<P>-evidence/` by default. A screenshot path must end in `.png`. `doctor`, `reset` and every drive command also append one JSON line to `transcript.jsonl` there, whether they pass or fail: `{ at, source, app, startedAt, command, argv, ok, result }`. A `screenshot` in the evidence dir has its relative `file` and the `sha256` of the PNG in `result`. `down` keeps the directory, and `publish` copies it off `/tmp`.
 
-The transcript replaces JWTs with `<jwt>`, API keys with `<api-key>`, the checkout path with `<checkout>` and the home directory with `~`. It never holds the session cookie. Screenshots are not redacted, and the repo is public, so shoot only seed data and never a revealed API key.
+The public transcript keeps the outcome, known routes, HTTP status, doctor counts and screenshot metadata. It drops arguments, queries, fragments, response bodies, headers, accessibility text and error details. Inspect the full CLI output locally. Never redirect it into evidence. Use synthetic data and simple screenshot names such as `auth.png`.
+
+The recorder accepts stable Food Log, Weight and Settings pages only. Close password and key dialogs and remove test keys before capture. For video, pass only frames returned by `captureFrame(page, state.webUrl, cdp)` in `drive.ts` to the encoder. Use a CDP session for that page. Skip credential flows and redirects. Never save an unfiltered recording.
+
+Run `node --test .claude/skills/verify-open-calorie-tracker/proof.spec.ts` to check transcript and screenshot protection.
 
 ## Publish
 
