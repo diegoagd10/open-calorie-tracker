@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { webSchema } from '../src/auth/web/better-auth/schema.js'
 import { convertedWeb } from './converted-web.js'
 
+const internalError = { statusCode: 500, message: 'Internal Server Error' }
 const password = randomUUID()
 const owner = { username: 'Ana', password, confirmPassword: password }
 
@@ -69,12 +70,23 @@ describe('web credentials on the isolated converted schema (e2e)', () => {
     await db.run(
       sql`CREATE TRIGGER abort_account BEFORE INSERT ON ba_account BEGIN SELECT RAISE(ABORT,'write_failure'); END`,
     )
-    const failure = await register().expect(500)
-    expect(failure.text.includes('@oct.invalid')).toBe(false)
+    await register().expect(500, internalError)
     expect(await counts()).toEqual([0, 0, 0])
     await db.run(sql`DROP TRIGGER abort_account`)
     await register().expect(201)
     expect(await counts()).toEqual([1, 1, 1])
+  })
+
+  it('hides SQL and credential details when creating a session fails', async () => {
+    const { register, login, counts, db } = await fixture()
+    await register().expect(201)
+    await db.run(
+      sql`CREATE TRIGGER abort_session BEFORE INSERT ON ba_session BEGIN SELECT RAISE(ABORT,'private_session_failure'); END`,
+    )
+    await login(owner.username).expect(500, internalError)
+    expect(await counts()).toEqual([1, 1, 1])
+    await db.run(sql`DROP TRIGGER abort_session`)
+    await login(owner.username).expect(200)
   })
 
   it('keeps the registration rules, uniform rejection and private SDK routes', async () => {
