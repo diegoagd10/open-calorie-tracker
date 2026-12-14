@@ -1,0 +1,50 @@
+{
+  "category": "Database upgrade",
+  "title": "Expand storage and keep the original writer",
+  "ui": "Registration, profile access and password changes still use the existing sign-in system. No additional setup screen appears.",
+  "action": "The earlier binary ran on the expanded database. The probe checks new and existing owners, and confirms that the old password stops working after a change.",
+  "source": "SQLite · previous and updated builds",
+  "tests": [
+    "red",
+    "green",
+    "7 failed",
+    "8 passed"
+  ],
+  "links": [
+    [
+      "Upgrade results",
+      "probes/upgrade-after.json"
+    ],
+    [
+      "Image check",
+      "probes/native-docker.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Run the original writer on new storage",
+      "Register 201",
+      "The previous build creates an account on a clean database with the additional tables."
+    ],
+    [
+      "Change the password and log in again",
+      "401  →  200",
+      "The old password fails. The new one opens the same profile. The current build can read it too."
+    ],
+    [
+      "Compare both populated diaries",
+      "2 foods · 2 weights",
+      "The fixture also retains two water entries, two goals of each kind and both serving sizes."
+    ]
+  ],
+  "head": "1d49d28da7b464b99689043fc5ba549f14358e25",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
