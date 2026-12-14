@@ -1,0 +1,46 @@
+{
+  "category": "Issuer storage",
+  "title": "Separate connector identities from diary owners",
+  "ui": "The diary remains open across the schema upgrade. No Connect button or public OAuth endpoint is introduced in this storage change.",
+  "action": "The probe opens a technical session with the pinned SDK, then reopens the same database on the previous version. The owner and the 10,001 diary entries remain readable.",
+  "source": "SDK schema · SQLite",
+  "tests": [
+    "red",
+    "green",
+    "3 failed",
+    "5 passed"
+  ],
+  "links": [
+    [
+      "Upgrade and rollback",
+      "probes/compat-issuer.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Open the extended schema",
+      "11 issuer tables",
+      "The upgrade creates no technical subject automatically. One real test owner and one web session remain."
+    ],
+    [
+      "Open a separate SDK session",
+      "1 subject · 1 owner",
+      "The new technical subject has its own session. Its creation does not create another diary owner."
+    ],
+    [
+      "Open with the previous app",
+      "10,001 entries",
+      "The previous build can still read the same diary and sign out. The issuer tables remain."
+    ]
+  ],
+  "head": "fd2fdab68d6ba7887bb66a9b2c94e260de17e2fb",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
