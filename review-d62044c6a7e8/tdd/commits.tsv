@@ -1,0 +1,5 @@
+revision	parent	time	subject
+10840981f1b6178ca1ed7f16f34b534769f9de88	0bb8403d079507f7c73ca365792792bb2ea08153	2026-12-14T10:38:57-05:00	test(verification): expose credential leaks in transcripts and screenshots
+dfce9769c1acb808510715a251ece5de2035fa17	10840981f1b6178ca1ed7f16f34b534769f9de88	2026-12-14T10:42:36-05:00	fix(verification): keep auth secrets out of transcripts and captured frames
+5b7fad4dcfc819fb97b6d70b77fc0faf2344af11	dfce9769c1acb808510715a251ece5de2035fa17	2026-12-14T10:46:26-05:00	test(verification): reproduce retained login fields on the diary
+d62044c6a7e8773ef842ab8fe8f9c2cf474713b8	5b7fad4dcfc819fb97b6d70b77fc0faf2344af11	2026-12-14T10:47:51-05:00	fix(verification): check rendered fields when capturing the diary

@@ -1,0 +1,104 @@
+{
+  "source": "d62044c6a7e8773ef842ab8fe8f9c2cf474713b8",
+  "at": "2026-12-14T15:53:10.988Z",
+  "recordCount": 187,
+  "shots": {
+    "verified-settings.png": "998ddd7eac260fb2093d457f73f8999385bf8b3ac64a9ee096f7653c96cda7ea",
+    "p02-diary.png": "a61c80a4607769375ad4afeb24558578102bd40b1d5608ed27f075414627c313",
+    "p02-clean.png": "95820c8eb52ab13b3a4f2ce7f0e16670df79c60fee058d3b76097cbd3092a924",
+    "auth.png": "2408de975281a9cd39734a5ea0158441ee5f6cd5433239858d06eb80dd897f8f",
+    "settings-invalid-goal.png": "c404a4919212ad04495a36f58442fbaa6eb297dca1049b31490cb4b418b5cfb9",
+    "settings.png": "fc9a23d1cf49bd9d4a6f6ba0144275668a15eb7f1fffa1cf253beb6500f774f9",
+    "water-out-of-range.png": "ac27e276dfe44e5070f02283fa354eb57c98024650694dff135792bf112e95da",
+    "daily-log-water.png": "4e93cc1ac234271649b8409778efadb932e990216c8e2021096b8fd344f9a42d",
+    "daily-log-food.png": "2ab3248451b639ecda0de6c1538316649833aa1d1a5db6910759347699f930c9",
+    "day-navigation.png": "4d29b0da0abe856314e0dddbf80e808250dd9af0c9623e0d6e57175c4bcdf62b",
+    "weight-goal-before.png": "0384cf8b8b36cc0955740664c089d072565b7dcb48285691ace3d7df420b923f",
+    "weight-goal-after.png": "07af182fbb844104772a86b3203809866234bcf45e580b5f283bddc8cc138be0",
+    "weight-goal-after-mobile.png": "3a217b1f2e457f0e4e5f6ddb8d5686276b00a5169724ee7bd99fde4cb56e975b",
+    "weight-goal-reached.png": "91e7f793028de329d537f4dae4a9c19e554fc0c748858dbeb0076e5f01fe011b"
+  },
+  "http": [
+    {
+      "request": "GET /v1/settings/profile",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/profile",
+      "status": 200
+    },
+    {
+      "request": "POST /v1/token",
+      "status": 401
+    },
+    {
+      "request": "GET /v1/settings/profile",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/profile",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/daily-goals",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/api-keys",
+      "status": 200
+    },
+    {
+      "request": "POST /v1/token",
+      "status": 200
+    },
+    {
+      "request": "POST /v1/token",
+      "status": 401
+    },
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/serving-sizes",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/daily-summaries",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/weight-goal",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/weight-history",
+      "status": 200
+    },
+    {
+      "request": "POST /v1/weight-entries",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/weight-history",
+      "status": 200
+    }
+  ],
+  "markerMatches": 0
+}

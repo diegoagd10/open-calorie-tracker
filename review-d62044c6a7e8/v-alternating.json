@@ -1,0 +1,108 @@
+{
+  "probe": "V",
+  "unit": "ms",
+  "events": [
+    "doctor",
+    "api GET /v1/settings/profile with synthetic query parameter"
+  ],
+  "head": "d62044c6a7e8773ef842ab8fe8f9c2cf474713b8",
+  "node": "v26.14.0",
+  "runs": {
+    "baseline-copy": [
+      {
+        "ms": 404,
+        "doctorMs": 168,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      },
+      {
+        "ms": 408,
+        "doctorMs": 171,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      },
+      {
+        "ms": 418,
+        "doctorMs": 179,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      },
+      {
+        "ms": 397,
+        "doctorMs": 163,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      },
+      {
+        "ms": 400,
+        "doctorMs": 165,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      }
+    ],
+    "candidate": [
+      {
+        "ms": 407,
+        "doctorMs": 169,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": false
+      },
+      {
+        "ms": 404,
+        "doctorMs": 171,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": false
+      },
+      {
+        "ms": 401,
+        "doctorMs": 169,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": false
+      },
+      {
+        "ms": 400,
+        "doctorMs": 164,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": false
+      },
+      {
+        "ms": 401,
+        "doctorMs": 168,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": false
+      }
+    ]
+  },
+  "baseline-copy": {
+    "median": 404,
+    "min": 397,
+    "max": 418,
+    "errors": 0
+  },
+  "candidate": {
+    "median": 401,
+    "min": 400,
+    "max": 407,
+    "errors": 0
+  }
+}

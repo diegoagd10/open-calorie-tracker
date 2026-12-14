@@ -1,0 +1,10 @@
+✔ P1 — success and failure keep routes and status but never record credentials (3.443785ms)
+✔ P2 — only a safe app view can write a screenshot (359.101754ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 433.23013

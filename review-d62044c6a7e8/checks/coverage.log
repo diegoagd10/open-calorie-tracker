@@ -1,0 +1,98 @@
+$ vp run -r test:cov
+~/packages/shared$ vp pack ⊘ cache disabled
+~/packages/shared$ vp test run --coverage ⊘ cache disabled
+ℹ entry: src/index.ts
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ Cleaning 2 files
+
+ RUN  v5.1.2 <checkout>/packages/shared
+      Coverage enabled with v8
+
+
+ Test Files  10 passed (10)
+      Tests  285 passed (285)
+   Start at  10:47:54
+   Duration  240ms (import 58%, tests 20%, worker 18%, transform 4%)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   98.34 |      100 |   92.85 |   98.21 |                   
+ food.ts           |   91.66 |      100 |   71.42 |    91.3 | 79,112            
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 98.34% ( 119/121 )
+Branches     : 100% ( 8/8 )
+Functions    : 92.85% ( 26/28 )
+Lines        : 98.21% ( 110/112 )
+================================================================================
+
+ℹ dist/index.mjs    11.30 kB │ gzip: 3.52 kB
+ℹ dist/index.d.mts  14.40 kB │ gzip: 2.85 kB
+ℹ 2 files, total: 25.71 kB
+✔ Build complete in 501ms
+
+~/apps/api$ vp test run --coverage ⊘ cache disabled
+
+ RUN  v5.1.2 <checkout>/apps/api
+      Coverage enabled with v8
+
+
+ Test Files  22 passed (22)
+      Tests  679 passed (679)
+   Start at  10:47:55
+   Duration  11.28s (tests 87%, import 11%, transform 2%)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   96.79 |    87.59 |    95.1 |    97.3 |                   
+ src               |   63.63 |    16.66 |     100 |      70 |                   
+  app.ts           |     100 |       50 |     100 |     100 | 9                 
+  main.ts          |       0 |        0 |     100 |       0 | 4-7               
+ src/auth          |    99.2 |    92.95 |     100 |     100 |                   
+  ...oken.guard.ts |     100 |    93.75 |     100 |     100 | 18                
+  ...controller.ts |     100 |       50 |     100 |     100 | 16                
+  auth.service.ts  |     100 |    94.11 |     100 |     100 | 48,65             
+  password.ts      |   97.29 |    94.73 |     100 |     100 | 51                
+ src/daily-log     |     100 |    84.61 |     100 |     100 |                   
+  ...og.service.ts |     100 |    66.66 |     100 |     100 | 36-101            
+ src/db            |   89.09 |       95 |      70 |   88.23 |                   
+  insert-once.ts   |     100 |       90 |     100 |     100 | 43                
+  schema.ts        |   66.66 |      100 |   47.82 |   65.71 | ...50,161-165,178 
+ src/food-entries  |   97.95 |    81.25 |     100 |     100 |                   
+  ...es.service.ts |    97.5 |    81.25 |     100 |     100 | 47,117,135        
+ src/health        |     100 |       50 |     100 |     100 |                   
+  ...controller.ts |     100 |       50 |     100 |     100 | 5                 
+ src/mcp           |    97.7 |    88.88 |     100 |   97.26 |                   
+  mcp.service.ts   |   96.82 |    82.35 |     100 |   96.07 | 240,257           
+ src/products      |   98.03 |    94.44 |     100 |     100 |                   
+  ...ts.service.ts |   97.82 |    94.44 |     100 |     100 | 89,110            
+ src/serving-sizes |   95.83 |    66.66 |     100 |     100 |                   
+  ...es.service.ts |   93.33 |       50 |     100 |     100 | 25-54             
+ ...gs/daily-goals |     100 |    83.33 |     100 |     100 |                   
+  ...ls.service.ts |     100 |    83.33 |     100 |     100 | 11                
+ ...gs/weight-goal |     100 |     87.5 |     100 |     100 |                   
+  ...al.service.ts |     100 |     87.5 |     100 |     100 | 7                 
+ src/users         |   96.77 |       70 |     100 |     100 |                   
+  ...controller.ts |     100 |       50 |     100 |     100 | 5                 
+  users.service.ts |      96 |       75 |     100 |     100 | 12-28             
+ src/water-entries |     100 |     87.5 |     100 |     100 |                   
+  ...es.service.ts |     100 |     87.5 |     100 |     100 | 22                
+ ...weight-entries |   98.11 |    86.95 |     100 |   97.87 |                   
+  ...es.service.ts |   97.87 |    86.95 |     100 |   97.56 | 23                
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 96.79% ( 725/749 )
+Branches     : 87.59% ( 233/266 )
+Functions    : 95.1% ( 233/245 )
+Lines        : 97.3% ( 650/668 )
+================================================================================
+
+---
+vp run: 3/3 successful. (Run `vp run --last-details` for full details)

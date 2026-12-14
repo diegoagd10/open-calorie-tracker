@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "commit": "d62044c6a7e8773ef842ab8fe8f9c2cf474713b8",
+  "evidenceBranch": "evidence/pr-75",
+  "evidenceCommit": "a5695af16c216ee5f506c62aa8fec6c69eeeda6b",
+  "screenshots": [
+    "verified-settings.png",
+    "p02-diary.png",
+    "p02-clean.png",
+    "auth.png",
+    "settings-invalid-goal.png",
+    "settings.png",
+    "water-out-of-range.png",
+    "daily-log-water.png",
+    "daily-log-food.png",
+    "day-navigation.png",
+    "weight-goal-before.png",
+    "weight-goal-after.png",
+    "weight-goal-after-mobile.png",
+    "weight-goal-reached.png"
+  ],
+  "transcript": {
+    "published": 187,
+    "failed": 9,
+    "ignored": 43
+  },
+  "bodyUpdated": true,
+  "prUrl": "https://github.com/diegoagd10/open-calorie-tracker/pull/75"
+}

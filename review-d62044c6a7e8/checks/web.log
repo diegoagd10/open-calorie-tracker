@@ -1,0 +1,21 @@
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+$ node dist/main
+$ node dist/main
+▲ Next.js 16.5.0
+- Local:         http://localhost:3100
+- Network:       http://192.168.4.25:3100
+✓ Ready in 57ms
+▲ Next.js 16.5.0
+- Local:         http://localhost:3200
+- Network:       http://192.168.4.25:3200
+✓ Ready in 60ms
+✓ Running next.config.ts took 19ms
+✓ Running next.config.ts took 19ms
+
+ Test Files  14 passed (14)
+      Tests  606 passed (606)
+   Start at  10:48:50
+   Duration  66.90s (tests 98%, import 2%)
+

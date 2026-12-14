@@ -1,0 +1,60 @@
+{
+  "probe": "V",
+  "unit": "ms",
+  "events": [
+    "doctor",
+    "api GET /v1/settings/profile with synthetic query parameter"
+  ],
+  "head": "0bb8403d079507f7c73ca365792792bb2ea08153",
+  "node": "v26.14.0",
+  "runs": {
+    "before": [
+      {
+        "ms": 411,
+        "doctorMs": 174,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      },
+      {
+        "ms": 401,
+        "doctorMs": 170,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      },
+      {
+        "ms": 401,
+        "doctorMs": 169,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      },
+      {
+        "ms": 397,
+        "doctorMs": 171,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      },
+      {
+        "ms": 396,
+        "doctorMs": 164,
+        "events": 2,
+        "checks": 10,
+        "status": 200,
+        "leakedQuery": true
+      }
+    ]
+  },
+  "before": {
+    "median": 401,
+    "min": 396,
+    "max": 411,
+    "errors": 0
+  }
+}

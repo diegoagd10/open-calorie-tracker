@@ -1,0 +1,26 @@
+✔ P1 — success and failure keep routes and status but never record credentials (3.626764ms)
+✖ P2 — only a safe app view can write a screenshot (280.474288ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 358.240976
+
+✖ failing tests:
+
+test at .claude/skills/verify-open-calorie-tracker/proof.spec.ts:76:7
+✖ P2 — only a safe app view can write a screenshot (280.474288ms)
+  Error: Cannot capture a credential screen or redirect
+      at captureFrame (file://<checkout>/.claude/skills/verify-open-calorie-tracker/drive.ts:285:19)
+      at file://<checkout>/.claude/skills/verify-open-calorie-tracker/drive.ts:333:25
+      at async withPage (file://<checkout>/.claude/skills/verify-open-calorie-tracker/drive.ts:73:12)
+      at async TestContext.<anonymous> (file://<checkout>/.claude/skills/verify-open-calorie-tracker/proof.spec.ts:95:16)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+      at async file://<checkout>/.claude/skills/verify-open-calorie-tracker/proof.spec.ts:76:1 {
+    next: 'Return to the Food Log, Weight or Settings without any visible credentials',
+    details: {}
+  }
