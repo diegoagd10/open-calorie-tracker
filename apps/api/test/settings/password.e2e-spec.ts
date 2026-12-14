@@ -71,6 +71,20 @@ describe('settings: password (e2e)', () => {
       expect(await loginStatus(PASSWORD)).toBe(401)
     })
 
+    it('allows just one change when two sessions submit the same current password', async () => {
+      const second = await accessTokenFor(app, USERNAME, PASSWORD)
+      const alternative = 'another-password'
+      const [one, two] = await Promise.all([
+        change(CHANGE),
+        change(withNewPassword(alternative), second),
+      ])
+      expect([one.status, two.status].sort((a, b) => a - b)).toEqual([204, 403])
+
+      expect(await loginStatus(PASSWORD)).toBe(401)
+      expect(await loginStatus(NEW_PASSWORD)).toBe(one.status === 204 ? 200 : 401)
+      expect(await loginStatus(alternative)).toBe(two.status === 204 ? 200 : 401)
+    })
+
     it('stores an Argon2id hash of the new password', async () => {
       const before = await storedHash()
 

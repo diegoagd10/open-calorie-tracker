@@ -1,0 +1,74 @@
+import { randomUUID } from 'node:crypto'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { AuthService } from '../auth.service.js'
+import { userIdSchema } from '../policy/actors.js'
+import type { WebProvider, WebSession } from './web-provider.js'
+
+const login = { username: 'Ana', password: randomUUID() }
+const change = { currentPassword: login.password, newPassword: randomUUID() }
+const input = { ...change, confirmPassword: change.newPassword }
+const session = (id: number): WebSession => ({
+  actor: { kind: 'web', userId: userIdSchema.parse(id) },
+  credential: randomUUID(),
+})
+const provider = (): WebProvider => ({
+  signUp: vi.fn(),
+  signIn: vi.fn(),
+  resolve: vi.fn(),
+  changePassword: vi.fn(),
+  end: vi.fn(),
+})
+
+describe('web provider coordination', () => {
+  it('returns only the provider credential from registration and login', async () => {
+    const web = provider()
+    const registered = session(1)
+    const signedIn = session(1)
+    vi.mocked(web.signUp).mockResolvedValue(registered)
+    vi.mocked(web.signIn).mockResolvedValue(signedIn)
+    const auth = new AuthService(web)
+
+    const registration = await auth.register({ ...login, confirmPassword: login.password })
+    expect(registration).toEqual({ accessToken: registered.credential })
+    expect(await auth.login(login, '127.0.0.1')).toEqual({ accessToken: signedIn.credential })
+  })
+
+  it('releases a failed provider call without consuming a password attempt', async () => {
+    const web = provider()
+    const offline = new Error('offline')
+    vi.mocked(web.signIn).mockRejectedValueOnce(offline).mockResolvedValue(null)
+    const auth = new AuthService(web)
+    const attempt = () => auth.login(login, '127.0.0.1')
+
+    await expect(attempt()).rejects.toBe(offline)
+    for (const status of [401, 401, 401, 401, 423, 423]) {
+      await expect(attempt()).rejects.toMatchObject({ status })
+    }
+    expect(web.signIn).toHaveBeenCalledTimes(6)
+  })
+
+  it('queues password changes by owner across sessions and continues after a failure', async () => {
+    const web = provider()
+    const pending = Promise.withResolvers<void>()
+    const changes = vi.mocked(web.changePassword)
+    changes.mockReturnValueOnce(pending.promise).mockResolvedValue(undefined)
+    const auth = new AuthService(web)
+    const owner = session(1)
+    const anotherSession = session(1)
+    const otherOwner = session(2)
+
+    const first = auth.changePassword(owner, input)
+    const retry = auth.changePassword(anotherSession, input)
+    const results = Promise.allSettled([first, retry])
+    await auth.changePassword(otherOwner, input)
+    expect(changes.mock.calls.map(([s]) => s)).toEqual([owner, otherOwner])
+
+    const offline = new Error('offline')
+    pending.reject(offline)
+    expect(await results).toEqual([
+      { status: 'rejected', reason: offline },
+      { status: 'fulfilled', value: undefined },
+    ])
+    expect(changes.mock.calls.map(([s]) => s)).toEqual([owner, otherOwner, anotherSession])
+  })
+})
