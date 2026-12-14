@@ -75,4 +75,35 @@ describe('web provider coordination', () => {
     ])
     expect(changes.mock.calls.map(([s]) => s)).toEqual([owner, otherOwner, anotherSession])
   })
+
+  it('ends only the session that the provider resolved, even on repeated logout', async () => {
+    const web = provider()
+    const auth = new AuthService(web)
+    const current = session(1)
+    const other = session(1)
+    const open = new Map([current, other].map((entry) => [entry.credential, entry]))
+    web.resolve.mockImplementation(async (credential) => open.get(credential) ?? null)
+    web.end.mockImplementation(async (active) => {
+      open.delete(active.credential)
+    })
+
+    await auth.logout(current.credential)
+    await auth.logout(current.credential)
+    await auth.logout(undefined)
+
+    expect(await auth.hasSession(current.credential)).toBe(false)
+    expect(await auth.hasSession(other.credential)).toBe(true)
+    expect(web.end).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a session store failure when closing the current session', async () => {
+    const web = provider()
+    const current = session(1)
+    const offline = new Error('offline')
+    web.resolve.mockResolvedValue(current)
+    web.end.mockRejectedValue(offline)
+    const auth = new AuthService(web)
+
+    await expect(auth.logout(current.credential)).rejects.toBe(offline)
+  })
 })

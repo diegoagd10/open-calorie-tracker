@@ -1,3 +1,5 @@
+import { loginResponseSchema } from '@open-calorie-tracker/shared'
+import { expect, onTestFinished } from 'vite-plus/test'
 import type { Browser, BrowserContext, BrowserContextOptions } from 'playwright'
 import { Database } from '../../api/src/db/database'
 import { seedUser } from '../../api/src/db/seed'
@@ -31,13 +33,26 @@ export const setSessionCookie = (context: BrowserContext, token: string) =>
     },
   ])
 
+export const testSessionToken = async (response: Response) => {
+  expect(response.status).toBe(200)
+  const { accessToken } = loginResponseSchema.parse(await response.json())
+  onTestFinished(async () => {
+    const logout = await fetch(`${SEEDED.apiUrl}/v1/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+    expect(logout.status).toBe(204)
+  })
+  return accessToken
+}
+
 export const logIn = async (context: BrowserContext, username: string) => {
   const response = await fetch(`${PROXY_URL}/v1/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password: PASSWORD }),
   })
-  const { accessToken } = (await response.json()) as { accessToken: string }
+  const accessToken = await testSessionToken(response)
   await setSessionCookie(context, accessToken)
   return accessToken
 }

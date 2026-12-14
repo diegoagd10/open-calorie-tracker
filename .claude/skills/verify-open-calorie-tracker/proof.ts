@@ -1,17 +1,15 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { Failure, field, parseEntry } from './model.ts'
+import { Failure, METHODS, field, parseEntry } from './model.ts'
 import type { Entry, RecordedCommand, Source, State } from './model.ts'
 
 const TRANSCRIPT = 'transcript.jsonl'
 const BLOCK_START = '<!-- oct-verify:start -->'
 const BLOCK_END = '<!-- oct-verify:end -->'
-const JWT = /eyJ[\w-]+\.[\w-]+\.[\w-]*/g
-const API_KEY = /oct_live_[A-Za-z0-9]{8,}/g
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024
 
 type Capture = { file: string; sha256: string }
@@ -26,25 +24,95 @@ type Evidence = {
 
 const directoryOf = (commit: string): string => commit.slice(0, 12)
 
-const redact = (text: string, repo: string): string =>
-  text
-    .replace(JWT, '<jwt>')
-    .replace(API_KEY, '<api-key>')
-    .replaceAll(repo, '<checkout>')
-    .replaceAll(homedir(), '~')
+const routes = new Set([
+  '/',
+  '/login',
+  '/register',
+  '/settings',
+  '/weight',
+  '/connect',
+  '/mcp',
+  '/v1/setup',
+  '/v1/health',
+  '/v1/login',
+  '/v1/register',
+  '/v1/token',
+  '/v1/session',
+  '/v1/logout',
+  '/v1/mcp',
+  '/v1/daily-log',
+  '/v1/daily-summaries',
+  '/v1/food-entries',
+  '/v1/water-entries',
+  '/v1/weight-entries',
+  '/v1/weight-history',
+  '/v1/serving-sizes',
+  '/v1/products',
+  '/v1/settings/profile',
+  '/v1/settings/password',
+  '/v1/settings/api-keys',
+  '/v1/settings/daily-goals',
+  '/v1/settings/weight-goal',
+  '/v1/settings/connections',
+  '/api/auth/oauth2/authorize',
+  '/api/auth/oauth2/token',
+  '/api/auth/oauth2/revoke',
+  '/.well-known/oauth-protected-resource',
+  '/.well-known/oauth-protected-resource/mcp',
+  '/.well-known/oauth-authorization-server/api/auth',
+])
 
-const toLine = (entry: Entry, repo: string): string =>
-  `${JSON.stringify(entry, (_, value: unknown) =>
-    typeof value === 'string' ? redact(value, repo) : value,
-  )}\n`
+const routeOf = (value: unknown) => {
+  if (typeof value !== 'string') return undefined
+  const path = URL.parse(value, 'http://localhost')?.pathname
+  if (path === undefined) return undefined
+  if (routes.has(path)) return path
+  const base = path.replace(/\/(?:\d+|:id)$/, '')
+  return routes.has(base) ? base + '/:id' : undefined
+}
 
 const captureOf = ({ command, result }: Entry): Capture | undefined => {
   const file = field(result, 'file')
   const sha256 = field(result, 'sha256')
-  return command === 'screenshot' && typeof file === 'string' && typeof sha256 === 'string'
+  return command === 'screenshot' &&
+    typeof file === 'string' &&
+    /^(?:[\w-]+\/)*[\w-]+(?:\.\d{3}Z(?:-mobile)?)?\.png$/.test(file) &&
+    !file.includes('oct_live_') &&
+    typeof sha256 === 'string' &&
+    /^[a-f0-9]{64}$/.test(sha256)
     ? { file, sha256 }
     : undefined
 }
+
+const publicResult = (entry: Entry) => {
+  const { command, result, argv } = entry
+  if (command === 'screenshot') return captureOf(entry) ?? {}
+  if (command === 'api') {
+    const request = field(result, 'request')
+    const [method, path] = typeof request === 'string' ? request.split(' ') : argv
+    const route = routeOf(path)
+    const status = field(result, 'status')
+    return {
+      request: METHODS.some((m) => m === method) && route ? `${method} ${route}` : undefined,
+      status: typeof status === 'number' ? status : undefined,
+    }
+  }
+  if (command === 'doctor') {
+    const checks = field(result, 'checks')
+    const passed = field(result, 'passed')
+    if (typeof checks === 'number' && typeof passed === 'number') return { checks, passed }
+    if (Array.isArray(checks)) {
+      return {
+        checks: checks.length,
+        passed: checks.filter((check: unknown) => field(check, 'ok') === true).length,
+      }
+    }
+  }
+  return { url: routeOf(field(result, 'url')) }
+}
+
+const toLine = (entry: Entry): string =>
+  `${JSON.stringify({ ...entry, argv: [], result: publicResult(entry) })}\n`
 
 const isApiRead = ({ command, result }: Entry): boolean => {
   const request = field(result, 'request')
@@ -244,11 +312,11 @@ export const record = async (
   argv: string[],
   result: { ok: boolean },
 ): Promise<void> => {
-  const { source, app, startedAt, evidenceDir, repo } = state
+  const { source, app, startedAt, evidenceDir } = state
   const at = new Date().toISOString()
   const entry: Entry = { at, source, app, startedAt, command, argv, ok: result.ok, result }
   await mkdir(evidenceDir, { recursive: true })
-  await appendFile(join(evidenceDir, TRANSCRIPT), toLine(entry, repo))
+  await appendFile(join(evidenceDir, TRANSCRIPT), toLine(entry))
 }
 
 const readPullRequest = async (exec: Exec, pr: number, head: string): Promise<PullRequest> => {
@@ -277,7 +345,10 @@ const readPullRequest = async (exec: Exec, pr: number, head: string): Promise<Pu
 
 const readEntries = async (evidenceDir: string): Promise<Entry[]> => {
   const text = await readFile(join(evidenceDir, TRANSCRIPT), 'utf8').catch(() => '')
-  return text.split('\n').flatMap((line) => parseEntry(line) ?? [])
+  return text.split('\n').flatMap((line) => {
+    const entry = parseEntry(line)
+    return entry && toLine(entry).trim() === line ? [entry] : []
+  })
 }
 
 const readCapture = async (evidenceDir: string, { file, sha256 }: Capture): Promise<Buffer> => {
@@ -378,7 +449,7 @@ export const publish = async (repo: string, evidenceDir: string, pr: number) => 
     files.set(capture.file, await readCapture(evidenceDir, capture))
   }
   const screenshots = [...files.keys()]
-  files.set(TRANSCRIPT, entries.map((entry) => toLine(entry, repo)).join(''))
+  files.set(TRANSCRIPT, entries.map(toLine).join(''))
 
   const evidenceBranch = `evidence/pr-${pr}`
   const evidenceCommit = await pushEvidence(exec, evidenceBranch, commit, files)

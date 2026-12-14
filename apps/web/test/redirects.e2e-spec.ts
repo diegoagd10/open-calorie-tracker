@@ -1,6 +1,7 @@
 import { type Browser, type Page, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { INVALID_TOKENS, SEEDED, SEED_USER, signAccessToken } from './fixtures'
+import { testSessionToken } from './session'
 
 const { apiUrl: API_URL, webUrl: WEB_URL } = SEEDED
 
@@ -34,7 +35,7 @@ describe('Redirects once the account exists (e2e)', () => {
       headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '192.0.2.1' },
       body: JSON.stringify(SEED_USER),
     })
-    return ((await response.json()) as { accessToken: string }).accessToken
+    return testSessionToken(response)
   }
 
   it('sends /register to /login', async () => {

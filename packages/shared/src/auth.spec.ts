@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { PASSWORD_MAX_LENGTH, USERNAME_MAX_LENGTH, loginResponseSchema, loginSchema } from './auth'
+import {
+  PASSWORD_MAX_LENGTH,
+  USERNAME_MAX_LENGTH,
+  loginResponseSchema,
+  loginSchema,
+  sessionResponseSchema,
+} from './auth'
 
 const VALID = { username: 'ana', password: 'correct-horse-battery-staple' }
 
@@ -69,5 +75,20 @@ describe('loginResponseSchema', () => {
     ['a non-string access token', { accessToken: 42 }],
   ])('rejects %s', (_case, body) => {
     expect(loginResponseSchema.safeParse(body).success).toBe(false)
+  })
+})
+
+describe('sessionResponseSchema', () => {
+  it.each(['setup', 'anonymous', 'authenticated'])('accepts %s', (state) => {
+    expect(sessionResponseSchema.parse({ state })).toEqual({ state })
+  })
+
+  it.each([
+    ['an unknown state', { state: 'unknown' }],
+    ['a missing state', {}],
+    ['account details', { state: 'authenticated', username: 'ana' }],
+    ['a credential', { state: 'authenticated', accessToken: 'private' }],
+  ])('rejects %s', (_case, body) => {
+    expect(sessionResponseSchema.safeParse(body).success).toBe(false)
   })
 })

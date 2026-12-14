@@ -59,6 +59,16 @@ export class AuthService {
     return { accessToken: session.credential }
   }
 
+  async hasSession(credential: string | undefined): Promise<boolean> {
+    return credential !== undefined && (await this.web.resolve(credential)) !== null
+  }
+
+  async logout(credential: string | undefined): Promise<void> {
+    if (credential === undefined) return
+    const session = await this.web.resolve(credential)
+    if (session !== null) await this.web.end(session)
+  }
+
   async changePassword(session: WebSession, input: ChangePasswordInput): Promise<void> {
     const { userId } = session.actor
     const previous = this.changes.get(userId) ?? Promise.resolve()
