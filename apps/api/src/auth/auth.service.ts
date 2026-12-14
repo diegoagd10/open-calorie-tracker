@@ -3,6 +3,7 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common'
 import {
@@ -43,6 +44,24 @@ export class AuthService {
   async login(input: LoginInput, ip: string): Promise<LoginResponse> {
     const session = await this.signIn(input, ip)
     return { accessToken: session.credential }
+  }
+
+  async confirmOwner(input: LoginInput, ip: string): Promise<UserId> {
+    const session = await this.signIn(input, ip)
+    try {
+      return session.actor.userId
+    } finally {
+      await this.closeTemporary(session)
+    }
+  }
+
+  private async closeTemporary(session: WebSession) {
+    try {
+      await this.web.end(session)
+    } catch {
+      await this.web.end(session)
+      throw new InternalServerErrorException()
+    }
   }
 
   private async signIn(input: LoginInput, ip: string): Promise<WebSession> {

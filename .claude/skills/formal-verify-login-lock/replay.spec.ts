@@ -45,7 +45,11 @@ const { checks, verify } = vi.hoisted(() => {
 
 vi.mock('../../../apps/api/src/auth/web/better-auth/client.js', async (importOriginal) => ({
   ...(await importOriginal<typeof NativeClient>()),
-  webClient: () => controlledLogin(verify),
+  webClient: () => ({
+    ...controlledLogin(verify),
+    signOut: vi.fn(),
+    getSession: async () => null,
+  }),
 }))
 
 const IP = '203.0.113.1'
@@ -98,13 +102,17 @@ const statusOf = (login: Promise<unknown>): Promise<number> =>
     },
   )
 
-const start = (web: WebProvider) => {
+const start = (web: WebProvider, mixed = false) => {
+  let arrivals = 0
   const auth = new AuthService(web)
   const responses = new Map<Check, Promise<number>>()
 
   const arrive = async (password: string): Promise<string> => {
     const before = checks.length
-    const response = statusOf(auth.login({ username: 'ana', password }, IP))
+    const input = { username: 'ana', password }
+    const response = statusOf(
+      mixed && arrivals++ % 2 === 0 ? auth.confirmOwner(input, IP) : auth.login(input, IP),
+    )
     await everyMicrotask()
     const check = checks.at(-1)
     if (checks.length === before || check === undefined) return `refused ${await response}`
@@ -157,23 +165,25 @@ const { paths, steps: stepCount } = replayPlan(readFileSync(graph, 'utf8'))
 beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }))
 afterEach(() => vi.useRealTimers())
 
-it.each(providers)(
-  'AuthService.login answers every step using the $name provider',
-  async ({ name, web }) => {
-    expect(paths.length).toBeGreaterThan(0)
-    for (const path of paths) {
-      checks.length = 0
-      const take = start(web)
-      const answers: string[] = []
-      const actions = path.map(({ action }) => action as Action)
-      for (const action of actions) answers.push(`${action}: ${await take(action)}`)
-      expect(answers).toEqual(actions.map((action) => `${action}: ${EXPECTED[action]}`))
-    }
-    console.log(
-      `Replayed ${stepCount} steps of the model on AuthService.login with the ${name} provider`,
-    )
-  },
-)
+it.each(
+  providers.flatMap((provider) => [
+    { ...provider, mixed: false },
+    { ...provider, mixed: true, name: provider.name + ' with alternating consent and login' },
+  ]),
+)('AuthService.login answers every step using the $name provider', async ({ name, web, mixed }) => {
+  expect(paths.length).toBeGreaterThan(0)
+  for (const path of paths) {
+    checks.length = 0
+    const take = start(web, mixed)
+    const answers: string[] = []
+    const actions = path.map(({ action }) => action as Action)
+    for (const action of actions) answers.push(`${action}: ${await take(action)}`)
+    expect(answers).toEqual(actions.map((action) => `${action}: ${EXPECTED[action]}`))
+  }
+  console.log(
+    `Replayed ${stepCount} steps of the model on AuthService.login with the ${name} provider`,
+  )
+})
 
 const MAX_MICROTASKS = 20
 
