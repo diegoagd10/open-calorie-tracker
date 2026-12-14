@@ -1,0 +1,43 @@
+{
+  "sha": "d89cf748bd7e62abcfcece50cfc52aa51a9a9c99",
+  "started": "2026-12-14T17:24:48.379Z",
+  "scope": "Private in-process Better Auth through the compiled OCT issuer, local SQLite and synthetic profile documents. No public routes or hosted client consent.",
+  "phase": "after",
+  "clients": [
+    {
+      "client": "Claude",
+      "denied": [
+        "crossed callback",
+        "trailing slash",
+        "exchange callback changed"
+      ],
+      "firstResolutionMs": 16.0212,
+      "callbackStateIssuer": true,
+      "codeExchange": true,
+      "exactAudienceSubject": true,
+      "refreshed": true
+    },
+    {
+      "client": "ChatGPT",
+      "denied": [
+        "crossed callback",
+        "trailing slash",
+        "exchange callback changed",
+        "missing assertion",
+        "expired",
+        "crossed issuer",
+        "wrong audience",
+        "issuer-only audience",
+        "assertion replay at refresh"
+      ],
+      "firstResolutionMs": 4.2888,
+      "callbackStateIssuer": true,
+      "codeExchange": true,
+      "exactAudienceSubject": true,
+      "refreshed": true,
+      "keysFetched": 2
+    }
+  ],
+  "status": "passed",
+  "finished": "2026-12-14T17:24:57.666Z"
+}

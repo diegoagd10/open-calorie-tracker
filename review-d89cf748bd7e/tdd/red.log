@@ -1,0 +1,88 @@
+2026-12-14T12:20:56-05:00
+HEAD 516530b413b90bae1f409021e005ce503052ab9b
+100644 5e751d42166ad75b1e7410239031167d90bdf875 0	apps/api/src/auth/oauth/clients.spec.ts
+100644 94b4c98784f494691a87ccba78d69d763881c38b 0	apps/api/src/auth/oauth/metadata.spec.ts
+100644 6a3ce2513ef947dc37a56f5ebc31279116ec17d2 0	apps/api/test/oauth-clients.ts
+pnpm --filter api exec vp test run src/auth/oauth/clients.spec.ts src/auth/oauth/metadata.spec.ts --reporter=verbose
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > loads the exact Claude profile once for concurrent requests 54ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > loads the exact ChatGPT profile once for concurrent requests 12ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects an unknown ID locally before transport 11ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects a client ID with a trailing slash locally before transport 10ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects a callback with a trailing slash locally before transport 10ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects the other callback locally before transport 10ms
+ ✓ src/auth/oauth/clients.spec.ts > CIMD authorization > enforces the exact callback again at exchange, before resolving a grant 15ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with changed client ID 11ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with extra callback 11ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with wrong method 10ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with wrong key address 10ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with wrong signing algorithm 12ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with inline keys 9ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with no refresh grant 9ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with non-code response 9ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > requires the Claude document to remain a public client without a signing key 9ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects redirect metadata 9ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects too large metadata 9ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects malformed metadata 9ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects empty metadata 9ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects unavailable metadata 10ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects invalid JSON metadata 12ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects incorrect media type metadata 9ms
+ × src/auth/oauth/clients.spec.ts > CIMD authorization > rejects uncached 304 metadata 9ms
+ × src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > requires a signed single-use assertion before grant lookup and fetches rotated keys 41ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects malformed assertions locally before fetching keys 9ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects non-RS256 authentication without consulting discovery 9ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects an assertion signed by an unrelated key 28ms
+ × src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > recognizes a used assertion after the issuer restarts 21ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects a redirected key set 28ms
+ × src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > revalidates uncached metadata before admitting a refresh 21ms
+ × src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > binds an assertion to the revocation endpoint, even for unknown tokens 48ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects expired assertions 55ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects future issuance assertions 43ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects wrong audience assertions 26ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects issuer-only audience assertions 22ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects crossed issuer assertions 32ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects crossed subject assertions 40ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects multiple audiences assertions 57ms
+ ✓ src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > rejects missing identifier assertions 60ms
+ FAIL  src/auth/oauth/metadata.spec.ts [ src/auth/oauth/metadata.spec.ts ]
+Error: Cannot find module './clients.js' imported from <checkout>/apps/api/src/auth/oauth/metadata.spec.ts
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > loads the exact Claude profile once for concurrent requests
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > loads the exact ChatGPT profile once for concurrent requests
+AssertionError: expected '/api/auth/error' to be '/connect' // Object.is equality
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects an unknown ID locally before transport
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects a client ID with a trailing slash locally before transport
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects a callback with a trailing slash locally before transport
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects the other callback locally before transport
+AssertionError: expected 200 to be 400 // Object.is equality
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with changed client ID
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with extra callback
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with wrong method
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with wrong key address
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with wrong signing algorithm
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with inline keys
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with no refresh grant
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > blocks a ChatGPT document with non-code response
+AssertionError: expected 200 to be 400 // Object.is equality
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > requires the Claude document to remain a public client without a signing key
+AssertionError: expected 200 to be 400 // Object.is equality
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects redirect metadata
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects too large metadata
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects malformed metadata
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects empty metadata
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects unavailable metadata
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects invalid JSON metadata
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects incorrect media type metadata
+ FAIL  src/auth/oauth/clients.spec.ts > CIMD authorization > rejects uncached 304 metadata
+AssertionError: expected 200 to be 400 // Object.is equality
+ FAIL  src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > requires a signed single-use assertion before grant lookup and fetches rotated keys
+AssertionError: expected 'invalid_client' to be 'invalid_grant' // Object.is equality
+ FAIL  src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > recognizes a used assertion after the issuer restarts
+AssertionError: expected 'invalid_client' to be 'invalid_grant' // Object.is equality
+ FAIL  src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > revalidates uncached metadata before admitting a refresh
+AssertionError: expected 0 to be greater than 0
+ FAIL  src/auth/oauth/clients.spec.ts > ChatGPT assertions on a synthetic missing refresh grant > binds an assertion to the revocation endpoint, even for unknown tokens
+AssertionError: expected 'invalid_client' to be 'invalid_request' // Object.is equality
+ Test Files  2 failed (2)
+      Tests  27 failed | 13 passed (40)
+   Duration  1.16s (tests 75%, import 19%, transform 5%, worker 1%)
+Exit 1

@@ -1,0 +1,67 @@
+{
+  "node": "v26.14.0",
+  "started": "2026-12-14T16:44:32.747Z",
+  "scope": "Better Auth 1.7.30, in-memory SDK migration with synthetic profiles, PKCE code and server-only technical session from lab section 2",
+  "metrics": {
+    "docs": 2,
+    "keys": 2
+  },
+  "results": [
+    {
+      "kind": "cross callback",
+      "status": 400,
+      "redirect": false
+    },
+    {
+      "kind": "callback slash",
+      "status": 400,
+      "redirect": false
+    },
+    {
+      "kind": "Claude token",
+      "status": "exchanged"
+    },
+    {
+      "kind": "cross callback",
+      "status": 400,
+      "redirect": false
+    },
+    {
+      "kind": "callback slash",
+      "status": 400,
+      "redirect": false
+    },
+    {
+      "kind": "expired",
+      "status": "invalid_client"
+    },
+    {
+      "kind": "wrong iss",
+      "status": "invalid_client"
+    },
+    {
+      "kind": "wrong audience",
+      "status": "invalid_client"
+    },
+    {
+      "kind": "ChatGPT none",
+      "status": "invalid_client"
+    },
+    {
+      "kind": "ChatGPT token",
+      "status": "exchanged"
+    },
+    {
+      "kind": "replay same jti with fresh refresh token",
+      "status": "invalid_client"
+    },
+    {
+      "kind": "issuer-only audience",
+      "status": "invalid_client"
+    },
+    {
+      "kind": "rotation on new kid",
+      "status": "exchanged"
+    }
+  ]
+}

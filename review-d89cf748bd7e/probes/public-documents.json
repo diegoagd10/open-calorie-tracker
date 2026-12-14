@@ -1,0 +1,57 @@
+{
+  "started": "2026-12-14T16:42:20.265Z",
+  "node": "v26.14.0",
+  "method": "GET public HTTPS documents through @better-auth/cimd/node, pinning DNS and refusing redirects",
+  "results": [
+    {
+      "url": "https://claude.ai/oauth/mcp-oauth-client-metadata",
+      "status": 200,
+      "contentType": "application/json",
+      "elapsedMs": 112,
+      "clientIdExact": true,
+      "callbacks": 1,
+      "callbackExact": true,
+      "methodExact": true,
+      "grants": [
+        "authorization_code",
+        "refresh_token",
+        "urn:ietf:params:oauth:grant-type:jwt-bearer"
+      ],
+      "codes": [
+        "code"
+      ]
+    },
+    {
+      "url": "https://chatgpt.com/oauth/client.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "elapsedMs": 70.2,
+      "clientIdExact": true,
+      "callbacks": 1,
+      "callbackExact": true,
+      "methodExact": true,
+      "methods": [
+        "none",
+        "private_key_jwt"
+      ],
+      "grants": [
+        "authorization_code",
+        "refresh_token",
+        "urn:ietf:params:oauth:grant-type:jwt-bearer"
+      ],
+      "codes": [
+        "code"
+      ],
+      "algorithm": "RS256",
+      "keysURL": true
+    },
+    {
+      "url": "https://chatgpt.com/oauth/jwks.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "elapsedMs": 68.2,
+      "publicSigningKeys": 1
+    }
+  ],
+  "finished": "2026-12-14T16:42:20.517Z"
+}

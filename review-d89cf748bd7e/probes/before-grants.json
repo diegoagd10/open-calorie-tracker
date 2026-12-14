@@ -1,0 +1,24 @@
+{
+  "sha": "bd610798cf8c995e295b6ffff8252ed7c4e7165e",
+  "started": "2026-12-14T17:20:47.951Z",
+  "scope": "Private in-process Better Auth through the compiled OCT issuer, local SQLite and synthetic profile documents. No public routes or hosted client consent.",
+  "phase": "before",
+  "clients": [
+    {
+      "client": "Claude",
+      "denied": [],
+      "status": 200,
+      "accepted": false,
+      "fetches": 0
+    },
+    {
+      "client": "ChatGPT",
+      "denied": [],
+      "status": 200,
+      "accepted": false,
+      "fetches": 0
+    }
+  ],
+  "status": "passed",
+  "finished": "2026-12-14T17:20:48.268Z"
+}

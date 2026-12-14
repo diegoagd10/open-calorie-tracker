@@ -1,0 +1,20 @@
+{
+  "sha": "d89cf748bd7e62abcfcece50cfc52aa51a9a9c99",
+  "started": "2026-12-14T17:26:51.136Z",
+  "phase": "Network from local rehearsal host through compiled private issuer. Exact public CIMD metadata GET only, no redirect to providers, no credentials or grant approval.",
+  "results": [
+    {
+      "client": "Claude",
+      "status": 200,
+      "accepted": true,
+      "elapsedMs": 167.34
+    },
+    {
+      "client": "ChatGPT",
+      "status": 200,
+      "accepted": true,
+      "elapsedMs": 118.93
+    }
+  ],
+  "finished": "2026-12-14T17:26:51.744Z"
+}
