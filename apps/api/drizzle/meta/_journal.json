@@ -71,6 +71,13 @@
       "when": 1797099687334,
       "tag": "0009_protect_deletes_and_normalize_serving_sizes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797265073712,
+      "tag": "0010_expand_web_storage",
+      "breakpoints": true
     }
   ]
 }

@@ -17,12 +17,15 @@
     "test:watch": "vp test"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "catalog:",
     "@libsql/client": "^0.18.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
+    "@node-rs/argon2": "catalog:",
     "@open-calorie-tracker/shared": "workspace:*",
+    "better-auth": "catalog:",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.3.0",
     "reflect-metadata": "^0.2.2",

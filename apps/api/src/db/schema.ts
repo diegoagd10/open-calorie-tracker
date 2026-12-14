@@ -18,13 +18,83 @@ const oncePerRequest = (
   table: { userId: AnySQLiteColumn; requestId: AnySQLiteColumn },
 ) => uniqueIndex(`${tableName}_user_request_unique`).on(table.userId, table.requestId)
 
-export const users = sqliteTable('users', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
+const serialId = () => integer('id').primaryKey({ autoIncrement: true })
+const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' })
+
+export const webUserColumns = () => ({
+  id: serialId(),
   username: text('username').notNull().unique(),
+  displayUsername: text('display_username'),
+  name: text('name'),
+  email: text('email').unique(),
+  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
+  image: text('image'),
+  createdAt: timestamp('created_at'),
+  updatedAt: timestamp('updated_at'),
+})
+
+export const users = sqliteTable('users', {
+  ...webUserColumns(),
   passwordHash: text('password_hash').notNull(),
 })
 
 export type User = typeof users.$inferSelect
+
+const webRecord = () => ({
+  id: serialId(),
+  createdAt: timestamp('created_at').notNull(),
+  updatedAt: timestamp('updated_at').notNull(),
+})
+
+const webOwner = () =>
+  integer('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' })
+
+export const webAccounts = sqliteTable(
+  'ba_account',
+  {
+    ...webRecord(),
+    userId: webOwner(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    password: text('password'),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at'),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at'),
+    scope: text('scope'),
+  },
+  (table) => [
+    uniqueIndex('ba_account_provider_account_unique').on(table.providerId, table.accountId),
+    uniqueIndex('ba_account_user_provider_unique').on(table.userId, table.providerId),
+  ],
+)
+
+export const webSessions = sqliteTable(
+  'ba_session',
+  {
+    ...webRecord(),
+    userId: webOwner(),
+    token: text('token').notNull().unique(),
+    expiresAt: timestamp('expires_at').notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+  },
+  (table) => [index('ba_session_user').on(table.userId)],
+)
+
+export const webVerifications = sqliteTable(
+  'ba_verification',
+  {
+    ...webRecord(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+  },
+  (table) => [index('ba_verification_identifier').on(table.identifier)],
+)
 
 export const servingSizes = sqliteTable(
   'serving_sizes',
