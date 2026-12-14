@@ -1,0 +1,38 @@
+{
+  "commit": "ae247cdbbabe9e33e2f44cf1ed245debd09ec355",
+  "feature": "recovery",
+  "doctor": true,
+  "ok": 13,
+  "expectedFailures": 0,
+  "readsAndWrites": [
+    {
+      "request": "GET /v1/session",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/profile",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/connections",
+      "status": 200
+    },
+    {
+      "request": "POST /v1/logout",
+      "status": 204
+    },
+    {
+      "request": "GET /v1/session",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/settings/profile",
+      "status": 200
+    }
+  ],
+  "screenshots": [
+    "recovery-settings.png",
+    "recovery-login.png"
+  ],
+  "at": "2026-12-14T22:55:00.093934+00:00"
+}

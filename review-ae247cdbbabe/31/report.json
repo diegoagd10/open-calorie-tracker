@@ -1,0 +1,57 @@
+{
+  "sha": "ae247cdbbabe9e33e2f44cf1ed245debd09ec355",
+  "started": "2026-12-14T22:55:16.225Z",
+  "source": "Local production builds of Next and Nest. Synthetic user. Left pane is a verification client, right pane is the live application.",
+  "steps": [
+    {
+      "step": 1,
+      "source": "jwt-refused",
+      "tag": "After retirement",
+      "call": "Signed web JWT",
+      "args": "A synthetic cookie still has a valid signature and a future expiry.",
+      "status": "Web JWT refused",
+      "denied": true,
+      "rows": [
+        [
+          "Signature",
+          "Valid"
+        ],
+        [
+          "Session",
+          "anonymous"
+        ],
+        [
+          "Profile",
+          "HTTP 401"
+        ]
+      ],
+      "conclusion": "Even this unexpired JWT cannot open the diary. The browser shows the login form."
+    },
+    {
+      "step": 2,
+      "source": "native-session",
+      "tag": "After retirement",
+      "call": "Better Auth session",
+      "args": "The owner logs in with the existing password. Credential entry is excluded from the video.",
+      "status": "The same diary opens",
+      "rows": [
+        [
+          "Native sessions",
+          "1"
+        ],
+        [
+          "Profile",
+          "HTTP 200"
+        ],
+        [
+          "Old JWT",
+          "HTTP 401"
+        ]
+      ],
+      "conclusion": "One native session can read the diary. The old cookie remains unusable."
+    }
+  ],
+  "passed": true,
+  "frames": 50,
+  "finished": "2026-12-14T22:55:22.771Z"
+}
