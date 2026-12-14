@@ -1,0 +1,136 @@
+import type { NestExpressApplication } from '@nestjs/platform-express'
+import { Test } from '@nestjs/testing'
+import { createHash, randomBytes } from 'node:crypto'
+import request from 'supertest'
+import { AppModule } from '../src/app.module.js'
+import { mountOAuthHttp } from '../src/auth/oauth/http/router.js'
+import { AppConfig } from '../src/config/config.js'
+import { grantFixture, issued } from './oauth-grant.js'
+import { claude, chatgpt } from './oauth-clients.js'
+
+const key = () => randomBytes(32).toString('base64url')
+type Client = typeof claude | typeof chatgpt
+const invalid = (): never => {
+  throw new Error('Unexpected OAuth response')
+}
+
+export const oauthHttpFixture = async (url: string, mode: 'read' | 'append' = 'append') => {
+  const fixture = await grantFixture(url, mode)
+  const config = fixture.config
+  const origin = config.oauth?.origin
+  if (!origin) return invalid()
+  const resource = origin + '/mcp'
+  const openHttp = async (mount?: (app: NestExpressApplication) => void) => {
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AppConfig)
+      .useValue(config)
+      .compile()
+    const app = module.createNestApplication<NestExpressApplication>({ logger: false })
+    app.set('trust proxy', config.trustProxy)
+    mountOAuthHttp(app, fixture.profiles.fetch)
+    mount?.(app)
+    await app.init()
+    const runtime = fixture.configureRuntime(app)
+    const http = request(app.getHttpServer())
+    const issue = async (form: URLSearchParams) => {
+      const response = await http
+        .post('/api/auth/oauth2/token')
+        .type('form')
+        .send((await fixture.sign(form)).toString())
+      if (
+        response.status !== 200 ||
+        response.headers['set-cookie'] ||
+        response.headers['cache-control'] !== 'no-store'
+      )
+        return invalid()
+      return issued(Response.json(response.body))
+    }
+    const connect = async (
+      client: Client = claude,
+      owner = fixture.credentials,
+      scopes: readonly string[] = ['meals:read', 'offline_access'],
+    ) => {
+      const verifier = key()
+      const state = key()
+      const {
+        client_id,
+        redirect_uris: [redirect_uri],
+      } = client
+      const query = new URLSearchParams({
+        client_id,
+        redirect_uri,
+        resource,
+        state,
+        response_type: 'code',
+        code_challenge_method: 'S256',
+        code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+        scope: scopes.join(' '),
+      })
+      const begin = await http.get('/api/auth/oauth2/authorize?' + query)
+      const cookies = begin.headers['set-cookie']
+      if (
+        begin.status !== 303 ||
+        begin.headers['location'] !== '/connect' ||
+        !Array.isArray(cookies) ||
+        cookies.length !== 1
+      )
+        return invalid()
+      const cookie = String(cookies[0]).split(';')[0]
+      if (!cookie) return invalid()
+      const view = await http.get('/connect').set('Cookie', cookie)
+      const csrf = /name="csrf" value="([^"]+)"/.exec(view.text)?.[1]
+      if (view.status !== 200 || !csrf) return invalid()
+      const approval = await http
+        .post('/connect')
+        .set('Cookie', cookie)
+        .set('Origin', origin)
+        .type('form')
+        .send({
+          decision: 'allow',
+          csrf,
+          ...owner,
+          ...(scopes.includes('meals:append') ? { append: 'yes' } : {}),
+          ...(scopes.includes('offline_access') ? { offline: 'yes' } : {}),
+        })
+      if (approval.status !== 303) return invalid()
+      const redirect = new URL(String(approval.headers['location']))
+      const params = redirect.searchParams
+      const code = params.get('code')
+      if (
+        !code ||
+        redirect.origin + redirect.pathname !== redirect_uri ||
+        params.get('state') !== state ||
+        params.get('iss') !== origin + '/api/auth'
+      )
+        return invalid()
+      return issue(
+        new URLSearchParams({
+          grant_type: 'authorization_code',
+          client_id,
+          redirect_uri,
+          resource,
+          code,
+          code_verifier: verifier,
+        }),
+      )
+    }
+    const renew = (client: Client, token: string) =>
+      issue(
+        new URLSearchParams({
+          client_id: client.client_id,
+          resource,
+          refresh_token: token,
+          grant_type: 'refresh_token',
+        }),
+      )
+    const revoke = async (client: Client, token: string): Promise<request.Response> => {
+      const signed = await fixture.sign(
+        new URLSearchParams({ client_id: client.client_id, token }),
+        'revoke',
+      )
+      return http.post('/api/auth/oauth2/revoke').type('form').send(signed.toString())
+    }
+    return { app, ...runtime, connect, renew, revoke }
+  }
+  return { ...fixture, openHttp }
+}
