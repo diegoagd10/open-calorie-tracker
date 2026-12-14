@@ -1,0 +1,25 @@
+{
+  "commit": "77bc28a8354088fab0d047a855da2e0fc30d5d31",
+  "feature": "day-navigation",
+  "doctor": true,
+  "ok": 19,
+  "expectedFailures": 0,
+  "readsAndWrites": [
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    },
+    {
+      "request": "GET /v1/daily-summaries",
+      "status": 200
+    }
+  ],
+  "screenshots": [
+    "day-navigation.png"
+  ],
+  "at": "2026-12-14T18:19:00.140557+00:00"
+}

@@ -1,0 +1,18 @@
+{
+  "started": "2026-12-14T17:34:18.837Z",
+  "scope": "Synthetic gateway unit trial in two private Docker networks with a test double. No public DNS, tunnel or host ports.",
+  "trusted": {
+    "trustedIPOnly": true,
+    "allowed": 9,
+    "hostMismatchDenied": true,
+    "foreignOriginDenied": true,
+    "privatePathsDenied": 8,
+    "backendIsolated": true
+  },
+  "other": {
+    "untrustedPeerDenied": true,
+    "backendIsolated": true
+  },
+  "gatewayLogBytes": 0,
+  "publishedPorts": 0
+}

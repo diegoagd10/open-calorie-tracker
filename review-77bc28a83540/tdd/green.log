@@ -1,0 +1,12 @@
+2026-12-14T13:10:24-05:00
+HEAD 77bc28a8354088fab0d047a855da2e0fc30d5d31
+100644 c28b81de4fd5cfcfe5159afc2d216a16e029b23a 0	.claude/skills/verify-open-calorie-tracker/compose.spec.ts
+node --test .claude/skills/verify-open-calorie-tracker/compose.spec.ts
+✔ Stack starts with OAuth off and no generated issuer credentials (43.368195ms)
+✔ The API alone receives the supplied read configuration (40.228923ms)
+✔ The API alone receives the supplied append configuration (40.218824ms)
+✔ Disposable verification services ignore any inherited reader and issuer configuration (43.043498ms)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+Exit 0

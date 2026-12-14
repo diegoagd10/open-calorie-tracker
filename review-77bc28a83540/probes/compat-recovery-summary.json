@@ -1,0 +1,524 @@
+{
+  "before": "465ac119380227808a84cbd2ea68f7d617a97c15",
+  "after": "77bc28a8354088fab0d047a855da2e0fc30d5d31",
+  "started": "2026-12-14T18:12:16.420Z",
+  "finished": "2026-12-14T18:14:49.001Z",
+  "scope": "Isolated TLS on 443. Synthetic owners, local client metadata and signing keys. No hosted accounts or production data.",
+  "beforeRequest": {
+    "requested": "read",
+    "mcp": 404,
+    "discovery": 404,
+    "ownerList": 200
+  },
+  "afterRequest": {
+    "off": {
+      "mcp": 404,
+      "discovery": 404,
+      "privatePathsDenied": 9,
+      "verifiedTls": true
+    },
+    "append": {
+      "mcp": 401,
+      "discovery": 200,
+      "privatePathsDenied": 9,
+      "verifiedTls": true
+    },
+    "read": {
+      "mcp": 401,
+      "discovery": 200,
+      "privatePathsDenied": 9,
+      "verifiedTls": true
+    }
+  },
+  "cases": {
+    "fresh": [
+      {
+        "at": "2026-12-14T18:12:23.390Z",
+        "name": "Verified native account pairing, owner web login and API key exchange",
+        "stage": "native",
+        "webProfile": 200,
+        "keyExchange": 200,
+        "paired": true,
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 2,
+          "diaryWrites": 0,
+          "sessions": 1,
+          "grants": 0,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 0,
+          "codes": 0,
+          "access": 0,
+          "refresh": 0,
+          "readers": 0
+        }
+      },
+      {
+        "at": "2026-12-14T18:12:34.145Z",
+        "name": "Next sign-in and OAuth consent saw the same client address and untrusted incoming headers were dropped",
+        "stage": "ip",
+        "sameAddress": true,
+        "forwardedSpoofIgnored": true
+      },
+      {
+        "at": "2026-12-14T18:12:35.664Z",
+        "name": "HTTPS approvals with S256 via local Claude and signed ChatGPT fixtures, two scopes enforced",
+        "stage": "approved",
+        "grants": 2,
+        "claude": [
+          "get_food_entry",
+          "get_meals"
+        ],
+        "chatgpt": [
+          "get_food_entry",
+          "get_meals",
+          "log_food"
+        ],
+        "httpsOnly": true
+      },
+      {
+        "at": "2026-12-14T18:12:41.535Z",
+        "name": "Reader cold start with metadata egress disabled refused authorization",
+        "stage": "metadata unavailable",
+        "clientCall": 401
+      },
+      {
+        "at": "2026-12-14T18:12:46.912Z",
+        "name": "Rotated reader after successful introspection with private client metadata",
+        "stage": "rotation",
+        "readWithReplacement": 200,
+        "retired": 1,
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 2,
+          "diaryWrites": 0,
+          "sessions": 2,
+          "grants": 2,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 2,
+          "codes": 0,
+          "access": 2,
+          "refresh": 2,
+          "readers": 1
+        }
+      },
+      {
+        "at": "2026-12-14T18:12:52.210Z",
+        "name": "Replaced the reader, proved active introspection before removal, read mode dropped the append grant",
+        "stage": "downgrade",
+        "mode": "read",
+        "keptRead": 200,
+        "priorAppend": 401,
+        "priorRefresh": 400,
+        "grants": 1
+      },
+      {
+        "at": "2026-12-14T18:13:01.859Z",
+        "name": "Off preserved owner administration, disconnect was idempotent, neither old right returned",
+        "stage": "owner disconnect",
+        "mode": "off",
+        "ownerDeletes": [
+          204,
+          204
+        ],
+        "readAfterResume": 401,
+        "writeAfterResume": 401
+      },
+      {
+        "at": "2026-12-14T18:13:03.876Z",
+        "name": "Created a separate synthetic recovery copy containing active credentials",
+        "stage": "backup",
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 2,
+          "diaryWrites": 0,
+          "sessions": 2,
+          "grants": 1,
+          "intents": 1,
+          "pending": 1,
+          "technicalAccounts": 2,
+          "codes": 1,
+          "access": 2,
+          "refresh": 2,
+          "readers": 1
+        }
+      },
+      {
+        "at": "2026-12-14T18:13:08.877Z",
+        "name": "Changed owner password, revoked a key and made a new diary write",
+        "stage": "latest",
+        "passwordChange": 204,
+        "keyRemoval": 204,
+        "addedEntry": 201,
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 1,
+          "diaryWrites": 1,
+          "sessions": 3,
+          "grants": 1,
+          "intents": 1,
+          "pending": 1,
+          "technicalAccounts": 2,
+          "codes": 1,
+          "access": 2,
+          "refresh": 2,
+          "readers": 1
+        }
+      },
+      {
+        "at": "2026-12-14T18:13:13.658Z",
+        "name": "Restart on current data retained the latest write and denied stale credentials",
+        "stage": "restart",
+        "currentSession": 200,
+        "diary": 200,
+        "oldPassword": 401,
+        "removedKey": 401
+      },
+      {
+        "at": "2026-12-14T18:13:18.604Z",
+        "name": "Emergency shutdown removed browser intents, pending codes, subjects and credentials before reopening",
+        "stage": "shutdown",
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 1,
+          "diaryWrites": 1,
+          "sessions": 3,
+          "grants": 0,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 0,
+          "codes": 0,
+          "access": 0,
+          "refresh": 0,
+          "readers": 1
+        },
+        "oldAccess": 401,
+        "oldRefresh": 400
+      },
+      {
+        "at": "2026-12-14T18:13:18.607Z",
+        "name": "Reconciled current owner records, password, diary and revocations on the disposable recovery copy",
+        "stage": "reconcile",
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 1,
+          "diaryWrites": 1,
+          "sessions": 0,
+          "grants": 0,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 0,
+          "codes": 0,
+          "access": 0,
+          "refresh": 0,
+          "readers": 0
+        },
+        "originalCutoff": true,
+        "foreignKeys": true,
+        "integrity": true
+      },
+      {
+        "at": "2026-12-14T18:13:25.631Z",
+        "name": "Separate recovered copy preserved cutoff, current password and API key, rejected old password, removed key, all old sessions, JWT, OAuth access and refresh",
+        "stage": "recover",
+        "oldPassword": 401,
+        "previousSessions": [
+          401,
+          401
+        ],
+        "oldJwt": 401,
+        "removedKey": 401,
+        "oldAccess": 401,
+        "oldRefresh": 400,
+        "newLogin": 200,
+        "retainedKey": 200,
+        "diary": 200,
+        "apiMcp": 200
+      },
+      {
+        "at": "2026-12-14T18:13:26.736Z",
+        "name": "Reconnected after recovery and read through delegated MCP",
+        "stage": "verified",
+        "delegatedRead": 200
+      },
+      {
+        "at": "2026-12-14T18:13:31.558Z",
+        "name": "Returned to off with original latest file intact and clean application logs",
+        "stage": "closed",
+        "mode": "off",
+        "ownerDelete": 204,
+        "ownerList": 200,
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 1,
+          "diaryWrites": 1,
+          "sessions": 1,
+          "grants": 0,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 0,
+          "codes": 0,
+          "access": 0,
+          "refresh": 0,
+          "readers": 1
+        },
+        "publishedPorts": 0,
+        "gatewayLogBytes": 0
+      }
+    ],
+    "migrated": [
+      {
+        "at": "2026-12-14T18:13:39.185Z",
+        "name": "Verified native account pairing, owner web login and API key exchange",
+        "stage": "native",
+        "webProfile": 200,
+        "keyExchange": 200,
+        "paired": true,
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 2,
+          "diaryWrites": 1,
+          "sessions": 1,
+          "grants": 0,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 0,
+          "codes": 0,
+          "access": 0,
+          "refresh": 0,
+          "readers": 0
+        }
+      },
+      {
+        "at": "2026-12-14T18:13:48.759Z",
+        "name": "Next sign-in and OAuth consent saw the same client address and untrusted incoming headers were dropped",
+        "stage": "ip",
+        "sameAddress": true,
+        "forwardedSpoofIgnored": true
+      },
+      {
+        "at": "2026-12-14T18:13:49.858Z",
+        "name": "HTTPS approvals with S256 via local Claude and signed ChatGPT fixtures, two scopes enforced",
+        "stage": "approved",
+        "grants": 2,
+        "claude": [
+          "get_food_entry",
+          "get_meals"
+        ],
+        "chatgpt": [
+          "get_food_entry",
+          "get_meals",
+          "log_food"
+        ],
+        "httpsOnly": true
+      },
+      {
+        "at": "2026-12-14T18:13:56.024Z",
+        "name": "Reader cold start with metadata egress disabled refused authorization",
+        "stage": "metadata unavailable",
+        "clientCall": 401
+      },
+      {
+        "at": "2026-12-14T18:14:01.950Z",
+        "name": "Rotated reader after successful introspection with private client metadata",
+        "stage": "rotation",
+        "readWithReplacement": 200,
+        "retired": 1,
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 2,
+          "diaryWrites": 1,
+          "sessions": 2,
+          "grants": 2,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 2,
+          "codes": 0,
+          "access": 2,
+          "refresh": 2,
+          "readers": 1
+        }
+      },
+      {
+        "at": "2026-12-14T18:14:09.135Z",
+        "name": "Replaced the reader, proved active introspection before removal, read mode dropped the append grant",
+        "stage": "downgrade",
+        "mode": "read",
+        "keptRead": 200,
+        "priorAppend": 401,
+        "priorRefresh": 400,
+        "grants": 1
+      },
+      {
+        "at": "2026-12-14T18:14:19.485Z",
+        "name": "Off preserved owner administration, disconnect was idempotent, neither old right returned",
+        "stage": "owner disconnect",
+        "mode": "off",
+        "ownerDeletes": [
+          204,
+          204
+        ],
+        "readAfterResume": 401,
+        "writeAfterResume": 401
+      },
+      {
+        "at": "2026-12-14T18:14:21.889Z",
+        "name": "Created a separate synthetic recovery copy containing active credentials",
+        "stage": "backup",
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 2,
+          "diaryWrites": 1,
+          "sessions": 2,
+          "grants": 1,
+          "intents": 1,
+          "pending": 1,
+          "technicalAccounts": 2,
+          "codes": 1,
+          "access": 2,
+          "refresh": 2,
+          "readers": 1
+        }
+      },
+      {
+        "at": "2026-12-14T18:14:26.698Z",
+        "name": "Changed owner password, revoked a key and made a new diary write",
+        "stage": "latest",
+        "passwordChange": 204,
+        "keyRemoval": 204,
+        "addedEntry": 201,
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 1,
+          "diaryWrites": 2,
+          "sessions": 3,
+          "grants": 1,
+          "intents": 1,
+          "pending": 1,
+          "technicalAccounts": 2,
+          "codes": 1,
+          "access": 2,
+          "refresh": 2,
+          "readers": 1
+        }
+      },
+      {
+        "at": "2026-12-14T18:14:31.318Z",
+        "name": "Restart on current data retained the latest write and denied stale credentials",
+        "stage": "restart",
+        "currentSession": 200,
+        "diary": 200,
+        "oldPassword": 401,
+        "removedKey": 401
+      },
+      {
+        "at": "2026-12-14T18:14:36.238Z",
+        "name": "Emergency shutdown removed browser intents, pending codes, subjects and credentials before reopening",
+        "stage": "shutdown",
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 1,
+          "diaryWrites": 2,
+          "sessions": 3,
+          "grants": 0,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 0,
+          "codes": 0,
+          "access": 0,
+          "refresh": 0,
+          "readers": 1
+        },
+        "oldAccess": 401,
+        "oldRefresh": 400
+      },
+      {
+        "at": "2026-12-14T18:14:36.242Z",
+        "name": "Reconciled current owner records, password, diary and revocations on the disposable recovery copy",
+        "stage": "reconcile",
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 1,
+          "diaryWrites": 2,
+          "sessions": 0,
+          "grants": 0,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 0,
+          "codes": 0,
+          "access": 0,
+          "refresh": 0,
+          "readers": 0
+        },
+        "originalCutoff": true,
+        "foreignKeys": true,
+        "integrity": true
+      },
+      {
+        "at": "2026-12-14T18:14:42.883Z",
+        "name": "Separate recovered copy preserved cutoff, current password and API key, rejected old password, removed key, all old sessions, JWT, OAuth access and refresh",
+        "stage": "recover",
+        "oldPassword": 401,
+        "previousSessions": [
+          401,
+          401
+        ],
+        "oldJwt": 401,
+        "removedKey": 401,
+        "oldAccess": 401,
+        "oldRefresh": 400,
+        "newLogin": 200,
+        "retainedKey": 200,
+        "diary": 200,
+        "apiMcp": 200
+      },
+      {
+        "at": "2026-12-14T18:14:43.877Z",
+        "name": "Reconnected after recovery and read through delegated MCP",
+        "stage": "verified",
+        "delegatedRead": 200
+      },
+      {
+        "at": "2026-12-14T18:14:48.748Z",
+        "name": "Returned to off with original latest file intact and clean application logs",
+        "stage": "closed",
+        "mode": "off",
+        "ownerDelete": 204,
+        "ownerList": 200,
+        "counts": {
+          "owners": 1,
+          "accounts": 1,
+          "apiKeys": 1,
+          "diaryWrites": 2,
+          "sessions": 1,
+          "grants": 0,
+          "intents": 0,
+          "pending": 0,
+          "technicalAccounts": 0,
+          "codes": 0,
+          "access": 0,
+          "refresh": 0,
+          "readers": 1
+        },
+        "publishedPorts": 0,
+        "gatewayLogBytes": 0
+      }
+    ]
+  },
+  "passed": true
+}

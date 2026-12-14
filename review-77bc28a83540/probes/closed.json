@@ -1,0 +1,8 @@
+{
+  "sha": "77bc28a8354088fab0d047a855da2e0fc30d5d31",
+  "at": "2026-12-14T18:30:02+00:00",
+  "remainingServices": 0,
+  "remainingNetworks": 0,
+  "externalTest": "verified.json",
+  "resolver": "The independent OS resolver failed during the same run. The verified HTTPS requests used the Cloudflare DNS answer. Ingress was stopped before the OS resolver timed out."
+}

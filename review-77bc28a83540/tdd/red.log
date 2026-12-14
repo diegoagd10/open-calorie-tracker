@@ -1,0 +1,23 @@
+2026-12-14T13:06:57-05:00
+HEAD fbd7fafe8b780a04fb440c105f973f67a0728998
+100644 c28b81de4fd5cfcfe5159afc2d216a16e029b23a 0	.claude/skills/verify-open-calorie-tracker/compose.spec.ts
+node --test .claude/skills/verify-open-calorie-tracker/compose.spec.ts
+✖ Stack starts with OAuth off and no generated issuer credentials (53.326637ms)
+✖ The API alone receives the supplied read configuration (61.664018ms)
+✖ The API alone receives the supplied append configuration (53.433511ms)
+✖ Disposable verification services ignore any inherited reader and issuer configuration (56.482268ms)
+ℹ tests 4
+ℹ pass 0
+ℹ fail 4
+✖ failing tests:
+✖ Stack starts with OAuth off and no generated issuer credentials (53.326637ms)
+    actual: undefined,
+    expected: 'off',
+✖ The API alone receives the supplied read configuration (61.664018ms)
+  AssertionError [ERR_ASSERTION]: OCT_PUBLIC_API_ORIGIN
+✖ The API alone receives the supplied append configuration (53.433511ms)
+  AssertionError [ERR_ASSERTION]: OCT_PUBLIC_API_ORIGIN
+✖ Disposable verification services ignore any inherited reader and issuer configuration (56.482268ms)
+    actual: undefined,
+    expected: 'off',
+Exit 1

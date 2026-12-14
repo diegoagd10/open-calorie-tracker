@@ -1,0 +1,46 @@
+{
+  "head": "465ac119380227808a84cbd2ea68f7d617a97c15",
+  "bridgeHead": "09850e82422107b1c155bf85b31467e882b1f89c",
+  "apiImage": "sha256:ee92a855fae3263836d5868a6f37ebefd16cd8b9be9dc49ecdf62ff7e70e8d03",
+  "webImage": "sha256:c56c627f5e8270022a5e8e6075e13280a1f0c44c9c1cc8362b068794cecbaadc",
+  "bridgeImage": "sha256:d5156eb6957824c46a636272516fc3867dd394f19032a5474ac00cb797d0ed1e",
+  "started": "2026-12-14T18:06:41.242Z",
+  "description": "Disposable synthetic owners on two isolated Docker networks. The TLS client can reach only the gateway. No public endpoint, cloud traffic or requests to the hosted providers. Local CIMD and JWKS only for credential flows. Standard production command for discovery, challenge, recovery and shutdown.",
+  "results": [
+    {
+      "at": "2026-12-14T18:06:45.410Z",
+      "case": "fresh",
+      "name": "TLS discovery and private paths",
+      "boot": "production",
+      "publishedPorts": 0,
+      "webCredentials": 0,
+      "started": "2026-12-14T18:06:45.272Z",
+      "protocol": "TLSv1.3",
+      "port": 443,
+      "authorized": true,
+      "scope": "Synthetic isolated Docker network. Browser traffic and public ingress disabled.",
+      "mode": "off",
+      "protectedConsent": true,
+      "privatePathsDenied": 9,
+      "wrongMethod": 405,
+      "rootMetadata": 404,
+      "mcp": 404,
+      "resourceMetadata": 404,
+      "authorizationMetadata": 404,
+      "result": "passed"
+    },
+    {
+      "at": "2026-12-14T18:06:45.733Z",
+      "case": "fresh",
+      "name": "P27 Compose ignored requested read mode and issuer settings, owner administration remained available",
+      "requested": "read",
+      "enabled": false,
+      "modeForwarded": false,
+      "registration": 201,
+      "ownerList": 200
+    }
+  ],
+  "case": "fresh",
+  "passed": true,
+  "finished": "2026-12-14T18:06:46.427Z"
+}

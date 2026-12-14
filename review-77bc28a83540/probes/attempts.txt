@@ -1,0 +1,3 @@
+2026-12-14T18:16:15Z Cloudflare Quick Tunnel provisioning returned HTTP 429. No URL was assigned. The container exited and was removed.
+2026-12-14T18:22:51Z Cloudflare assigned the temporary URL. The local HTTPS client reported ENOTFOUND during the first 36 seconds. Temporary gateway stopped.
+2026-12-14T18:28:02+00:00 Local DNS returned ENOTFOUND. Cloudflare DNS resolved the assigned address. All 15 checks succeeded with a valid TLS certificate and canonical host. Stopped the tunnel immediately after the verified run. The independent local resolver check will time out.

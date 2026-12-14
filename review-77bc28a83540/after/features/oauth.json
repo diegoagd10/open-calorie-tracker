@@ -1,0 +1,50 @@
+{
+  "commit": "77bc28a8354088fab0d047a855da2e0fc30d5d31",
+  "feature": "oauth",
+  "doctor": true,
+  "ok": 15,
+  "expectedFailures": 0,
+  "readsAndWrites": [
+    {
+      "request": "GET /.well-known/oauth-protected-resource",
+      "status": 404
+    },
+    {
+      "request": "GET /.well-known/oauth-protected-resource/mcp",
+      "status": 404
+    },
+    {
+      "request": "GET /.well-known/oauth-authorization-server/api/auth",
+      "status": 404
+    },
+    {
+      "request": "GET /api/auth/oauth2/authorize",
+      "status": 404
+    },
+    {
+      "request": "GET /connect",
+      "status": 404
+    },
+    {
+      "request": "POST /api/auth/oauth2/token",
+      "status": 404
+    },
+    {
+      "request": "POST /api/auth/oauth2/revoke",
+      "status": 404
+    },
+    {
+      "request": "POST /mcp",
+      "status": 404
+    },
+    {
+      "request": "GET /v1/settings/connections",
+      "status": 200
+    }
+  ],
+  "screenshots": [
+    "oauth-diary.png",
+    "oauth-settings.png"
+  ],
+  "at": "2026-12-14T18:19:14.335933+00:00"
+}

@@ -1,0 +1,44 @@
+{
+  "started": "2026-12-14T18:05:46.615Z",
+  "sha": "465ac119380227808a84cbd2ea68f7d617a97c15",
+  "description": "Render the committed Compose configuration using an empty environment file and ephemeral dummy values. No secret values are retained.",
+  "variants": [
+    {
+      "mode": "unset",
+      "verification": false,
+      "effectiveMode": "unset",
+      "apiSettings": 0,
+      "webSettings": 0,
+      "seedSettings": 0,
+      "allExpectedSettings": true
+    },
+    {
+      "mode": "read",
+      "verification": false,
+      "effectiveMode": "unset",
+      "apiSettings": 0,
+      "webSettings": 0,
+      "seedSettings": 0,
+      "allExpectedSettings": false
+    },
+    {
+      "mode": "append",
+      "verification": false,
+      "effectiveMode": "unset",
+      "apiSettings": 0,
+      "webSettings": 0,
+      "seedSettings": 0,
+      "allExpectedSettings": false
+    },
+    {
+      "mode": "append",
+      "verification": true,
+      "effectiveMode": "unset",
+      "apiSettings": 0,
+      "webSettings": 0,
+      "seedSettings": 0,
+      "allExpectedSettings": false
+    }
+  ],
+  "finished": "2026-12-14T18:05:46.803Z"
+}

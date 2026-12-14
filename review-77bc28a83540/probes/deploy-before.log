@@ -1,0 +1,12 @@
+980a032fc206cb71a66200b55e7d7e9b652978e80fd22d5d54be7bf1db5762ec  deploy/calorie-deploy
+PASS same
+PASS changed
+PASS migrated
+PASS interrupted
+PASS legacy
+PASS unknown
+PASS badimage
+PASS orphan
+PASS partial
+PASS invalid
+PASS remounted

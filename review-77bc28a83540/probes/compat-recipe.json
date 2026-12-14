@@ -1,0 +1,19 @@
+{
+  "commit": "77bc28a8354088fab0d047a855da2e0fc30d5d31",
+  "time": "2026-12-14T18:20:57.772435+00:00",
+  "freshOwner": true,
+  "before": [
+    "Claude",
+    "ChatGPT"
+  ],
+  "after": [
+    "ChatGPT"
+  ],
+  "enabled": false,
+  "actions": 15,
+  "screenshots": [
+    "connections.png",
+    "connections-confirm.png",
+    "connections-reloaded.png"
+  ]
+}

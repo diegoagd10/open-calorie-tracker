@@ -1,0 +1,133 @@
+{
+  "sha": "77bc28a8354088fab0d047a855da2e0fc30d5d31",
+  "phase": "public",
+  "started": "2026-12-14T18:28:00.476Z",
+  "tlsPort": 443,
+  "checks": [
+    {
+      "path": "/.well-known/oauth-protected-resource",
+      "method": "GET",
+      "status": 200,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 60.7
+    },
+    {
+      "path": "/.well-known/oauth-protected-resource/mcp",
+      "method": "GET",
+      "status": 200,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 52.94
+    },
+    {
+      "path": "/.well-known/oauth-authorization-server/api/auth",
+      "method": "GET",
+      "status": 200,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 43.7
+    },
+    {
+      "path": "/mcp",
+      "method": "POST",
+      "status": 401,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 54.97
+    },
+    {
+      "path": "/mcp",
+      "method": "GET",
+      "status": 405,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 34.93
+    },
+    {
+      "path": "/mcp",
+      "method": "POST",
+      "status": 403,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 47.23
+    },
+    {
+      "path": "/api/auth/oauth2/authorize",
+      "method": "GET",
+      "status": 400,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 50.84
+    },
+    {
+      "path": "/connect",
+      "method": "GET",
+      "status": 400,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 62.3
+    },
+    {
+      "path": "/connect",
+      "method": "POST",
+      "status": 403,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 335.92
+    },
+    {
+      "path": "/api/auth/oauth2/token",
+      "method": "POST",
+      "status": 400,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 67.75
+    },
+    {
+      "path": "/api/auth/oauth2/revoke",
+      "method": "POST",
+      "status": 400,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 661.48
+    },
+    {
+      "path": "/v1/health",
+      "method": "GET",
+      "status": 404,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 42.96
+    },
+    {
+      "path": "/v1/mcp",
+      "method": "GET",
+      "status": 404,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 39.32
+    },
+    {
+      "path": "/api/auth/oauth2/introspect",
+      "method": "GET",
+      "status": 404,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 49.57
+    },
+    {
+      "path": "/",
+      "method": "GET",
+      "status": 404,
+      "tls": "TLSv1.3",
+      "verified": true,
+      "durationMs": 59.6
+    }
+  ],
+  "passed": true,
+  "dns": "Cloudflare DNS over HTTPS for the assigned Quick Tunnel. Original hostname verified by TLS.",
+  "boundToCanonicalOrigin": true,
+  "noRedirectOrCookies": true,
+  "finished": "2026-12-14T18:28:02.236Z"
+}
