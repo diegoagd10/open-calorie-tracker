@@ -1,8 +1,10 @@
 import { ServiceUnavailableException } from '@nestjs/common'
+import { connectionSummarySchema } from '@open-calorie-tracker/shared'
 import { type SQL, sql } from 'drizzle-orm'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Database } from '../../../db/database.js'
 import { type UserId, userIdSchema } from '../../policy/actors.js'
+import { clientProfile } from '../clients.js'
 
 const FIVE_MINUTES = 5 * 60 * 1000
 const GRANT_LIFETIME = 30 * 24 * 60 * 60 * 1000
@@ -175,6 +177,30 @@ export class ConnectionStore {
       ]),
     )
     return toConnection(activated)
+  }
+
+  async list(ownerId: UserId) {
+    type Item = Pick<GrantRow, 'grantId' | 'clientId' | 'scopes' | 'expiresAt'> & {
+      approvedAt: number
+    }
+    const rows = await checked(
+      this.db.all<Item>(sql`
+        SELECT grant_id AS grantId, client_id AS clientId, scopes,
+               approved_at AS approvedAt, expires_at AS expiresAt
+        FROM oauth_connections
+        WHERE owner_id=${ownerId} AND revoked_at IS NULL AND sub IS NOT NULL
+          AND expires_at>${this.now()}
+        ORDER BY approved_at DESC, client_id`),
+    )
+    return rows.map(({ grantId, clientId, scopes, approvedAt, expiresAt }) =>
+      connectionSummarySchema.parse({
+        grantId,
+        client: clientProfile(clientId)?.name,
+        scopes: scopes.split(' '),
+        approvedAt: new Date(approvedAt).toISOString(),
+        expiresAt: new Date(expiresAt).toISOString(),
+      }),
+    )
   }
 
   async current(clientId: string, sub: string) {
