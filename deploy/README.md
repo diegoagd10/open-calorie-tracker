@@ -192,3 +192,37 @@ Restoring data after physical loss needs separate approval. Reconcile later writ
 revocations in isolation. Block uncertain credentials, preserve the original cutover time and
 invalidate old sessions and tokens before reopening. Keep the API key encryption secret for
 valid keys. Confirm revoked access still fails.
+
+## Rehearse the web account conversion
+
+Keep the manual provider active. Provision an independent random secret of at least 32 bytes
+as `OCT_WEB_SECRET` in the API environment. Generate it once, keep it in the deployment secret
+store, and reuse the same value for the bridge and its recovery image. Keep JWT configuration
+and the API key encryption secret unchanged. Check presence in the API and absence in Next
+without printing values. The manual system still starts without the web secret. Rehearsal
+requires it.
+
+The SQL in `apps/api/test/fixtures/web-cutover.sql` runs exclusively on disposable databases.
+Exercise it with the pinned migrator and an isolated copy of the production API image.
+
+```bash
+pnpm --filter api exec vp test run test/web-cutover.e2e-spec.ts
+```
+
+Use synthetic owners, including an inactive owner, a recent password change and a populated
+diary. Stop all writers before copying SQLite with its backup API. Confirm free space, the
+migration journal, database integrity and foreign keys. Record only revisions, counts and
+elapsed time. Verify the restored copy independently. Measure the full offline interval and
+compare it to the approved maintenance window before scheduling a cutover.
+
+The rehearsal requires the expanded schema, empty destination tables, normalized unique
+names, positive safe owner IDs and compatible password hashes. A single invalid row blocks
+the entire conversion. Compare each new account with its original credential in the same
+transaction. Inject interruptions around the copy, column removal and migration marker.
+A failed transaction must leave the previous schema, credentials and journal intact.
+A committed conversion requires the bridge image on the current database. Verify sign-in,
+password changes, the diary and API keys before opening traffic.
+
+Rehearsal grants no authorization to convert a live installation. Keep rollout on hold until
+the bridge image, Compose configuration, secrets and recovery procedure have been verified on
+each target and the operator has approved a time window and an owner for the cutover.
