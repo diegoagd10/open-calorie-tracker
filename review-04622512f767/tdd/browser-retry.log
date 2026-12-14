@@ -1,0 +1,17 @@
+04622512f7679a9c156ae095cd4b23d11a09ac00
+         × measures the Food Log against the saved goals 5108ms
+       × disables Save and sends nothing on Enter when Serving size is cleared 5084ms
+ FAIL  test/food.e2e-spec.ts > Food (e2e) > editing food > disables Save and sends nothing on Enter when Serving size is cleared
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  test/settings.e2e-spec.ts > Settings page (e2e) > daily goals > saving the goals > measures the Food Log against the saved goals
+TimeoutError: locator.innerText: Timeout 5000ms exceeded.
+Caused by: Error: Matcher did not succeed in time.
+ Test Files  2 failed | 13 passed (15)
+      Tests  2 failed | 612 passed (614)
+   Start at  11:57:52
+   Duration  75.27s (tests 96%, import 3%)
+Rerun, same commit and timeouts
+ Test Files  15 passed (15)
+      Tests  614 passed (614)
+   Start at  11:59:35
+   Duration  73.62s (tests 98%, import 2%)

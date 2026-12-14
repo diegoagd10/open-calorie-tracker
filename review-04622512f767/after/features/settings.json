@@ -1,0 +1,30 @@
+{
+  "commit": "04622512f7679a9c156ae095cd4b23d11a09ac00",
+  "feature": "settings",
+  "doctor": true,
+  "ok": 30,
+  "expectedFailures": 1,
+  "readsAndWrites": [
+    {
+      "request": "GET /v1/settings/daily-goals",
+      "status": 200
+    },
+    {
+      "request": "POST /v1/token",
+      "status": 200
+    },
+    {
+      "request": "POST /v1/token",
+      "status": 401
+    },
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    }
+  ],
+  "screenshots": [
+    "settings-invalid-goal.png",
+    "settings.png"
+  ],
+  "at": "2026-12-14T17:00:40.454542+00:00"
+}

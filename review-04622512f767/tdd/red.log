@@ -1,0 +1,41 @@
+pnpm --filter api exec vp test run src/db/startup.spec.ts test/db-scripts.e2e-spec.ts
+RUN  v5.1.2 <checkout>/apps/api
+❯ src/db/startup.spec.ts (3 tests | 3 failed) 36ms
+❯ web database startup (3)
+× requires an independent web secret before creating a file 14ms
+× initializes an empty installation once, with no legacy password column 7ms
+× blocks ordinary startup on a pre-cutover database without altering it 14ms
+❯ test/db-scripts.e2e-spec.ts (8 tests | 5 failed) 4089ms
+❯ database scripts (e2e) (8)
+❯ offline web cutover (5)
+× keeps support tools out of a legacy database, even with pending approval 224ms
+× converts once and admits just one concurrent offline process 51ms
+× consumes expired approvals and refuses reused preparation 51ms
+× binds the approval to the retained image and exact database 46ms
+× refuses a later write and needs fresh preparation after a failed transaction 51ms
+FAIL  test/db-scripts.e2e-spec.ts > database scripts (e2e) > offline web cutover > keeps support tools out of a legacy database, even with pending approval
+❯ test/db-scripts.e2e-spec.ts:174:8
+FAIL  test/db-scripts.e2e-spec.ts > database scripts (e2e) > offline web cutover > converts once and admits just one concurrent offline process
+AssertionError: expected +0 to be 1 // Object.is equality
+❯ test/db-scripts.e2e-spec.ts:183:80
+FAIL  test/db-scripts.e2e-spec.ts > database scripts (e2e) > offline web cutover > consumes expired approvals and refuses reused preparation
+AssertionError: expected true to be false // Object.is equality
+❯ test/db-scripts.e2e-spec.ts:199:37
+FAIL  test/db-scripts.e2e-spec.ts > database scripts (e2e) > offline web cutover > binds the approval to the retained image and exact database
+AssertionError: expected true to be false // Object.is equality
+❯ test/db-scripts.e2e-spec.ts:213:37
+FAIL  test/db-scripts.e2e-spec.ts > database scripts (e2e) > offline web cutover > refuses a later write and needs fresh preparation after a failed transaction
+❯ present test/db-scripts.e2e-spec.ts:162:7
+❯ test/db-scripts.e2e-spec.ts:235:7
+FAIL  src/db/startup.spec.ts > web database startup > requires an independent web secret before creating a file
+❯ src/db/startup.spec.ts:22:81
+FAIL  src/db/startup.spec.ts > web database startup > initializes an empty installation once, with no legacy password column
+AssertionError: expected 'manual' to be 'better-auth' // Object.is equality
+❯ src/db/startup.spec.ts:33:28
+FAIL  src/db/startup.spec.ts > web database startup > blocks ordinary startup on a pre-cutover database without altering it
+❯ src/db/startup.spec.ts:67:6
+Test Files  2 failed (2)
+Tests  8 failed | 3 passed (11)
+Start at  11:43:50
+Duration  4.55s (tests 89%, import 7%, transform 4%)
+Exit 1

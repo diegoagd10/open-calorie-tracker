@@ -1,0 +1,11 @@
+✔ P1 — success and failure keep routes and status but never record credentials (4.715045ms)
+✔ P2 — only a safe app view can write a screenshot (356.644493ms)
+✔ P3 — the API driver removes only the browser cookie encoding (71.836429ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 507.347063

@@ -1,0 +1,39 @@
+{
+  "rev": "04622512f7679a9c156ae095cd4b23d11a09ac00",
+  "prior": "09850e82422107b1c155bf85b31467e882b1f89c",
+  "fixture": "0bb8403d079507f7c73ca365792792bb2ea08153",
+  "dataset": "P14-prepared copy with 10000 entries, isolated offline transition, then both images on identical updated data",
+  "node": "v26.14.0",
+  "cpus": 24,
+  "clock": "performance.now",
+  "unit": "ms",
+  "budget": 30000,
+  "command": [
+    156.14,
+    143.9,
+    137.74,
+    146.82,
+    127.34
+  ],
+  "bridge": [
+    629.56,
+    487.95,
+    470.15,
+    444.26,
+    442.94
+  ],
+  "candidate": [
+    571.6,
+    565.29,
+    491.02,
+    455.5,
+    445.19
+  ],
+  "summary": {
+    "control": 470.15,
+    "candidate": 491.02,
+    "limit": 564.18,
+    "migration": 143.9
+  },
+  "passed": true
+}

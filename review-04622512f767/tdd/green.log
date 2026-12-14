@@ -1,0 +1,7 @@
+pnpm --filter api exec vp test run src/db/startup.spec.ts test/db-scripts.e2e-spec.ts
+RUN  v5.1.2 <checkout>/apps/api
+Test Files  2 passed (2)
+Tests  22 passed (22)
+Start at  11:56:29
+Duration  6.30s (tests 94%, import 5%, transform 1%)
+Exit 0

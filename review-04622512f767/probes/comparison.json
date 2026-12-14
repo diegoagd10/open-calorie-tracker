@@ -1,0 +1,210 @@
+{
+  "before": "0bb8403d079507f7c73ca365792792bb2ea08153",
+  "after": "04622512f7679a9c156ae095cd4b23d11a09ac00",
+  "interleaved": true,
+  "unit": "ms",
+  "errors": 0,
+  "method": "3 rounds, 5 warmups, 50 sequential requests per route and a separate burst of 5. Compare the median of three p95s. This is a budget check only.",
+  "limit": "before plus the greater of 10ms and 20% of before for existing routes",
+  "routes": {
+    "L.login.200": {
+      "base": {
+        "medianP50": 15.1466,
+        "medianP95": 17.5095,
+        "rangeP95": [
+          16.4189,
+          19.3147
+        ],
+        "maxBurst": 33.7317
+      },
+      "head": {
+        "medianP50": 13.163,
+        "medianP95": 15.1188,
+        "rangeP95": [
+          14.4144,
+          15.6107
+        ],
+        "maxBurst": 28.484
+      },
+      "limit": 27.5095,
+      "passed": true
+    },
+    "L.login.401": {
+      "base": {
+        "medianP50": 15.3705,
+        "medianP95": 17.2123,
+        "rangeP95": [
+          16.4945,
+          17.6282
+        ],
+        "maxBurst": 31.4944
+      },
+      "head": {
+        "medianP50": 11.3547,
+        "medianP95": 13.7338,
+        "rangeP95": [
+          13.6086,
+          15.5142
+        ],
+        "maxBurst": 28.6482
+      },
+      "limit": 27.2123,
+      "passed": true
+    },
+    "S.diary.200": {
+      "base": {
+        "medianP50": 1.5772,
+        "medianP95": 2.5898,
+        "rangeP95": [
+          2.255,
+          2.831
+        ],
+        "maxBurst": 5.9648
+      },
+      "head": {
+        "medianP50": 2.1528,
+        "medianP95": 3.4505,
+        "rangeP95": [
+          3.3747,
+          3.9705
+        ],
+        "maxBurst": 9.424
+      },
+      "limit": 12.5898,
+      "passed": true
+    },
+    "S.expired.307.200": {
+      "base": {
+        "medianP50": 2.7467,
+        "medianP95": 4.9213,
+        "rangeP95": [
+          4.6638,
+          5.2154
+        ],
+        "maxBurst": 9.4852
+      },
+      "head": {
+        "medianP50": 2.3718,
+        "medianP95": 3.4616,
+        "rangeP95": [
+          2.6217,
+          3.8674
+        ],
+        "maxBurst": 9.0129
+      },
+      "limit": 14.921299999999999,
+      "passed": true
+    },
+    "K.exchange.200": {
+      "base": {
+        "medianP50": 0.4313,
+        "medianP95": 0.6253,
+        "rangeP95": [
+          0.5392,
+          0.6583
+        ],
+        "maxBurst": 1.6784
+      },
+      "head": {
+        "medianP50": 0.3934,
+        "medianP95": 0.4674,
+        "rangeP95": [
+          0.4516,
+          0.583
+        ],
+        "maxBurst": 1.527
+      },
+      "limit": 10.6253,
+      "passed": true
+    },
+    "K.water.200": {
+      "base": {
+        "medianP50": 0.3731,
+        "medianP95": 0.5631,
+        "rangeP95": [
+          0.4195,
+          0.7336
+        ],
+        "maxBurst": 1.3108
+      },
+      "head": {
+        "medianP50": 0.3369,
+        "medianP95": 0.4333,
+        "rangeP95": [
+          0.3402,
+          0.4932
+        ],
+        "maxBurst": 2.8734
+      },
+      "limit": 10.5631,
+      "passed": true
+    },
+    "M.initialize.200": {
+      "base": {
+        "medianP50": 0.4857,
+        "medianP95": 0.6422,
+        "rangeP95": [
+          0.5877,
+          0.6559
+        ],
+        "maxBurst": 1.8115
+      },
+      "head": {
+        "medianP50": 0.4746,
+        "medianP95": 0.5344,
+        "rangeP95": [
+          0.5229,
+          0.783
+        ],
+        "maxBurst": 2.0881
+      },
+      "limit": 10.6422,
+      "passed": true
+    },
+    "M.list.200": {
+      "base": {
+        "medianP50": 0.9159,
+        "medianP95": 1.1575,
+        "rangeP95": [
+          1.1561,
+          1.675
+        ],
+        "maxBurst": 3.9503
+      },
+      "head": {
+        "medianP50": 0.8848,
+        "medianP95": 1.0945,
+        "rangeP95": [
+          0.9697,
+          1.4592
+        ],
+        "maxBurst": 3.4835
+      },
+      "limit": 11.1575,
+      "passed": true
+    },
+    "M.read.200": {
+      "base": {
+        "medianP50": 0.8388,
+        "medianP95": 1.0846,
+        "rangeP95": [
+          1.0343,
+          1.1953
+        ],
+        "maxBurst": 3.7159
+      },
+      "head": {
+        "medianP50": 0.7367,
+        "medianP95": 0.9725,
+        "rangeP95": [
+          0.9491,
+          1.6071
+        ],
+        "maxBurst": 3.1175
+      },
+      "limit": 11.0846,
+      "passed": true
+    }
+  },
+  "passed": true
+}
