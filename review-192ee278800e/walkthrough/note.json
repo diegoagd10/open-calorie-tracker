@@ -1,0 +1,50 @@
+{
+  "category": "Caller permissions",
+  "title": "Separate diary sessions from integration access",
+  "ui": "The owner can still open **Settings**. An integration cannot use its API token to read the owner profile. An authorized water read remains available.",
+  "action": "The preview shows real HTTP status codes for different callers. Both builds returned the same results for valid requests. The new unit tests cover the normalized actor and malformed grants.",
+  "source": "Nest HTTP · two builds",
+  "tests": [
+    "red",
+    "green",
+    "25 failed",
+    "26 passed"
+  ],
+  "links": [
+    [
+      "Previous requests",
+      "probes/compat-before.json"
+    ],
+    [
+      "Current requests",
+      "probes/compat-after.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Web credential on the MCP endpoint",
+      "401",
+      "A browser session cannot take the place of an integration credential."
+    ],
+    [
+      "API token on the owner profile",
+      "403",
+      "A recognized integration has no permission to get the profile that Settings uses."
+    ],
+    [
+      "Read a water entry with / without scope",
+      "200  /  403",
+      "The authorized caller reads the water entry. Removing its read permission closes the same route."
+    ]
+  ],
+  "head": "192ee278800eb5cfe99ea3d26e494d12b84be68e",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
