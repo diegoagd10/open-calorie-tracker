@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { Test } from '@nestjs/testing'
-import { sql } from 'drizzle-orm'
+import { rehearseCutover } from './web-cutover.js'
 import { onTestFinished } from 'vite-plus/test'
 import { BetterAuthWebProvider } from '../src/auth/web/better-auth/provider.js'
 import { UsersService } from '../src/users/users.service.js'
@@ -46,11 +46,6 @@ export const convertedWeb = async () => {
     await rm(dir, { recursive: true, force: true })
   })
   const database = app.get(Database)
-  await database.db.run(sql`ALTER TABLE users DROP COLUMN password_hash`)
-  await database.db.run(sql`
-    CREATE TRIGGER first_signup BEFORE INSERT ON users
-    WHEN NEW.email='owner@oct.invalid' AND EXISTS(SELECT 1 FROM users)
-    BEGIN SELECT RAISE(ABORT,'owner_exists'); END
-  `)
+  await rehearseCutover(database.db, config)
   return { app, config, database, web: app.get(WebProvider) }
 }
