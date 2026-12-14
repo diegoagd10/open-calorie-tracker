@@ -1,0 +1,51 @@
+{
+  "category": "Session cookie test",
+  "title": "Check cookie lifetime without printing its value",
+  "ui": "Signing in and logging out still look the same. This PR changes the test helper that inspects the browser cookie.",
+  "action": "The test previously returned the full synthetic cookie. The revised summary keeps its attributes private where needed. A separate one-second change to API token expiry made the boundary test fail.",
+  "source": "test/logout.e2e-spec.ts",
+  "tests": [
+    "red",
+    "green",
+    "1 failed",
+    "1 passed"
+  ],
+  "links": [
+    [
+      "Expiry check",
+      "tdd/mutation-final.log"
+    ],
+    [
+      "Unmodified control",
+      "tdd/control.log"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Read the test cookie before the change",
+      "Value included",
+      "The assertion failed because the test helper returned more than the cookie attributes.",
+      "red"
+    ],
+    [
+      "Inspect the filtered summary",
+      "Flags and lifetime",
+      "The same test accepts the summary without a session value. This only changes what the test records."
+    ],
+    [
+      "Move API token expiry by one second",
+      "200 ≠ 401",
+      "The separate test caught a token that was still accepted at second 600. The shipped lifetime stays unchanged."
+    ]
+  ],
+  "head": "ebff917a23db538f572ef0a001397f81ed1fbd92",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
