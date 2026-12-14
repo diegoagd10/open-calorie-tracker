@@ -1,0 +1,18 @@
+2026-12-14T16:19:53+00:00
+1d49d28da7b464b99689043fc5ba549f14358e25
+1fb891ba62e412b1abd278419d7f31cdc63beb46
+dc5018b138a35d696eeb34c4dbcb0792de1e724b
+2d78f874e45accaf7c266b5910b25cdffce4d81e
+Command: pnpm --filter api exec vp test run src/config/web-secret.spec.ts test/migrations.e2e-spec.ts -t web\ secret\ configuration\|migration\ 0010
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+
+ Test Files  2 passed (2)
+      Tests  8 passed | 1 skipped (9)
+   Start at  11:19:53
+   Duration  317ms (import 81%, transform 9%, tests 9%, worker 1%)
+
+Exit status: 0
+2026-12-14T16:19:54+00:00
+Head 1d49d28da7b464b99689043fc5ba549f14358e25

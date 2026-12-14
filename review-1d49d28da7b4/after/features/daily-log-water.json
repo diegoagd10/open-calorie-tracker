@@ -1,0 +1,18 @@
+{
+  "commit": "1d49d28da7b464b99689043fc5ba549f14358e25",
+  "feature": "daily-log-water",
+  "doctor": true,
+  "ok": 20,
+  "expectedFailures": 0,
+  "readsAndWrites": [
+    {
+      "request": "GET /v1/daily-log",
+      "status": 200
+    }
+  ],
+  "screenshots": [
+    "water-out-of-range.png",
+    "daily-log-water.png"
+  ],
+  "at": "2026-12-14T16:23:06.087568+00:00"
+}

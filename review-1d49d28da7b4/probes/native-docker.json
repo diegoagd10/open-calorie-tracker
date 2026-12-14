@@ -1,0 +1,34 @@
+{
+  "rev": "1d49d28da7b464b99689043fc5ba549f14358e25",
+  "at": "2026-12-14T16:21:33.428Z",
+  "apiImage": "sha256:9248cf730bb55e779e51c64a6ea53e696110a91f78a47b4b67218dbf55838ef8",
+  "webImage": "sha256:768204df82fd65d5ec86ab01e0b313d29c1f4d07cea1fbc5b25a0c52017dba7a",
+  "api": {
+    "runtime": "v26.13.1",
+    "arch": "x64",
+    "os": "linux",
+    "nodeEnv": "production",
+    "apiOnlyWebSecret": true,
+    "retainedJwtAndApiKeyConfig": true,
+    "manualPhcVerified": true,
+    "unicodeNormalizationRejected": true,
+    "argon2idNativeVerified": true,
+    "sdkSchemaMatches": true,
+    "readEmptyModels": [
+      "user",
+      "session",
+      "account",
+      "verification"
+    ]
+  },
+  "web": {
+    "nodeEnv": "production",
+    "absent": [
+      "OCT_WEB_SECRET",
+      "JWT_SECRET",
+      "JWT_ISSUER",
+      "JWT_AUDIENCE",
+      "API_KEY_SECRET"
+    ]
+  }
+}

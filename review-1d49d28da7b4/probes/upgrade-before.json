@@ -1,0 +1,65 @@
+{
+  "at": "2026-12-14T16:16:30.546Z",
+  "base": "fae587e7afa96d4bacf01cb4a006cc7230426bb3",
+  "candidate": "fae587e7afa96d4bacf01cb4a006cc7230426bb3",
+  "runtime": "real Nest, loopback only, transient SQLite, no user-supplied data",
+  "empty": {
+    "needsSetup": true,
+    "previousWriterOnCandidate": {
+      "register": 201,
+      "profile": 200,
+      "change": 204,
+      "oldLogin": 401,
+      "newLogin": 200
+    },
+    "candidateLogin": 200
+  },
+  "populated": {
+    "ownerLengths": [
+      1,
+      32
+    ],
+    "records": {
+      "food_entries": 2,
+      "water_entries": 2,
+      "daily_goals": 2,
+      "weight_entries": 2,
+      "weight_goals": 2,
+      "serving_sizes": 2,
+      "serving_size_keys": 2
+    },
+    "snapshotEqualAfterMigration": true,
+    "previousWebSessions": [
+      200,
+      200
+    ],
+    "crossOwner": [
+      404,
+      404
+    ],
+    "preMigrationApiJwt": 200,
+    "apiProfile": 403,
+    "webMcp": 401,
+    "keyExchange": {
+      "active": 200,
+      "expired": 401,
+      "revoked": 401
+    },
+    "mcpTools": {
+      "apiJwt": 14,
+      "direct": 14
+    },
+    "restartCheck": true,
+    "postRestartPasswordChange": 204,
+    "previousBinaryLoginsAfterChange": [
+      401,
+      200
+    ],
+    "originalKeysAndDiaryPreserved": true,
+    "unmodifiedOwnerUnchanged": true,
+    "credentialColumnRequired": true,
+    "betterAuthTables": "absent",
+    "orphanCount": 0,
+    "integrity": "ok"
+  }
+}

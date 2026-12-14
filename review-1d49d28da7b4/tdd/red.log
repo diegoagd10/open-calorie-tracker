@@ -1,0 +1,113 @@
+2026-12-14T16:16:57+00:00
+e5554941daf315bb0116c0517db367aa742a5acc
+1fb891ba62e412b1abd278419d7f31cdc63beb46
+dc5018b138a35d696eeb34c4dbcb0792de1e724b
+2d78f874e45accaf7c266b5910b25cdffce4d81e
+Command: pnpm --filter api exec vp test run src/config/web-secret.spec.ts test/migrations.e2e-spec.ts -t web\ secret\ configuration\|migration\ 0010
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ❯ test/migrations.e2e-spec.ts (4 tests | 3 failed | 1 skipped) 30ms
+   ❯ migration 0010_expand_web_storage (e2e) (3)
+     × keeps the manual writer on a previously empty database 16ms
+     × keeps the manual writer on a previously populated database 6ms
+     × ties each credential and session to a real owner and enforces unique identifiers 8ms
+ ❯ src/config/web-secret.spec.ts (5 tests | 4 failed) 9ms
+   ❯ web secret configuration (5)
+     × accepts the independent API-only web secret 3ms
+     × rejects a secret below the minimum length 1ms
+     × rejects reuse of JWT_SECRET 0ms
+     × rejects reuse of API_KEY_SECRET 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/migrations.e2e-spec.ts > migration 0010_expand_web_storage (e2e) > keeps the manual writer on a previously empty database
+ FAIL  test/migrations.e2e-spec.ts > migration 0010_expand_web_storage (e2e) > keeps the manual writer on a previously populated database
+AssertionError: expected [ 'id', 'username', 'password_hash' ] to include 'email_verified'
+ ❯ test/migrations.e2e-spec.ts:140:47
+    138|         const columns = (await client.execute('PRAGMA table_info(users…
+    139|         expect(columns.find((c) => c['name'] === 'password_hash')?.['n…
+    140|         expect(columns.map((c) => c['name'])).toContain('email_verifie…
+       |                                               ^
+    141|         const after = await client.execute('SELECT id, username, passw…
+    142|         expect(after.rows).toEqual(before.rows)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  test/migrations.e2e-spec.ts > migration 0010_expand_web_storage (e2e) > ties each credential and session to a real owner and enforces unique identifiers
+AssertionError: expected [Function] to throw error matching /FOREIGN KEY/ but got 'SQLITE_ERROR: no such table: ba_accou…'
+
+- Expected:
+/FOREIGN KEY/
+
++ Received:
+"SQLITE_ERROR: no such table: ba_account"
+
+ ❯ test/migrations.e2e-spec.ts:190:46
+    188|         })
+    189|
+    190|       await expect(createAccount(999, '999')).rejects.toThrow(/FOREIGN…
+       |                                              ^
+    191|       await expect(createSession(999)).rejects.toThrow(/FOREIGN KEY/)
+    192|       await createAccount(owner, String(owner))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/config/web-secret.spec.ts > web secret configuration > accepts the independent API-only web secret
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/config/web-secret.spec.ts:14:41
+     12|     const secret = randomBytes(32).toString('hex')
+     13|     const config = AppConfig.fromEnv({ ...TEST_ENV, OCT_WEB_SECRET: se…
+     14|     expect(config.webSecret === secret).toBe(true)
+       |                                         ^
+     15|   })
+     16|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/config/web-secret.spec.ts > web secret configuration > rejects a secret below the minimum length
+AssertionError: expected [Function] to throw an error
+ ❯ src/config/web-secret.spec.ts:19:78
+     17|   it('rejects a secret below the minimum length', () => {
+     18|     const secret = randomBytes(32).toString('hex').slice(0, 31)
+     19|     expect(() => AppConfig.fromEnv({ ...TEST_ENV, OCT_WEB_SECRET: secr…
+       |                                                                              ^
+     20|   })
+     21|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/config/web-secret.spec.ts > web secret configuration > rejects reuse of JWT_SECRET
+ FAIL  src/config/web-secret.spec.ts > web secret configuration > rejects reuse of API_KEY_SECRET
+AssertionError: expected [Function] to throw an error
+ ❯ src/config/web-secret.spec.ts:23:85
+     21|
+     22|   it.each(['JWT_SECRET', 'API_KEY_SECRET'] as const)('rejects reuse of…
+     23|     expect(() => AppConfig.fromEnv({ ...TEST_ENV, OCT_WEB_SECRET: TEST…
+       |                                                                                     ^
+     24|   })
+     25| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  7 failed | 1 passed | 1 skipped (9)
+   Start at  11:16:57
+   Duration  551ms (import 62%, transform 31%, tests 5%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in ~/.codex/worktrees/oct-auth-p10/
+  │ open-calorie-tracker/apps/api
+
+Exit status: 1
+2026-12-14T16:16:58+00:00
+Head e5554941daf315bb0116c0517db367aa742a5acc

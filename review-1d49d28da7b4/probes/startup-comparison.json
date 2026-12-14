@@ -1,0 +1,28 @@
+{
+  "operation": "D",
+  "base": "fae587e7afa96d4bacf01cb4a006cc7230426bb3",
+  "head": "1d49d28da7b464b99689043fc5ba549f14358e25",
+  "fixture": "0bb8403d079507f7c73ca365792792bb2ea08153",
+  "node": "v26.14.0",
+  "dataset": "10,000 water entries",
+  "budgetMs": 30000,
+  "relativeCeilingMs": 443.736,
+  "baseMs": 369.78,
+  "candidateMs": 287.84,
+  "errors": 0,
+  "passed": true,
+  "baseRunsMs": [
+    369.78,
+    325.19,
+    332.82,
+    378.11,
+    404.68
+  ],
+  "candidateRunsMs": [
+    293.64,
+    289.4,
+    287.59,
+    287.46,
+    287.84
+  ]
+}
