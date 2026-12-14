@@ -7,6 +7,14 @@ export type UserId = z.output<typeof userIdSchema>
 
 export type WebActor = { kind: 'web'; userId: UserId }
 export type ApiKeyActor = { kind: 'api-key'; userId: UserId; scopes: readonly ApiScope[] }
+export type Permission = 'meals:read' | 'meals:append'
+export type OAuthActor = {
+  kind: 'oauth'
+  userId: UserId
+  clientId: string
+  grantId: string
+  permissions: readonly Permission[]
+}
 export type RestActor = WebActor | ApiKeyActor
 
 const subject = z

@@ -72,11 +72,12 @@ describe('private OAuth grant service', () => {
     'verifies $client_name S256 access through restart and closes a reused refresh family',
     async (client) => {
       const { actor, pair } = await open(client, ['meals:read', 'meals:append', 'offline_access'])
+      expect(actor.grantId).toMatch(/^[a-f0-9-]{36}$/)
       expect(actor).toEqual({
         kind: 'oauth',
         clientId: client.client_id,
         userId: service.owner.userId,
-        grantId: expect.any(String),
+        grantId: actor.grantId,
         permissions: ['meals:read', 'meals:append'],
       })
       expect(pair.expires_in).toBeGreaterThan(0)
