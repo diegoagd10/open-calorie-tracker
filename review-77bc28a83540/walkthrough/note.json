@@ -1,0 +1,59 @@
+{
+  "category": "Recovery and HTTPS",
+  "title": "Rehearse recovery without opening the diary",
+  "ui": "The diary stays private. In Settings, disconnect one approval after recovery and verify that the other one remains. The deployment change is visible in the HTTP responses below.",
+  "action": "The isolated restore used a new account and a migrated account. A separate temporary Quick Tunnel verified 15 HTTPS responses, then closed. Cloudflare DNS resolved the hostname when the local resolver failed.",
+  "source": "Recovery drills and verified TLS on 443",
+  "tests": [
+    "red",
+    "green",
+    "fail 4",
+    "pass 4"
+  ],
+  "links": [
+    [
+      "Recovery records",
+      "probes/compat-recovery-summary.json"
+    ],
+    [
+      "Public TLS",
+      "probes/verified.json"
+    ],
+    [
+      "Closed ingress",
+      "probes/closed.json"
+    ],
+    [
+      "Settings check",
+      "probes/compat-recipe.json"
+    ],
+    [
+      "Failing test",
+      "tdd/red.log"
+    ],
+    [
+      "Passing test",
+      "tdd/green.log"
+    ]
+  ],
+  "rows": [
+    [
+      "Before · request read mode",
+      "404",
+      "Compose ignored read mode. Resource discovery and MCP both returned 404 on the previous revision.",
+      "red"
+    ],
+    [
+      "After · discovery and challenge",
+      "200 / 401",
+      "On the temporary host, public discovery works and MCP requires approval. All four private paths return 404."
+    ],
+    [
+      "Recover two databases",
+      "2 of 2",
+      "The latest password, diary and retained key work again. Earlier sessions, the deleted key and revoked grants fail."
+    ]
+  ],
+  "head": "77bc28a8354088fab0d047a855da2e0fc30d5d31",
+  "kind": "Visual summary of recorded test results. No application UI is simulated."
+}
