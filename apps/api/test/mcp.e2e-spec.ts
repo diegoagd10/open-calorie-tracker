@@ -394,6 +394,58 @@ describe('MCP (e2e)', () => {
 
       expect((await dailyLog()).entries).toEqual([])
     })
+
+    it.each(['full', 'read', 'write'])(
+      'B4 — discovery and execution agree for %s access',
+      async (access) => {
+        const { foodId, waterId } = await seedEntries(database, USERNAME)
+        const calls = [
+          ['get_daily_log', 'read', { date: DATE, timeZone: TIME_ZONE }],
+          ['log_food', 'write', OATMEAL],
+          ['get_food_entry', 'read', { id: foodId }],
+          ['update_food_entry', 'write', { id: foodId, ...OATMEAL }],
+          ['delete_food_entry', 'write', { id: foodId }],
+          ['log_water', 'write', { amount: 8 }],
+          ['get_water_entry', 'read', { id: waterId }],
+          ['update_water_entry', 'write', { id: waterId, amount: 12 }],
+          ['delete_water_entry', 'write', { id: waterId }],
+          ['log_weight', 'write', { weight: 180, timeZone: TIME_ZONE }],
+          ['get_weight_history', 'read', {}],
+          ['list_serving_sizes', 'read', {}],
+          ['create_serving_size', 'write', { name: '1 bowl' }],
+          ['get_product', 'read', { barcode: NUTELLA_BARCODE }],
+        ] as const
+        const token =
+          access === 'full'
+            ? await exchange()
+            : await scopedToken(
+                API_SCOPES.filter((scope) => scope.endsWith(`:${access}`)).join(' '),
+              )
+        const names = await toolNames(token)
+        expect(calls.map(([name]) => name)).toEqual(TOOLS)
+        const products = fakeOpenFoodFacts()
+        try {
+          for (const [name, operation, args] of calls) {
+            const allowed = access === 'full' || operation === access
+            expect(names.includes(name), name).toBe(allowed)
+            if (allowed) await succeeded(name, args, token)
+            else expect(await failed(name, args, token), name).toBe(INSUFFICIENT_SCOPE_MESSAGE)
+          }
+        } finally {
+          products.mockRestore()
+        }
+      },
+    )
+
+    it('B5 — log_food needs both writes before it can create a serving size', async () => {
+      const token = await scopedToken(
+        API_SCOPES.filter((scope) => scope !== 'serving-sizes:write').join(' '),
+      )
+      expect(await toolNames(token)).not.toContain('log_food')
+      expect(await failed('log_food', OATMEAL, token)).toBe(INSUFFICIENT_SCOPE_MESSAGE)
+      expect(await servingSizes()).toEqual([])
+      expect((await dailyLog()).entries).toEqual([])
+    })
   })
 
   describe('C — daily log', () => {
