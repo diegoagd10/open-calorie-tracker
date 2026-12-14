@@ -1,0 +1,107 @@
+2026-12-14T18:28:35+00:00
+d377d12fadd35b6e42be5815df5435bce301a459
+609d4175f6e46336bcacb9ccb6d5185e0e723e1f77fce1b3bdac5510ef7a1d82  /tmp/oct-chain/p32/tdd/retirement.test.mjs
+node retirement.test.mjs
+{ documents: 42, relativeLinks: 86 }
+✖ retire precisely the five temporary files (3.882318ms)
+✖ leave no references to the retired ADR or the temporary plan (5.699814ms)
+✔ retain all remaining relative link destinations (8.060268ms)
+✖ locate each connector guide and verification recipe from the maintained indexes (4.418746ms)
+✖ document the clock, recovery marker and first upgrade route for operators (0.537183ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 1
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25.248425
+
+✖ failing tests:
+
+test at ../../../../../../tmp/oct-chain/p32/tdd/retirement.test.mjs:13:1
+✖ retire precisely the five temporary files (3.882318ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'docs/adr/0005-authentication-and-authorization.md\n' +
+  +   'docs/plans/auth/README.md\n' +
+  +   'docs/plans/auth/checks.md\n' +
+  +   'docs/plans/auth/lab.md\n' +
+  +   'docs/plans/auth/oauth.md'
+  - ''
+  
+      at TestContext.<anonymous> (file:///tmp/oct-chain/p32/tdd/retirement.test.mjs:14:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'docs/adr/0005-authentication-and-authorization.md\ndocs/plans/auth/README.md\ndocs/plans/auth/checks.md\ndocs/plans/auth/lab.md\ndocs/plans/auth/oauth.md',
+    expected: '',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../../../../tmp/oct-chain/p32/tdd/retirement.test.mjs:19:1
+✖ leave no references to the retired ADR or the temporary plan (5.699814ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file:///tmp/oct-chain/p32/tdd/retirement.test.mjs:21:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../../../../tmp/oct-chain/p32/tdd/retirement.test.mjs:48:1
+✖ locate each connector guide and verification recipe from the maintained indexes (4.418746ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(readFileSync('README.md','utf8').includes('](docs/connect-'+client+'.md)'))
+  
+      at TestContext.<anonymous> (file:///tmp/oct-chain/p32/tdd/retirement.test.mjs:50:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at ../../../../../../tmp/oct-chain/p32/tdd/retirement.test.mjs:54:1
+✖ document the clock, recovery marker and first upgrade route for operators (0.537183ms)
+  AssertionError [ERR_ASSERTION]: 30 full days
+      at TestContext.<anonymous> (file:///tmp/oct-chain/p32/tdd/retirement.test.mjs:56:124)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+Exit 1
+2026-12-14T18:28:35+00:00

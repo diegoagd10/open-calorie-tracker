@@ -1,0 +1,20 @@
+2026-12-14T18:29:01+00:00
+d377d12fadd35b6e42be5815df5435bce301a459
+609d4175f6e46336bcacb9ccb6d5185e0e723e1f77fce1b3bdac5510ef7a1d82  /tmp/oct-chain/p32/tdd/retirement.test.mjs
+node retirement.test.mjs
+{ documents: 37, relativeLinks: 38 }
+✔ retire precisely the five temporary files (6.727597ms)
+✔ leave no references to the retired ADR or the temporary plan (5.086976ms)
+✔ retain all remaining relative link destinations (5.778988ms)
+✔ locate each connector guide and verification recipe from the maintained indexes (0.097325ms)
+✔ document the clock, recovery marker and first upgrade route for operators (0.403392ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20.407582
+Exit 0
+2026-12-14T18:29:01+00:00

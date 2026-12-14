@@ -1,0 +1,44 @@
+{
+  "sha": "d377d12fadd35b6e42be5815df5435bce301a459",
+  "phase": "migrated",
+  "started": "2026-12-14T18:27:53.458Z",
+  "scope": "Loopback Nest with a disposable SQLite database, signed synthetic clients, two synthetic owners, one converted or fresh and one independent, PKCE, no external service.",
+  "checks": [
+    {
+      "what": "Native session and unauthenticated MCP challenge",
+      "status": 401,
+      "protocol": "2025-06-18"
+    },
+    {
+      "what": "Cancel, reduce, check denial, reconnect, append, retry, rotate, disconnect, reconnect",
+      "name": "Claude",
+      "method": "none",
+      "issuer": true,
+      "pkce": "S256",
+      "newEntries": 1,
+      "accessAfterDisconnect": 401,
+      "refreshAfterDisconnect": 400
+    },
+    {
+      "what": "Cancel, reduce, check denial, reconnect, append, retry, rotate, disconnect, reconnect",
+      "name": "ChatGPT",
+      "method": "private_key_jwt",
+      "issuer": true,
+      "pkce": "S256",
+      "newEntries": 1,
+      "accessAfterDisconnect": 401,
+      "refreshAfterDisconnect": 400
+    },
+    {
+      "what": "Password rotation and restart preserved meals, connections, both web sessions until logout, API key and JWT"
+    },
+    {
+      "what": "Disconnecting one client preserved the other"
+    },
+    {
+      "what": "Read then off preserved owner control. Reopening did not restore old grants."
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-14T18:27:55.419Z"
+}
