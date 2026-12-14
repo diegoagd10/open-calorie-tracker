@@ -24,8 +24,6 @@ import { UsersService, normalizeUsername } from '../users/users.service.js'
 import { hashPassword, verifyPassword } from './password.js'
 import { actorFromClaims, type RestActor, userIdSchema, type WebActor } from './policy/actors.js'
 
-export type TokenSubject = { userId: number; scopes: readonly string[] | undefined }
-
 type Attempts = { failures: number; checking: number; lockedUntil: number | undefined }
 
 const webActor = (userId: number): WebActor => ({ kind: 'web', userId: userIdSchema.parse(userId) })
