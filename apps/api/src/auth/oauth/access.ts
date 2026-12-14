@@ -1,4 +1,5 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common'
+import type { ConnectionSettings } from '@open-calorie-tracker/shared'
 import type { IssuerConfig } from '../../config/oauth.js'
 import { Database } from '../../db/database.js'
 import type { OAuthActor, WebActor } from '../policy/actors.js'
@@ -73,6 +74,13 @@ export class OAuthAccess implements OnModuleInit {
     if (!claims.active) return null
     const grant = await this.grants.store.current(claims.client_id, claims.sub)
     return grant && delegatedActor(active.config, grant, claims, Date.now())
+  }
+
+  async list(owner: WebActor): Promise<ConnectionSettings> {
+    return {
+      enabled: Boolean(this.runtime.active),
+      connections: await this.grants.store.list(owner.userId),
+    }
   }
 
   async disconnect(owner: WebActor, grantId: string) {

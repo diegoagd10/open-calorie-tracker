@@ -1,6 +1,6 @@
 # Settings
 
-Settings, at `/settings`, has four sections. `Profile` shows the username and changes the password. `Daily goals` sets the targets that the Food Log measures each day against. `Weight goal` sets the starting and goal weight, which [Weight goal](./weight-goal.md) covers. `API keys` creates keys that let other apps use the account, and revokes them.
+Settings lives at `/settings`. `Profile` shows the username and changes the password. `Daily goals` sets the targets that the Food Log measures each day against. `Weight goal` sets the starting and goal weight, which [Weight goal](./weight-goal.md) covers. `API keys` creates keys that let other apps use the account, and revokes them. `Connected apps` lists apps you approved and lets you disconnect each one separately.
 
 ## Sub-features
 
@@ -10,6 +10,7 @@ Settings, at `/settings`, has four sections. `Profile` shows the username and ch
 - `api-key-create` creates a named key with an expiry of 30 days, 90 days, 1 year, or never, and shows the full key once in `Key created`.
 - `api-key-use` lets an app exchange the key for an access token at `POST /v1/token`. The list then says when the key was last used.
 - `api-key-revoke` revokes a key after the `Revoke this key?` confirmation. The key stops working at once.
+- `connected-apps` shows each app’s permissions, approval date and expiry. With access paused, it stays visible until the last app is disconnected.
 
 ## How to get to it (user POV)
 
@@ -27,6 +28,7 @@ C=.claude/skills/verify-open-calorie-tracker/control-oct.ts
 TODAY=$(TZ=America/New_York date +%F)
 $C login
 $C click link "Settings"                # url /settings; textbox "Username" [disabled]: ana
+$C api GET /v1/settings/connections | node -e 'const {status, body} = JSON.parse(require("fs").readFileSync(0)); if (status !== 200 || body.enabled !== false || body.connections.length !== 0) process.exit(1)'
 $C type textbox "Calories" 1850.5
 $C snapshot                             # Calories retains 1850.5 and the daily goals cannot be saved
 $C screenshot settings-invalid-goal.png
@@ -65,6 +67,29 @@ End state that proves it works:
 - `GET /v1/settings/daily-goals` and the Food Log both show the Water goal of 80.
 - `POST /v1/token` takes the key while it exists and refuses it once revoked.
 - The old password fails at `/login` and the new one logs in.
+
+For a separate check, use a fresh local verification instance with two synthetic approvals for the seed user. Use the two grants from `apps/web/test/connections.e2e-spec.ts` as the fixture, with Claude allowed to read meals and ChatGPT allowed to log meals and retain offline access. Leave OAuth off. The ordinary fresh seed has no connected apps.
+
+```bash
+C=.claude/skills/verify-open-calorie-tracker/control-oct.ts
+$C login
+$C click link "Settings"
+$C press End
+$C snapshot                            # Connected apps shows both clients and their permissions
+$C screenshot connections.png
+$C click button "Disconnect Claude"
+$C screenshot connections-confirm.png --mobile
+$C click button "Keep connected"
+$C click button "Disconnect Claude"
+$C click button "Disconnect"
+$C goto /settings
+$C press End
+$C snapshot                            # only ChatGPT remains
+$C screenshot connections-reloaded.png
+$C api GET /v1/settings/connections     # enabled false, one connection for ChatGPT
+```
+
+When running an older web build, keep the updated API available. The owner can use the same web session to list connections and send `DELETE /v1/settings/connections/<grantId>`. Use only the returned grant ID for the chosen app. A repeated delete returns 204 and leaves a later approval intact.
 
 ## Gotchas
 
