@@ -82,15 +82,17 @@ describe('settings: password (e2e)', () => {
       expect(after).not.toContain(NEW_PASSWORD)
     })
 
-    it('keeps the token used for the change working', async () => {
-      await change(CHANGE)
+    it('keeps both active sessions working after a password change', async () => {
+      const second = await accessTokenFor(app, USERNAME, PASSWORD)
+      expect((await change(CHANGE)).status).toBe(204)
 
-      const response = await withBearer(
-        request(app.getHttpServer()).get('/v1/settings/daily-goals'),
-        token,
-      )
-
-      expect(response.status).toBe(200)
+      for (const bearer of [token, second]) {
+        const response = await withBearer(
+          request(app.getHttpServer()).get('/v1/settings/daily-goals'),
+          bearer,
+        )
+        expect(response.status).toBe(200)
+      }
     })
 
     it('rejects a wrong current password with 403 and keeps the password', async () => {

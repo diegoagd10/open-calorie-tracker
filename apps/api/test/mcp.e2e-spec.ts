@@ -215,6 +215,41 @@ describe('MCP (e2e)', () => {
       expect((await rpc('tools/list', {}, token)).status).toBe(200)
     })
 
+    it('keeps the token scoped after revocation until second 600 after issuance', async () => {
+      const { waterId } = await seedEntries(database, USERNAME)
+      const other = await seedEntries(database, OTHER_USERNAME)
+      const token = await exchange()
+      vi.setSystemTime(at(60_000))
+      const revoked = await withBearer(
+        http().delete(`/v1/settings/api-keys/${zapier.id}`),
+        loginToken,
+      )
+      expect(revoked.status).toBe(204)
+      expect((await rpc('tools/list')).status).toBe(401)
+      expect((await http().post('/v1/token').send({ apiKey: zapier.key })).status).toBe(401)
+
+      vi.setSystemTime(at(599_000))
+      expect(await toolNames(token)).toEqual(TOOLS)
+      const water = () => withBearer(http().get(`/v1/water-entries/${waterId}`), token)
+      const owned = await water()
+      expect(owned.status).toBe(200)
+      expect(await succeeded('get_water_entry', { id: waterId }, token)).toEqual(owned.body)
+      expect(await failed('get_water_entry', { id: other.waterId }, token)).toBe(
+        ENTRY_NOT_FOUND_MESSAGE,
+      )
+      const profile = await withBearer(http().get('/v1/settings/profile'), token)
+      expect(profile.status).toBe(403)
+      expect(profile.body).toEqual({
+        statusCode: 403,
+        error: 'Forbidden',
+        message: 'Insufficient scope',
+      })
+
+      vi.setSystemTime(at(600_000))
+      expect((await water()).status).toBe(401)
+      expect((await rpc('tools/list', {}, token)).status).toBe(401)
+    })
+
     it('A3 — every request made with a key records its use', async () => {
       vi.setSystemTime(at(5 * 60_000))
 

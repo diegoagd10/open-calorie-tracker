@@ -1,5 +1,4 @@
 import {
-  ACCESS_TOKEN_TTL_SECONDS,
   ACCOUNT_LOCK_DURATION_SECONDS,
   MAX_FAILED_ATTEMPTS,
   PASSWORD_MAX_LENGTH,
@@ -10,7 +9,7 @@ import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Database } from '../src/db/database.js'
 import { seedUser } from '../src/db/seed.js'
-import { TEST_ENV, type TestApp, createTestApp } from './app.js'
+import { TEST_ENV, type TestApp, createTestApp, withBearer } from './app.js'
 
 const USERNAME = 'ana'
 const SEED_USER_ID = '1'
@@ -57,10 +56,31 @@ describe('POST /v1/login (e2e)', () => {
         iss: TEST_ENV.JWT_ISSUER,
         aud: TEST_ENV.JWT_AUDIENCE,
         sub: SEED_USER_ID,
-        exp: (iat ?? 0) + ACCESS_TOKEN_TTL_SECONDS,
+        exp: (iat ?? 0) + 30 * 24 * 60 * 60,
       })
       expect(jti).toMatch(UUID_PATTERN)
       expect(iat).toBeCloseTo(issuedAt, -1)
+    })
+
+    it('returns just the session token and expires it exactly 30 days after login', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      const now = Date.parse('2026-10-26T14:00:00Z')
+      vi.setSystemTime(now)
+      const response = await login({ username: USERNAME, password: PASSWORD })
+      expect(response.status).toBe(200)
+      expect(Object.keys(response.body as object)).toEqual(['accessToken'])
+      expect('set-cookie' in response.headers).toBe(false)
+      const token = (response.body as LoginResponse).accessToken
+      const profile = () =>
+        withBearer(request(app.getHttpServer()).get('/v1/settings/profile'), token)
+
+      const expiresAt = now + 30 * 24 * 60 * 60 * 1000
+      vi.setSystemTime(expiresAt - 1000)
+      const last = await profile()
+      expect(last.status).toBe(200)
+      expect(last.body).toEqual({ username: USERNAME })
+      vi.setSystemTime(expiresAt)
+      expect((await profile()).status).toBe(401)
     })
 
     it('issues a unique token id on every login', async () => {
@@ -88,6 +108,11 @@ describe('POST /v1/login (e2e)', () => {
       const wrongPassword = await login({ username: USERNAME, password: 'wrong-password' })
       const unknownUsername = await login({ username: 'nobody', password: PASSWORD })
 
+      expect(wrongPassword.body).toEqual({
+        statusCode: 401,
+        error: 'Unauthorized',
+        message: 'Invalid username or password',
+      })
       expect(wrongPassword.body).toEqual(unknownUsername.body)
     })
 
@@ -150,7 +175,12 @@ describe('POST /v1/login (e2e)', () => {
         expect((await failLogin(ip)).status).toBe(401)
       }
 
-      expect((await failLogin(ip)).status).toBe(423)
+      const locked = await failLogin(ip)
+      expect(locked.status).toBe(423)
+      expect(locked.body).toEqual({
+        statusCode: 423,
+        message: 'Account locked after too many failed login attempts',
+      })
     })
 
     it('keeps rejecting the correct password from the locked IP', async () => {
@@ -213,6 +243,10 @@ describe('POST /v1/login (e2e)', () => {
       expect(statuses.filter((status) => status === 401)).toHaveLength(MAX_FAILED_ATTEMPTS - 1)
       expect(statuses).not.toContain(200)
       expect(statuses).toContain(429)
+      expect(responses.find(({ status }) => status === 429)?.body).toEqual({
+        statusCode: 429,
+        message: 'Too many login attempts at once',
+      })
       expect((await login({ username: USERNAME, password: PASSWORD }, ip)).status).toBe(423)
     })
 
