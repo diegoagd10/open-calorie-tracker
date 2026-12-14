@@ -1,0 +1,19 @@
+2026-12-14T17:25:10+00:00
+6b9c92f36358a4f5d188df19f3fa65d5d4c9275f
+260f841bc366b1230c728dc4e5b3037e3e68d95c
+23dac57af3c1aaa6f5d449c29ecafb9ef208dfe7
+c63c7e2fbebf8d7d888dd04487558f36fd017d02
+Command: pnpm --filter api exec vp test run test/confirm-owner.e2e-spec.ts test/oauth-consent.e2e-spec.ts src/auth/oauth/consent/request.spec.ts --reporter=verbose
+ × test/confirm-owner.e2e-spec.ts > confirm the owner for a delegated connection > returns only the verified id and leaves the existing browser login intact 128ms
+ × test/confirm-owner.e2e-spec.ts > confirm the owner for a delegated connection > charges bad passwords to the same username and IP as ordinary login 118ms
+ × test/confirm-owner.e2e-spec.ts > confirm the owner for a delegated connection > never approves if ending the temporary session fails, even after successful cleanup 37ms
+Error: Cannot find module '../src/auth/oauth/consent/request.js' imported from <checkout>/apps/api/test/oauth-consent.e2e-spec.ts
+Error: Cannot find module './request.js' imported from <checkout>/apps/api/src/auth/oauth/consent/request.spec.ts
+TypeError: auth.confirmOwner is not a function
+TypeError: auth.confirmOwner is not a function
+TypeError: auth.confirmOwner is not a function
+ Test Files  3 failed (3)
+      Tests  3 failed (3)
+   Duration  1.05s (import 47%, tests 29%, transform 24%, worker 1%)
+Exit status: 1
+2026-12-14T17:25:11+00:00

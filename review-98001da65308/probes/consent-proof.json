@@ -1,0 +1,77 @@
+{
+  "sha": "98001da65308f02a5e9a9793aa691eb85d3a7cc0",
+  "started": "2026-12-14T17:27:40.366Z",
+  "scope": "Synthetic converted SQLite copy and fresh database, in-process OCT, local client metadata and signing keys. OAuth public routes remain unmounted.",
+  "checks": [
+    {
+      "account": "converted",
+      "client": "Claude",
+      "firstResolutionMs": 96.403,
+      "cancellation": "access_denied",
+      "tampered": 400,
+      "exactCallback": true,
+      "resultFields": [
+        "redirect"
+      ],
+      "privateAction": 404,
+      "webSessions": 0,
+      "activeGrants": 0,
+      "pkceExchange": true,
+      "reducedScopes": true,
+      "refresh": true
+    },
+    {
+      "account": "converted",
+      "client": "ChatGPT",
+      "firstResolutionMs": 7.67,
+      "cancellation": "access_denied",
+      "tampered": 400,
+      "exactCallback": true,
+      "resultFields": [
+        "redirect"
+      ],
+      "privateAction": 404,
+      "webSessions": 0,
+      "activeGrants": 0,
+      "pkceExchange": true,
+      "reducedScopes": true,
+      "refresh": true
+    },
+    {
+      "account": "fresh",
+      "client": "Claude",
+      "firstResolutionMs": 17.168,
+      "cancellation": "access_denied",
+      "tampered": 400,
+      "exactCallback": true,
+      "resultFields": [
+        "redirect"
+      ],
+      "privateAction": 404,
+      "webSessions": 0,
+      "activeGrants": 0,
+      "pkceExchange": true,
+      "reducedScopes": true,
+      "refresh": true
+    },
+    {
+      "account": "fresh",
+      "client": "ChatGPT",
+      "firstResolutionMs": 15.018,
+      "cancellation": "access_denied",
+      "tampered": 400,
+      "exactCallback": true,
+      "resultFields": [
+        "redirect"
+      ],
+      "privateAction": 404,
+      "webSessions": 0,
+      "activeGrants": 0,
+      "pkceExchange": true,
+      "reducedScopes": true,
+      "refresh": true
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-14T17:28:17.540Z"
+}

@@ -1,0 +1,6 @@
+Before and after, disposable SDK prototype. Callback failure after the private issuer prepared a code.
+ FAIL  test/oauth-consent.e2e-spec.ts > private approval bridge > removes only the rejected subject and its code when the callback cannot be delivered
+      Tests  1 failed | 20 passed (21)
+   Start at  12:21:56
+      Tests  21 passed (21)
+   Start at  12:22:14

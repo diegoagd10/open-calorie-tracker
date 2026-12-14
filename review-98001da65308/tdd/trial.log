@@ -1,0 +1,55 @@
+2026-12-14T17:25:31+00:00
+6b9c92f36358a4f5d188df19f3fa65d5d4c9275f
+ M apps/api/src/auth/auth.service.ts
+?? apps/api/src/auth/oauth/consent/action.ts
+?? apps/api/src/auth/oauth/consent/consent.ts
+?? apps/api/src/auth/oauth/consent/request.ts
+260f841bc366b1230c728dc4e5b3037e3e68d95c
+23dac57af3c1aaa6f5d449c29ecafb9ef208dfe7
+c63c7e2fbebf8d7d888dd04487558f36fd017d02
+Command: pnpm --filter api exec vp test run test/confirm-owner.e2e-spec.ts test/oauth-consent.e2e-spec.ts src/auth/oauth/consent/request.spec.ts --reporter=verbose
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects repeated client_id 2ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects repeated redirect_uri 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects repeated state 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects repeated response_type 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects repeated code_challenge_method 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects repeated code_challenge 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects repeated resource 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects repeated scope 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > validates the private continuation and matches every protocol field 4ms
+ ✓ src/auth/oauth/consent/request.spec.ts > requires a single matching iss on the returned callback 2ms
+ ✓ src/auth/oauth/consent/request.spec.ts > requires a single matching state on the returned callback 1ms
+ ✓ src/auth/oauth/consent/request.spec.ts > requires a single matching code on the returned callback 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects a modified callback before redirecting 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects a modified callback before redirecting 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects a modified callback before redirecting 0ms
+ ✓ src/auth/oauth/consent/request.spec.ts > rejects a modified callback before redirecting 0ms
+ ✓ test/confirm-owner.e2e-spec.ts > confirm the owner for a delegated connection > returns only the verified id and leaves the existing browser login intact 192ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > binds a reduced approval to the verified owner for Claude 319ms
+ ✓ test/confirm-owner.e2e-spec.ts > confirm the owner for a delegated connection > charges bad passwords to the same username and IP as ordinary login 254ms
+ ✓ test/confirm-owner.e2e-spec.ts > confirm the owner for a delegated connection > never approves if ending the temporary session fails, even after successful cleanup 104ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > binds a reduced approval to the verified owner for ChatGPT 162ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > gives the technical subject action no HTTP path 90ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > cancels without a password, code or technical subject 74ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > returns login_required for a silent authorization without making an intent 47ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid client_id before redirection 49ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid redirect_uri before redirection 67ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid resource before redirection 75ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid scope before redirection 55ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid scope before redirection 52ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid scope before redirection 45ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid state before redirection 51ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid response_type before redirection 66ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid code_challenge_method before redirection 77ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid code_challenge before redirection 81ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects invalid response_mode before redirection 48ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > rejects duplicated parameters, unauthorized scope expansion and forged consent data 80ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > uses the original deadline after a failed password and rejects a displaced intent 118ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > removes only the rejected subject and its code when the callback cannot be delivered 108ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > cleans the technical session if revision tracking rejects persistence 121ms
+ ✓ test/oauth-consent.e2e-spec.ts > private approval bridge > does not grant append when the environment only allows reading 58ms
+ Test Files  3 passed (3)
+      Tests  40 passed (40)
+   Duration  2.80s (tests 52%, import 42%, transform 5%)
+Exit status: 0
+2026-12-14T17:25:35+00:00

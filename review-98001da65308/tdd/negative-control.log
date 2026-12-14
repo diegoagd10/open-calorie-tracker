@@ -1,0 +1,9 @@
+Negative control ignored in-flight attempts. Exit 1 required.
+FAIL  The replay on AuthService.login failed
+ FAIL  replay.spec.ts > AuthService.login answers every step using the fake with alternating consent and login provider
+ FAIL  replay.spec.ts > AuthService.login answers every step using the Better Auth with alternating consent an… provider
+PASS  CountAfterCheck breaks GuessLimit
+PASS  CountAfterCheck breaks LockHolds
+PASS  LeakOnError breaks NotShutOut
+Verified original restored byte-for-byte before confirming coverage.
+2e04056a19b987a37f4ae18a6c257c04cf7e61fc02b984c42f76038ae7be6de2  apps/api/src/auth/auth.service.ts
