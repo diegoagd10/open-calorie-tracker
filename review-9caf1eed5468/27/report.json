@@ -1,0 +1,73 @@
+{
+  "sha": "9caf1eed5468b60e2da27bcdadf74862530ee421",
+  "started": "2026-12-14T22:55:08.810Z",
+  "protocol": "Chromium, loopback TLS, local client metadata and intercepted cancellation",
+  "frames": 76,
+  "actions": [
+    {
+      "name": "Review requested permissions",
+      "append": false,
+      "offline": true,
+      "first": 1,
+      "last": 13
+    },
+    {
+      "name": "Focus Log food",
+      "append": false,
+      "offline": true,
+      "first": 14,
+      "last": 19
+    },
+    {
+      "name": "Allow food logging",
+      "append": true,
+      "offline": true,
+      "first": 20,
+      "last": 32
+    },
+    {
+      "name": "Focus Stay connected",
+      "append": true,
+      "offline": true,
+      "first": 33,
+      "last": 37
+    },
+    {
+      "name": "Remove offline access",
+      "append": true,
+      "offline": false,
+      "first": 38,
+      "last": 50
+    },
+    {
+      "name": "Reduce to reading only",
+      "append": false,
+      "offline": false,
+      "first": 51,
+      "last": 61
+    },
+    {
+      "name": "Choose Cancel",
+      "append": false,
+      "offline": false,
+      "first": 62,
+      "last": 71
+    },
+    {
+      "name": "Press Cancel",
+      "append": false,
+      "offline": false,
+      "first": 72,
+      "last": 76
+    }
+  ],
+  "passed": true,
+  "cancelStatus": 303,
+  "denied": true,
+  "permissionFieldsOnly": true,
+  "interceptedBeforeNetwork": true,
+  "credentialScreens": 0,
+  "redirectFrames": 0,
+  "noReferrer": true,
+  "finished": "2026-12-14T22:55:17.221Z"
+}
