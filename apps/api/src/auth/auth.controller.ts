@@ -10,14 +10,14 @@ import {
 } from '@open-calorie-tracker/shared'
 import { Body, Controller, HttpCode, HttpStatus, Ip, Post } from '@nestjs/common'
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js'
-import { ApiKeysService } from './api-keys/api-keys.service.js'
+import { ApiKeyAccess } from './api-keys/api-key-access.js'
 import { AuthService } from './auth.service.js'
 
 @Controller('v1')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
-    private readonly apiKeys: ApiKeysService,
+    private readonly apiKeys: ApiKeyAccess,
   ) {}
 
   @Post('login')
@@ -35,9 +35,9 @@ export class AuthController {
 
   @Post('token')
   @HttpCode(HttpStatus.OK)
-  async token(
+  token(
     @Body(new ZodValidationPipe(apiTokenRequestSchema)) { apiKey }: ApiTokenRequest,
   ): Promise<ApiTokenResponse> {
-    return this.auth.issueApiToken(await this.apiKeys.registerUse(apiKey))
+    return this.apiKeys.exchange(apiKey)
   }
 }

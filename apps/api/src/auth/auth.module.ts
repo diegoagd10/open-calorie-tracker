@@ -3,6 +3,7 @@ import { AppConfig } from '../config/config.js'
 import { Database } from '../db/database.js'
 import { UsersModule } from '../users/users.module.js'
 import { AccessTokenGuard } from './access-token.guard.js'
+import { ApiKeyAccess } from './api-keys/api-key-access.js'
 import { ApiKeysService } from './api-keys/api-keys.service.js'
 import { AuthController } from './auth.controller.js'
 import { AuthService } from './auth.service.js'
@@ -13,6 +14,7 @@ import { AuthService } from './auth.service.js'
   providers: [
     AuthService,
     AccessTokenGuard,
+    ApiKeyAccess,
     {
       provide: ApiKeysService,
       inject: [Database, AppConfig],
@@ -20,6 +22,6 @@ import { AuthService } from './auth.service.js'
         new ApiKeysService(database, config.apiKeySecret),
     },
   ],
-  exports: [AuthService, AccessTokenGuard, ApiKeysService],
+  exports: [AuthService, AccessTokenGuard, ApiKeysService, ApiKeyAccess],
 })
 export class AuthModule {}
