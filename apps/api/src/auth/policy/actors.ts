@@ -27,3 +27,9 @@ export const actorFromClaims = (claims: JWTPayload): RestActor | null => {
   if (!scopes.success) return null
   return { kind: 'api-key', userId: id.data, scopes: scopes.data }
 }
+
+export const allowsRoute = (actor: RestActor, required: ApiScope | undefined) =>
+  actor.kind === 'web' || (required !== undefined && actor.scopes.includes(required))
+
+export const allowsTool = (actor: ApiKeyActor, required: readonly ApiScope[]) =>
+  required.length > 0 && required.every((scope) => allowsRoute(actor, scope))

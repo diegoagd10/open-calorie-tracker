@@ -10,7 +10,7 @@ import { Reflector } from '@nestjs/core'
 import { type ApiScope, INSUFFICIENT_SCOPE_MESSAGE } from '@open-calorie-tracker/shared'
 import type { Request } from 'express'
 import { AuthService } from './auth.service.js'
-import type { RestActor } from './policy/actors.js'
+import { allowsRoute, type RestActor } from './policy/actors.js'
 
 type AuthenticatedRequest = Request & { actor?: RestActor }
 
@@ -36,15 +36,11 @@ export class AccessTokenGuard implements CanActivate {
     const actor = await this.auth.verifyAccessToken(bearerToken(request))
     if (actor === null) throw new UnauthorizedException()
 
-    if (actor.kind === 'api-key') {
-      const required = this.reflector.getAllAndOverride(RequiresScope, [
-        context.getHandler(),
-        context.getClass(),
-      ])
-      if (required === undefined || !actor.scopes.includes(required)) {
-        throw new ForbiddenException(INSUFFICIENT_SCOPE_MESSAGE)
-      }
-    }
+    const required = this.reflector.getAllAndOverride(RequiresScope, [
+      context.getHandler(),
+      context.getClass(),
+    ])
+    if (!allowsRoute(actor, required)) throw new ForbiddenException(INSUFFICIENT_SCOPE_MESSAGE)
 
     request.actor = actor
     return true
