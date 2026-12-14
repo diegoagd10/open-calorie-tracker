@@ -7,8 +7,18 @@ await verify({
   model: {
     module: 'LogOnce',
     replayed: 'the Food Log and the API',
-    rules: ['OneEntry', 'ListIsTrue', 'ShownStays'],
+    rules: [
+      'OneEntry',
+      'ListIsTrue',
+      'ShownStays',
+      'OneServing',
+      'NoResurrection',
+      'RevocationHolds',
+    ],
     brokenDesigns: [
+      { design: 'ServingEveryTry', breaks: 'OneServing' },
+      { design: 'ForgetDelete', breaks: 'NoResurrection' },
+      { design: 'TrustEarlierGrant', breaks: 'RevocationHolds' },
       { design: 'InsertEveryPress', breaks: 'OneEntry' },
       { design: 'AttemptWins', breaks: 'ShownStays' },
       { design: 'LastArrivalWins', breaks: 'ShownStays' },

@@ -22,6 +22,32 @@ const catalog = (db: Database['db']) =>
       ),
     )
 
+// oxlint-disable-next-line local/no-comments
+/**
+ * Run both inserts together, in this order. Only the first insert can supply a new size ID.
+ * If permission expires between writes, a NULL owner violates the key constraint and rolls
+ * the batch back instead of leaving a size outside the catalog.
+ */
+export const servingSizeBatch = (
+  db: Database['db'],
+  userId: number,
+  name: string,
+  allowed = sql`1`,
+) => {
+  const key = servingSizeKey(name)
+  const existing = catalog(db).where(
+    and(eq(servingSizeKeys.userId, userId), eq(servingSizeKeys.key, key)),
+  )
+  const size = db
+    .insert(servingSizes)
+    .select(sql`SELECT NULL, ${userId}, ${name} WHERE ${allowed} AND NOT EXISTS ${existing}`)
+    .returning(columns)
+  const index = db.insert(servingSizeKeys)
+    .select(sql`SELECT CASE WHEN ${allowed} THEN ${userId} END, ${key}, last_insert_rowid()
+      WHERE changes() = 1`)
+  return { size, index, existing }
+}
+
 @Injectable()
 export class ServingSizesService {
   constructor(private readonly database: Database) {}
@@ -37,20 +63,8 @@ export class ServingSizesService {
     { name }: ServingSizeInput,
   ): Promise<{ servingSize: ServingSize; created: boolean }> {
     const { db } = this.database
-    const key = servingSizeKey(name)
-    const existing = catalog(db).where(
-      and(eq(servingSizeKeys.userId, userId), eq(servingSizeKeys.key, key)),
-    )
-    const [inserted, , [servingSize]] = await db.batch([
-      db
-        .insert(servingSizes)
-        .select(sql`SELECT NULL, ${userId}, ${name} WHERE NOT EXISTS ${existing}`)
-        .returning(columns),
-      db
-        .insert(servingSizeKeys)
-        .select(sql`SELECT ${userId}, ${key}, last_insert_rowid() WHERE changes() = 1`),
-      existing,
-    ])
+    const { size, index, existing } = servingSizeBatch(db, userId, name)
+    const [inserted, , [servingSize]] = await db.batch([size, index, existing])
     if (servingSize === undefined) throw new Error(`Serving size "${name}" is missing`)
     return { servingSize, created: inserted.length === 1 }
   }

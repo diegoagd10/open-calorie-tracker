@@ -7,13 +7,19 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import {
+  createFoodEntrySchema,
+  servingSizeSchema,
   ENTRY_NOT_FOUND_MESSAGE,
   GENERIC_ERROR_MESSAGE,
   INSUFFICIENT_SCOPE_MESSAGE,
 } from '@open-calorie-tracker/shared'
 import { z } from 'zod'
 import type { OAuthActor, Permission } from '../auth/policy/actors.js'
-import { allowsDelegatedTool, resourceChallenge } from '../auth/policy/delegated.js'
+import {
+  allowsDelegatedTool,
+  appendPermissions,
+  resourceChallenge,
+} from '../auth/policy/delegated.js'
 import type { DailyLogService } from '../daily-log/daily-log.service.js'
 import { dayQuerySchema } from '../daily-log/day.js'
 import type { FoodEntriesService } from '../food-entries/food-entries.service.js'
@@ -87,6 +93,20 @@ export const delegatedServer = (
       async ({ id }) => ({ ...(await foodEntries.find(actor.userId, id)) }),
     ),
   ]
+  if (config.mode === 'append') {
+    tools.push(
+      tool(
+        'log_food',
+        'Log a food entry once. Generate one requestId UUID per entry and reuse it for every retry. The first saved entry wins. The serving size is created if needed. Use calories (kcal) and nutrients per serving (sodium in mg, others in g). Quantity is 0.01 to 20 servings. Omit unknown nutrients. loggedAt defaults to now.',
+        createFoodEntrySchema.omit({ servingSizeId: true }).extend({
+          servingSize: servingSizeSchema.shape.name,
+          requestId: createFoodEntrySchema.shape.requestId.unwrap(),
+        }),
+        appendPermissions,
+        async (input) => ({ ...(await foodEntries.append(actor, input)) }),
+      ),
+    )
+  }
   const server = new Server(
     { name: 'open-calorie-tracker', version: '0.0.1' },
     { capabilities: { tools: {} } },
@@ -103,8 +123,7 @@ export const delegatedServer = (
       ...errorOf(INSUFFICIENT_SCOPE_MESSAGE),
       _meta: {
         'mcp/www_authenticate': [
-          resourceChallenge(config.origin, ['meals:read', 'meals:append']) +
-            ', error="insufficient_scope"',
+          resourceChallenge(config.origin, appendPermissions) + ', error="insufficient_scope"',
         ],
       },
     }
