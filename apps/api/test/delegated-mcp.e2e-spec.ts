@@ -219,7 +219,7 @@ it('requests only read access in read mode and withholds unavailable writes', as
 })
 
 it.each([claude, chatgpt])(
-  'logs one meal per intent with explicit append approval for $client_name',
+  'logs one food entry per intent with explicit append approval for $client_name',
   async (client) => {
     const { app, fixture, http, connect, post, call, revoke } = await start()
     const token = (
@@ -247,7 +247,7 @@ it.each([claude, chatgpt])(
         ],
       },
     })
-    const meal = {
+    const food = {
       name: 'Snack',
       quantity: 2,
       servingSize: '  1  bar ',
@@ -255,10 +255,10 @@ it.each([claude, chatgpt])(
       protein: 1,
       loggedAt: '2026-10-26T13:00:00Z',
     }
-    const args = { ...meal, requestId: randomUUID() }
+    const args = { ...food, requestId: randomUUID() }
     for (const invalid of [
-      meal,
-      { ...meal, requestId: 'bad' },
+      food,
+      { ...food, requestId: 'bad' },
       { ...args, userId: 2 },
       { ...args, servingSizeId: 1 },
       { ...args, servingSize: ' ' },

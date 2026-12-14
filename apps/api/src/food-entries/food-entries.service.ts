@@ -1,15 +1,23 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common'
 import {
   type CreateFoodEntryInput,
   type EditableFoodEntry,
   type FoodEntryInput,
   type FoodLogEntry,
+  NUTRIENTS,
   nutrientRecord,
   totalOf,
 } from '@open-calorie-tracker/shared'
 import { and, eq, getTableColumns, sql } from 'drizzle-orm'
+import type { OAuthActor } from '../auth/policy/actors.js'
+import { allowsDelegatedTool, appendPermissions } from '../auth/policy/delegated.js'
 import { Database } from '../db/database.js'
-import { insertOnce, removeEntry } from '../db/insert-once.js'
+import { foodRequest, insertOnce, removeEntry } from '../db/insert-once.js'
 import {
   type FoodEntry,
   type FoodSource,
@@ -17,7 +25,7 @@ import {
   foodSources,
   servingSizes,
 } from '../db/schema.js'
-import { ServingSizesService } from '../serving-sizes/serving-sizes.service.js'
+import { servingSizeBatch, ServingSizesService } from '../serving-sizes/serving-sizes.service.js'
 
 export type StoredFood = FoodEntry & { servingSize: string; source: FoodSource }
 
@@ -43,6 +51,19 @@ export const sourceIdOf = (source: FoodSource) =>
 
 const ownedBy = (userId: number, id: number) =>
   and(eq(foodEntries.id, id), eq(foodEntries.userId, userId))
+
+type DelegatedFoodInput = Omit<CreateFoodEntryInput, 'servingSizeId' | 'requestId'> & {
+  servingSize: string
+  requestId: string
+}
+
+const currentGrant = (actor: OAuthActor) => sql`EXISTS (
+  SELECT 1 FROM oauth_connections c JOIN users u ON u.id=c.owner_id
+  WHERE c.owner_id=${actor.userId} AND c.client_id=${actor.clientId} AND c.grant_id=${actor.grantId}
+    AND c.sub IS NOT NULL AND c.revoked_at IS NULL AND c.expires_at > unixepoch('subsec') * 1000
+    AND instr(' ' || c.scopes || ' ', ' meals:read ') > 0
+    AND instr(' ' || c.scopes || ' ', ' meals:append ') > 0
+)`
 
 @Injectable()
 export class FoodEntriesService {
@@ -102,8 +123,42 @@ export class FoodEntriesService {
     return this.foodLogEntry(userId, id)
   }
 
-  private async foodLogEntry(userId: number, id: number): Promise<FoodLogEntry> {
-    const entry = await this.database.db
+  // oxlint-disable-next-line local/no-comments
+  /**
+   * A retry may carry a different serving size. Check the grant and the request inside the write
+   * batch before touching either table. If a new key was written and the grant just expired,
+   * the NOT NULL owner constraint also rolls back that serving size.
+   */
+  async append(actor: OAuthActor, input: DelegatedFoodInput): Promise<FoodLogEntry> {
+    if (!allowsDelegatedTool(actor, appendPermissions)) throw new ForbiddenException()
+    const { userId } = actor
+    const { db } = this.database
+    const { saved, notDeleted, missing } = foodRequest(userId, input.requestId)
+    const readable = sql`${currentGrant(actor)} AND ${notDeleted}`
+    const writable = sql`${readable} AND ${missing}`
+    const { size, index, existing } = servingSizeBatch(db, userId, input.servingSize, writable)
+    const nutrients = NUTRIENTS.map(({ key }) => sql`${input[key] ?? null}`)
+    const loggedAt = input.loggedAt === undefined ? Date.now() : Date.parse(input.loggedAt)
+    const insert = db
+      .insert(foodEntries)
+      .select(sql`
+      SELECT NULL, CASE WHEN ${writable} THEN ${userId} END, ${loggedAt}, ${input.name},
+        ${sourceIdOf('manual')}, (SELECT id FROM ${existing}), ${input.quantity}, ${input.calories},
+        ${sql.join(nutrients, sql`, `)}, ${input.requestId}
+      WHERE changes()=1 OR (${writable})`)
+      .onConflictDoNothing({ target: [foodEntries.userId, foodEntries.requestId] })
+    const [, , , [entry]] = await db.batch([
+      size,
+      index,
+      insert,
+      this.storedFoods().where(and(readable, saved)),
+    ])
+    if (entry === undefined) throw new ForbiddenException()
+    return toFoodLogEntry(entry)
+  }
+
+  private storedFoods() {
+    return this.database.db
       .select({
         ...getTableColumns(foodEntries),
         servingSize: servingSizes.name,
@@ -112,8 +167,10 @@ export class FoodEntriesService {
       .from(foodEntries)
       .innerJoin(servingSizes, eq(foodEntries.servingSizeId, servingSizes.id))
       .innerJoin(foodSources, eq(foodEntries.sourceId, foodSources.id))
-      .where(ownedBy(userId, id))
-      .get()
+  }
+
+  private async foodLogEntry(userId: number, id: number): Promise<FoodLogEntry> {
+    const entry = await this.storedFoods().where(ownedBy(userId, id)).get()
     if (entry === undefined) throw new NotFoundException()
     return toFoodLogEntry(entry)
   }

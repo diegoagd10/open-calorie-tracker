@@ -74,22 +74,22 @@ describe('delegated food submission on two SQLite connections', () => {
   const once = { foods: 1, sizes: 1, keys: 1 }
 
   it('commits one entry and one size even if a concurrent retry changes both', async () => {
-    const meal = input()
+    const food = input()
     const [one, two] = await Promise.all([
-      first.append(actor, meal),
-      second.append(actor, { ...meal, servingSize: 'plate', calories: 10 }),
+      first.append(actor, food),
+      second.append(actor, { ...food, servingSize: 'plate', calories: 10 }),
     ])
     expect(one).toEqual(two)
-    expect(await first.append(actor, { ...meal, servingSize: 'lost response' })).toEqual(one)
+    expect(await first.append(actor, { ...food, servingSize: 'lost response' })).toEqual(one)
     expect(await counts()).toEqual(once)
     await second.remove(owner, one.id)
-    await expect(first.append(actor, { ...meal, servingSize: 'after delete' })).rejects.toThrow()
+    await expect(first.append(actor, { ...food, servingSize: 'after delete' })).rejects.toThrow()
     expect(await counts()).toEqual({ ...once, foods: 0 })
   })
 
-  it('shares normalized portions and diary request IDs only within their owner', async () => {
-    const meal = input()
-    const one = await first.append(actor, meal)
+  it('shares normalized serving sizes and diary request IDs only within their owner', async () => {
+    const food = input()
+    const one = await first.append(actor, food)
     expect(one).toMatchObject({
       loggedAt: '2026-10-26T13:00:00.000Z',
       name: 'Fruit',
@@ -117,7 +117,7 @@ describe('delegated food submission on two SQLite connections', () => {
     const sameSize = await second.append(actor, { ...input(), servingSize: 'cafe\u0301  BOWL' })
     expect(sameSize.servingSize).toBe('Café Bowl')
     expect(await first.append(actor, { ...prior, servingSize: 'plate' })).toEqual(previous)
-    const independent = await second.append(await connect(other), meal)
+    const independent = await second.append(await connect(other), food)
     expect(independent.id).not.toBe(one.id)
     expect(await counts()).toEqual({ foods: 4, sizes: 2, keys: 2 })
   })
@@ -136,20 +136,20 @@ describe('delegated food submission on two SQLite connections', () => {
   it.each(['disconnect', 'replace', 'expire', 'reduce'])(
     'checks a delayed call and a saved reply after %s',
     async (change) => {
-      const meal = input()
-      await first.append(actor, meal)
+      const food = input()
+      await first.append(actor, food)
       if (change === 'disconnect') await connections.disconnect(owner, actor.grantId)
       if (change === 'replace') await connect()
       if (change === 'expire') await b.db.run(sql`UPDATE oauth_connections SET expires_at=0`)
       if (change === 'reduce') await b.db.run(sql`UPDATE oauth_connections SET scopes='meals:read'`)
-      await expect(first.append(actor, meal)).rejects.toThrow()
+      await expect(first.append(actor, food)).rejects.toThrow()
       await expect(first.append(actor, { ...input(), servingSize: 'plate' })).rejects.toThrow()
       expect(await counts()).toEqual(once)
     },
   )
 
   it.each(['serving_sizes', 'serving_size_keys'])(
-    'rolls back a new portion when permission lapses after inserting %s',
+    'rolls back a new serving size when permission lapses after inserting %s',
     async (table) => {
       await b.db.run(sql`CREATE TRIGGER expire_grant AFTER INSERT ON ${sql.identifier(table)}
         BEGIN UPDATE oauth_connections SET expires_at=0; END`)
@@ -158,7 +158,7 @@ describe('delegated food submission on two SQLite connections', () => {
     },
   )
 
-  it('rolls back a new portion and its key if the entry cannot be saved', async () => {
+  it('rolls back a new serving size and its key if the entry cannot be saved', async () => {
     await b.db.run(sql`CREATE TRIGGER reject_entry BEFORE INSERT ON food_entries
         BEGIN SELECT RAISE(ABORT,'unavailable'); END`)
     await expect(first.append(actor, input())).rejects.toThrow()
