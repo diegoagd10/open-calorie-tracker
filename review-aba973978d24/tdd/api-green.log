@@ -1,0 +1,11 @@
+pnpm --filter api exec vp test run src/auth/web/web-provider.spec.ts test/session.e2e-spec.ts
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  11:07:58
+   Duration  763ms (import 40%, tests 40%, transform 20%, worker 1%)
+
+Exit 0

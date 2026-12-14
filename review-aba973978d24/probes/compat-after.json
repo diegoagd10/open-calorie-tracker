@@ -1,0 +1,94 @@
+{
+  "head": "aba973978d24369e536d7a125db6e61fb51c7d8d",
+  "phase": "after",
+  "at": "2026-12-14T16:10:09.287Z",
+  "requests": [
+    {
+      "name": "empty database",
+      "method": "GET",
+      "path": "/v1/session",
+      "status": 200,
+      "cacheNoStore": true,
+      "setCookieCount": 0,
+      "state": "setup"
+    },
+    {
+      "name": "account exists",
+      "method": "GET",
+      "path": "/v1/session",
+      "status": 200,
+      "cacheNoStore": true,
+      "setCookieCount": 0,
+      "state": "anonymous"
+    },
+    {
+      "name": "invalid credential",
+      "method": "GET",
+      "path": "/v1/session",
+      "status": 200,
+      "cacheNoStore": true,
+      "setCookieCount": 0,
+      "state": "anonymous"
+    },
+    {
+      "name": "registered owner",
+      "method": "GET",
+      "path": "/v1/session",
+      "status": 200,
+      "cacheNoStore": true,
+      "setCookieCount": 0,
+      "state": "authenticated"
+    },
+    {
+      "name": "direct API key",
+      "method": "GET",
+      "path": "/v1/session",
+      "status": 200,
+      "cacheNoStore": true,
+      "setCookieCount": 0,
+      "state": "anonymous"
+    },
+    {
+      "name": "exchanged API JWT",
+      "method": "GET",
+      "path": "/v1/session",
+      "status": 200,
+      "cacheNoStore": true,
+      "setCookieCount": 0,
+      "state": "anonymous"
+    },
+    {
+      "name": "logout",
+      "method": "POST",
+      "path": "/v1/logout",
+      "status": 204,
+      "cacheNoStore": true,
+      "setCookieCount": 0
+    },
+    {
+      "name": "repeated logout",
+      "method": "POST",
+      "path": "/v1/logout",
+      "status": 204,
+      "cacheNoStore": true,
+      "setCookieCount": 0
+    },
+    {
+      "name": "anonymous logout",
+      "method": "POST",
+      "path": "/v1/logout",
+      "status": 204,
+      "cacheNoStore": true,
+      "setCookieCount": 0
+    },
+    {
+      "name": "after cookie is cleared",
+      "method": "GET",
+      "path": "/v1/session",
+      "status": 200,
+      "cacheNoStore": true,
+      "setCookieCount": 0,
+      "state": "anonymous"
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+pnpm --filter api exec vp test run src/auth/web/web-provider.spec.ts test/session.e2e-spec.ts
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ❯ src/auth/web/web-provider.spec.ts (5 tests | 2 failed) 6ms
+   ❯ web provider coordination (5)
+     × ends only the session that the provider resolved, even on repeated logout 1ms
+     × reports a session store failure when closing the current session 0ms
+ ❯ test/session.e2e-spec.ts (8 tests | 8 failed) 316ms
+   ❯ Web session discovery and logout (e2e) (8)
+     × reports setup, anonymous and authenticated without returning account or credential data 56ms
+     × keeps API keys and exchanged JWTs out of web sessions 40ms
+     × stays anonymous with a malformed token 34ms
+     × stays anonymous with an expired token 32ms
+     × stays anonymous with a token signed with another secret 29ms
+     × does not select a credential from duplicate authorization fields 46ms
+     × closes the current session repeatedly without setting cookies or touching a second session 67ms
+     × does not report a provider outage as an anonymous session or a successful logout 10ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout (e2e) > reports setup, anonymous and authenticated without returning account or credential data
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ session test/session.e2e-spec.ts:31:8
+     29|   const session = (token: string | null = null) =>
+     30|     withBearer(http().get('/v1/session'), token)
+     31|       .expect(200)
+       |        ^
+     32|       .expect('Cache-Control', /no-store/)
+     33|   const logout = (token: string | null = null) => withBearer(http().po…
+ ❯ test/session.e2e-spec.ts:36:19
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout (e2e) > keeps API keys and exchanged JWTs out of web sessions
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ session test/session.e2e-spec.ts:31:8
+     29|   const session = (token: string | null = null) =>
+     30|     withBearer(http().get('/v1/session'), token)
+     31|       .expect(200)
+       |        ^
+     32|       .expect('Cache-Control', /no-store/)
+     33|   const logout = (token: string | null = null) => withBearer(http().po…
+ ❯ test/session.e2e-spec.ts:59:21
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout (e2e) > stays anonymous with a malformed token
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout (e2e) > stays anonymous with an expired token
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout (e2e) > stays anonymous with a token signed with another secret
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ session test/session.e2e-spec.ts:31:8
+     29|   const session = (token: string | null = null) =>
+     30|     withBearer(http().get('/v1/session'), token)
+     31|       .expect(200)
+       |        ^
+     32|       .expect('Cache-Control', /no-store/)
+     33|   const logout = (token: string | null = null) => withBearer(http().po…
+ ❯ test/session.e2e-spec.ts:68:19
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout (e2e) > does not select a credential from duplicate authorization fields
+Error: expected 401 "Unauthorized", got 404 "Not Found"
+ ❯ test/session.e2e-spec.ts:76:50
+     74|     const token = await accessTokenFor(app, account.username, account.…
+     75|     const headers = { Authorization: [`Bearer ${token}`, 'Bearer stale…
+     76|     await http().get('/v1/session').set(headers).expect(401)
+       |                                                  ^
+     77|     await http().post('/v1/logout').set(headers).expect(401)
+     78|   })
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout (e2e) > closes the current session repeatedly without setting cookies or touching a second session
+Error: expected 204 "No Content", got 404 "Not Found"
+ ❯ test/session.e2e-spec.ts:87:10
+     85|     for (const token of [owner, owner, null]) {
+     86|       const response = await logout(token)
+     87|         .expect(204)
+       |          ^
+     88|         .expect('Cache-Control', /no-store/)
+     89|       expect(response.headers['set-cookie']).toBeUndefined()
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  test/session.e2e-spec.ts > Web session discovery and logout (e2e) > does not report a provider outage as an anonymous session or a successful logout
+Error: expected 500 "Internal Server Error", got 404 "Not Found"
+ ❯ test/session.e2e-spec.ts:99:64
+     97|     const provider = app.get(WebProvider)
+     98|     vi.spyOn(provider, 'resolve').mockRejectedValue(new Error('provide…
+     99|     await withBearer(http().get('/v1/session'), 'unavailable').expect(…
+       |                                                                ^
+    100|     await logout('unavailable').expect(500)
+    101|   })
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  src/auth/web/web-provider.spec.ts > web provider coordination > ends only the session that the provider resolved, even on repeated logout
+TypeError: auth.logout is not a function
+ ❯ src/auth/web/web-provider.spec.ts:90:16
+     88|     })
+     89|
+     90|     await auth.logout(current.credential)
+       |                ^
+     91|     await auth.logout(current.credential)
+     92|     await auth.logout(undefined)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  src/auth/web/web-provider.spec.ts > web provider coordination > reports a session store failure when closing the current session
+TypeError: auth.logout is not a function
+ ❯ src/auth/web/web-provider.spec.ts:107:23
+    105|     const auth = new AuthService(web)
+    106|
+    107|     await expect(auth.logout(current.credential)).rejects.toBe(offline)
+       |                       ^
+    108|   })
+    109| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  10 failed | 3 passed (13)
+   Start at  11:03:18
+   Duration  739ms (import 41%, tests 38%, transform 20%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in <worktree>/
+  │ open-calorie-tracker/apps/api
+
+Exit 1

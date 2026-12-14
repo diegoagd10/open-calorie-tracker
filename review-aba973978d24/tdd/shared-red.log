@@ -1,0 +1,58 @@
+pnpm --filter @open-calorie-tracker/shared exec vp test run src/auth.spec.ts
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+
+ RUN  v5.1.2 <checkout>/packages/shared
+
+ ❯ src/auth.spec.ts (24 tests | 7 failed) 7ms
+   ❯ sessionResponseSchema (7)
+     × accepts setup 1ms
+     × accepts anonymous 0ms
+     × accepts authenticated 0ms
+     × rejects an unknown state 0ms
+     × rejects a missing state 0ms
+     × rejects account details 0ms
+     × rejects a credential 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/auth.spec.ts > sessionResponseSchema > accepts setup
+ FAIL  src/auth.spec.ts > sessionResponseSchema > accepts anonymous
+ FAIL  src/auth.spec.ts > sessionResponseSchema > accepts authenticated
+TypeError: Cannot read properties of undefined (reading 'parse')
+ ❯ src/auth.spec.ts:83:34
+     81| describe('sessionResponseSchema', () => {
+     82|   it.each(['setup', 'anonymous', 'authenticated'])('accepts %s', (stat…
+     83|     expect(sessionResponseSchema.parse({ state })).toEqual({ state })
+       |                                  ^
+     84|   })
+     85|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/auth.spec.ts > sessionResponseSchema > rejects an unknown state
+ FAIL  src/auth.spec.ts > sessionResponseSchema > rejects a missing state
+ FAIL  src/auth.spec.ts > sessionResponseSchema > rejects account details
+ FAIL  src/auth.spec.ts > sessionResponseSchema > rejects a credential
+TypeError: Cannot read properties of undefined (reading 'safeParse')
+ ❯ src/auth.spec.ts:92:34
+     90|     ['a credential', { state: 'authenticated', accessToken: 'private' …
+     91|   ])('rejects %s', (_case, body) => {
+     92|     expect(sessionResponseSchema.safeParse(body).success).toBe(false)
+       |                                  ^
+     93|   })
+     94| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 17 passed (24)
+   Start at  11:03:19
+   Duration  117ms (import 49%, transform 35%, tests 12%, worker 4%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in <worktree>/
+  │ open-calorie-tracker/packages/shared
+
+Exit 1
