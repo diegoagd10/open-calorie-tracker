@@ -8,7 +8,8 @@ Settings lives at `/settings`. `Profile` shows the username and changes the pass
 - `password-change` changes the password from the `Change password` dialog and confirms `Password changed.` in Profile.
 - `daily-goals` saves the changed goals, and the Food Log measures against them.
 - `api-key-create` creates a named key with an expiry of 30 days, 90 days, 1 year, or never, and shows the full key once in `Key created`.
-- `api-key-use` lets an app exchange the key for an access token at `POST /v1/token`. The list then says when the key was last used.
+- `mcp-only` requires at least one operation and restricts the key to those tools on `/v1/mcp`.
+- `api-key-use` lets an app exchange a full-access key for an access token at `POST /v1/token`. The list then says when the key was last used.
 - `api-key-revoke` revokes a key after the `Revoke this key?` confirmation. The key stops working at once.
 - `connected-apps` shows each app’s permissions, approval date and expiry. With access paused, it stays visible until the last app is disconnected.
 
@@ -67,6 +68,28 @@ End state that proves it works:
 - `GET /v1/settings/daily-goals` and the Food Log both show the Water goal of 80.
 - `POST /v1/token` takes the key while it exists and refuses it once revoked.
 - The old password fails at `/login` and the new one logs in.
+
+On a fresh instance, exercise the MCP-only flow. Capture the selection before submitting. Never capture the generated secret or a key preview.
+
+```bash
+C=.claude/skills/verify-open-calorie-tracker/control-oct.ts
+$C login
+$C click link "Settings"
+$C click button "Create API key"
+$C type textbox "Name" "Water tracker"
+$C click radio "MCP only"
+$C click checkbox "Log water"
+$C snapshot
+$C screenshot mcp-water.png
+$C screenshot mcp-water-mobile.png --mobile
+$C click button "Create key"
+$C click button "Done"
+$C goto /settings
+$C api GET /v1/settings/api-keys | node -e 'const {status, body} = JSON.parse(require("fs").readFileSync(0)); if (status !== 200 || body.length !== 1 || JSON.stringify(body[0].operations) !== JSON.stringify(["log_water"])) process.exit(1)'
+$C click button "Revoke"
+$C click button "Revoke key"
+$C api GET /v1/settings/api-keys
+```
 
 For a separate check, use a fresh local verification instance with two synthetic approvals for the seed user. Use the two grants from `apps/web/test/connections.e2e-spec.ts` as the fixture, with Claude allowed to read meals and ChatGPT allowed to log meals and retain offline access. Leave OAuth off. The ordinary fresh seed has no connected apps.
 
