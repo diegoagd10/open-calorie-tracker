@@ -1,11 +1,19 @@
+import { MCP_SCOPES } from '@open-calorie-tracker/shared'
 import type { IssuerConfig } from '../../config/oauth.js'
 import { profiles } from './clients.js'
 
 type PublicConfig = Pick<IssuerConfig, 'origin' | 'mode'>
 
-const toolScopes = ({ mode }: PublicConfig) =>
-  mode === 'append' ? ['meals:read', 'meals:append'] : ['meals:read']
-export const issuerScopes = (config: PublicConfig) => [...toolScopes(config), 'offline_access']
+const toolScopes = ({ mode }: PublicConfig) => {
+  if (mode === 'granular') return MCP_SCOPES
+  return mode === 'append' ? ['meals:read', 'meals:append'] : ['meals:read']
+}
+
+export const issuerScopes = (config: PublicConfig) => [
+  ...toolScopes(config),
+  ...(config.mode === 'granular' ? ['meals:read', 'meals:append'] : []),
+  'offline_access',
+]
 
 export const resourceMetadata = (config: PublicConfig) => ({
   resource: config.origin + '/mcp',
@@ -32,6 +40,6 @@ export const authorizationMetadata = (config: PublicConfig) => {
     token_endpoint_auth_signing_alg_values_supported: ['RS256'],
     revocation_endpoint_auth_methods_supported: methods,
     revocation_endpoint_auth_signing_alg_values_supported: ['RS256'],
-    scopes_supported: issuerScopes(config),
+    scopes_supported: [...toolScopes(config), 'offline_access'],
   }
 }

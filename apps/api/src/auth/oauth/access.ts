@@ -6,22 +6,21 @@ import type { OAuthActor, WebActor } from '../policy/actors.js'
 import { clientProfile } from './clients.js'
 import { GrantLifecycle } from './connections/lifecycle.js'
 import type { Connection } from './connections/store.js'
-import { issuerScopes } from './metadata.js'
 import { OAuthRuntime } from './runtime.js'
+import { scopePermissions } from './scopes.js'
 
 export type ActiveIssuer = NonNullable<OAuthRuntime['active']>
 type Claims = Extract<Awaited<ReturnType<ActiveIssuer['reader']['introspect']>>, { active: true }>
 type ClientGrant = Pick<Connection, 'clientId' | 'sub' | 'scopes'>
 
-export const allowsClaims = (
+export const claimPermissions = (
   config: Pick<IssuerConfig, 'origin' | 'mode'>,
   grant: ClientGrant,
   claims: Claims,
   now: number,
 ) => {
   const scopes = claims.scope.split(' ')
-  const allowed = issuerScopes(config)
-  return (
+  const valid =
     claims.token_type === 'Bearer' &&
     claims.iss === config.origin + '/api/auth' &&
     claims.aud === config.origin + '/mcp' &&
@@ -29,10 +28,8 @@ export const allowsClaims = (
     claims.sub === grant.sub &&
     claims.client_id === grant.clientId &&
     !!clientProfile(grant.clientId) &&
-    scopes.includes('meals:read') &&
-    scopes.length === new Set(scopes).size &&
-    scopes.every((scope) => allowed.includes(scope) && grant.scopes.includes(scope))
-  )
+    scopes.every((scope) => grant.scopes.includes(scope))
+  return valid ? scopePermissions(scopes, config.mode) : null
 }
 
 export const delegatedActor = (
@@ -41,15 +38,14 @@ export const delegatedActor = (
   claims: Claims,
   now: number,
 ): OAuthActor | null => {
-  if (grant.expiresAt <= now || !allowsClaims(config, grant, claims, now)) return null
+  const permissions = claimPermissions(config, grant, claims, now)
+  if (grant.expiresAt <= now || !permissions) return null
   return {
     kind: 'oauth',
     userId: grant.ownerId,
     clientId: grant.clientId,
     grantId: grant.grantId,
-    permissions: claims.scope.split(' ').includes('meals:append')
-      ? ['meals:read', 'meals:append']
-      : ['meals:read'],
+    permissions,
   }
 }
 

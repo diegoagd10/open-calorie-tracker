@@ -1,7 +1,8 @@
 import { GoneException, NotFoundException } from '@nestjs/common'
 import { ENTRY_DELETED_MESSAGE } from '@open-calorie-tracker/shared'
-import { and, eq, isNotNull, lte, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, lte, type SQL, sql } from 'drizzle-orm'
 import type { SQLiteColumn, SQLiteInsertValue, SQLiteTable } from 'drizzle-orm/sqlite-core'
+import { writeBatch } from '../auth/policy/write.js'
 import type { Database } from './database.js'
 import { deletedRequests, foodEntries, waterEntries } from './schema.js'
 
@@ -40,19 +41,26 @@ export const insertOnce = async <T extends OncePerRequest>(
   db: Database['db'],
   table: T,
   values: SQLiteInsertValue<T> & { userId: number; requestId?: string | undefined },
+  grant?: SQL,
 ): Promise<T['$inferSelect']> => {
-  const inserted = await db
+  const insert = db
     .insert(table)
     .values(values)
     .onConflictDoNothing({ target: [table.userId, table.requestId] })
     .returning()
-    .get()
-  if (inserted !== undefined) return inserted as T['$inferSelect']
-  const saved = await db
+  const lookup = db
     .select()
     .from(table as SQLiteTable)
     .where(sameRequest(table, values.userId, values.requestId ?? ''))
-    .get()
+  if (grant !== undefined) {
+    const [[inserted], [saved]] = await writeBatch(db, grant, [insert, lookup])
+    if (inserted === undefined && saved === undefined)
+      throw new GoneException(ENTRY_DELETED_MESSAGE)
+    return (inserted ?? saved) as T['$inferSelect']
+  }
+  const inserted = await insert.get()
+  if (inserted !== undefined) return inserted as T['$inferSelect']
+  const saved = await lookup.get()
   if (saved === undefined) throw new GoneException(ENTRY_DELETED_MESSAGE)
   return saved as T['$inferSelect']
 }
@@ -65,10 +73,11 @@ export const removeEntry = async (
   type: 'food' | 'water',
   userId: number,
   id: number,
+  grant?: SQL,
 ) => {
   const table = type === 'food' ? foodEntries : waterEntries
   const owned = and(eq(table.userId, userId), eq(table.id, id))
-  const [, , removed] = await db.batch([
+  const [, , removed] = await writeBatch(db, grant, [
     db.delete(deletedRequests).where(lte(deletedRequests.expiresAt, nowMs)),
     db.insert(deletedRequests).select(
       db

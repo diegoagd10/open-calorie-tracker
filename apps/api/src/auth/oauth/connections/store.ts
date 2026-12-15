@@ -5,17 +5,13 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Database } from '../../../db/database.js'
 import { type UserId, userIdSchema } from '../../policy/actors.js'
 import { clientProfile } from '../clients.js'
+import { scopePermissions } from '../scopes.js'
 
 const FIVE_MINUTES = 5 * 60 * 1000
 const GRANT_LIFETIME = 30 * 24 * 60 * 60 * 1000
 const EXPIRY_BATCH = 100
 const newNonce = () => randomBytes(32).toString('base64url')
 const digest = (value: string) => createHash('sha256').update(value).digest('base64url')
-const allowedScopes = new Set(['meals:read', 'meals:append', 'offline_access'])
-const validScopes = (scopes: readonly string[]) =>
-  scopes.includes('meals:read') &&
-  scopes.length === new Set(scopes).size &&
-  scopes.every((scope) => allowedScopes.has(scope))
 
 type Intent = { clientId: string; query: string; expiresAt: number }
 type Approval = {
@@ -43,7 +39,7 @@ const grantFields = sql`owner_id AS ownerId, client_id AS clientId, grant_id AS 
 const toConnection = (row: GrantRow | null | undefined): Connection | null => {
   if (!row) return null
   const scopes = row.scopes.split(' ')
-  if (!validScopes(scopes)) return null
+  if (!scopePermissions(scopes, 'granular')) return null
   return { ...row, ownerId: userIdSchema.parse(row.ownerId), scopes }
 }
 
@@ -119,7 +115,7 @@ export class ConnectionStore {
   }
 
   async approve({ nonce, ownerId, sub, scopes, authorizationCodeId }: Approval) {
-    if (!sub || !validScopes(scopes)) return null
+    if (!sub || !scopePermissions(scopes, 'granular')) return null
     if (authorizationCodeId !== undefined && !/^[\w-]{43}$/.test(authorizationCodeId)) return null
     const grantId = randomUUID()
     const now = this.now()

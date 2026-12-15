@@ -5,6 +5,7 @@ import type {
   WaterLogEntry,
 } from '@open-calorie-tracker/shared'
 import { and, eq } from 'drizzle-orm'
+import { type Writer, writeAccess, writeBatch } from '../auth/policy/write.js'
 import { Database } from '../db/database.js'
 import { insertOnce, removeEntry } from '../db/insert-once.js'
 import { type WaterEntry, waterEntries } from '../db/schema.js'
@@ -34,30 +35,36 @@ export class WaterEntriesService {
   }
 
   async create(
-    userId: number,
+    actor: Writer,
     { amount, loggedAt, requestId }: CreateWaterEntryInput,
   ): Promise<WaterLogEntry> {
-    const entry = await insertOnce(this.database.db, waterEntries, {
-      userId,
-      loggedAt: loggedAt === undefined ? new Date() : new Date(loggedAt),
-      amount,
-      requestId,
-    })
+    const { userId, grant } = writeAccess(actor, 'log_water')
+    const entry = await insertOnce(
+      this.database.db,
+      waterEntries,
+      {
+        userId,
+        loggedAt: loggedAt === undefined ? new Date() : new Date(loggedAt),
+        amount,
+        requestId,
+      },
+      grant,
+    )
     return toWaterLogEntry(entry)
   }
 
-  async update(userId: number, id: number, { amount }: WaterEntryInput): Promise<WaterLogEntry> {
-    const entry = await this.database.db
-      .update(waterEntries)
-      .set({ amount })
-      .where(ownedBy(userId, id))
-      .returning()
-      .get()
+  async update(actor: Writer, id: number, { amount }: WaterEntryInput): Promise<WaterLogEntry> {
+    const { userId, grant } = writeAccess(actor, 'update_water_entry')
+    const { db } = this.database
+    const [[entry]] = await writeBatch(db, grant, [
+      db.update(waterEntries).set({ amount }).where(ownedBy(userId, id)).returning(),
+    ])
     if (entry === undefined) throw new NotFoundException()
     return toWaterLogEntry(entry)
   }
 
-  async remove(userId: number, id: number): Promise<void> {
-    await removeEntry(this.database.db, 'water', userId, id)
+  async remove(actor: Writer, id: number): Promise<void> {
+    const { userId, grant } = writeAccess(actor, 'delete_water_entry')
+    await removeEntry(this.database.db, 'water', userId, id, grant)
   }
 }

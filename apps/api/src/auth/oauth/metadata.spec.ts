@@ -1,3 +1,4 @@
+import { MCP_SCOPES } from '@open-calorie-tracker/shared'
 import { expect, it } from 'vite-plus/test'
 import { clientProfile } from './clients.js'
 import { claude, chatgpt } from '../../../test/oauth-clients.js'
@@ -8,6 +9,7 @@ const issuer = origin + '/api/auth'
 const methods = ['none', 'private_key_jwt']
 
 it.each([
+  { mode: 'granular', tools: MCP_SCOPES },
   { mode: 'read', tools: ['meals:read'] },
   { mode: 'append', tools: ['meals:read', 'meals:append'] },
 ] as const)('advertises only public endpoints and scopes in $mode mode', ({ mode, tools }) => {

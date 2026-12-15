@@ -1,4 +1,9 @@
-import { API_SCOPES, type ApiScope } from '@open-calorie-tracker/shared'
+import {
+  API_SCOPES,
+  type ApiScope,
+  type McpOperation,
+  type McpScope,
+} from '@open-calorie-tracker/shared'
 import type { JWTPayload } from 'jose'
 import { z } from 'zod'
 
@@ -6,8 +11,14 @@ export const userIdSchema = z.int().positive().brand<'UserId'>()
 export type UserId = z.output<typeof userIdSchema>
 
 export type WebActor = { kind: 'web'; userId: UserId }
-export type ApiKeyActor = { kind: 'api-key'; userId: UserId; scopes: readonly ApiScope[] }
-export type Permission = 'meals:read' | 'meals:append'
+export type ApiKeyActor = {
+  kind: 'api-key'
+  userId: UserId
+} & (
+  | { scopes: readonly ApiScope[]; operations?: never; keyId?: never }
+  | { scopes: readonly []; operations: readonly McpOperation[]; keyId: number }
+)
+export type Permission = 'meals:read' | 'meals:append' | McpScope
 export type OAuthActor = {
   kind: 'oauth'
   userId: UserId
@@ -15,6 +26,7 @@ export type OAuthActor = {
   grantId: string
   permissions: readonly Permission[]
 }
+export type McpActor = ApiKeyActor | OAuthActor
 export type RestActor = WebActor | ApiKeyActor
 
 const subject = z
@@ -37,7 +49,8 @@ export const actorFromClaims = (claims: JWTPayload): ApiKeyActor | null => {
 }
 
 export const allowsRoute = (actor: RestActor, required: ApiScope | undefined) =>
-  actor.kind === 'web' || (required !== undefined && actor.scopes.includes(required))
+  actor.kind === 'web' ||
+  (required !== undefined && !actor.operations && actor.scopes.includes(required))
 
 export const allowsTool = (actor: ApiKeyActor, required: readonly ApiScope[]) =>
   required.length > 0 && required.every((scope) => allowsRoute(actor, scope))

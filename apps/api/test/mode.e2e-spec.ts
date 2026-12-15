@@ -241,3 +241,69 @@ it('retires every batch of write requests and approvals without dropping read re
     await reopened.app.close()
   }
 })
+
+it.each(['read', 'append'] as const)(
+  'retires granular requests, codes and tokens on restart in %s mode',
+  async (mode) => {
+    const fixture = await grantFixture(await temporary(), 'granular')
+    const config = fixture.config.oauth
+    if (!config) throw new Error('Expected an enabled fixture')
+    const scopes = ['mcp:get_weight_history', 'offline_access']
+    let service = await fixture.open()
+    onTestFinished(() => service.app.close())
+    const granular = await issued(await service.exchange(await service.approve(claude, scopes)))
+    const legacy = await issued(await service.exchange(await service.approve(chatgpt)))
+    const pending = await service.approve(chatgpt, ['mcp:log_water'])
+    const prompt = await service.consent.begin(
+      new URLSearchParams({
+        client_id: chatgpt.client_id,
+        redirect_uri: chatgpt.redirect_uris[0],
+        response_type: 'code',
+        resource: config.origin + '/mcp',
+        scope: scopes.join(' '),
+        state: key(),
+        code_challenge: key(),
+        code_challenge_method: 'S256',
+      }),
+    )
+    if (!('nonce' in prompt)) throw new Error('Missing pending browser request')
+    for (const next of [mode, 'granular'] as const) {
+      await service.app.close()
+      config.mode = next
+      service = await fixture.open()
+      expect(await service.access.resolve(granular.access_token)).toBeNull()
+      expect((await service.access.resolve(legacy.access_token))?.permissions).toEqual([
+        'meals:read',
+      ])
+    }
+    expect((await service.exchange(pending)).status).toBe(400)
+    await expect(service.consent.inspect(prompt.nonce)).rejects.toThrow()
+    if (!granular.refresh_token) throw new Error('Expected refresh')
+    expect((await service.renew(claude, granular.refresh_token)).status).toBe(400)
+  },
+)
+
+it('keeps existing grants unchanged when enabling granular access with a provisioned reader', async () => {
+  const fixture = await grantFixture(await temporary(), 'append')
+  const config = fixture.config.oauth
+  if (!config) throw new Error('Expected an enabled fixture')
+  const legacy = ['meals:read', 'meals:append']
+  const initial = await fixture.open()
+  const old = await issued(await initial.exchange(await initial.approve(claude, legacy)))
+  await initial.app.close()
+  config.mode = 'granular'
+  const service = await fixture.open()
+  onTestFinished(() => service.app.close())
+  expect((await service.access.resolve(old.access_token))?.permissions).toEqual(legacy)
+  const scopes = ['mcp:log_water', 'offline_access']
+  const pair = await issued(await service.exchange(await service.approve(claude, scopes)))
+  expect((await service.access.resolve(pair.access_token))?.permissions).toEqual(['mcp:log_water'])
+  expect(await service.access.resolve(old.access_token)).toBeNull()
+  if (!pair.refresh_token) throw new Error('Expected refresh')
+  const upgrade = await service.renew(
+    claude,
+    pair.refresh_token,
+    'mcp:log_water mcp:get_weight_history offline_access',
+  )
+  expect(await upgrade.json()).toMatchObject({ error: 'invalid_scope' })
+})

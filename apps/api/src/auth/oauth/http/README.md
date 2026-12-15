@@ -1,7 +1,7 @@
 # OAuth HTTP adapter
 
 Mount the middleware after configuring Express trust proxy and before Nest initializes its
-body parsers. The API registers both OAuth and MCP in read and append modes. Both stay off by default. Only the listed paths and HTTP methods
+body parsers. The API registers both OAuth and MCP in read, append and granular modes. Both stay off by default. Only the listed paths and HTTP methods
 are accepted. All URLs come from the configured origin and the two client profiles.
 
 The consent page has the clean URL `/connect` and rejects query parameters. Its HTML uses
@@ -23,3 +23,8 @@ requests that include write permission before accepting requests. Read-only conn
 remain valid. Switching back to append mode requires a fresh approval to log food.
 Turning the endpoints off leaves connection management available to the owner. During
 an emergency, keep the endpoints closed and revoke all affected connections separately.
+
+Granular mode advertises one scope per operation. A client can also request the previous
+read and append scopes separately. Mixing both formats is invalid. The owner must select
+at least one requested operation. Offline access only permits renewal. A restart in read
+or append mode retires every granular connection, pending approval and unfinished request.

@@ -1,12 +1,14 @@
 import {
   BadRequestException,
   ForbiddenException,
+  GoneException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
 import {
   type CreateFoodEntryInput,
   type EditableFoodEntry,
+  ENTRY_DELETED_MESSAGE,
   type FoodEntryInput,
   type FoodLogEntry,
   NUTRIENTS,
@@ -14,8 +16,8 @@ import {
   totalOf,
 } from '@open-calorie-tracker/shared'
 import { and, eq, getTableColumns, sql } from 'drizzle-orm'
-import type { OAuthActor } from '../auth/policy/actors.js'
-import { allowsDelegatedTool, appendPermissions } from '../auth/policy/delegated.js'
+import type { McpActor } from '../auth/policy/actors.js'
+import { type Writer, writeAccess, writeBatch } from '../auth/policy/write.js'
 import { Database } from '../db/database.js'
 import { foodRequest, insertOnce, removeEntry } from '../db/insert-once.js'
 import {
@@ -52,18 +54,8 @@ export const sourceIdOf = (source: FoodSource) =>
 const ownedBy = (userId: number, id: number) =>
   and(eq(foodEntries.id, id), eq(foodEntries.userId, userId))
 
-type DelegatedFoodInput = Omit<CreateFoodEntryInput, 'servingSizeId' | 'requestId'> & {
-  servingSize: string
-  requestId: string
-}
-
-const currentGrant = (actor: OAuthActor) => sql`EXISTS (
-  SELECT 1 FROM oauth_connections c JOIN users u ON u.id=c.owner_id
-  WHERE c.owner_id=${actor.userId} AND c.client_id=${actor.clientId} AND c.grant_id=${actor.grantId}
-    AND c.sub IS NOT NULL AND c.revoked_at IS NULL AND c.expires_at > unixepoch('subsec') * 1000
-    AND instr(' ' || c.scopes || ' ', ' meals:read ') > 0
-    AND instr(' ' || c.scopes || ' ', ' meals:append ') > 0
-)`
+type NamedFoodInput = Omit<FoodEntryInput, 'servingSizeId'> & { servingSize: string }
+type AppendInput = Omit<CreateFoodEntryInput, 'servingSizeId'> & { servingSize: string }
 
 @Injectable()
 export class FoodEntriesService {
@@ -123,37 +115,40 @@ export class FoodEntriesService {
     return this.foodLogEntry(userId, id)
   }
 
-  // oxlint-disable-next-line local/no-comments
-  /**
-   * A retry may carry a different serving size. Check the grant and the request inside the write
-   * batch before touching either table. If a new key was written and the grant just expired,
-   * the NOT NULL owner constraint also rolls back that serving size.
-   */
-  async append(actor: OAuthActor, input: DelegatedFoodInput): Promise<FoodLogEntry> {
-    if (!allowsDelegatedTool(actor, appendPermissions)) throw new ForbiddenException()
-    const { userId } = actor
+  async append(actor: McpActor, input: AppendInput): Promise<FoodLogEntry> {
+    const { userId, grant } = writeAccess(actor, 'log_food')
+    if (grant === undefined) {
+      const { servingSize } = await this.servingSizes.findOrCreate(userId, {
+        name: input.servingSize,
+      })
+      return this.create(userId, { ...input, servingSizeId: servingSize.id })
+    }
+    if (!input.requestId) throw new ForbiddenException()
     const { db } = this.database
     const { saved, notDeleted, missing } = foodRequest(userId, input.requestId)
-    const readable = sql`${currentGrant(actor)} AND ${notDeleted}`
-    const writable = sql`${readable} AND ${missing}`
+    const writable = sql`${notDeleted} AND ${missing}`
     const { size, index, existing } = servingSizeBatch(db, userId, input.servingSize, writable)
     const nutrients = NUTRIENTS.map(({ key }) => sql`${input[key] ?? null}`)
     const loggedAt = input.loggedAt === undefined ? Date.now() : Date.parse(input.loggedAt)
     const insert = db
       .insert(foodEntries)
       .select(sql`
-      SELECT NULL, CASE WHEN ${writable} THEN ${userId} END, ${loggedAt}, ${input.name},
+      SELECT NULL, ${userId}, ${loggedAt}, ${input.name},
         ${sourceIdOf('manual')}, (SELECT id FROM ${existing}), ${input.quantity}, ${input.calories},
         ${sql.join(nutrients, sql`, `)}, ${input.requestId}
-      WHERE changes()=1 OR (${writable})`)
+      WHERE ${writable}`)
       .onConflictDoNothing({ target: [foodEntries.userId, foodEntries.requestId] })
-    const [, , , [entry]] = await db.batch([
+    const [, , , [entry]] = await writeBatch(db, grant, [
       size,
       index,
       insert,
-      this.storedFoods().where(and(readable, saved)),
+      this.storedFoods().where(and(notDeleted, saved)),
     ])
-    if (entry === undefined) throw new ForbiddenException()
+    if (entry === undefined) {
+      if (actor.kind === 'oauth' && actor.permissions.includes('meals:read'))
+        throw new ForbiddenException()
+      throw new GoneException(ENTRY_DELETED_MESSAGE)
+    }
     return toFoodLogEntry(entry)
   }
 
@@ -192,7 +187,33 @@ export class FoodEntriesService {
     return toFoodLogEntry({ ...entry, servingSize, source: source?.name ?? 'manual' })
   }
 
-  async remove(userId: number, id: number): Promise<void> {
-    await removeEntry(this.database.db, 'food', userId, id)
+  async replace(actor: McpActor, id: number, input: NamedFoodInput): Promise<FoodLogEntry> {
+    const { userId, grant } = writeAccess(actor, 'update_food_entry')
+    const { db } = this.database
+    const owned = ownedBy(userId, id)
+    const exists = sql`EXISTS (SELECT 1 FROM ${foodEntries} WHERE ${owned})`
+    const { size, index, existing } = servingSizeBatch(db, userId, input.servingSize, exists)
+    const [, , , [entry]] = await writeBatch(db, grant, [
+      size,
+      index,
+      db
+        .update(foodEntries)
+        .set({
+          name: input.name,
+          servingSizeId: sql`(SELECT id FROM ${existing})`,
+          quantity: input.quantity,
+          calories: input.calories,
+          ...nutrientRecord(({ key }) => input[key] ?? null),
+        })
+        .where(owned),
+      this.storedFoods().where(owned),
+    ])
+    if (entry === undefined) throw new NotFoundException()
+    return toFoodLogEntry(entry)
+  }
+
+  async remove(actor: Writer, id: number): Promise<void> {
+    const { userId, grant } = writeAccess(actor, 'delete_food_entry')
+    await removeEntry(this.database.db, 'food', userId, id, grant)
   }
 }

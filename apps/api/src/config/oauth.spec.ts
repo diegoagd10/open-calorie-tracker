@@ -24,11 +24,14 @@ describe('OAuth issuer configuration', () => {
       expect('oauth' in result && result.oauth !== undefined).toBe(false)
     }
   })
-  it.each(['read', 'append'])('requires configured issuer and reader for %s', (mode) => {
-    const env = { ...enabled(), OCT_MCP_OAUTH: mode }
-    const config = AppConfig.fromEnv(env)
-    expect('oauth' in config && config.oauth !== undefined).toBe(true)
-  })
+  it.each(['read', 'append', 'granular'])(
+    'requires configured issuer and reader for %s',
+    (mode) => {
+      const env = { ...enabled(), OCT_MCP_OAUTH: mode }
+      const config = AppConfig.fromEnv(env)
+      expect('oauth' in config && config.oauth !== undefined).toBe(true)
+    },
+  )
   it.each([
     'OCT_PUBLIC_API_ORIGIN',
     'OCT_ISSUER_SECRET',

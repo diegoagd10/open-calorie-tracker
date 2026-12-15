@@ -6,6 +6,7 @@ import request from 'supertest'
 import { AppModule } from '../src/app.module.js'
 import { mountOAuthHttp } from '../src/auth/oauth/http/router.js'
 import { AppConfig } from '../src/config/config.js'
+import type { IssuerConfig } from '../src/config/oauth.js'
 import { grantFixture, issued } from './oauth-grant.js'
 import { claude, chatgpt } from './oauth-clients.js'
 
@@ -15,7 +16,7 @@ const invalid = (): never => {
   throw new Error('Unexpected OAuth response')
 }
 
-export const oauthHttpFixture = async (url: string, mode: 'read' | 'append' = 'append') => {
+export const oauthHttpFixture = async (url: string, mode: IssuerConfig['mode'] = 'append') => {
   const fixture = await grantFixture(url, mode)
   const config = fixture.config
   const origin = config.oauth?.origin
@@ -51,6 +52,7 @@ export const oauthHttpFixture = async (url: string, mode: 'read' | 'append' = 'a
       client: Client = claude,
       owner = fixture.credentials,
       scopes: readonly string[] = ['meals:read', 'offline_access'],
+      requested = scopes,
     ) => {
       const verifier = key()
       const state = key()
@@ -66,7 +68,7 @@ export const oauthHttpFixture = async (url: string, mode: 'read' | 'append' = 'a
         response_type: 'code',
         code_challenge_method: 'S256',
         code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-        scope: scopes.join(' '),
+        scope: requested.join(' '),
       })
       const begin = await http.get('/api/auth/oauth2/authorize?' + query)
       const cookies = begin.headers['set-cookie']
@@ -91,6 +93,9 @@ export const oauthHttpFixture = async (url: string, mode: 'read' | 'append' = 'a
           decision: 'allow',
           csrf,
           ...owner,
+          ...Object.fromEntries(
+            scopes.filter((scope) => scope.startsWith('mcp:')).map((scope) => [scope, 'yes']),
+          ),
           ...(scopes.includes('meals:append') ? { append: 'yes' } : {}),
           ...(scopes.includes('offline_access') ? { offline: 'yes' } : {}),
         })

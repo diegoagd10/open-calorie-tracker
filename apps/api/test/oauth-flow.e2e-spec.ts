@@ -42,3 +42,34 @@ it('uses the configured read-only mode throughout a full authorization and excha
   expect(pair.scope).toBe('meals:read')
   expect(pair.refresh_token === undefined).toBe(true)
 })
+
+it.each([claude, chatgpt])(
+  'keeps only approved granular operations when $client_name connects and refreshes',
+  async (client) => {
+    const dir = await mkdtemp(join(tmpdir(), 'oct-client-'))
+    onTestFinished(() => rm(dir, { recursive: true, force: true }))
+    const fixture = await oauthHttpFixture('file:' + join(dir, 'private.db'), 'granular')
+    const server = await fixture.openHttp()
+    onTestFinished(() => server.app.close())
+    const access = server.app.get(OAuthAccess)
+    const selected = ['mcp:log_water', 'offline_access']
+    const requested = ['mcp:get_weight_history', ...selected]
+    const first = await server.connect(client, fixture.credentials, selected, requested)
+    expect(first.scope).toBe(selected.join(' '))
+    expect(await access.list(fixture.owner)).toMatchObject({ connections: [{ scopes: selected }] })
+    if (!first.refresh_token) throw new Error('Expected refresh token')
+    const renewed = await server.renew(client, first.refresh_token)
+    expect((await access.resolve(renewed.access_token))?.permissions).toEqual(['mcp:log_water'])
+    expect((await server.revoke(client, renewed.access_token)).status).toBe(200)
+    expect(await access.resolve(renewed.access_token)).toBeNull()
+
+    const narrowed = await server.connect(
+      client,
+      fixture.credentials,
+      ['mcp:get_weight_history'],
+      requested,
+    )
+    expect(narrowed.scope).toBe('mcp:get_weight_history')
+    expect(narrowed.refresh_token).toBeUndefined()
+  },
+)

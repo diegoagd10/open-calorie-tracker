@@ -153,6 +153,28 @@ describe('settings: API keys (e2e)', () => {
       expect(await keys()).toEqual([created])
     })
 
+    it('lists the exact MCP grants and refuses to exchange them for a REST token', async () => {
+      const operations = ['log_water', 'get_product']
+      const response = await create({ name: 'Assistant', expiresIn: '90d', operations })
+      expect(response.status).toBe(201)
+      const created = response.body as ApiKey
+      expect(created).toMatchObject({ operations, lastUsedAt: null })
+
+      await request(app.getHttpServer()).post('/v1/token').send({ apiKey: created.key }).expect(401)
+      expect(await keys()).toEqual([created])
+    })
+
+    it.each([
+      ['empty', []],
+      ['repeated', ['log_water', 'log_water']],
+      ['unknown', ['get_product', 'all']],
+      ['null', null],
+    ])('rejects %s MCP operations without creating a key', async (_case, operations) => {
+      const response = await create({ name: 'Assistant', expiresIn: '90d', operations })
+      expect(response.status).toBe(400)
+      expect(await keys()).toEqual([])
+    })
+
     it('gives every key a different value', async () => {
       await create({ name: 'A', expiresIn: '90d' })
       await create({ name: 'B', expiresIn: '90d' })

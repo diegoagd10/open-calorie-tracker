@@ -36,14 +36,22 @@ export const clearIntent = (res: Response) => write(res, '', 0)
 export const csrf = (key: string, nonce: string) =>
   createHmac('sha256', key).update('oct-connect\0').update(nonce).digest('base64url')
 
-export const readDecision = (params: URLSearchParams, key: string, nonce: string) => {
+export const readDecision = (
+  params: URLSearchParams,
+  key: string,
+  nonce: string,
+  requested: readonly string[],
+) => {
   const supplied = Buffer.from(params.get('csrf') ?? '')
   const expected = Buffer.from(csrf(key, nonce))
   if (supplied.length !== expected.length || !timingSafeEqual(expected, supplied)) return invalid()
   const decision = params.get('decision')
   if (decision === 'deny') return { accept: false } as const
   if (decision !== 'allow') return invalid()
-  const scopes = ['meals:read']
+  const scopes = requested.includes('meals:read') ? ['meals:read'] : []
+  for (const [name, value] of params) {
+    if (name.startsWith('mcp:') && value === 'yes') scopes.push(name)
+  }
   if (params.get('append') === 'yes') scopes.push('meals:append')
   if (params.get('offline') === 'yes') scopes.push('offline_access')
   return {

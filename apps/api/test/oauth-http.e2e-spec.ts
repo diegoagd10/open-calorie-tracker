@@ -288,3 +288,29 @@ it('denies body confusion and malformed percent-encoding before contacting eithe
   await http.post(token).type('application/x-www-form-urlencoded').send(Buffer.of(0xff)).expect(400)
   expect(profiles.requests).toHaveLength(0)
 })
+
+it('requires at least one requested operation and rejects extra permissions', async () => {
+  const { http } = await boot('granular')
+  const params = query()
+  params.set('scope', 'mcp:log_water offline_access')
+  const start = await http.get(auth + '?' + params).expect(303)
+  const [cookie] = String(start.headers['set-cookie']).split(';')
+  if (!cookie) throw new Error('Missing intent')
+  const view = await http.get('/connect').set('Cookie', cookie).expect(200)
+  expect(view.text).toContain('Log water')
+  expect(view.text).not.toContain('Read meals')
+  const csrf = /name="csrf" value="([^"]+)"/.exec(view.text)?.[1]
+  if (!csrf) throw new Error('Missing form')
+  const submit = (choices: Record<string, string>) =>
+    http
+      .post('/connect')
+      .set('Cookie', cookie)
+      .set('Origin', origin)
+      .type('form')
+      .send({ ...identity, csrf, decision: 'allow', ...choices })
+  for (const choices of [{}, { offline: 'yes' }]) {
+    const empty = await submit(choices).expect(400)
+    expect(empty.text).toContain('Select at least one permission')
+  }
+  await submit({ 'mcp:get_weight_history': 'yes' }).expect(400)
+})

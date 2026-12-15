@@ -5,6 +5,7 @@ import {
   servingSizeKey,
 } from '@open-calorie-tracker/shared'
 import { and, asc, eq, sql } from 'drizzle-orm'
+import { type Writer, writeAccess, writeBatch } from '../auth/policy/write.js'
 import { Database } from '../db/database.js'
 import { servingSizeKeys, servingSizes } from '../db/schema.js'
 
@@ -25,8 +26,6 @@ const catalog = (db: Database['db']) =>
 // oxlint-disable-next-line local/no-comments
 /**
  * Run both inserts together, in this order. Only the first insert can supply a new size ID.
- * If permission expires between writes, a NULL owner violates the key constraint and rolls
- * the batch back instead of leaving a size outside the catalog.
  */
 export const servingSizeBatch = (
   db: Database['db'],
@@ -42,8 +41,7 @@ export const servingSizeBatch = (
     .insert(servingSizes)
     .select(sql`SELECT NULL, ${userId}, ${name} WHERE ${allowed} AND NOT EXISTS ${existing}`)
     .returning(columns)
-  const index = db.insert(servingSizeKeys)
-    .select(sql`SELECT CASE WHEN ${allowed} THEN ${userId} END, ${key}, last_insert_rowid()
+  const index = db.insert(servingSizeKeys).select(sql`SELECT ${userId}, ${key}, last_insert_rowid()
       WHERE changes() = 1`)
   return { size, index, existing }
 }
@@ -59,12 +57,13 @@ export class ServingSizesService {
   }
 
   async findOrCreate(
-    userId: number,
+    actor: Writer,
     { name }: ServingSizeInput,
   ): Promise<{ servingSize: ServingSize; created: boolean }> {
+    const { userId, grant } = writeAccess(actor, 'create_serving_size')
     const { db } = this.database
     const { size, index, existing } = servingSizeBatch(db, userId, name)
-    const [inserted, , [servingSize]] = await db.batch([size, index, existing])
+    const [inserted, , [servingSize]] = await writeBatch(db, grant, [size, index, existing])
     if (servingSize === undefined) throw new Error(`Serving size "${name}" is missing`)
     return { servingSize, created: inserted.length === 1 }
   }

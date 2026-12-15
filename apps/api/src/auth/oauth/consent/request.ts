@@ -1,8 +1,10 @@
 import { BadRequestException } from '@nestjs/common'
 import { z } from 'zod'
+import type { IssuerConfig } from '../../../config/oauth.js'
 import { clientProfile } from '../clients.js'
+import { scopePermissions } from '../scopes.js'
 
-type Origin = { origin: string; mode: 'read' | 'append' }
+type Origin = Pick<IssuerConfig, 'origin' | 'mode'>
 const requestSchema = z.strictObject({
   client_id: z.string(),
   redirect_uri: z.string(),
@@ -31,14 +33,7 @@ export const authorizeRequest = (config: Origin, params: URLSearchParams) => {
     !client ||
     client.redirectUri !== data.redirect_uri ||
     data.resource !== config.origin + '/mcp' ||
-    !scopes.includes('meals:read') ||
-    new Set(scopes).size !== scopes.length ||
-    scopes.some(
-      (scope) =>
-        scope !== 'meals:read' &&
-        scope !== 'offline_access' &&
-        !(config.mode === 'append' && scope === 'meals:append'),
-    )
+    !scopePermissions(scopes, config.mode)
   )
     return invalid()
   return { client, scopes, state: data.state, challenge: data.code_challenge, prompt: data.prompt }

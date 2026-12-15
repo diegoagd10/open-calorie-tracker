@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MCP_OPERATIONS, type McpOperation } from './mcp'
 
 export const API_KEY_NAME_MAX_LENGTH = 50
 
@@ -8,6 +9,12 @@ export type ApiKeyExpiresIn = (typeof API_KEY_EXPIRES_IN)[number]
 
 export const API_KEY_NAME_TAKEN_ERROR = 'A key with this name already exists.'
 
+export const mcpOperationsSchema = z
+  .array(z.enum(MCP_OPERATIONS))
+  .min(1)
+  .max(MCP_OPERATIONS.length)
+  .refine((operations) => new Set(operations).size === operations.length, 'Duplicate MCP operation')
+
 export const apiKeyCreateSchema = z.strictObject({
   name: z
     .string()
@@ -15,6 +22,7 @@ export const apiKeyCreateSchema = z.strictObject({
     .min(1, 'Name is required')
     .max(API_KEY_NAME_MAX_LENGTH, `Name must be at most ${API_KEY_NAME_MAX_LENGTH} characters`),
   expiresIn: z.enum(API_KEY_EXPIRES_IN),
+  operations: mcpOperationsSchema.optional(),
 })
 
 export type ApiKeyCreateInput = z.infer<typeof apiKeyCreateSchema>
@@ -27,6 +35,7 @@ export type ApiKey = {
   createdAt: string
   lastUsedAt: string | null
   expiresAt: string | null
+  operations?: McpOperation[]
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000

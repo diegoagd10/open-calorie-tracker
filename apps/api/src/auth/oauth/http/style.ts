@@ -22,14 +22,14 @@ form{border:1px solid var(--line);border-radius:20px;background:var(--paper);pad
 h1,p{margin:0}
 h1{font:normal clamp(29px,6vw,36px)/1.15 Georgia,serif;letter-spacing:-1px;margin-bottom:9px}
 p{color:var(--soft)}
-fieldset{border:none;padding:0;margin:24px 0 18px}
+fieldset{min-width:0;border:none;padding:0;margin:24px 0 18px}
 legend{font-size:12px;font-weight:650;letter-spacing:.075em;text-transform:uppercase;color:var(--muted);padding:0 0 8px}
 .permission{display:flex;gap:14px;align-items:center;border-top:1px solid var(--line);padding:15px 0}
 label.permission{cursor:pointer}
 .permission span:first-child{flex:1}
 small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:3px}
 .required{color:var(--muted);font-size:12px}
-input[type=checkbox]{appearance:none;cursor:pointer;margin:0;width:42px;height:25px;padding:3px;background:var(--muted);border-radius:24px}
+input[type=checkbox]{flex-shrink:0;appearance:none;cursor:pointer;margin:0;width:42px;height:25px;padding:3px;background:var(--muted);border-radius:24px}
 input[type=checkbox]:after{content:"";display:block;background:var(--paper);width:19px;height:19px;border-radius:50%}
 input[type=checkbox]:checked{background:var(--accent)}
 input[type=checkbox]:checked:after{transform:translateX(17px);background:var(--on)}
