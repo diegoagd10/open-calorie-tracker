@@ -1,0 +1,13 @@
+
+ RUN  v5.1.2 /home/dagd/projects/open-calorie-tracker/apps/api
+
+ ✓ src/auth/policy/mcp-permissions.spec.ts > keeps a new MCP key limited to logging food 2ms
+ ✓ src/auth/policy/mcp-permissions.spec.ts > accepts weight history alone on OAuth without requiring meals 1ms
+ ✓ src/auth/policy/mcp-permissions.spec.ts > keeps water and product access independent on both paths 0ms
+ ✓ src/auth/policy/mcp-permissions.spec.ts > rejects empty, repeated and unknown permissions on both paths 1ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  19:56:09
+   Duration  288ms (import 93%, transform 4%, tests 2%, worker 1%)
+

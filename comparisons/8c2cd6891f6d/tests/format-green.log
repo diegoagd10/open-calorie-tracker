@@ -1,0 +1,10 @@
+
+ RUN  v5.1.2 /home/dagd/projects/open-calorie-tracker/apps/api
+
+ ✓ src/auth/api-keys/api-keys.service.spec.ts > lets an AuthModule consumer read an encrypted key and identify its owner until expiry 90ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  19:56:09
+   Duration  617ms (import 71%, tests 17%, transform 11%, worker 1%)
+

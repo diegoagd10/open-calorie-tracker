@@ -1,0 +1,83 @@
+
+ RUN  v5.1.2 /home/dagd/projects/open-calorie-tracker/apps/api
+
+ × src/auth/policy/mcp-permissions.spec.ts > keeps a new MCP key limited to logging food 5ms
+   → expected undefined to match object { operations: [ 'log_food' ] }
+ × src/auth/policy/mcp-permissions.spec.ts > accepts weight history alone on OAuth without requiring meals 1ms
+   → Invalid authorization request
+ × src/auth/policy/mcp-permissions.spec.ts > keeps water and product access independent on both paths 0ms
+   → expected undefined to match object { operations: [ 'log_water', …(1) ] }
+ ✓ src/auth/policy/mcp-permissions.spec.ts > rejects empty, repeated and unknown permissions on both paths 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/auth/policy/mcp-permissions.spec.ts > keeps a new MCP key limited to logging food
+AssertionError: expected undefined to match object { operations: [ 'log_food' ] }
+
+- Expected:
+{
+  "operations": [
+    "log_food",
+  ],
+}
+
++ Received:
+undefined
+
+ ❯ src/auth/policy/mcp-permissions.spec.ts:27:34
+     25|
+     26| it('keeps a new MCP key limited to logging food', () => {
+     27|   expect(key(['log_food']).data).toMatchObject({ operations: ['log_foo…
+       |                                  ^
+     28| })
+     29|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/auth/policy/mcp-permissions.spec.ts > accepts weight history alone on OAuth without requiring meals
+BadRequestException: Invalid authorization request
+ ❯ invalid src/auth/oauth/consent/request.ts:20:9
+     18|
+     19| const invalid = (): never => {
+     20|   throw new BadRequestException('Invalid authorization request')
+       |         ^
+     21| }
+     22|
+ ❯ authorizeRequest src/auth/oauth/consent/request.ts:43:12
+ ❯ request src/auth/policy/mcp-permissions.spec.ts:11:10
+ ❯ src/auth/policy/mcp-permissions.spec.ts:31:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { response: { message: 'Invalid authorization request', error: 'Bad Request', statusCode: 400 }, status: 400, options: {}, errorCode: undefined, initCause: 'Function<initCause>', initErrorCode: 'Function<initErrorCode>', initMessage: 'Function<initMessage>', initName: 'Function<initName>', getResponse: 'Function<getResponse>', getStatus: 'Function<getStatus>' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/auth/policy/mcp-permissions.spec.ts > keeps water and product access independent on both paths
+AssertionError: expected undefined to match object { operations: [ 'log_water', …(1) ] }
+
+- Expected:
+{
+  "operations": [
+    "log_water",
+    "get_product",
+  ],
+}
+
++ Received:
+undefined
+
+ ❯ src/auth/policy/mcp-permissions.spec.ts:36:32
+     34| it('keeps water and product access independent on both paths', () => {
+     35|   const operations = ['log_water', 'get_product']
+     36|   expect(key(operations).data).toMatchObject({ operations })
+       |                                ^
+     37|   expect(request('mcp:log_water mcp:get_product').scopes).toEqual([
+     38|     'mcp:log_water',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed (4)
+   Start at  19:38:46
+   Duration  285ms (import 81%, transform 14%, tests 4%, worker 1%)
+

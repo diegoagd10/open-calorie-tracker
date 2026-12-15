@@ -1,0 +1,39 @@
+
+ RUN  v5.1.2 /home/dagd/.codex/visualizations/2026/12/15/01a27713-0225-7082-ba74-7e7a5ff367b6/mcp/keys/apps/api
+
+ × src/auth/api-keys/api-keys.service.spec.ts > lets an AuthModule consumer read an encrypted key and identify its owner until expiry 101ms
+   → expected [ { id: 1 }, { id: 2 } ] to deeply equal [ { id: 1 } ]
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/auth/api-keys/api-keys.service.spec.ts > lets an AuthModule consumer read an encrypted key and identify its owner until expiry
+AssertionError: expected [ { id: 1 }, { id: 2 } ] to deeply equal [ { id: 1 } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "id": 1,
+    },
++   {
++     "id": 2,
++   },
+  ]
+
+ ❯ src/auth/api-keys/api-keys.service.spec.ts:49:44
+     47|       sql`SELECT id FROM api_keys WHERE length(key_hash) = 64 AND key_…
+     48|     )
+     49|     expect(keysMatchingLegacyDigestFormat).toEqual([{ id: seeded.id }])
+       |                                            ^
+     50|     expect(await keys.registerUse(scoped.key, 'mcp')).toEqual({
+     51|       kind: 'api-key',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  19:56:08
+   Duration  684ms (import 72%, tests 17%, transform 11%, worker 1%)
+

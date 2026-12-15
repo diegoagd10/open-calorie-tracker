@@ -1,0 +1,16 @@
+
+ RUN  v5.1.2 /home/dagd/projects/open-calorie-tracker/apps/api
+
+ ✓ src/auth/policy/delegated.spec.ts > gives both credentials exactly the selected tools for every subset of the 15 operations 79ms
+ ✓ test/mcp-parity.e2e-spec.ts > API key and OAuth agree on discovery and direct calls for food logging alone 373ms
+ ✓ test/mcp-parity.e2e-spec.ts > API key and OAuth agree on discovery and direct calls for weight history alone 223ms
+ ✓ test/mcp-parity.e2e-spec.ts > API key and OAuth agree on discovery and direct calls for water and products 217ms
+ ✓ test/mcp-parity.e2e-spec.ts > API key and OAuth agree on discovery and direct calls for food assistant 206ms
+ ✓ test/mcp-parity.e2e-spec.ts > API key and OAuth agree on discovery and direct calls for all tools 237ms
+ ✓ test/mcp-parity.e2e-spec.ts > disconnecting ChatGPT preserves a key and revoking that key stops new calls 167ms
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  19:56:10
+   Duration  1.96s (tests 74%, import 21%, transform 5%)
+

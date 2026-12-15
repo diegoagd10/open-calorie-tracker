@@ -1,0 +1,33 @@
+
+ RUN  v5.1.2 /home/dagd/.codex/visualizations/2026/12/15/01a27713-0225-7082-ba74-7e7a5ff367b6/mcp/keys/apps/api
+
+ × src/auth/api-keys/api-keys.service.spec.ts > lets an AuthModule consumer read an encrypted key and identify its owner until expiry 90ms
+   → expected 2 to be undefined
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/auth/api-keys/api-keys.service.spec.ts > lets an AuthModule consumer read an encrypted key and identify its owner until expiry
+AssertionError: expected 2 to be undefined
+
+- Expected:
+undefined
+
++ Received:
+2
+
+ ❯ src/auth/api-keys/api-keys.service.spec.ts:55:51
+     53|     }
+     54|     expect(await oldServerRecognizes(seeded.key)).toBe(seeded.id)
+     55|     expect(await oldServerRecognizes(scoped.key)).toBeUndefined()
+       |                                                   ^
+     56|     expect(await keys.registerUse(scoped.key, 'mcp')).toEqual({
+     57|       kind: 'api-key',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  19:46:01
+   Duration  627ms (import 69%, tests 16%, transform 14%)
+
