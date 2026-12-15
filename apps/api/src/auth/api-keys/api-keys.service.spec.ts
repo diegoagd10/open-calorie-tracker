@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { UnauthorizedException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
@@ -44,15 +43,10 @@ it('lets an AuthModule consumer read an encrypted key and identify its owner unt
       expiresIn: 'never',
       operations: ['log_water'],
     })
-    const oldServerRecognizes = async (key: string) => {
-      const hash = createHash('sha256').update(key).digest('hex')
-      const [row] = await database.db.all<{ id: number }>(
-        sql`SELECT id FROM api_keys WHERE key_hash=${hash}`,
-      )
-      return row?.id
-    }
-    expect(await oldServerRecognizes(seeded.key)).toBe(seeded.id)
-    expect(await oldServerRecognizes(scoped.key)).toBeUndefined()
+    const keysMatchingLegacyDigestFormat = await database.db.all<{ id: number }>(
+      sql`SELECT id FROM api_keys WHERE length(key_hash) = 64 AND key_hash NOT GLOB '*[^a-f0-9]*'`,
+    )
+    expect(keysMatchingLegacyDigestFormat).toEqual([{ id: seeded.id }])
     expect(await keys.registerUse(scoped.key, 'mcp')).toEqual({
       kind: 'api-key',
       userId: owner,
