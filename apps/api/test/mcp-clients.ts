@@ -58,6 +58,8 @@ export const mcpClients = async (
       call: async (name: McpOperation, args: object) =>
         result.parse(await rpc('tools/call', { name, arguments: args })),
       status: async () => (await post('tools/list')).status,
+      send: async (method: string, params: object): Promise<unknown> =>
+        z.unknown().parse((await post(method, params).expect(200)).body),
     }
   }
   return {

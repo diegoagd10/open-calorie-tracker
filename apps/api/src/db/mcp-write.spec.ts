@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { ForbiddenException, GoneException, NotFoundException } from '@nestjs/common'
+import {
+  BadRequestException,
+  ForbiddenException,
+  GoneException,
+  NotFoundException,
+} from '@nestjs/common'
 import { MCP_OPERATIONS, MCP_SCOPES } from '@open-calorie-tracker/shared'
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -172,7 +177,7 @@ describe('MCP write authority at commit', () => {
 
   it('requires a request ID for granular food logs while legacy keys can omit it', async () => {
     for (const actor of [oauth, key])
-      await expect(foods.append(actor, apple)).rejects.toThrow(ForbiddenException)
+      await expect(foods.append(actor, apple)).rejects.toThrow(BadRequestException)
     expect(await sizes.list(userId)).toEqual([])
     const legacy: ApiKeyActor = {
       kind: 'api-key',

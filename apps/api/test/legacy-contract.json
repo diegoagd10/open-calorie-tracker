@@ -1,0 +1,529 @@
+{
+  "recordedFrom": "1f40b52",
+  "appendClient": {
+    "tools": {
+      "tools": [
+        {
+          "inputSchema": {
+            "required": ["date", "timeZone"],
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "timeZone": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "name": "get_meals",
+          "description": "Food entries for one local calendar day, including calories and nutrients. Use an IANA time zone.",
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": ["meals:read"]
+            }
+          ],
+          "_meta": {
+            "securitySchemes": [
+              {
+                "type": "oauth2",
+                "scopes": ["meals:read"]
+              }
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "inputSchema": {
+            "required": ["id"],
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "additionalProperties": false
+          },
+          "name": "get_food_entry",
+          "description": "One of your food entries by ID, with calories and nutrients per serving.",
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": ["meals:read"]
+            }
+          ],
+          "_meta": {
+            "securitySchemes": [
+              {
+                "type": "oauth2",
+                "scopes": ["meals:read"]
+              }
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "inputSchema": {
+            "required": ["calories", "name", "quantity", "requestId", "servingSize"],
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "quantity": {
+                "type": "number",
+                "minimum": 0.01,
+                "maximum": 20
+              },
+              "calories": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "protein": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 9999
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "carbohydrate": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 9999
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fat": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 9999
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fiber": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 9999
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sugar": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 9999
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sodium": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 9999
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "loggedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "requestId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "servingSize": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "name": "log_food",
+          "description": "Log a food entry once. Generate one requestId UUID per entry and reuse it for every retry. The first saved entry wins. The serving size is created if needed. Use calories (kcal) and nutrients per serving (sodium in mg, others in g). Quantity is 0.01 to 20 servings. Omit unknown nutrients. loggedAt defaults to now.",
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": ["meals:read", "meals:append"]
+            }
+          ],
+          "_meta": {
+            "securitySchemes": [
+              {
+                "type": "oauth2",
+                "scopes": ["meals:read", "meals:append"]
+              }
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        }
+      ]
+    },
+    "logFood": {
+      "isError": false,
+      "fields": [
+        "calories",
+        "carbohydrate",
+        "fat",
+        "fiber",
+        "id",
+        "loggedAt",
+        "name",
+        "perServing",
+        "protein",
+        "quantity",
+        "servingSize",
+        "sodium",
+        "source",
+        "sugar",
+        "type"
+      ]
+    },
+    "retry": {
+      "isError": false,
+      "fields": [
+        "calories",
+        "carbohydrate",
+        "fat",
+        "fiber",
+        "id",
+        "loggedAt",
+        "name",
+        "perServing",
+        "protein",
+        "quantity",
+        "servingSize",
+        "sodium",
+        "source",
+        "sugar",
+        "type"
+      ]
+    },
+    "getMeals": {
+      "isError": false,
+      "fields": ["date", "entries", "timeZone"]
+    },
+    "deletedRetry": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Something went wrong. Please try again later."
+        }
+      ]
+    },
+    "invalidQuantity": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid tool arguments"
+        }
+      ]
+    },
+    "missingRequestId": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid tool arguments"
+        }
+      ]
+    },
+    "invalidDay": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid tool arguments"
+        }
+      ]
+    },
+    "missingEntry": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Entry not found"
+        }
+      ]
+    },
+    "invalidEntryId": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid tool arguments"
+        }
+      ]
+    },
+    "granularTool": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Tool unavailable"
+        }
+      ]
+    },
+    "unknownTool": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Tool unavailable"
+        }
+      ]
+    }
+  },
+  "readClient": {
+    "tools": {
+      "tools": [
+        {
+          "inputSchema": {
+            "required": ["date", "timeZone"],
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "timeZone": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "name": "get_meals",
+          "description": "Food entries for one local calendar day, including calories and nutrients. Use an IANA time zone.",
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": ["meals:read"]
+            }
+          ],
+          "_meta": {
+            "securitySchemes": [
+              {
+                "type": "oauth2",
+                "scopes": ["meals:read"]
+              }
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "inputSchema": {
+            "required": ["id"],
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "additionalProperties": false
+          },
+          "name": "get_food_entry",
+          "description": "One of your food entries by ID, with calories and nutrients per serving.",
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": ["meals:read"]
+            }
+          ],
+          "_meta": {
+            "securitySchemes": [
+              {
+                "type": "oauth2",
+                "scopes": ["meals:read"]
+              }
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        }
+      ]
+    },
+    "logFood": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Insufficient scope"
+        }
+      ],
+      "_meta": {
+        "mcp/www_authenticate": [
+          "Bearer resource_metadata=\"https://oct.invalid/.well-known/oauth-protected-resource/mcp\", scope=\"meals:read meals:append\", error=\"insufficient_scope\""
+        ]
+      }
+    },
+    "unknownTool": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Tool unavailable"
+        }
+      ]
+    }
+  },
+  "readModeClient": {
+    "tools": {
+      "tools": [
+        {
+          "inputSchema": {
+            "required": ["date", "timeZone"],
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "timeZone": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "name": "get_meals",
+          "description": "Food entries for one local calendar day, including calories and nutrients. Use an IANA time zone.",
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": ["meals:read"]
+            }
+          ],
+          "_meta": {
+            "securitySchemes": [
+              {
+                "type": "oauth2",
+                "scopes": ["meals:read"]
+              }
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "inputSchema": {
+            "required": ["id"],
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "additionalProperties": false
+          },
+          "name": "get_food_entry",
+          "description": "One of your food entries by ID, with calories and nutrients per serving.",
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": ["meals:read"]
+            }
+          ],
+          "_meta": {
+            "securitySchemes": [
+              {
+                "type": "oauth2",
+                "scopes": ["meals:read"]
+              }
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        }
+      ]
+    },
+    "logFood": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Tool unavailable"
+        }
+      ]
+    }
+  }
+}
