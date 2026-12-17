@@ -29,8 +29,11 @@ const meals: Partial<Record<McpOperation, Permission[]>> = {
   log_food: ['meals:read', 'meals:append'],
 }
 
+export const isLegacyOAuth = (actor: McpActor) =>
+  actor.kind === 'oauth' && actor.permissions.includes('meals:read')
+
 export const requiredScopes = (actor: OAuthActor, name: McpOperation): Permission[] =>
-  actor.permissions.includes('meals:read') ? (meals[name] ?? []) : [mcpScope(name)]
+  isLegacyOAuth(actor) ? (meals[name] ?? []) : [mcpScope(name)]
 
 export const operationsFor = (actor: McpActor) => {
   if (actor.kind === 'api-key' && !actor.operations) {

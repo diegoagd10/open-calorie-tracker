@@ -1,10 +1,4 @@
-import {
-  BadGatewayException,
-  ForbiddenException,
-  GoneException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common'
+import { Injectable } from '@nestjs/common'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import {
   CallToolRequestSchema,
@@ -16,9 +10,6 @@ import {
 import {
   type McpOperation,
   MCP_OPERATIONS,
-  ENTRY_DELETED_MESSAGE,
-  ENTRY_NOT_FOUND_MESSAGE,
-  GENERIC_ERROR_MESSAGE,
   INSUFFICIENT_SCOPE_MESSAGE,
   NUTRIENTS,
   PRODUCT_NOT_FOUND_MESSAGE,
@@ -45,6 +36,7 @@ import {
 } from '../weight-entries/weight-entries.service.js'
 
 import { oauthDescriptor, deniedTool } from './delegated.js'
+import { contractFor, replyTo } from './outcomes.js'
 
 type Tool = {
   description: string
@@ -203,6 +195,7 @@ export class McpService {
       { capabilities: { tools: {} } },
     )
     const allowed = operationsFor(actor)
+    const contract = contractFor(actor)
     const legacyKey = actor.kind === 'api-key' && !actor.operations
     const schemaFor = (name: McpOperation) =>
       name === 'log_food' && !legacyKey ? logFoodWithId : this.tools[name].input
@@ -210,7 +203,7 @@ export class McpService {
     server.setRequestHandler(ListToolsRequestSchema, () => ({
       tools: allowed.map((name) => ({
         name,
-        description: this.tools[name].description,
+        description: contract.descriptions[name] ?? this.tools[name].description,
         inputSchema: z.toJSONSchema(schemaFor(name), { io: 'input' }) as { type: 'object' },
         ...(actor.kind === 'oauth' && oauthDescriptor(actor, name)),
       })),
@@ -227,22 +220,14 @@ export class McpService {
         return errorOf(INSUFFICIENT_SCOPE_MESSAGE)
       }
       const tool = this.tools[name]
+      const fail = (error: unknown) => errorOf(replyTo(contract, error, tool.notFound))
       const parsed = schemaFor(name).safeParse(params.arguments ?? {})
-      if (!parsed.success) {
-        return errorOf(parsed.error.issues.map((issue) => issue.message).join('\n'))
-      }
+      if (!parsed.success) return fail(parsed.error)
 
       try {
         return textOf(await tool.run(actor, parsed.data as never))
       } catch (error) {
-        if (error instanceof GoneException) return errorOf(ENTRY_DELETED_MESSAGE)
-        if (error instanceof NotFoundException) {
-          return errorOf(tool.notFound ?? ENTRY_NOT_FOUND_MESSAGE)
-        }
-        if (error instanceof ForbiddenException) return errorOf(INSUFFICIENT_SCOPE_MESSAGE)
-        if (error instanceof BadGatewayException || actor.kind === 'oauth')
-          return errorOf(GENERIC_ERROR_MESSAGE)
-        throw error
+        return fail(error)
       }
     })
 

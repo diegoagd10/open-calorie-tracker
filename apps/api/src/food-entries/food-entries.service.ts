@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  GoneException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common'
+import { BadRequestException, GoneException, Injectable, NotFoundException } from '@nestjs/common'
 import {
   type CreateFoodEntryInput,
   type EditableFoodEntry,
@@ -123,7 +117,7 @@ export class FoodEntriesService {
       })
       return this.create(userId, { ...input, servingSizeId: servingSize.id })
     }
-    if (!input.requestId) throw new ForbiddenException()
+    if (!input.requestId) throw new BadRequestException('requestId is required')
     const { db } = this.database
     const { saved, notDeleted, missing } = foodRequest(userId, input.requestId)
     const writable = sql`${notDeleted} AND ${missing}`
@@ -144,11 +138,7 @@ export class FoodEntriesService {
       insert,
       this.storedFoods().where(and(notDeleted, saved)),
     ])
-    if (entry === undefined) {
-      if (actor.kind === 'oauth' && actor.permissions.includes('meals:read'))
-        throw new ForbiddenException()
-      throw new GoneException(ENTRY_DELETED_MESSAGE)
-    }
+    if (entry === undefined) throw new GoneException(ENTRY_DELETED_MESSAGE)
     return toFoodLogEntry(entry)
   }
 
