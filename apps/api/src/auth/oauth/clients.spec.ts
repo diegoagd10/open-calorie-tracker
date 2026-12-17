@@ -2,7 +2,7 @@ import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import { SignJWT } from 'jose'
 import { createHash, randomBytes } from 'node:crypto'
 import { beforeEach, describe, expect, it, onTestFinished } from 'vite-plus/test'
-import { chatgpt, claude, clientFixtures } from '../../../test/oauth-clients.js'
+import { chatgpt, claude, clientFixtures, cursor } from '../../../test/oauth-clients.js'
 import type { IssuerConfig } from '../../config/oauth.js'
 import { Database } from '../../db/database.js'
 import { createIssuer } from './issuer.js'
@@ -37,13 +37,15 @@ const start = (fetch: ClientMetadataResourceFetch = fixture.fetch) => {
       }),
     )
   const authorize = (
-    client: typeof claude | typeof chatgpt,
-    redirect: string = client.redirect_uris[0],
+    client: { client_id: string; redirect_uris: readonly string[] },
+    redirect?: string,
     id: string = client.client_id,
   ) => {
+    const callback = redirect ?? client.redirect_uris[0]
+    if (!callback) throw new Error('Missing callback')
     const query = new URLSearchParams({
       client_id: id,
-      redirect_uri: redirect,
+      redirect_uri: callback,
       state: key(),
       resource,
       scope: 'meals:read offline_access',
@@ -144,6 +146,30 @@ describe('CIMD authorization', () => {
   ] as const)('blocks a ChatGPT document with %s', async (_case, changed) => {
     const { authorize } = start(() => Response.json({ ...chatgpt, ...changed }))
     const response = await authorize(chatgpt)
+    expect(response.status).toBe(400)
+    expect(response.headers.has('location')).toBe(false)
+  })
+
+  it('accepts Cursor metadata that lists the pinned callback among others', async () => {
+    const { authorize } = start()
+    const response = await authorize(cursor)
+    expect(response.status).toBe(200)
+    expect(fixture.requests).toEqual([cursor.client_id])
+  })
+
+  it('rejects another callback from the Cursor document before fetching it again', async () => {
+    const { authorize } = start()
+    expect((await authorize(cursor)).status).toBe(200)
+    const response = await authorize(cursor, cursor.redirect_uris[1])
+    expect(response.status).toBe(400)
+    expect(response.headers.has('location')).toBe(false)
+    expect(fixture.requests).toEqual([cursor.client_id])
+  })
+
+  it('rejects Cursor metadata that omits the pinned callback', async () => {
+    const response = await start(() =>
+      Response.json({ ...cursor, redirect_uris: [cursor.redirect_uris[1]] }),
+    ).authorize(cursor)
     expect(response.status).toBe(400)
     expect(response.headers.has('location')).toBe(false)
   })

@@ -3,7 +3,7 @@ import {
   verifyOAuthQueryParams,
 } from '@better-auth/oauth-provider'
 import { BadRequestException, HttpException } from '@nestjs/common'
-import { loginSchema } from '@open-calorie-tracker/shared'
+import { type ApiKeyExpiresIn, loginSchema } from '@open-calorie-tracker/shared'
 import type { IssuerConfig } from '../../../config/oauth.js'
 import type { Database } from '../../../db/database.js'
 import type { AuthService } from '../../auth.service.js'
@@ -15,7 +15,13 @@ import { authorizeRequest, continueRequest, finalCallback, type Authorization } 
 
 type Decision =
   | { accept: false }
-  | { accept: true; username: string; password: string; scopes: readonly string[] }
+  | {
+      accept: true
+      username: string
+      password: string
+      scopes: readonly string[]
+      lifetime: ApiKeyExpiresIn
+    }
 const invalid = (): never => {
   throw new BadRequestException('Invalid authorization request')
 }
@@ -101,6 +107,7 @@ export class OAuthConsent {
           sub,
           scopes,
           authorizationCodeId,
+          lifetime: input.lifetime,
         })
         if (!approved) return invalid()
         return callback.redirect

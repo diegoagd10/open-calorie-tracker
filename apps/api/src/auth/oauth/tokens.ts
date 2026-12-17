@@ -61,7 +61,7 @@ const invalid = () => failure('invalid_grant')
 const duplicate = (params: URLSearchParams) => new Set(params.keys()).size !== params.size
 
 type Exchange = z.infer<typeof exchangeForm>
-type Pending = { pair: z.infer<typeof tokenResponse>; connection: Connection }
+type Pending = { pair: z.infer<typeof tokenResponse>; connection: Connection; replay: boolean }
 
 const request = async (active: ActiveIssuer, path: 'token' | 'revoke', body: URLSearchParams) => {
   const url = active.config.origin + '/api/auth/oauth2/' + path
@@ -128,13 +128,20 @@ export class OAuthTokens {
     const code = input.grant_type === 'authorization_code'
     const binding = code ? await this.grants.forCode(digest) : await this.grants.forRefresh(digest)
     if (binding && binding.clientId !== input.client_id) return invalid()
+    const replay = Boolean(
+      binding?.spent && binding.replayUntil !== null && binding.replayUntil > Date.now(),
+    )
     const response = await request(active, 'token', body)
     const data: unknown = await response.json()
     if (!response.ok) {
       const error = oauthError.safeParse(data)
       if (!error.success) return unavailable()
-      if (binding?.spent && error.data.error === 'invalid_grant') await this.grants.close(binding)
-      return failure(error.data.error, response.status)
+      const { error: reason } = error.data
+      if (binding?.spent && (reason === 'invalid_grant' || (!code && reason === 'invalid_scope'))) {
+        const stillReplayable = replay && (await this.grants.forRefresh(digest))
+        if (!stillReplayable) await this.grants.close(binding)
+      }
+      return failure(reason, response.status)
     }
     if (!binding) return invalid()
     const issued = tokenResponse.safeParse(data)
@@ -142,7 +149,7 @@ export class OAuthTokens {
     try {
       if (
         !issued.success ||
-        binding.spent ||
+        (binding.spent && !replay) ||
         (issued.data.refresh_token && !binding.scopes.includes('offline_access'))
       )
         return invalid()
@@ -157,16 +164,16 @@ export class OAuthTokens {
         ? await store.activate(binding.clientId, binding.sub)
         : await store.current(binding.clientId, binding.sub)
       if (!connection) return invalid()
-      await this.grants.limitTokens(connection)
+      await this.grants.limitTokens(connection, code || replay ? undefined : digest)
       if (code) await this.grants.sweep()
       accepted = true
-      return { pair, connection }
+      return { pair, connection, replay }
     } finally {
-      if (!accepted) await this.grants.close(binding)
+      if (!accepted && !replay) await this.grants.close(binding)
     }
   }
 
-  private async deliver(active: ActiveIssuer, { pair, connection }: Pending) {
+  private async deliver(active: ActiveIssuer, { pair, connection, replay }: Pending) {
     let sent = false
     try {
       const claims = await active.reader.introspect(pair.access_token)
@@ -179,7 +186,8 @@ export class OAuthTokens {
         !delegatedActor(active.config, current, claims, now)
       )
         return invalid()
-      const remaining = Math.floor((current.expiresAt - now) / 1000)
+      const remaining =
+        current.expiresAt === null ? pair.expires_in : Math.floor((current.expiresAt - now) / 1000)
       if (remaining <= 0) return invalid()
       sent = true
       return Response.json(
@@ -187,7 +195,7 @@ export class OAuthTokens {
         { headers },
       )
     } finally {
-      if (!sent) await this.grants.close(connection)
+      if (!sent && !replay) await this.grants.close(connection)
     }
   }
 

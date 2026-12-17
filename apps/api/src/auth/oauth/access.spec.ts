@@ -38,6 +38,9 @@ it('maps only a currently valid grant to a delegated actor and hides the technic
     delegatedActor(config, connection, { ...claims, scope: 'meals:read' }, now)?.permissions,
   ).toEqual(['meals:read'])
   expect(delegatedActor(config, { ...connection, expiresAt: now }, claims, now)).toBeNull()
+  expect(delegatedActor(config, { ...connection, expiresAt: null }, claims, now)?.userId).toBe(
+    connection.ownerId,
+  )
   expect(
     delegatedActor(config, connection, { ...claims, exp: Math.floor(now / 1000) }, now),
   ).toBeNull()

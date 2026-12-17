@@ -39,7 +39,7 @@ export const delegatedActor = (
   now: number,
 ): OAuthActor | null => {
   const permissions = claimPermissions(config, grant, claims, now)
-  if (grant.expiresAt <= now || !permissions) return null
+  if ((grant.expiresAt !== null && grant.expiresAt <= now) || !permissions) return null
   return {
     kind: 'oauth',
     userId: grant.ownerId,

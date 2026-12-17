@@ -15,7 +15,7 @@ const random = () => randomBytes(32).toString('base64url')
 const origin = 'https://oct.invalid'
 const ip = '127.0.0.1'
 const credential = { username: 'Reader', password: random() }
-const reduced = { accept: true, scopes: ['meals:read'], ...credential } as const
+const reduced = { accept: true, scopes: ['meals:read'], lifetime: '30d', ...credential } as const
 const authorize = (client: typeof claude | typeof chatgpt = claude) => {
   const verifier = random()
   return new URLSearchParams({

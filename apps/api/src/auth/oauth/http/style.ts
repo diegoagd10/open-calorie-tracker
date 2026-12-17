@@ -33,6 +33,8 @@ input[type=checkbox]{flex-shrink:0;appearance:none;cursor:pointer;margin:0;width
 input[type=checkbox]:after{content:"";display:block;background:var(--paper);width:19px;height:19px;border-radius:50%}
 input[type=checkbox]:checked{background:var(--accent)}
 input[type=checkbox]:checked:after{transform:translateX(17px);background:var(--on)}
+.choice{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0;cursor:pointer}
+input[type=radio]{margin:0;width:18px;height:18px;accent-color:var(--accent)}
 .note{border-radius:12px;background:var(--tint);color:var(--ink);padding:12px 14px;font-size:13px}
 details{margin-top:22px}
 button,summary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border:0;border-radius:30px;font:600 15px system-ui,sans-serif;cursor:pointer;list-style:none}

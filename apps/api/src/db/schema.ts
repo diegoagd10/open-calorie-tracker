@@ -315,7 +315,6 @@ const oauthGrant = () => ({
   grantId: text('grant_id').notNull().unique(),
   scopes: text('scopes').notNull(),
   approvedAt: timestamp('approved_at').notNull(),
-  expiresAt: timestamp('expires_at').notNull(),
 })
 
 export const oauthPending = sqliteTable(
@@ -324,6 +323,10 @@ export const oauthPending = sqliteTable(
     ...oauthGrant(),
     sub: text('sub').primaryKey(),
     expectedRevision: integer('expected_revision').notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+    lifetime: text('lifetime', { enum: ['30d', '90d', '1y', 'never'] })
+      .notNull()
+      .default('30d'),
   },
   (table) => [
     index('oauth_pending_owner').on(table.ownerId, table.clientId),
@@ -335,6 +338,7 @@ export const oauthConnections = sqliteTable(
   'oauth_connections',
   {
     ...oauthGrant(),
+    expiresAt: timestamp('expires_at'),
     sub: text('sub').unique(),
     revision: integer('revision').notNull(),
     revokedAt: timestamp('revoked_at'),

@@ -114,9 +114,15 @@ const replay = async (path: Step[]) => {
           release = await inFlight(service, () => service.renew(claude, refresh(active)), 1)
           delayed = active
           break
-        case 'RepeatRefresh':
-          await reject(await service.renew(claude, refresh(active)))
+        case 'ExpireGrace':
+          await service.endGrace()
           break
+        case 'RepeatRefresh': {
+          const response = await service.renew(claude, refresh(active))
+          if (state['active'] === 0) await reject(response)
+          else expect(response.status).toBe(200)
+          break
+        }
         case 'Disconnect':
           await access.disconnect(owner, grants[active] ?? '')
           break

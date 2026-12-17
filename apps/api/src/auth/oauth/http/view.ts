@@ -1,4 +1,6 @@
 import {
+  API_KEY_EXPIRES_IN,
+  type ApiKeyExpiresIn,
   MCP_OPERATIONS,
   MCP_PERMISSIONS,
   mcpScope,
@@ -14,6 +16,18 @@ const escape = (value: string) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;')
+
+const LIFETIME_LABEL: Record<ApiKeyExpiresIn, string> = {
+  '30d': '30 days',
+  '90d': '90 days',
+  '1y': '1 year',
+  never: 'Never',
+}
+
+const lifetimeChoice = (value: ApiKeyExpiresIn, label: string, selected: ApiKeyExpiresIn) =>
+  `<label class="choice"><input type="radio" name="lifetime" value="${value}"${
+    value === selected ? ' checked' : ''
+  }><span>${label}</span></label>`
 
 const option = (
   field: 'append' | 'offline' | McpScope,
@@ -44,6 +58,7 @@ export const consentView = (
   csrf: string,
   status: number,
   selected: readonly string[] = ['offline_access'],
+  lifetime: ApiKeyExpiresIn = '30d',
 ) => {
   const name = escape(client.name)
   const message =
@@ -67,7 +82,7 @@ export const consentView = (
     ? option(
         'offline',
         'Stay connected',
-        'Allow access while you’re away for up to 30 days.',
+        'Allow access while you’re away.',
         selected.includes('offline_access'),
       )
     : ''
@@ -89,6 +104,9 @@ ${append}</fieldset>`
     : operationGroups(scopes, selected)
 }
 ${offline ? `<fieldset><legend>Offline access</legend>${offline}</fieldset>` : ''}
+<fieldset><legend>Connection length</legend>
+${API_KEY_EXPIRES_IN.map((value) => lifetimeChoice(value, LIFETIME_LABEL[value], lifetime)).join('')}
+</fieldset>
 <p class="note">Connecting replaces any previous ${name} connection. You can disconnect anytime in Settings.</p>
 <details${message ? ' open' : ''}>
 <summary><span class="start">Continue to sign in</span><span class="edit">Review permissions</span></summary>
@@ -101,6 +119,6 @@ ${message ? '<p role="alert">' + message + '</p>' : ''}
 </form>
 <form id="cancel" hidden action="/connect" method="post"><input type="hidden" name="csrf" value="${escape(csrf)}"></form>
 <footer><span>You’ll return to ${escape(client.redirectUri)}</span>
-Your connection expires after 30 days. This request is valid for five minutes.</footer>
+This request is valid for five minutes.</footer>
 </main></body></html>`
 }

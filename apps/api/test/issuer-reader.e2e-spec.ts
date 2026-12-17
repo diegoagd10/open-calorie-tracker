@@ -73,12 +73,14 @@ describe('offline reader recovery', () => {
       const { app, config } = await fixture.start()
       const store = app.get(Database)
       const clients = await store.db.query.issuerOauthClient.findMany()
-      expect(clients.length).toBe(1)
-      expect(clients[0]?.clientId === config.readerId).toBe(true)
-      expect(
-        Boolean(clients[0]?.clientSecret) && clients[0]?.clientSecret !== config.readerSecret,
-      ).toBe(true)
-      expect(clients[0]?.scopes).toBe('["meals:read"]')
+      const reader = clients.find((client) => client.clientId === config.readerId)
+      expect(clients.map((client) => client.clientId).sort()).toEqual(
+        ['grok-bot', config.readerId].sort(),
+      )
+      expect(Boolean(reader?.clientSecret) && reader?.clientSecret !== config.readerSecret).toBe(
+        true,
+      )
+      expect(reader?.scopes).toBe('["meals:read"]')
     },
   )
   it.each(['disabled', 'forgotten', 'unlinked', 'wrong-resource', 'extra-resource'])(

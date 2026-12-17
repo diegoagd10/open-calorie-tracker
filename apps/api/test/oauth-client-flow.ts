@@ -1,5 +1,6 @@
 import { mountDelegatedMcp } from '../src/mcp/delegated-http.js'
 import type { NestExpressApplication } from '@nestjs/platform-express'
+import type { ApiKeyExpiresIn } from '@open-calorie-tracker/shared'
 import { Test } from '@nestjs/testing'
 import { createHash, randomBytes } from 'node:crypto'
 import request from 'supertest'
@@ -8,10 +9,10 @@ import { mountOAuthHttp } from '../src/auth/oauth/http/router.js'
 import { AppConfig } from '../src/config/config.js'
 import type { IssuerConfig } from '../src/config/oauth.js'
 import { grantFixture, issued } from './oauth-grant.js'
-import { claude, chatgpt } from './oauth-clients.js'
+import { claude } from './oauth-clients.js'
 
 const key = () => randomBytes(32).toString('base64url')
-type Client = typeof claude | typeof chatgpt
+type Client = { client_id: string; redirect_uris: readonly [string, ...string[]] }
 const invalid = (): never => {
   throw new Error('Unexpected OAuth response')
 }
@@ -53,6 +54,7 @@ export const oauthHttpFixture = async (url: string, mode: IssuerConfig['mode'] =
       owner = fixture.credentials,
       scopes: readonly string[] = ['meals:read', 'offline_access'],
       requested = scopes,
+      lifetime: ApiKeyExpiresIn = '30d',
     ) => {
       const verifier = key()
       const state = key()
@@ -91,6 +93,7 @@ export const oauthHttpFixture = async (url: string, mode: IssuerConfig['mode'] =
         .type('form')
         .send({
           decision: 'allow',
+          lifetime,
           csrf,
           ...owner,
           ...Object.fromEntries(

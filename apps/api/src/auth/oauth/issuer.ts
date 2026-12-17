@@ -6,7 +6,8 @@ import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { createHmac, randomBytes } from 'node:crypto'
 import type { IssuerConfig, ReaderCredentials } from '../../config/oauth.js'
 import type { Database } from '../../db/database.js'
-import { clientDiscovery, matchesClientRequest } from './clients.js'
+import { clientDiscovery, clientProfile, matchesClientRequest } from './clients.js'
+import { refreshTokenReuseInterval } from './connections/lifecycle.js'
 import { issuerScopes } from './metadata.js'
 import { issuerSchema } from './schema.js'
 
@@ -71,7 +72,7 @@ const configure = <Plugins extends BetterAuthPlugin[]>(
       mcp({
         resource: config.origin + '/mcp',
         disableJwtPlugin: true,
-        refreshTokenReuseInterval: 0,
+        refreshTokenReuseInterval,
         accessTokenExpiresIn: 600,
         codeExpiresIn: 300,
         refreshTokenExpiresIn: 2592000,
@@ -119,4 +120,52 @@ export const registerReader = async (
     result.client_secret !== credentials.readerSecret
   )
     throw new Error('Unexpected reader credentials')
+}
+
+export const ensureGrokBot = async (issuer: Issuer, resource: string) => {
+  const profile = clientProfile('grok-bot')
+  if (!profile) throw new Error('Grok Bot client is not registered')
+  const { adapter } = await issuer.$context
+  const clientId = profile.id
+  const now = new Date()
+  const stored = {
+    name: profile.name,
+    redirectUris: [profile.redirectUri],
+    tokenEndpointAuthMethod: profile.method,
+    grantTypes: ['authorization_code', 'refresh_token'],
+    responseTypes: ['code'],
+    disabled: false,
+    requirePKCE: true,
+    clientSecret: null,
+    clientDiscoveryId: null,
+    updatedAt: now,
+  }
+  const existing = await adapter.findOne({
+    model: 'oauthClient',
+    where: [{ field: 'clientId', value: clientId }],
+  })
+  if (existing) {
+    await adapter.update({
+      model: 'oauthClient',
+      where: [{ field: 'clientId', value: clientId }],
+      update: stored,
+    })
+  } else {
+    await adapter.create({
+      model: 'oauthClient',
+      data: { clientId, ...stored, createdAt: now },
+    })
+  }
+  const linked = await adapter.findOne({
+    model: 'oauthClientResource',
+    where: [
+      { field: 'clientId', value: clientId },
+      { field: 'resourceId', value: resource },
+    ],
+  })
+  if (linked) return
+  await adapter.create({
+    model: 'oauthClientResource',
+    data: { clientId, resourceId: resource, createdAt: now },
+  })
 }

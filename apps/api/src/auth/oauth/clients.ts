@@ -17,17 +17,37 @@ export const profiles = [
     redirectUri: 'https://chatgpt.com/connector_platform_oauth_redirect',
     method: 'private_key_jwt',
   },
+  {
+    id: 'grok-bot',
+    name: 'Grok Bot',
+    redirectUri: 'https://www.cursor.com/agents/mcp/oauth/callback',
+    method: 'none',
+  },
+  {
+    id: 'https://cursor.com/oauth/mcp-client.json',
+    name: 'Grok Bot / Cursor',
+    redirectUri: 'https://www.cursor.com/agents/mcp/oauth/callback',
+    method: 'none',
+    redirects: 'included',
+  },
 ] as const
 
 export type ClientProfile = (typeof profiles)[number]
 export const clientProfile = (id: string) => profiles.find((client) => client.id === id)
+const metadataProfile = (id: string) =>
+  profiles.find((client) => client.id === id && client.id.startsWith('https://'))
 
 const keys = 'https://chatgpt.com/oauth/jwks.json'
+const listedRedirects = (client: ClientProfile) =>
+  'redirects' in client
+    ? z.array(z.string()).refine((uris) => uris.includes(client.redirectUri))
+    : z.tuple([z.literal(client.redirectUri)])
+
 const documentSchema = (client: ClientProfile) => {
   const signed = client.method === 'private_key_jwt'
   return z.object({
     client_id: z.literal(client.id),
-    redirect_uris: z.tuple([z.literal(client.redirectUri)]),
+    redirect_uris: listedRedirects(client),
     token_endpoint_auth_method: z.literal(client.method),
     jwks: z.never().optional(),
     jwks_uri: signed ? z.literal(keys) : z.never().optional(),
@@ -70,7 +90,7 @@ const clientTransport =
   ): ClientMetadataResourceFetch =>
   async (input, init) => {
     const id = input instanceof Request ? input.url : String(input)
-    const client = clientProfile(id)
+    const client = metadataProfile(id)
     if (!client && id !== keys) throw new Error('Unexpected client metadata URL')
     const response = await fetchResource(input, { ...init, redirect: 'error' })
     if (response.redirected) throw new Error('Client metadata cannot redirect')
@@ -79,7 +99,7 @@ const clientTransport =
   }
 
 export const clientDiscovery = (transport?: ClientMetadataResourceFetch): ClientDiscovery => {
-  const allowed = (id: string) => clientProfile(id) !== undefined
+  const allowed = (id: string) => metadataProfile(id) !== undefined
   const discovery = createCimdClientDiscovery({
     metadataProfile: 'mcp-2026-07-28',
     isMetadataDocumentUrlAllowed: allowed,

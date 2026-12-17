@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { sql } from 'drizzle-orm'
+import type { ApiKeyExpiresIn } from '@open-calorie-tracker/shared'
 import { z } from 'zod'
 import { AuthService } from '../src/auth/auth.service.js'
 import { OAuthAccess } from '../src/auth/oauth/access.js'
@@ -33,7 +34,7 @@ export const issued = async (response: Response) => {
   return parsed.data
 }
 
-type Client = typeof claude | typeof chatgpt
+type Client = { client_id: string; redirect_uris: readonly string[] }
 
 export const grantFixture = async (url: string, mode: IssuerConfig['mode'] = 'append') => {
   const profiles = clientFixtures()
@@ -87,12 +88,15 @@ export const grantFixture = async (url: string, mode: IssuerConfig['mode'] = 'ap
     const consent = new OAuthConsent(database, oauth, auth, profiles.fetch)
     const access = app.get(OAuthAccess)
     const tokens = app.get(OAuthTokens)
-    const approve = async (client: Client = claude, scopes = ['meals:read', 'offline_access']) => {
+    const approve = async (
+      client: Client = claude,
+      scopes = ['meals:read', 'offline_access'],
+      lifetime: ApiKeyExpiresIn = '30d',
+    ) => {
       const verifier = opaque()
-      const {
-        client_id,
-        redirect_uris: [redirect_uri],
-      } = client
+      const { client_id } = client
+      const redirect_uri = client.redirect_uris[0]
+      if (!redirect_uri) throw new Error('Missing callback')
       const request = new URLSearchParams({
         client_id,
         redirect_uri,
@@ -107,7 +111,7 @@ export const grantFixture = async (url: string, mode: IssuerConfig['mode'] = 'ap
       if (!('nonce' in begin)) throw new Error('Expected interactive authorization')
       const result = await consent.decide(
         begin.nonce,
-        { accept: true, ...credentials, scopes },
+        { accept: true, ...credentials, scopes, lifetime },
         '127.0.0.1',
       )
       if (!('redirect' in result)) throw new Error('Expected callback')
@@ -149,6 +153,11 @@ export const grantFixture = async (url: string, mode: IssuerConfig['mode'] = 'ap
      (SELECT count(*) FROM oauth_pending) AS pending,
      (SELECT count(*) FROM oauth_connections WHERE revoked_at IS NULL) AS active`)
     const expireCode = () => database.db.run(sql`UPDATE oauth_pending SET expires_at=0`)
+    const endGrace = () =>
+      database.db.run(
+        sql`UPDATE issuer_oauth_refresh_token SET rotationReplayExpiresAt=1
+          WHERE rotationReplayExpiresAt IS NOT NULL`,
+      )
     return {
       app,
       database,
@@ -164,6 +173,7 @@ export const grantFixture = async (url: string, mode: IssuerConfig['mode'] = 'ap
       revoke,
       counts,
       expireCode,
+      endGrace,
     }
   }
   return { open, profiles, config, sign, owner, credentials, configureRuntime }

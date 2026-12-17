@@ -18,6 +18,16 @@ export const claude = {
   redirect_uris: ['https://claude.ai/api/mcp/auth_callback'],
   token_endpoint_auth_method: 'none',
 } as const
+export const cursor = {
+  ...standard,
+  client_id: 'https://cursor.com/oauth/mcp-client.json',
+  client_name: 'Grok Bot / Cursor',
+  redirect_uris: [
+    'https://www.cursor.com/agents/mcp/oauth/callback',
+    'https://cursor.com/agents/mcp/oauth/callback',
+  ],
+  token_endpoint_auth_method: 'none',
+} as const
 export const chatgpt = {
   ...standard,
   client_id: 'https://chatgpt.com/oauth/client.json',
@@ -50,6 +60,7 @@ export const clientFixtures = () => {
     requests.push(url)
     if (url === claude.client_id) return Response.json(claude)
     if (url === chatgpt.client_id) return Response.json(chatgpt)
+    if (url === cursor.client_id) return Response.json(cursor)
     if (url === chatgpt.jwks_uri) return Response.json({ keys: [(await current()).publicKey] })
     throw new Error('Unexpected client metadata request')
   }

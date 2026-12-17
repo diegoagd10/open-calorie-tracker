@@ -2,6 +2,7 @@ import { styleSource } from './style.js'
 import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import { BadRequestException, HttpException } from '@nestjs/common'
 import type { NestExpressApplication } from '@nestjs/platform-express'
+import type { ApiKeyExpiresIn } from '@open-calorie-tracker/shared'
 import type { Request, Response, NextFunction } from 'express'
 import { AppConfig } from '../../../config/config.js'
 import { Database } from '../../../db/database.js'
@@ -54,6 +55,7 @@ export const mountOAuthHttp = (
     nonce: string,
     status: number,
     selected?: readonly string[],
+    lifetime?: ApiKeyExpiresIn,
   ) => {
     const intent = await consent.inspect(nonce)
     if (status !== 200) setIntent(res, nonce, intent.expiresAt)
@@ -65,7 +67,7 @@ export const mountOAuthHttp = (
     res
       .status(status)
       .type('html')
-      .send(consentView(intent, csrf(config.issuerSecret, nonce), status, selected))
+      .send(consentView(intent, csrf(config.issuerSecret, nonce), status, selected, lifetime))
   }
 
   const decide = async (req: Request, res: Response, ip: string) => {
@@ -76,10 +78,16 @@ export const mountOAuthHttp = (
     const input = readDecision(params, config.issuerSecret, nonce, scopes)
     if (!clientLimit.allow(client.id)) return fail(res, 429, 'slow_down')
     if (input.accept && input.scopes.every((scope) => scope === 'offline_access'))
-      return render(res, nonce, 400, input.scopes)
+      return render(res, nonce, 400, input.scopes, input.lifetime)
     const result = await consent.decide(nonce, input, ip)
     if ('retry' in result)
-      return render(res, result.retry, result.status, input.accept ? input.scopes : undefined)
+      return render(
+        res,
+        result.retry,
+        result.status,
+        input.accept ? input.scopes : undefined,
+        input.accept ? input.lifetime : undefined,
+      )
     clearIntent(res)
     return redirect(res, result.redirect)
   }

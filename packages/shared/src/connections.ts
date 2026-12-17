@@ -3,10 +3,10 @@ import { MCP_SCOPES } from './mcp.js'
 
 export const connectionSummarySchema = z.strictObject({
   grantId: z.uuidv4(),
-  client: z.enum(['Claude', 'ChatGPT']),
+  client: z.enum(['Claude', 'ChatGPT', 'Grok Bot', 'Grok Bot / Cursor']),
   scopes: z.array(z.enum(['meals:read', 'meals:append', 'offline_access', ...MCP_SCOPES])),
   approvedAt: z.iso.datetime(),
-  expiresAt: z.iso.datetime(),
+  expiresAt: z.iso.datetime().nullable(),
 })
 
 export const connectionSettingsSchema = z.strictObject({

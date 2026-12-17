@@ -1,5 +1,9 @@
 import { ServiceUnavailableException } from '@nestjs/common'
-import { connectionSummarySchema } from '@open-calorie-tracker/shared'
+import {
+  API_KEY_EXPIRES_IN,
+  type ApiKeyExpiresIn,
+  connectionSummarySchema,
+} from '@open-calorie-tracker/shared'
 import { type SQL, sql } from 'drizzle-orm'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Database } from '../../../db/database.js'
@@ -8,7 +12,7 @@ import { clientProfile } from '../clients.js'
 import { scopePermissions } from '../scopes.js'
 
 const FIVE_MINUTES = 5 * 60 * 1000
-const GRANT_LIFETIME = 30 * 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
 const EXPIRY_BATCH = 100
 const newNonce = () => randomBytes(32).toString('base64url')
 const digest = (value: string) => createHash('sha256').update(value).digest('base64url')
@@ -20,6 +24,7 @@ type Approval = {
   sub: string
   scopes: readonly string[]
   authorizationCodeId?: string
+  lifetime?: ApiKeyExpiresIn
 }
 export type Connection = {
   ownerId: UserId
@@ -28,7 +33,7 @@ export type Connection = {
   sub: string
   scopes: readonly string[]
   revision: number
-  expiresAt: number
+  expiresAt: number | null
 }
 
 type GrantRow = Omit<Connection, 'ownerId' | 'scopes'> & { ownerId: number; scopes: string }
@@ -114,8 +119,9 @@ export class ConnectionStore {
     return updated ? next : null
   }
 
-  async approve({ nonce, ownerId, sub, scopes, authorizationCodeId }: Approval) {
+  async approve({ nonce, ownerId, sub, scopes, authorizationCodeId, lifetime = '30d' }: Approval) {
     if (!sub || !scopePermissions(scopes, 'granular')) return null
+    if (!(API_KEY_EXPIRES_IN as readonly string[]).includes(lifetime)) return null
     if (authorizationCodeId !== undefined && !/^[\w-]{43}$/.test(authorizationCodeId)) return null
     const grantId = randomUUID()
     const now = this.now()
@@ -128,9 +134,11 @@ export class ConnectionStore {
           AND EXISTS (SELECT 1 FROM users WHERE id=${ownerId})
         ON CONFLICT DO NOTHING`),
         this.db.get<{ grantId: string } | undefined>(sql`
-        INSERT INTO oauth_pending(owner_id,client_id,grant_id,sub,scopes,approved_at,expires_at,expected_revision)
+        INSERT INTO oauth_pending(
+          owner_id,client_id,grant_id,sub,scopes,approved_at,expires_at,expected_revision,lifetime
+        )
         SELECT ${ownerId},i.client_id,${grantId},${sub},${scopes.join(' ')},${now},${now}+${FIVE_MINUTES},
-               coalesce(c.revision,0)
+               coalesce(c.revision,0),${lifetime}
         FROM oauth_intents i LEFT JOIN oauth_connections c
           ON c.owner_id=${ownerId} AND c.client_id=i.client_id
         WHERE changes()=1 AND i.nonce_hash=${digest(nonce)}
@@ -156,7 +164,13 @@ export class ConnectionStore {
           owner_id,client_id,grant_id,sub,scopes,approved_at,expires_at,revision
         )
         SELECT p.owner_id,p.client_id,p.grant_id,p.sub,p.scopes,p.approved_at,
-               p.approved_at+${GRANT_LIFETIME},p.expected_revision+1
+               CASE p.lifetime
+                 WHEN '30d' THEN p.approved_at + ${30 * DAY_MS}
+                 WHEN '90d' THEN p.approved_at + ${90 * DAY_MS}
+                 WHEN '1y' THEN cast(strftime('%s', datetime(p.approved_at / 1000, 'unixepoch', '+1 year')) * 1000 AS integer) + (p.approved_at % 1000)
+                 WHEN 'never' THEN NULL
+               END,
+               p.expected_revision+1
         FROM oauth_pending p
         JOIN users u ON u.id=p.owner_id
         LEFT JOIN oauth_connections c ON c.owner_id=p.owner_id AND c.client_id=p.client_id
@@ -185,7 +199,7 @@ export class ConnectionStore {
                approved_at AS approvedAt, expires_at AS expiresAt
         FROM oauth_connections
         WHERE owner_id=${ownerId} AND revoked_at IS NULL AND sub IS NOT NULL
-          AND expires_at>${this.now()}
+          AND (expires_at IS NULL OR expires_at>${this.now()})
         ORDER BY approved_at DESC, client_id`),
     )
     return rows.map(({ grantId, clientId, scopes, approvedAt, expiresAt }) =>
@@ -194,7 +208,7 @@ export class ConnectionStore {
         client: clientProfile(clientId)?.name,
         scopes: scopes.split(' '),
         approvedAt: new Date(approvedAt).toISOString(),
-        expiresAt: new Date(expiresAt).toISOString(),
+        expiresAt: expiresAt === null ? null : new Date(expiresAt).toISOString(),
       }),
     )
   }
@@ -203,7 +217,8 @@ export class ConnectionStore {
     const row = await this.one<GrantRow>(sql`
       SELECT ${grantFields} FROM oauth_connections
       WHERE client_id=${clientId} AND sub=${sub} AND revoked_at IS NULL
-        AND expires_at>${this.now()} AND EXISTS (SELECT 1 FROM users WHERE id=owner_id)`)
+        AND (expires_at IS NULL OR expires_at>${this.now()})
+        AND EXISTS (SELECT 1 FROM users WHERE id=owner_id)`)
     return toConnection(row)
   }
 
@@ -236,7 +251,8 @@ export class ConnectionStore {
           ownerId: number
           grantId: string
         }>(sql`SELECT owner_id AS ownerId,grant_id AS grantId
-        FROM oauth_connections WHERE revoked_at IS NULL AND expires_at<=${now} LIMIT ${EXPIRY_BATCH}`),
+        FROM oauth_connections WHERE revoked_at IS NULL AND expires_at IS NOT NULL
+          AND expires_at<=${now} LIMIT ${EXPIRY_BATCH}`),
       ]),
     )
     for (const row of expired) await this.disconnect(userIdSchema.parse(row.ownerId), row.grantId)

@@ -2,7 +2,7 @@
 
 Mount the middleware after configuring Express trust proxy and before Nest initializes its
 body parsers. The API registers both OAuth and MCP in read, append and granular modes. Both stay off by default. Only the listed paths and HTTP methods
-are accepted. All URLs come from the configured origin and the two client profiles.
+are accepted. All URLs come from the configured origin and the registered client profiles.
 
 The consent page has the clean URL `/connect` and rejects query parameters. Its HTML uses
 `Referrer-Policy: same-origin`. In Chromium, `no-referrer` on a page with a native form
