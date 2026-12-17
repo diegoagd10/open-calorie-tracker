@@ -1,6 +1,6 @@
 # Settings
 
-Settings lives at `/settings`. `Profile` shows the username and changes the password. `Daily goals` sets the targets that the Food Log measures each day against. `Weight goal` sets the starting and goal weight, which [Weight goal](./weight-goal.md) covers. `API keys` creates keys that let other apps use the account, and revokes them. `Connected apps` lists apps you approved and lets you disconnect each one separately.
+Settings lives at `/settings`. `Profile` shows the username and changes the password. `Daily goals` sets the targets that the Food Log measures each day against. `Weight goal` sets the starting and goal weight, which [Weight goal](./weight-goal.md) covers. `API keys` creates keys that let other apps use the account, and revokes them. `Connected apps` lists apps you approved, lets you turn each app’s MCP tools on or off, and lets you disconnect each one separately.
 
 ## Sub-features
 
@@ -11,7 +11,8 @@ Settings lives at `/settings`. `Profile` shows the username and changes the pass
 - `mcp-only` requires at least one operation and restricts the key to those tools on `/v1/mcp`.
 - `api-key-use` lets an app exchange a full-access key for an access token at `POST /v1/token`. The list then says when the key was last used.
 - `api-key-revoke` revokes a key after the `Revoke this key?` confirmation. The key stops working at once.
-- `connected-apps` shows each app’s permissions, approval date and expiry. With access paused, it stays visible until the last app is disconnected.
+- `connected-apps` shows each app’s approval date, expiry and offline access. With access paused, it stays visible until the last app is disconnected.
+- `connection-tools` shows each app’s tools as a matrix of switches, one row per area and one column each for View, Log, Edit and Delete. A switch covers every tool in its cell and shows mixed when only some are on. Each change saves at once with `PATCH /v1/settings/connections/<grantId>` and `{ "tools": [...] }`, and reaches the app’s live tokens without reconnecting. `Everything` and `Read only` are pressed when they match exactly. The last tool can’t be turned off. Only a server running OAuth in `granular` mode can change tools (`editable` true). Otherwise the switches are disabled, the presets are hidden and `PATCH` returns 409.
 
 ## How to get to it (user POV)
 
@@ -91,15 +92,18 @@ $C click button "Revoke key"
 $C api GET /v1/settings/api-keys
 ```
 
-For a separate check, use a fresh local verification instance with two synthetic approvals for the seed user. Use the two grants from `apps/web/test/connections.e2e-spec.ts` as the fixture, with Claude allowed to read meals and ChatGPT allowed to log meals and retain offline access. Leave OAuth off. The ordinary fresh seed has no connected apps.
+For a separate check, use a fresh local verification instance with two synthetic approvals for the seed user. Use the two grants from `apps/web/test/connections.e2e-spec.ts` as the fixture, with Claude allowed the two Food view tools and ChatGPT allowed those plus `log_food` and offline access. Leave OAuth off. The ordinary fresh seed has no connected apps.
 
 ```bash
 C=.claude/skills/verify-open-calorie-tracker/control-oct.ts
 $C login
 $C click link "Settings"
 $C press End
-$C snapshot                            # Connected apps shows both clients and their permissions
+$C snapshot                            # both clients, each with a disabled tool matrix
 $C screenshot connections.png
+$C screenshot connections-mobile.png --mobile
+$C api GET /v1/settings/connections     # editable false; Claude's tools are get_meals, get_food_entry
+$C api PATCH /v1/settings/connections/<Claude grantId> --body '{"tools":["get_meals"]}'   # 409
 $C click button "Disconnect Claude"
 $C screenshot connections-confirm.png --mobile
 $C click button "Keep connected"
@@ -111,6 +115,8 @@ $C snapshot                            # only ChatGPT remains
 $C screenshot connections-reloaded.png
 $C api GET /v1/settings/connections     # enabled false, one connection for ChatGPT
 ```
+
+With OAuth off the switches can’t be driven live. `apps/api/test/connection-tools.e2e-spec.ts` drives `PATCH` on a real issuer in granular mode: it narrows and widens the same bearer token’s `tools/list`, refreshes, and changes tools while a refresh is in flight. `apps/web/test/connections.e2e-spec.ts` drives the switches, presets, last-tool lock, failure revert and read-only matrix in Chromium. To drive them by hand against a real client, connect Claude in `granular` mode through [the HTTPS rehearsal](../../../../deploy/README.md#rehearse-oauth-over-https), turn `Water: Log` off in Settings, and check that the client’s next `tools/list` drops `log_water` without reconnecting.
 
 When running an older web build, keep the updated API available. The owner can use the same web session to list connections and send `DELETE /v1/settings/connections/<grantId>`. Use only the returned grant ID for the chosen app. A repeated delete returns 204 and leaves a later approval intact.
 

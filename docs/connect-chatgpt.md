@@ -29,6 +29,8 @@ OCT returns `iss` with the exact issuer URL ending in `/api/auth`. The token end
 
 After the operator enables `append`, reconnect to the same resource. **Log food** starts unchecked. To test writing, explicitly enable it and confirm one entry in ChatGPT. If the tool list is stale, refresh it in workspace settings after reauthorization. Check the diary before retrying an action.
 
+In `granular` mode you don't need to reconnect. Open **Settings → Connected apps** and turn ChatGPT's tools on or off. The change reaches ChatGPT's current tokens on its next request.
+
 In OCT open **Settings → Connected apps** and disconnect ChatGPT. Verify that access stops. Remove the private test plugin from the workspace. A rotated temporary URL requires a new installation and approval.
 
 Use the [verification recipe](../.claude/skills/verify-open-calorie-tracker/features/chatgpt.md) for both account types. See [ChatGPT workspace permissions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) and [the custom MCP server setup guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
