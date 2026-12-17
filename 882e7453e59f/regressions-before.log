@@ -1,0 +1,427 @@
+== HEAD 10f2bb1 test(connections): reproduce the twelve review findings on PR #131
+== $ (cd packages/shared && pnpm exec vp pack && pnpm exec vp test run --reporter=verbose src/mcp.spec.ts)
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+
+ RUN  v5.1.2 <repo>/packages/shared
+
+ × src/mcp.spec.ts > #11 gives each tool its own switch in the Settings matrix 3ms
+   → expected 14 to be 15 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/mcp.spec.ts > #11 gives each tool its own switch in the Settings matrix
+AssertionError: expected 14 to be 15 // Object.is equality
+
+- Expected
++ Received
+
+- 15
++ 14
+
+ ❯ src/mcp.spec.ts:9:31
+      7|     return `${group}: ${action}`
+      8|   })
+      9|   expect(new Set(cells).size).toBe(MCP_OPERATIONS.length)
+       |                               ^
+     10| })
+     11|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  15:06:15
+   Duration  74ms (import 35%, tests 30%, transform 21%, worker 14%, environment 1%)
+
+== $ (cd apps/api && pnpm exec vp test run --reporter=verbose test/connection-regressions.e2e-spec.ts)
+
+ RUN  v5.1.2 <repo>/apps/api
+
+ × test/connection-regressions.e2e-spec.ts > #1 a narrowed refresh stays narrowed after the next refresh (granular) 217ms
+   → expected 'mcp:get_meals mcp:log_water offline_a…' to be 'mcp:get_meals offline_access' // Object.is equality
+ × test/connection-regressions.e2e-spec.ts > #1 a narrowed refresh stays narrowed after the next refresh (append) 105ms
+   → expected 'meals:read meals:append offline_access' to be 'meals:read offline_access' // Object.is equality
+ × test/connection-regressions.e2e-spec.ts > #2 a change from a stale tab does not restore a tool revoked elsewhere 97ms
+   → expected 200 "OK", got 400 "Bad Request"
+ × test/connection-regressions.e2e-spec.ts > #3 a retry inside the grace window after a change during rotation returns the same pair 99ms
+   → expected 400 to be 200 // Object.is equality
+ × test/connection-regressions.e2e-spec.ts > #4 a refresh that asks only for offline access is refused and keeps the app connected 92ms
+   → expected 200 to be 400 // Object.is equality
+ × test/connection-regressions.e2e-spec.ts > #4 a refresh whose requested tools the owner turns off meanwhile is refused and keeps the app connected 94ms
+   → expected 200 to be 400 // Object.is equality
+ × test/connection-regressions.e2e-spec.ts > #7 a delayed refresh reply announces only the tools the owner still allows 88ms
+   → expected 'mcp:get_meals mcp:get_weight_history …' to be 'mcp:get_meals offline_access' // Object.is equality
+ × test/connection-regressions.e2e-spec.ts > #8 a legacy client keeps refreshing with its original scope after the owner edits its tools 105ms
+   → expected 400 to be 200 // Object.is equality
+ × test/connection-regressions.e2e-spec.ts > #9 the connections list still parses in the previously deployed web build 82ms
+   → expected [ { expected: 'array', …(3) }, …(2) ] to deeply equal []
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > #1 a narrowed refresh stays narrowed after the next refresh (granular)
+AssertionError: expected 'mcp:get_meals mcp:log_water offline_a…' to be 'mcp:get_meals offline_access' // Object.is equality
+
+Expected: "mcp:get_meals offline_access"
+Received: "mcp:get_meals mcp:log_water offline_access"
+
+ ❯ test/connection-regressions.e2e-spec.ts:104:24
+    102|     const narrowed = await issued(await renew(claude, refresh(first), …
+    103|     const next = await issued(await renew(claude, refresh(narrowed)))
+    104|     expect(next.scope).toBe(narrow)
+       |                        ^
+    105|     expect(await tools(next.access_token)).toEqual(kept)
+    106|     expect(await tools(narrowed.access_token)).toEqual(kept)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > #1 a narrowed refresh stays narrowed after the next refresh (append)
+AssertionError: expected 'meals:read meals:append offline_access' to be 'meals:read offline_access' // Object.is equality
+
+Expected: "meals:read offline_access"
+Received: "meals:read meals:append offline_access"
+
+ ❯ test/connection-regressions.e2e-spec.ts:104:24
+    102|     const narrowed = await issued(await renew(claude, refresh(first), …
+    103|     const next = await issued(await renew(claude, refresh(narrowed)))
+    104|     expect(next.scope).toBe(narrow)
+       |                        ^
+    105|     expect(await tools(next.access_token)).toEqual(kept)
+    106|     expect(await tools(narrowed.access_token)).toEqual(kept)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > #2 a change from a stale tab does not restore a tool revoked elsewhere
+Error: expected 200 "OK", got 400 "Bad Request"
+ ❯ test/connection-regressions.e2e-spec.ts:119:46
+    117|   const patch = (changes: Changes) =>
+    118|     withBearer(http.patch(`${url}/${id}`), owner).send({ changes })
+    119|   await patch({ delete_water_entry: false }).expect(200, { tools: ['ge…
+       |                                              ^
+    120|   await patch({ log_water: true }).expect(200, { tools: ['get_meals', …
+    121|   expect(await tools(first.access_token)).toEqual(['get_meals', 'log_w…
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2_supports-color@7.2.0/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > #3 a retry inside the grace window after a change during rotation returns the same pair
+AssertionError: expected 400 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 400
+
+ ❯ test/connection-regressions.e2e-spec.ts:141:26
+    139|   expect(edited).toBe(true)
+    140|   const retried = await renew(claude, refresh(first))
+    141|   expect(retried.status).toBe(200)
+       |                          ^
+    142|   const body = (await retried.json()) as { access_token: string; refre…
+    143|   expect([body.access_token, body.refresh_token]).toEqual([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > #4 a refresh that asks only for offline access is refused and keeps the app connected
+AssertionError: expected 200 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 200
+
+ ❯ test/connection-regressions.e2e-spec.ts:156:26
+    154|   ])
+    155|   const refused = await renew(claude, refresh(first), 'offline_access')
+    156|   expect(refused.status).toBe(400)
+       |                          ^
+    157|   expect(await refused.json()).toMatchObject({ error: 'invalid_scope' …
+    158|   expect(await connected()).toBe(true)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > #4 a refresh whose requested tools the owner turns off meanwhile is refused and keeps the app connected
+AssertionError: expected 200 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 200
+
+ ❯ test/connection-regressions.e2e-spec.ts:174:26
+    172|   })
+    173|   const refused = await renew(claude, refresh(narrowed))
+    174|   expect(refused.status).toBe(400)
+       |                          ^
+    175|   expect(await refused.json()).toMatchObject({ error: 'invalid_scope' …
+    176|   expect(await connected()).toBe(true)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > #7 a delayed refresh reply announces only the tools the owner still allows
+AssertionError: expected 'mcp:get_meals mcp:get_weight_history …' to be 'mcp:get_meals offline_access' // Object.is equality
+
+Expected: "mcp:get_meals offline_access"
+Received: "mcp:get_meals mcp:get_weight_history offline_access"
+
+ ❯ test/connection-regressions.e2e-spec.ts:197:25
+    195|   gate.release()
+    196|   const renewed = await issued(await pending)
+    197|   expect(renewed.scope).toBe('mcp:get_meals offline_access')
+       |                         ^
+    198|   expect(await tools(renewed.access_token)).toEqual(['get_meals'])
+    199| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > #8 a legacy client keeps refreshing with its original scope after the owner edits its tools
+AssertionError: expected 400 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 400
+
+ ❯ test/connection-regressions.e2e-spec.ts:212:26
+    210|   await edit({ get_daily_log: true })
+    211|   const renewed = await renew(claude, refresh(first), scope)
+    212|   expect(renewed.status).toBe(200)
+       |                          ^
+    213|   const body = (await renewed.json()) as { access_token: string }
+    214|   expect(await tools(body.access_token)).toEqual(['get_food_entry', 'g…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > #9 the connections list still parses in the previously deployed web build
+AssertionError: expected [ { expected: 'array', …(3) }, …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "code": "invalid_type",
++     "expected": "array",
++     "message": "Invalid input: expected array, received undefined",
++     "path": [
++       "connections",
++       0,
++       "scopes",
++     ],
++   },
++   {
++     "code": "unrecognized_keys",
++     "keys": [
++       "tools",
++       "offline",
++     ],
++     "message": "Unrecognized keys: \"tools\", \"offline\"",
++     "path": [
++       "connections",
++       0,
++     ],
++   },
++   {
++     "code": "unrecognized_keys",
++     "keys": [
++       "editable",
++     ],
++     "message": "Unrecognized key: \"editable\"",
++     "path": [],
++   },
++ ]
+
+ ❯ test/connection-regressions.e2e-spec.ts:220:38
+    218|   const { list } = await start(['mcp:get_meals', 'mcp:log_water', 'off…
+    219|   const parsed = deployedWeb.safeParse(await list())
+    220|   expect(parsed.error?.issues ?? []).toEqual([])
+       |                                      ^
+    221|   expect(parsed.data?.connections).toMatchObject([
+    222|     { client: 'Claude', scopes: ['mcp:get_meals', 'mcp:log_water', 'of…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed (9)
+   Start at  15:06:15
+   Duration  1.45s (tests 71%, import 25%, transform 4%)
+
+== $ (cd apps/web && pnpm exec vp test run --reporter=verbose test/connections.e2e-spec.ts -t '^#')
+
+ RUN  v5.1.2 <repo>/apps/web
+
+$ node dist/main
+$ node dist/main
+▲ Next.js 16.5.1
+▲ Next.js 16.5.1
+- Local:         http://localhost:3200
+- Local:         http://localhost:3100
+- Network:       http://192.168.4.25:3200
+- Network:       http://192.168.4.25:3100
+✓ Ready in 59ms
+✓ Ready in 58ms
+✓ Running next.config.ts took 19ms
+✓ Running next.config.ts took 19ms
+ ↓ test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile false)
+ ↓ test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile true)
+ ↓ test/connections.e2e-spec.ts > hides an empty section while OAuth is off
+ ↓ test/connections.e2e-spec.ts > keeps a replaced connection visible after a stale confirmation
+ ↓ test/connections.e2e-spec.ts > keeps the confirmation open on failure and allows retry
+ ↓ test/connections.e2e-spec.ts > offers a reload after a failed list request
+ ↓ test/connections.e2e-spec.ts > shows the granted tools as switches and fits on mobile
+ ↓ test/connections.e2e-spec.ts > sends the whole list in catalog order and keeps it after reload
+ ↓ test/connections.e2e-spec.ts > applies presets and marks the one that matches
+ ↓ test/connections.e2e-spec.ts > keeps the last tool on and points to Disconnect
+ ↓ test/connections.e2e-spec.ts > reverts a failed change and shows why
+ ↓ test/connections.e2e-spec.ts > sends the owner to log in when the session is gone
+ ↓ test/connections.e2e-spec.ts > shows the matrix read only when access cannot be edited
+ ↓ test/connections.e2e-spec.ts > names only the approved tools, never legacy scopes
+ × test/connections.e2e-spec.ts > #2 a stale second tab does not restore a tool the first tab turned off 432ms
+   → expected [ 'mcp:get_meals', …(2) ] to strictly equal [ 'mcp:get_meals', 'mcp:log_water' ]
+ × test/connections.e2e-spec.ts > #5 reloading while changes are on their way keeps every change the switches showed 10283ms
+   → expected [ 'mcp:get_meals', …(2) ] to strictly equal [ 'mcp:get_meals', 'mcp:log_water' ]
+ × test/connections.e2e-spec.ts > #6 a change the server saved shows as saved when its reply is lost 5205ms
+   → expected 'off' to be 'on' // Object.is equality
+ × test/connections.e2e-spec.ts > #10 disconnecting another app keeps a pending change on screen 269ms
+   → expected 'on' to be 'off' // Object.is equality
+ × test/connections.e2e-spec.ts > #11 shows one switch per tool 135ms
+   → expected 14 to be 15 // Object.is equality
+ × test/connections.e2e-spec.ts > #12 does not ask the owner to choose tools when the server does not allow changes 145ms
+   → expected 'Connected apps Choose which tools eac…' to contain 'Review which apps can access your acc…'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/connections.e2e-spec.ts > #2 a stale second tab does not restore a tool the first tab turned off
+AssertionError: expected [ 'mcp:get_meals', …(2) ] to strictly equal [ 'mcp:get_meals', 'mcp:log_water' ]
+
+- Expected
++ Received
+
+  [
+    "mcp:get_meals",
+    "mcp:log_water",
++   "mcp:delete_water_entry",
+  ]
+
+ ❯ test/connections.e2e-spec.ts:383:34
+    381|   await staleLog.click()
+    382|   await expect.poll(claude.granted, eventually).toContain('mcp:log_wat…
+    383|   expect(await claude.granted()).toStrictEqual(scopesOf(['get_meals', …
+       |                                  ^
+    384| })
+    385|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  test/connections.e2e-spec.ts > #5 reloading while changes are on their way keeps every change the switches showed
+AssertionError: expected [ 'mcp:get_meals', …(2) ] to strictly equal [ 'mcp:get_meals', 'mcp:log_water' ]
+
+- Expected
++ Received
+
+  [
+    "mcp:get_meals",
+    "mcp:log_water",
++   "mcp:delete_water_entry",
+  ]
+
+ ❯ test/connections.e2e-spec.ts:400:6
+    398|   await expect
+    399|     .poll(claude.granted, { timeout: 10_000, interval: 100 })
+    400|     .toStrictEqual(scopesOf(['get_meals', 'log_water']))
+       |      ^
+    401| })
+    402|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ test/connections.e2e-spec.ts:398:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  test/connections.e2e-spec.ts > #6 a change the server saved shows as saved when its reply is lost
+AssertionError: expected 'off' to be 'on' // Object.is equality
+
+Expected: "on"
+Received: "off"
+
+ ❯ test/connections.e2e-spec.ts:421:68
+    419|   await alertIn(section).waitFor()
+    420|   expect(await claude.granted()).toContain('mcp:log_water')
+    421|   await expect.poll(() => checked(cell('Water: Log')), eventually).toB…
+       |                                                                    ^
+    422| })
+    423|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ test/connections.e2e-spec.ts:421:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  test/connections.e2e-spec.ts > #10 disconnecting another app keeps a pending change on screen
+AssertionError: expected 'on' to be 'off' // Object.is equality
+
+Expected: "off"
+Received: "on"
+
+ ❯ test/connections.e2e-spec.ts:439:48
+    437|   await section.getByRole('listitem').filter({ hasText: 'ChatGPT' }).w…
+    438|   await matrix.waitFor()
+    439|   expect(await checked(cell('Water: Delete'))).toBe('off')
+       |                                                ^
+    440|   await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf…
+    441|   expect(await checked(cell('Water: Delete'))).toBe('off')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  test/connections.e2e-spec.ts > #11 shows one switch per tool
+AssertionError: expected 14 to be 15 // Object.is equality
+
+- Expected
++ Received
+
+- 15
++ 14
+
+ ❯ test/connections.e2e-spec.ts:449:54
+    447|   await page.goto(url)
+    448|   await matrix.waitFor()
+    449|   expect(await matrix.getByRole('checkbox').count()).toBe(MCP_OPERATIO…
+       |                                                      ^
+    450|   expect(await checked(cell('Meals: View'))).toBe('on')
+    451|   expect(await checked(cell('Food: View'))).toBe('off')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  test/connections.e2e-spec.ts > #12 does not ask the owner to choose tools when the server does not allow changes
+AssertionError: expected 'Connected apps Choose which tools eac…' to contain 'Review which apps can access your acc…'
+
+Expected: "Review which apps can access your account."
+Received: "Connected apps Choose which tools each app can use. Claude Connected Dec 17, 2026 · Expires Jan 16, 2027 Disconnect Claude tool access Area View Log Edit Delete Food Daily log — None — None — None Water Weight — None — None Serving sizes — None — None Products — None — None — None You can’t change Claude’s access on this server."
+
+ ❯ test/connections.e2e-spec.ts:461:16
+    459|   await matrix.waitFor()
+    460|   const text = await textOf(section)
+    461|   expect(text).toContain('Review which apps can access your account.')
+       |                ^
+    462|   expect(text).not.toContain('Choose which tools each app can use.')
+    463| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 14 skipped (20)
+   Start at  15:06:17
+   Duration  22.12s (tests 98%, import 2%)
+

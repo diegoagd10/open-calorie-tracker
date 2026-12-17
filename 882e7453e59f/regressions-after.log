@@ -1,0 +1,74 @@
+== HEAD 882e745 fix(connections): keep issued token scopes and send tool changes as deltas
+== $ (cd packages/shared && pnpm exec vp pack && pnpm exec vp test run --reporter=verbose src/mcp.spec.ts)
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+
+ RUN  v5.1.2 <repo>/packages/shared
+
+ ✓ src/mcp.spec.ts > #11 gives each tool its own switch in the Settings matrix 1ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  15:06:40
+   Duration  77ms (import 44%, transform 24%, worker 18%, tests 14%, environment 1%)
+
+== $ (cd apps/api && pnpm exec vp test run --reporter=verbose test/connection-regressions.e2e-spec.ts)
+
+ RUN  v5.1.2 <repo>/apps/api
+
+ ✓ test/connection-regressions.e2e-spec.ts > #1 a narrowed refresh stays narrowed after the next refresh (granular) 224ms
+ ✓ test/connection-regressions.e2e-spec.ts > #1 a narrowed refresh stays narrowed after the next refresh (append) 112ms
+ ✓ test/connection-regressions.e2e-spec.ts > #2 a change from a stale tab does not restore a tool revoked elsewhere 94ms
+ ✓ test/connection-regressions.e2e-spec.ts > #3 a retry inside the grace window after a change during rotation returns the same pair 98ms
+ ✓ test/connection-regressions.e2e-spec.ts > #4 a refresh that asks only for offline access is refused and keeps the app connected 93ms
+ ✓ test/connection-regressions.e2e-spec.ts > #4 a refresh whose requested tools the owner turns off meanwhile is refused and keeps the app connected 96ms
+ ✓ test/connection-regressions.e2e-spec.ts > #7 a delayed refresh reply announces only the tools the owner still allows 87ms
+ ✓ test/connection-regressions.e2e-spec.ts > #8 a legacy client keeps refreshing with its original scope after the owner edits its tools 115ms
+ ✓ test/connection-regressions.e2e-spec.ts > #9 the connections list still parses in the previously deployed web build 81ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  15:06:40
+   Duration  1.49s (tests 70%, import 26%, transform 4%)
+
+== $ (cd apps/web && pnpm exec vp test run --reporter=verbose test/connections.e2e-spec.ts -t '^#')
+
+ RUN  v5.1.2 <repo>/apps/web
+
+$ node dist/main
+$ node dist/main
+▲ Next.js 16.5.1
+- Local:         http://localhost:3100
+- Network:       http://192.168.4.25:3100
+✓ Ready in 61ms
+▲ Next.js 16.5.1
+- Local:         http://localhost:3200
+- Network:       http://192.168.4.25:3200
+✓ Ready in 61ms
+✓ Running next.config.ts took 19ms
+✓ Running next.config.ts took 19ms
+ ↓ test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile false)
+ ↓ test/connections.e2e-spec.ts > shows only the remaining grant after confirmation and reload (mobile true)
+ ↓ test/connections.e2e-spec.ts > hides an empty section while OAuth is off
+ ↓ test/connections.e2e-spec.ts > keeps a replaced connection visible after a stale confirmation
+ ↓ test/connections.e2e-spec.ts > keeps the confirmation open on failure and allows retry
+ ↓ test/connections.e2e-spec.ts > offers a reload after a failed list request
+ ↓ test/connections.e2e-spec.ts > shows the granted tools as switches and fits on mobile
+ ↓ test/connections.e2e-spec.ts > sends only what changed and keeps it after reload
+ ↓ test/connections.e2e-spec.ts > applies presets and marks the one that matches
+ ↓ test/connections.e2e-spec.ts > keeps the last tool on and points to Disconnect
+ ↓ test/connections.e2e-spec.ts > reverts a failed change and shows why
+ ↓ test/connections.e2e-spec.ts > sends the owner to log in when the session is gone
+ ↓ test/connections.e2e-spec.ts > shows the matrix read only when access cannot be edited
+ ↓ test/connections.e2e-spec.ts > names only the approved tools, never legacy scopes
+ ✓ test/connections.e2e-spec.ts > #2 a stale second tab does not restore a tool the first tab turned off 412ms
+ ✓ test/connections.e2e-spec.ts > #5 reloading while changes are on their way keeps every change the switches showed 1795ms
+ ✓ test/connections.e2e-spec.ts > #6 a change the server saved shows as saved when its reply is lost 215ms
+ ✓ test/connections.e2e-spec.ts > #10 disconnecting another app keeps a pending change on screen 2703ms
+ ✓ test/connections.e2e-spec.ts > #11 shows one switch per tool 150ms
+ ✓ test/connections.e2e-spec.ts > #12 does not ask the owner to choose tools when the server does not allow changes 138ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed | 14 skipped (20)
+   Start at  15:06:42
+   Duration  11.06s (tests 93%, import 7%)
+
