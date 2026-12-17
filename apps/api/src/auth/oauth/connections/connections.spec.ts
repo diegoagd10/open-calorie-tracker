@@ -44,7 +44,8 @@ describe('Settings connections', () => {
       {
         grantId: mine.grantId,
         client: first.name,
-        scopes: append,
+        tools: ['get_meals', 'get_food_entry', 'log_food'],
+        offline: true,
         approvedAt: new Date(now).toISOString(),
         expiresAt: new Date(now + 30 * day).toISOString(),
       },

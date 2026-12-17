@@ -164,7 +164,8 @@ export class OAuthTokens {
         ? await store.activate(binding.clientId, binding.sub)
         : await store.current(binding.clientId, binding.sub)
       if (!connection) return invalid()
-      await this.grants.limitTokens(connection, code || replay ? undefined : digest)
+      const source = code || input.scope !== undefined ? 'token' : 'grant'
+      await this.grants.limitTokens(connection, source, code || replay ? undefined : digest)
       if (code) await this.grants.sweep()
       accepted = true
       return { pair, connection, replay }
@@ -177,21 +178,18 @@ export class OAuthTokens {
     let sent = false
     try {
       const claims = await active.reader.introspect(pair.access_token)
-      if (!claims.active || claims.scope !== pair.scope) return invalid()
+      if (!claims.active) return invalid()
       const current = await this.grants.store.current(connection.clientId, connection.sub)
       const now = Date.now()
-      if (
-        !current ||
-        current.grantId !== connection.grantId ||
-        !delegatedActor(active.config, current, claims, now)
-      )
-        return invalid()
+      if (!current || current.grantId !== connection.grantId) return invalid()
+      const granted = { ...claims, scope: current.scopes.join(' ') }
+      if (!delegatedActor(active.config, current, granted, now)) return invalid()
       const remaining =
         current.expiresAt === null ? pair.expires_in : Math.floor((current.expiresAt - now) / 1000)
       if (remaining <= 0) return invalid()
       sent = true
       return Response.json(
-        { ...pair, expires_in: Math.min(pair.expires_in, remaining) },
+        { ...pair, scope: claims.scope, expires_in: Math.min(pair.expires_in, remaining) },
         { headers },
       )
     } finally {

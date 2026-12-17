@@ -142,7 +142,11 @@ it('keeps owner removal available during shutdown and honors that removal on res
     const reply = await withBearer(http.get(path), token).expect(200)
     expect(reply.body).toMatchObject({ enabled: false, connections: [{ client: 'Claude' }] })
     await withBearer(http.delete(path + '/' + grant.grantId), token).expect(204)
-    await withBearer(http.get(path), token).expect(200, { enabled: false, connections: [] })
+    await withBearer(http.get(path), token).expect(200, {
+      enabled: false,
+      editable: false,
+      connections: [],
+    })
   } finally {
     await disabled.close()
   }

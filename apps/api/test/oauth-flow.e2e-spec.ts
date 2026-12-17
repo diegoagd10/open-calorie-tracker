@@ -56,7 +56,9 @@ it.each([claude, chatgpt])(
     const requested = ['mcp:get_weight_history', ...selected]
     const first = await server.connect(client, fixture.credentials, selected, requested)
     expect(first.scope).toBe(selected.join(' '))
-    expect(await access.list(fixture.owner)).toMatchObject({ connections: [{ scopes: selected }] })
+    expect(await access.list(fixture.owner)).toMatchObject({
+      connections: [{ tools: ['log_water'], offline: true }],
+    })
     if (!first.refresh_token) throw new Error('Expected refresh token')
     const renewed = await server.renew(client, first.refresh_token)
     expect((await access.resolve(renewed.access_token))?.permissions).toEqual(['mcp:log_water'])

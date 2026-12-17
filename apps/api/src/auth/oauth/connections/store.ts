@@ -3,11 +3,14 @@ import {
   API_KEY_EXPIRES_IN,
   type ApiKeyExpiresIn,
   connectionSummarySchema,
+  type McpOperation,
+  mcpScope,
 } from '@open-calorie-tracker/shared'
 import { type SQL, sql } from 'drizzle-orm'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Database } from '../../../db/database.js'
 import { type UserId, userIdSchema } from '../../policy/actors.js'
+import { grantedTools } from '../../policy/delegated.js'
 import { clientProfile } from '../clients.js'
 import { scopePermissions } from '../scopes.js'
 
@@ -206,7 +209,8 @@ export class ConnectionStore {
       connectionSummarySchema.parse({
         grantId,
         client: clientProfile(clientId)?.name,
-        scopes: scopes.split(' '),
+        tools: grantedTools(scopes.split(' ')),
+        offline: scopes.split(' ').includes('offline_access'),
         approvedAt: new Date(approvedAt).toISOString(),
         expiresAt: expiresAt === null ? null : new Date(expiresAt).toISOString(),
       }),
@@ -220,6 +224,40 @@ export class ConnectionStore {
         AND (expires_at IS NULL OR expires_at>${this.now()})
         AND EXISTS (SELECT 1 FROM users WHERE id=owner_id)`)
     return toConnection(row)
+  }
+
+  limitScopes(subjects: SQL, source: 'grant' | 'token') {
+    const tables = [
+      [sql.identifier('issuer_oauth_access_token'), sql`TRUE`],
+      [sql.identifier('issuer_oauth_refresh_token'), sql`revoked IS NULL`],
+    ] as const
+    return tables.map(([table, live]) => {
+      const grant = sql`c.sub=${table}.userId AND c.client_id=${table}.clientId`
+      const scopes =
+        source === 'token' ? sql`${table}.scopes` : sql`'["' || replace(c.scopes,' ','","') || '"]'`
+      return this.db.run(sql`UPDATE ${table} SET scopes=(
+          SELECT json_group_array(s.value) FROM oauth_connections c, json_each(${scopes}) s
+          WHERE ${grant} AND instr(' ' || c.scopes || ' ', ' ' || s.value || ' ')>0)
+        WHERE userId IN (${subjects}) AND ${live}
+          AND EXISTS (SELECT 1 FROM oauth_connections c WHERE ${grant})`)
+    })
+  }
+
+  async update(ownerId: UserId, grantId: string, tools: readonly McpOperation[]) {
+    const owned = sql`owner_id=${ownerId} AND grant_id=${grantId}`
+    const [updated] = await checked(
+      this.db.batch([
+        this.db.get<{ grantId: string } | undefined>(sql`
+        UPDATE oauth_connections SET scopes=${tools.map(mcpScope).join(' ')} ||
+          CASE WHEN instr(' ' || scopes || ' ', ' offline_access ')>0
+            THEN ' offline_access' ELSE '' END
+        WHERE ${owned} AND revoked_at IS NULL AND sub IS NOT NULL
+          AND (expires_at IS NULL OR expires_at>${this.now()})
+        RETURNING grant_id AS grantId`),
+        ...this.limitScopes(sql`SELECT sub FROM oauth_connections WHERE ${owned}`, 'grant'),
+      ]),
+    )
+    return Boolean(updated)
   }
 
   async disconnect(ownerId: UserId, grantId: string) {

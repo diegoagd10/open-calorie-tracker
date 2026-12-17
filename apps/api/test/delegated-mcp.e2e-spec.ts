@@ -222,6 +222,7 @@ it.each([
   {
     mode: 'append',
     scopes: ['meals:read', 'meals:append'],
+    tools: ['get_meals', 'get_food_entry', 'log_food'],
     tool: 'log_food',
     input: { name: 'Toast', quantity: 1, servingSize: 'slice', calories: 70 },
     type: 'food',
@@ -229,13 +230,14 @@ it.each([
   {
     mode: 'granular',
     scopes: ['mcp:log_water'],
+    tools: ['log_water'],
     tool: 'log_water',
     input: { amount: 8 },
     type: 'water',
   },
 ] as const)(
   'allows $tool with a Never grant until Grok Bot disconnects',
-  async ({ mode, scopes, tool, input, type }) => {
+  async ({ mode, scopes, tools, tool, input, type }) => {
     const { fixture, connect, http, call, revoke, post, app } = await start(mode)
     const client = {
       client_id: 'grok-bot',
@@ -249,7 +251,7 @@ it.each([
       'never',
     )
     expect(await app.get(OAuthAccess).list(fixture.owner)).toMatchObject({
-      connections: [{ client: 'Grok Bot', expiresAt: null, scopes }],
+      connections: [{ client: 'Grok Bot', expiresAt: null, tools, offline: false }],
     })
     const result = await call(token, tool, {
       ...input,

@@ -68,7 +68,11 @@ export class GrantLifecycle {
     await this.sweep()
   }
 
-  async limitTokens({ sub, expiresAt }: Connection, rotatedDigest?: string) {
+  async limitTokens(
+    { sub, expiresAt }: Connection,
+    source: 'grant' | 'token',
+    rotatedDigest?: string,
+  ) {
     const updates =
       expiresAt === null
         ? []
@@ -87,6 +91,7 @@ export class GrantLifecycle {
     }
     await this.db.batch([
       this.db.run(sql`DELETE FROM issuer_session WHERE userId=${sub}`),
+      ...this.store.limitScopes(sql`${sub}`, source),
       ...updates,
     ])
   }

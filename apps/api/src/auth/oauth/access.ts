@@ -1,5 +1,5 @@
-import { Injectable, type OnModuleInit } from '@nestjs/common'
-import type { ConnectionSettings } from '@open-calorie-tracker/shared'
+import { ConflictException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common'
+import type { ConnectionSettings, McpOperation } from '@open-calorie-tracker/shared'
 import type { IssuerConfig } from '../../config/oauth.js'
 import { Database } from '../../db/database.js'
 import type { OAuthActor, WebActor } from '../policy/actors.js'
@@ -75,8 +75,19 @@ export class OAuthAccess implements OnModuleInit {
   async list(owner: WebActor): Promise<ConnectionSettings> {
     return {
       enabled: Boolean(this.runtime.active),
+      editable: this.editable(),
       connections: await this.grants.store.list(owner.userId),
     }
+  }
+
+  private editable() {
+    return this.runtime.active?.config.mode === 'granular'
+  }
+
+  async update(owner: WebActor, grantId: string, tools: readonly McpOperation[]) {
+    if (!this.editable()) throw new ConflictException('This server does not allow tool changes')
+    if (!(await this.grants.store.update(owner.userId, grantId, tools)))
+      throw new NotFoundException()
   }
 
   async disconnect(owner: WebActor, grantId: string) {

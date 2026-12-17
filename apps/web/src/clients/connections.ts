@@ -7,3 +7,6 @@ export const fetchConnections = (token: string) =>
 
 export const disconnect = (token: string, grantId: string) =>
   send('DELETE', `${CONNECTIONS}/${encodeURIComponent(grantId)}`, { headers: bearer(token) })
+
+export const updateTools = (token: string, grantId: string, body: unknown) =>
+  send('PATCH', `${CONNECTIONS}/${encodeURIComponent(grantId)}`, { body, headers: bearer(token) })
