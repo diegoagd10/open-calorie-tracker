@@ -278,21 +278,27 @@ describe('private OAuth grant service', () => {
     expect(await service.access.resolve(next.access_token)).toBeNull()
   })
 
-  it('keeps the grant when a refresh mismatch response crosses the deadline', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    const start = Math.ceil(Date.now() / 1000) * 1000
-    vi.setSystemTime(start)
-    const { actor, token, next } = await rotate()
-    vi.setSystemTime(start + 29_950)
-    const handle = service.issuer.handler.bind(service.issuer)
-    vi.spyOn(service.issuer, 'handler').mockImplementationOnce(async (request) => {
-      const response = await handle(request)
-      vi.setSystemTime(start + 30_050)
-      return response
-    })
-    await rejected(await service.renew(claude, token, 'meals:read'))
-    expect(await service.access.resolve(next.access_token)).toEqual(actor)
-  })
+  it.each(['request', 'response'])(
+    'matches the issuer when a refresh mismatch %s crosses the deadline',
+    async (delayed) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      const start = Math.ceil(Date.now() / 1000) * 1000
+      vi.setSystemTime(start)
+      const { actor, token, next } = await rotate()
+      vi.setSystemTime(start + 29_950)
+      const handle = service.issuer.handler.bind(service.issuer)
+      vi.spyOn(service.issuer, 'handler').mockImplementationOnce(async (request) => {
+        if (delayed === 'request') vi.setSystemTime(start + 30_050)
+        const response = await handle(request)
+        if (delayed === 'response') vi.setSystemTime(start + 30_050)
+        return response
+      })
+      await rejected(await service.renew(claude, token, 'meals:read'))
+      const active = delayed === 'response'
+      expect(await service.access.resolve(next.access_token)).toEqual(active ? actor : null)
+      expect((await service.access.list(service.owner)).connections).toHaveLength(active ? 1 : 0)
+    },
+  )
 
   it('keeps a dated refresh token when the connection never expires', async () => {
     const pair = await issued(
