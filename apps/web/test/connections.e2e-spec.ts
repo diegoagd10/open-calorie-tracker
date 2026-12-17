@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { type Client, createClient } from '@libsql/client'
 import {
   connectionChangesSchema,
+  connectionSettingsSchema,
   MCP_OPERATIONS,
   MCP_PERMISSIONS,
   type McpOperation,
@@ -71,7 +72,15 @@ const changeGrant = async (ownerId: UserId, grantId: string, body: unknown): Pro
 
 const grantOf = (url: string) => new URL(url).pathname.split('/').at(-1) ?? ''
 
-const settingsServer = async (page: Page, ownerId: UserId, editable = true) => {
+type Hop = { before?: number; after?: number; lose?: boolean }
+type Traffic = { plan: Hop[]; served: number }
+
+const settingsServer = async (
+  page: Page,
+  ownerId: UserId,
+  editable = true,
+  traffic: Traffic = { plan: [], served: 0 },
+) => {
   await page.route('**/api/connections/tools', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     const response = await route.fetch()
@@ -82,12 +91,18 @@ const settingsServer = async (page: Page, ownerId: UserId, editable = true) => {
   await page.route('**/api/connections/*', async (route) => {
     const request = route.request()
     if (request.method() !== 'PATCH') return route.fallback()
+    const { before = 0, after = 0, lose = false } = traffic.plan.shift() ?? {}
+    await sleep(before)
     const reply = queue.then(() =>
       changeGrant(ownerId, grantOf(request.url()), request.postDataJSON()),
     )
     queue = reply.catch(() => {})
-    await route.fulfill(await reply)
+    const result = await reply
+    await sleep(after)
+    await (lose ? route.abort('failed') : route.fulfill(result)).catch(() => {})
+    traffic.served += 1
   })
+  return traffic
 }
 
 const fixture = async (mobile = false, editable = true) => {
@@ -101,7 +116,8 @@ const fixture = async (mobile = false, editable = true) => {
   })
   const ownerId = userIdSchema.parse(record?.id)
   const store = new ConnectionStore(database)
-  if (editable) await settingsServer(page, ownerId)
+  const traffic: Traffic = { plan: [], served: 0 }
+  if (editable) await settingsServer(page, ownerId, true, traffic)
   const approve = async (
     name: 'Claude' | 'ChatGPT',
     scopes = name === 'Claude' ? CLAUDE_SCOPES : CHATGPT_SCOPES,
@@ -133,7 +149,16 @@ const fixture = async (mobile = false, editable = true) => {
     })
     return bodies
   }
-  return { page, ownerId, section, approve, open, dialog, confirm, matrix, cell, preset, patches }
+  const tab = async (target: Page) => {
+    const matrix = target
+      .getByRole('region', { name: 'Connected apps' })
+      .getByRole('table', { name: 'Claude tool access' })
+    await target.goto(url)
+    await matrix.waitFor()
+    return (name: string) => matrix.getByRole('checkbox', { name, exact: true })
+  }
+  const controls = { section, approve, open, dialog, confirm, matrix, cell, preset, patches }
+  return { page, ownerId, traffic, tab, ...controls }
 }
 
 it.each([false, true])(
@@ -445,4 +470,194 @@ it('#12 does not ask the owner to choose tools when the server does not allow ch
   const text = await textOf(section)
   expect(text).toContain('Review which apps can access your account.')
   expect(text).not.toContain('Choose which tools each app can use.')
+})
+
+const settles = { timeout: 10_000, interval: 100 }
+
+it('second review #3 a switch turned on then off ends off', async () => {
+  const { page, matrix, cell, approve, traffic } = await fixture()
+  const claude = await approve('Claude', scopesOf(['get_meals']))
+  await page.goto(url)
+  await matrix.waitFor()
+  traffic.plan.push({ before: 1200 })
+  await cell('Water: Delete').click()
+  await cell('Water: Delete').click()
+  await expect.poll(() => traffic.served, settles).toBe(2)
+  expect({ server: await claude.granted(), page: await checked(cell('Water: Delete')) }).toEqual({
+    server: scopesOf(['get_meals']),
+    page: 'off',
+  })
+})
+
+it('second review #3 choosing Everything then Read only ends read only', async () => {
+  const { page, matrix, preset, approve, traffic } = await fixture()
+  const claude = await approve('Claude', scopesOf(['get_meals']))
+  await page.goto(url)
+  await matrix.waitFor()
+  traffic.plan.push({ before: 1200 })
+  await preset('Everything').click()
+  await preset('Read only').click()
+  await expect.poll(() => traffic.served, settles).toBe(2)
+  expect({
+    server: await claude.granted(),
+    readOnly: await preset('Read only').getAttribute('aria-pressed'),
+  }).toEqual({ server: scopesOf(VIEW_TOOLS), readOnly: 'true' })
+})
+
+it('second review #4 replies arriving out of order leave the switches equal to the server', async () => {
+  const { page, matrix, cell, approve, traffic } = await fixture()
+  const claude = await approve('Claude', scopesOf(['get_meals', 'log_water']))
+  await page.goto(url)
+  await matrix.waitFor()
+  traffic.plan.push({ after: 1200 })
+  await cell('Water: Log').click()
+  await cell('Water: Delete').click()
+  await expect.poll(() => traffic.served, settles).toBe(2)
+  await sleep(300)
+  expect({ server: await claude.granted(), page: await checked(cell('Water: Delete')) }).toEqual({
+    server: scopesOf(['get_meals', 'delete_water_entry']),
+    page: 'on',
+  })
+})
+
+it('second review #5 reloading while a change is on its way shows what the server ends with', async () => {
+  const { page, matrix, cell, approve, traffic } = await fixture()
+  const claude = await approve('Claude', scopesOf(['get_meals', 'delete_water_entry']))
+  await page.goto(url)
+  await matrix.waitFor()
+  traffic.plan.push({ before: 1500 })
+  await cell('Water: Delete').click()
+  await page.reload()
+  await matrix.waitFor()
+  await expect.poll(() => traffic.served, settles).toBeGreaterThan(0)
+  await expect
+    .poll(async () => [await claude.granted(), await checked(cell('Water: Delete'))], settles)
+    .toEqual([scopesOf(['get_meals']), 'off'])
+})
+
+it('second review #5 reloading right after each click, over 100 ms of latency, shows what the server ends with', async () => {
+  const { page, matrix, cell, approve, traffic } = await fixture()
+  const claude = await approve('Claude', scopesOf(['get_meals']))
+  await page.goto(url)
+  await matrix.waitFor()
+  const differs: number[] = []
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const served = traffic.served
+    traffic.plan.push({ before: 100 })
+    await cell('Water: Delete').click()
+    await page.reload()
+    await matrix.waitFor()
+    await expect.poll(() => traffic.served, settles).toBeGreaterThan(served)
+    const same = async () =>
+      (await claude.granted())?.includes('mcp:delete_water_entry') ===
+      ((await checked(cell('Water: Delete'))) === 'on')
+    await expect
+      .poll(same, { timeout: 1_500, interval: 100 })
+      .toBe(true)
+      .catch(() => differs.push(attempt))
+    await page.goto(url)
+    await matrix.waitFor()
+  }
+  expect(differs).toEqual([])
+}, 120_000)
+
+it('second review #6 a saved change whose reply is lost is not reported as failed', async () => {
+  const { page, section, matrix, cell, approve, traffic } = await fixture()
+  const claude = await approve('Claude', scopesOf(['get_meals']))
+  await page.goto(url)
+  await matrix.waitFor()
+  traffic.plan.push({ lose: true })
+  await cell('Water: Delete').click()
+  await expect.poll(() => traffic.served, settles).toBe(1)
+  await sleep(1_000)
+  expect({
+    server: await claude.granted(),
+    page: await checked(cell('Water: Delete')),
+    alerts: await alertIn(section).allInnerTexts(),
+  }).toEqual({ server: scopesOf(['get_meals', 'delete_water_entry']), page: 'on', alerts: [] })
+})
+
+it('second review #6 following the advice after a lost reply keeps the change', async () => {
+  const { page, section, matrix, cell, approve, traffic } = await fixture()
+  const claude = await approve('Claude', scopesOf(['get_meals']))
+  await page.goto(url)
+  await matrix.waitFor()
+  traffic.plan.push({ lose: true })
+  const reloaded = page.waitForResponse(
+    (response) => response.url().endsWith('/api/connections/tools'),
+    { timeout: 10_000 },
+  )
+  await cell('Water: Delete').click()
+  await reloaded
+  await expect.poll(() => checked(cell('Water: Delete')), eventually).toBe('on')
+  if ((await alertIn(section).count()) > 0) await cell('Water: Delete').click()
+  await expect.poll(() => traffic.served, settles).toBeGreaterThan(0)
+  await sleep(500)
+  expect(await claude.granted()).toStrictEqual(scopesOf(['get_meals', 'delete_water_entry']))
+})
+
+it('second review #7 a tab that regains focus shows current access', async () => {
+  const { page, ownerId, cell, approve, tab } = await fixture()
+  const claude = await approve('Claude', scopesOf(['get_meals', 'delete_water_entry']))
+  await tab(page)
+  const other = await page.context().newPage()
+  await settingsServer(other, ownerId)
+  const otherCell = await tab(other)
+  await otherCell('Water: Delete').click()
+  await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(['get_meals']))
+  await page.bringToFront()
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('focus'))
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(() => checked(cell('Water: Delete')), eventually).toBe('off')
+})
+
+it('second review #9 a tab loaded before the deploy still lists the connections', async () => {
+  const { page, matrix, approve } = await fixture()
+  await approve('Claude')
+  await page.goto(url)
+  await matrix.waitFor()
+  const { status, json } = await page.evaluate(async () => {
+    const response = await fetch('/api/connections', { cache: 'no-store' })
+    return { status: response.status, json: (await response.json().catch(() => null)) as unknown }
+  })
+  expect(status).toBe(200)
+  expect(connectionSettingsSchema.parse(json).connections).toMatchObject([
+    { client: 'Claude', scopes: CLAUDE_SCOPES },
+  ])
+})
+
+it('second review #10 a change refused because the app reconnected says so', async () => {
+  const { page, section, matrix, cell, approve } = await fixture()
+  const tools = scopesOf(['get_meals', 'delete_water_entry'])
+  await approve('Claude', tools)
+  await page.goto(url)
+  await matrix.waitFor()
+  const reconnected = await approve('Claude', tools)
+  await cell('Water: Delete').click()
+  await expect
+    .poll(() => alertIn(section).allInnerTexts(), eventually)
+    .toEqual(['Claude reconnected. Showing its current access.'])
+  expect(await reconnected.granted()).toStrictEqual(tools)
+  await expect.poll(() => checked(cell('Water: Delete')), eventually).toBe('on')
+})
+
+it('second review control: presets from a stale tab set every tool', async () => {
+  const { page, ownerId, approve, tab } = await fixture()
+  const claude = await approve('Claude', scopesOf(['get_meals']))
+  await tab(page)
+  const presetIn = (target: Page, name: string) =>
+    target
+      .getByRole('region', { name: 'Connected apps' })
+      .getByRole('button', { name, exact: true })
+  await presetIn(page, 'Read only').click()
+  await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(VIEW_TOOLS))
+  const other = await page.context().newPage()
+  await settingsServer(other, ownerId)
+  await tab(other)
+  await presetIn(other, 'Everything').click()
+  await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(MCP_OPERATIONS))
+  await presetIn(page, 'Read only').click()
+  await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(VIEW_TOOLS))
 })

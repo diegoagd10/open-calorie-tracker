@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MCP_SCOPES, type McpOperation } from '@open-calorie-tracker/shared'
+import { MCP_OPERATIONS, MCP_SCOPES, type McpOperation } from '@open-calorie-tracker/shared'
 import request from 'supertest'
 import { expect, it, onTestFinished, vi } from 'vite-plus/test'
 import { z } from 'zod'
@@ -61,7 +61,14 @@ const open = async (fixture: Fixture) => {
   }
   const connected = async () =>
     ((await list()) as { connections: unknown[] }).connections.length === 1
-  return { ...service, http, owner, list, grantId, edit, tools, refresh, connected }
+  const shown = async () => {
+    const response = await withBearer(http.get(url + '/tools'), owner).expect(200)
+    return (response.body as { connections: { tools: McpOperation[] }[] }).connections[0]?.tools
+  }
+  const patch = async (changes: Changes) =>
+    (await withBearer(http.patch(`${url}/${await grantId()}`), owner).send({ changes })).status
+  const helpers = { http, owner, list, grantId, edit, tools, refresh, connected, shown, patch }
+  return { ...service, ...helpers }
 }
 
 const start = async (scopes: string[], mode: IssuerConfig['mode'] = 'granular') => {
@@ -217,4 +224,128 @@ it('#9 the connections list still parses in the previously deployed web build', 
   expect(parsed.data?.connections).toMatchObject([
     { client: 'Claude', scopes: ['mcp:get_meals', 'mcp:log_water', 'offline_access'] },
   ])
+})
+
+const outcome = async (response: Response) =>
+  response.ok ? 'issued' : ((await response.json()) as { error: string }).error
+
+const turnOffDuringRefresh = (service: Awaited<ReturnType<typeof start>>, changes: Changes) => {
+  const introspect = service.reader.introspect.bind(service.reader)
+  vi.spyOn(service.reader, 'introspect').mockImplementationOnce(async (token) => {
+    const claims = await introspect(token)
+    await service.edit(changes)
+    return claims
+  })
+}
+
+it('second review #1 a retry with another scope right after a refresh during a change keeps the app connected', async () => {
+  const service = await start(['mcp:get_meals', 'mcp:log_water', 'offline_access'])
+  const { first, renew, refresh, connected } = service
+  turnOffDuringRefresh(service, { log_water: false })
+  await renew(claude, refresh(first), 'mcp:log_water offline_access')
+  const retried = await renew(claude, refresh(first), 'mcp:get_meals offline_access')
+  expect({ reply: await outcome(retried), connected: await connected() }).toEqual({
+    reply: 'issued',
+    connected: true,
+  })
+})
+
+it('second review #1 restoring a tool after a refresh during its removal keeps the app connected', async () => {
+  const service = await start(['mcp:get_meals', 'mcp:log_water', 'offline_access'])
+  const { first, renew, refresh, edit, connected } = service
+  const narrowed = await issued(await renew(claude, refresh(first), 'mcp:log_water offline_access'))
+  turnOffDuringRefresh(service, { log_water: false })
+  const during = await renew(claude, refresh(narrowed))
+  const held = during.ok ? await issued(during) : narrowed
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  vi.setSystemTime(Date.now() + 31_000)
+  await edit({ log_water: true })
+  const next = await renew(claude, refresh(held))
+  expect({ reply: await outcome(next), connected: await connected() }).toEqual({
+    reply: 'issued',
+    connected: true,
+  })
+})
+
+it('second review #2 Settings shows the tools of a client that echoes the announced scope', async () => {
+  const { first, renew, refresh, patch, shown, tools } = await start([
+    'mcp:get_meals',
+    'offline_access',
+  ])
+  const renewed = await issued(await renew(claude, refresh(first), first.scope))
+  expect(await patch({ log_water: true })).toBe(200)
+  expect(await patch({ get_meals: false })).toBe(200)
+  expect(await shown()).toEqual(['log_water'])
+  expect(await tools(renewed.access_token)).toEqual(await shown())
+})
+
+it('second review #2 Settings shows the tools of a client that narrowed its own scope', async () => {
+  const { first, renew, refresh, patch, shown, tools } = await start([
+    'mcp:get_meals',
+    'mcp:get_weight_history',
+    'offline_access',
+  ])
+  const narrowed = await issued(await renew(claude, refresh(first), 'mcp:get_meals offline_access'))
+  expect(await patch({ get_weight_history: false })).toBe(200)
+  expect(await patch({ get_weight_history: true })).toBe(200)
+  expect(await tools(narrowed.access_token)).toEqual(await shown())
+})
+
+it('second review #2 an app connected before tool switches gets the tools the owner turns on', async () => {
+  const fixture = await grantFixture(await temporary(), 'append')
+  const legacy = await open(fixture)
+  const scopes = ['meals:read', 'meals:append', 'offline_access']
+  const first = await issued(await legacy.exchange(await legacy.approve(claude, scopes)))
+  await legacy.app.close()
+  if (!fixture.config.oauth) throw new Error('Expected OAuth')
+  fixture.config.oauth.mode = 'granular'
+  const { patch, shown, tools } = await open(fixture)
+  expect(await patch({ log_water: true })).toBe(200)
+  expect(await tools(first.access_token)).toContain('log_water')
+  expect(await tools(first.access_token)).toEqual(await shown())
+})
+
+it('second review #8 a legacy client can echo the scope a refresh announced after an owner edit', async () => {
+  const fixture = await grantFixture(await temporary(), 'append')
+  const legacy = await open(fixture)
+  const scope = 'meals:read meals:append offline_access'
+  const first = await issued(await legacy.exchange(await legacy.approve(claude, scope.split(' '))))
+  await legacy.app.close()
+  if (!fixture.config.oauth) throw new Error('Expected OAuth')
+  fixture.config.oauth.mode = 'granular'
+  const { renew, refresh, edit, connected } = await open(fixture)
+  await edit({ get_food_entry: false })
+  const rotated = await issued(await renew(claude, refresh(first), scope))
+  const echoed = await renew(claude, refresh(rotated), rotated.scope)
+  expect({ reply: await outcome(echoed), connected: await connected() }).toEqual({
+    reply: 'issued',
+    connected: true,
+  })
+})
+
+it('second review control: each tool alone reaches the same token and survives a refresh', async () => {
+  const { first, renew, refresh, patch, shown, tools } = await start([
+    'mcp:get_meals',
+    'mcp:log_water',
+    'mcp:delete_water_entry',
+    'offline_access',
+  ])
+  let pair = first
+  for (const tool of MCP_OPERATIONS) {
+    const only = Object.fromEntries(MCP_OPERATIONS.map((other) => [other, other === tool]))
+    expect(await patch(only)).toBe(200)
+    expect(await tools(pair.access_token)).toEqual([tool])
+    pair = await issued(await renew(claude, refresh(pair)))
+    expect(await tools(pair.access_token)).toEqual([tool])
+    expect(await shown()).toEqual([tool])
+  }
+})
+
+it('second review control: simultaneous changes to different tools all survive', async () => {
+  const { first, patch, tools } = await start(['mcp:get_meals', 'offline_access'])
+  const replies = await Promise.all(MCP_OPERATIONS.slice(1).map((tool) => patch({ [tool]: true })))
+  expect(replies).toEqual(replies.map(() => 200))
+  expect(await tools(first.access_token)).toEqual(MCP_OPERATIONS.toSorted())
 })
