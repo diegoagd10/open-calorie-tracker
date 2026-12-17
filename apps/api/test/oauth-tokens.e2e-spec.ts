@@ -63,6 +63,7 @@ describe('private OAuth grant service', () => {
     service = await fixture.open()
   })
   afterEach(async () => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
     await service.app.close()
     await rm(dir, { recursive: true, force: true })
@@ -231,6 +232,66 @@ describe('private OAuth grant service', () => {
     const next = await open()
     await rejected(await service.renew(claude, token))
     expect(await service.access.resolve(next.pair.access_token)).toEqual(next.actor)
+  })
+
+  const rotate = async () => {
+    const { actor, pair } = await open()
+    const token = pair.refresh_token
+    if (!token) throw new Error('Expected offline access')
+    const next = await issued(await service.renew(claude, token))
+    return { actor, token, next }
+  }
+
+  it('allows a refresh retry for 30 full seconds without extending the deadline', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const start = Math.ceil(Date.now() / 1000) * 1000 + 850
+    vi.setSystemTime(start)
+    const { actor, token, next } = await rotate()
+    await reopen()
+    vi.setSystemTime(start + 29_999)
+    const retry = await service.renew(claude, token)
+    expect(retry.status).toBe(200)
+    expect((await issued(retry)).access_token === next.access_token).toBe(true)
+    expect(await service.access.resolve(next.access_token)).toEqual(actor)
+    vi.setSystemTime(start + 30_000)
+    await rejected(await service.renew(claude, token))
+    expect(await service.access.resolve(next.access_token)).toBeNull()
+  })
+
+  it('keeps a refresh retry valid after a temporary reader failure', async () => {
+    const { actor, token, next } = await rotate()
+    vi.spyOn(service.reader, 'introspect').mockRejectedValueOnce(new ServiceUnavailableException())
+    await rejected(await service.renew(claude, token), 'temporarily_unavailable', 503)
+    const retry = await service.renew(claude, token)
+    expect(retry.status).toBe(200)
+    expect((await issued(retry)).access_token === next.access_token).toBe(true)
+    expect(await service.access.resolve(next.access_token)).toEqual(actor)
+  })
+
+  it('closes a spent refresh grant on invalid scope only after grace', async () => {
+    const { actor, token, next } = await rotate()
+    const mismatch = () => service.renew(claude, token, 'meals:append')
+    await rejected(await mismatch(), 'invalid_scope')
+    expect(await service.access.resolve(next.access_token)).toEqual(actor)
+    await service.endGrace()
+    await rejected(await mismatch(), 'invalid_scope')
+    expect(await service.access.resolve(next.access_token)).toBeNull()
+  })
+
+  it('keeps the grant when a refresh mismatch response crosses the deadline', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const start = Math.ceil(Date.now() / 1000) * 1000
+    vi.setSystemTime(start)
+    const { actor, token, next } = await rotate()
+    vi.setSystemTime(start + 29_950)
+    const handle = service.issuer.handler.bind(service.issuer)
+    vi.spyOn(service.issuer, 'handler').mockImplementationOnce(async (request) => {
+      const response = await handle(request)
+      vi.setSystemTime(start + 30_050)
+      return response
+    })
+    await rejected(await service.renew(claude, token, 'meals:read'))
+    expect(await service.access.resolve(next.access_token)).toEqual(actor)
   })
 
   it('keeps a dated refresh token when the connection never expires', async () => {

@@ -22,7 +22,7 @@ const initialize = rpc('initialize', {
   protocolVersion: protocol,
 })
 const day = { date: '2026-10-26', timeZone: 'America/New_York' }
-const start = async (mode: 'read' | 'append' = 'append') => {
+const start = async (mode: 'read' | 'append' | 'granular' = 'append') => {
   const dir = await mkdtemp(join(tmpdir(), 'oct-meals-'))
   onTestFinished(() => rm(dir, { recursive: true, force: true }))
   const fixture = await oauthHttpFixture('file:' + join(dir, 'private.db'), mode)
@@ -217,6 +217,54 @@ it('requests only read access in read mode and withholds unavailable writes', as
   expect(denied.status).toBe(403)
   expect(denied.headers['www-authenticate']).toContain('insufficient_scope')
 })
+
+it.each([
+  {
+    mode: 'append',
+    scopes: ['meals:read', 'meals:append'],
+    tool: 'log_food',
+    input: { name: 'Toast', quantity: 1, servingSize: 'slice', calories: 70 },
+    type: 'food',
+  },
+  {
+    mode: 'granular',
+    scopes: ['mcp:log_water'],
+    tool: 'log_water',
+    input: { amount: 8 },
+    type: 'water',
+  },
+] as const)(
+  'allows $tool with a Never grant until Grok Bot disconnects',
+  async ({ mode, scopes, tool, input, type }) => {
+    const { fixture, connect, http, call, revoke, post, app } = await start(mode)
+    const client = {
+      client_id: 'grok-bot',
+      redirect_uris: ['https://www.cursor.com/agents/mcp/oauth/callback'],
+    } as const
+    const { access_token: token } = await connect(
+      client,
+      fixture.credentials,
+      scopes,
+      scopes,
+      'never',
+    )
+    expect(await app.get(OAuthAccess).list(fixture.owner)).toMatchObject({
+      connections: [{ client: 'Grok Bot', expiresAt: null, scopes }],
+    })
+    const result = await call(token, tool, {
+      ...input,
+      loggedAt: '2026-10-26T13:00:00Z',
+      requestId: randomUUID(),
+    })
+    expect(result.structuredContent).toMatchObject({ type, ...input })
+    const login = await http.post('/v1/login').send(fixture.credentials).expect(200)
+    const owner = 'Bearer ' + z.object({ accessToken: z.string() }).parse(login.body).accessToken
+    const diary = await http.get('/v1/daily-log').query(day).set('Authorization', owner).expect(200)
+    expect(diary.body).toMatchObject({ entries: [{ type, ...input }] })
+    expect((await revoke(client, token)).status).toBe(200)
+    expect((await post(rpc('tools/list'), token)).status).toBe(401)
+  },
+)
 
 it.each([claude, chatgpt])(
   'logs one food entry per intent with explicit append approval for $client_name',
