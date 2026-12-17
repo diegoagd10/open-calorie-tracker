@@ -19,7 +19,7 @@ Run `.claude/skills/formal-verify-oauth/check.ts` from the repository root after
 The model considers one owner and one client, two approvals and one rotation per approval. A single reply may be delayed. A second approval can be exchanged during that delay. The file database survives a restart. The model tracks subjects by approval sequence, without credentials.
 
 - **Approve** uses OCT consent and stores the expected revision. **ExpireCode** advances a pending approval to its deadline in the fixture. **RejectCode** and **RepeatCode** present an expired, stale or spent code.
-- **Exchange** redeems an S256 code with the private issuer. The SQLite write advances the revision only when it matches. **Rotate** asks for a fresh pair. **RepeatRefresh** submits the original token again.
+- **Exchange** redeems an S256 code with the private issuer. The SQLite write advances the revision only when it matches. **Rotate** asks for a fresh pair and opens a short replay window. **RepeatRefresh** submits the original token again. Inside that window the issuer returns the stored pair and the grant stays. **ExpireGrace** ends the window; a later **RepeatRefresh** retires the grant.
 - **Disconnect** uses the authenticated owner and grant ID. **Restart** reopens the same database. If a reply is in flight, the original request stays alive until its answer is checked.
 - **Deliver** releases a paused introspection result. The caller must check current authorization between receiving that result and returning tokens. Every state compares the pending reply, active grant, approval count and revision.
 

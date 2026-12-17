@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { sql } from 'drizzle-orm'
+import { apiKeyExpiresAt } from '@open-calorie-tracker/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { Database } from '../../../db/database.js'
 import { seedUser } from '../../../db/seed.js'
@@ -293,6 +294,32 @@ describe('durable connection lifetimes on two SQLite connections', () => {
       ...candidate,
       revision: 1,
     })
+  })
+
+  it('records 90 days, one calendar year, and a connection that never expires', async () => {
+    const choose = async (lifetime: '90d' | '1y' | 'never', at = now) => {
+      now = at
+      const { nonce } = await request()
+      await first.consumeIntent(nonce)
+      const sub = randomUUID()
+      expect(
+        await second.approve({ nonce, ownerId: owner, sub, scopes: read, lifetime }),
+      ).toBeTruthy()
+      return first.activate(primary, sub)
+    }
+    const ninety = await choose('90d')
+    expect(ninety?.expiresAt).toBe(now + 90 * 24 * 60 * 60 * 1000)
+    const leap = Date.UTC(2024, 1, 29, 12, 34, 56, 789)
+    const year = await choose('1y', leap)
+    expect(year?.expiresAt).toBe(apiKeyExpiresAt('1y', new Date(leap))?.getTime())
+    const forever = await choose('never', leap)
+    expect(forever?.expiresAt).toBeNull()
+    now = Date.UTC(2036, 0, 1)
+    expect(await second.current(primary, forever?.sub ?? '')).toEqual(forever)
+    await first.expire()
+    expect(await second.list(owner)).toEqual([
+      expect.objectContaining({ grantId: forever?.grantId, expiresAt: null }),
+    ])
   })
 
   it.each(

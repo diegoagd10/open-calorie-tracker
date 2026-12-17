@@ -4,7 +4,7 @@ import type { Database } from '../../../db/database.js'
 import { ConnectionStore, type Connection } from './store.js'
 
 type Subject = { sub: string; clientId: string }
-type BindingRow = Subject & { scopes: string; spent: number }
+type BindingRow = Subject & { scopes: string; spent: number; replayUntil: number | null }
 const now = sql`cast(round(unixepoch('subsec') * 1000) as integer)`
 const batchSize = 100
 const abandonedAfter = 300_000
@@ -17,7 +17,7 @@ const retired = sql`
   LIMIT ${batchSize}`
 
 const binding = (row: BindingRow | undefined) =>
-  row ? { ...row, scopes: row.scopes.split(' ') } : null
+  row ? { ...row, scopes: row.scopes.split(' '), replayUntil: row.replayUntil ?? null } : null
 
 export class GrantLifecycle {
   readonly store: ConnectionStore
@@ -29,11 +29,11 @@ export class GrantLifecycle {
 
   async forCode(digest: string) {
     const [row] = await this.db.all<BindingRow>(sql`
-      SELECT s.sub,p.client_id AS clientId,p.scopes,0 AS spent
+      SELECT s.sub,p.client_id AS clientId,p.scopes,0 AS spent,NULL AS replayUntil
       FROM oauth_subjects s JOIN oauth_pending p ON s.sub=p.sub
       WHERE s.authorization_code_id=${digest} AND p.expires_at>${now}
       UNION ALL
-      SELECT s.sub,c.client_id AS clientId,c.scopes,1 AS spent
+      SELECT s.sub,c.client_id AS clientId,c.scopes,1 AS spent,NULL AS replayUntil
       FROM oauth_subjects s JOIN oauth_connections c ON s.sub=c.sub
       WHERE s.authorization_code_id=${digest}`)
     return binding(row)
@@ -41,10 +41,12 @@ export class GrantLifecycle {
 
   async forRefresh(digest: string) {
     const [row] = await this.db.all<BindingRow>(sql`
-      SELECT c.sub,c.client_id AS clientId,c.scopes,t.revoked IS NOT NULL AS spent
+      SELECT c.sub,c.client_id AS clientId,c.scopes,t.revoked IS NOT NULL AS spent,
+        t.rotationReplayExpiresAt AS replayUntil
       FROM issuer_oauth_refresh_token t JOIN oauth_connections c
         ON c.sub=t.userId AND c.client_id=t.clientId
-      WHERE t.token=${digest} AND c.revoked_at IS NULL AND c.expires_at>${now}`)
+      WHERE t.token=${digest} AND c.revoked_at IS NULL
+        AND (c.expires_at IS NULL OR c.expires_at>${now})`)
     return binding(row)
   }
 
@@ -66,12 +68,18 @@ export class GrantLifecycle {
   }
 
   async limitTokens({ sub, expiresAt }: Connection) {
+    const shorten =
+      expiresAt === null
+        ? []
+        : [
+            this.db.run(sql`UPDATE issuer_oauth_access_token SET expiresAt=${expiresAt}
+        WHERE userId=${sub} AND expiresAt>${expiresAt}`),
+            this.db.run(sql`UPDATE issuer_oauth_refresh_token SET expiresAt=${expiresAt}
+        WHERE userId=${sub} AND expiresAt>${expiresAt}`),
+          ]
     await this.db.batch([
       this.db.run(sql`DELETE FROM issuer_session WHERE userId=${sub}`),
-      this.db.run(sql`UPDATE issuer_oauth_access_token SET expiresAt=${expiresAt}
-        WHERE userId=${sub} AND expiresAt>${expiresAt}`),
-      this.db.run(sql`UPDATE issuer_oauth_refresh_token SET expiresAt=${expiresAt}
-        WHERE userId=${sub} AND expiresAt>${expiresAt}`),
+      ...shorten,
     ])
   }
 

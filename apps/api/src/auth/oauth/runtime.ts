@@ -23,9 +23,10 @@ export class OAuthRuntime implements OnModuleInit {
   async onModuleInit() {
     const { oauth } = this.config
     if (!oauth) return
-    const { createIssuer } = await import('./issuer.js')
+    const { createIssuer, ensureGrokBot } = await import('./issuer.js')
     const { issuerReader } = await import('./reader.js')
     const issuer = createIssuer(this.database, oauth)
+    await ensureGrokBot(issuer, oauth.origin + '/mcp')
     const reader = issuerReader(issuer, oauth)
     await reader.verify(this.database)
     this.current = { config: oauth, issuer, reader }

@@ -91,6 +91,7 @@ export const oauthHttpFixture = async (url: string, mode: IssuerConfig['mode'] =
         .type('form')
         .send({
           decision: 'allow',
+          lifetime: '30d',
           csrf,
           ...owner,
           ...Object.fromEntries(

@@ -106,6 +106,7 @@ describe('private OAuth grant service', () => {
         await service.renew(client, next.refresh_token, 'meals:read meals:append offline_access'),
         'invalid_scope',
       )
+      await service.endGrace()
       await rejected(await service.renew(client, pair.refresh_token))
       expect(await service.access.resolve(next.access_token)).toBeNull()
       await rejected(await service.renew(client, next.refresh_token))
@@ -209,22 +210,47 @@ describe('private OAuth grant service', () => {
     expect(await service.counts()).toEqual(empty)
   })
 
-  it('invalidates concurrent refreshes and leaves a later reconnection intact', async () => {
-    const { pair } = await open()
+  it('replays a refresh inside the grace window and closes the grant after it', async () => {
+    const { actor, pair } = await open()
     const { refresh_token: token } = pair
     if (!token) throw new Error('Expected offline access')
+    const first = await issued(await service.renew(claude, token))
+    const replayed = await issued(await service.renew(claude, token))
+    expect(replayed.access_token).toBe(first.access_token)
+    expect(await service.access.resolve(first.access_token)).toEqual(actor)
+    await rejected(await service.renew(claude, token, 'meals:read'))
+    expect(await service.access.resolve(first.access_token)).toEqual(actor)
     const outcomes = await Promise.all([service.renew(claude, token), service.renew(claude, token)])
-    expect(outcomes.every((r) => r.status === 200 || r.status === 400)).toBe(true)
-    expect(outcomes.filter((r) => r.status === 200).length).toBeLessThanOrEqual(1)
-    for (const response of outcomes) {
-      if (!response.ok) await rejected(response)
-      else expect(await service.access.resolve((await issued(response)).access_token)).toBeNull()
-    }
+    expect(outcomes.map((response) => response.status)).toEqual([200, 200])
+    expect(await service.access.resolve(first.access_token)).toEqual(actor)
+    await service.endGrace()
+    await rejected(await service.renew(claude, token))
+    expect(await service.access.resolve(first.access_token)).toBeNull()
     expect(await service.counts()).toEqual(empty)
     await reopen()
     const next = await open()
     await rejected(await service.renew(claude, token))
     expect(await service.access.resolve(next.pair.access_token)).toEqual(next.actor)
+  })
+
+  it('keeps a dated refresh token when the connection never expires', async () => {
+    const pair = await issued(
+      await service.exchange(
+        await service.approve(claude, ['meals:read', 'offline_access'], 'never'),
+      ),
+    )
+    const grant = await service.database.db.get<{ expiresAt: number | null }>(
+      sql`SELECT expires_at AS expiresAt FROM oauth_connections WHERE revoked_at IS NULL`,
+    )
+    const refresh = await service.database.db.get<{ expiresAt: number | null }>(
+      sql`SELECT expiresAt FROM issuer_oauth_refresh_token`,
+    )
+    expect(grant?.expiresAt).toBeNull()
+    expect(refresh?.expiresAt).toBeGreaterThan(Date.now())
+    expect(await service.access.resolve(pair.access_token)).toMatchObject({
+      kind: 'oauth',
+      userId: service.owner.userId,
+    })
   })
 
   it('discards an exchange response that became stale during final introspection', async () => {

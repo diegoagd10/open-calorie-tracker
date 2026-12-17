@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common'
+import { API_KEY_EXPIRES_IN, type ApiKeyExpiresIn } from '@open-calorie-tracker/shared'
 import type { Request, Response } from 'express'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
@@ -48,6 +49,8 @@ export const readDecision = (
   const decision = params.get('decision')
   if (decision === 'deny') return { accept: false } as const
   if (decision !== 'allow') return invalid()
+  const lifetime = params.get('lifetime') ?? ''
+  if (!(API_KEY_EXPIRES_IN as readonly string[]).includes(lifetime)) return invalid()
   const scopes = requested.includes('meals:read') ? ['meals:read'] : []
   for (const [name, value] of params) {
     if (name.startsWith('mcp:') && value === 'yes') scopes.push(name)
@@ -59,5 +62,6 @@ export const readDecision = (
     username: params.get('username') ?? '',
     password: params.get('password') ?? '',
     scopes,
+    lifetime: lifetime as ApiKeyExpiresIn,
   } as const
 }

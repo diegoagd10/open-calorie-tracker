@@ -24,7 +24,7 @@ export const resourceMetadata = (config: PublicConfig) => ({
 
 export const authorizationMetadata = (config: PublicConfig) => {
   const issuer = config.origin + '/api/auth'
-  const methods = profiles.map((client) => client.method)
+  const methods = [...new Set(profiles.map((client) => client.method))]
   return {
     issuer,
     authorization_endpoint: issuer + '/oauth2/authorize',

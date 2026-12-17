@@ -131,8 +131,10 @@ export function ConnectionsSection() {
                   {connection.scopes.includes('offline_access') && ' · Offline access'}
                 </p>
                 <p className="text-xs text-muted">
-                  Connected {formatDate(connection.approvedAt)} · Expires{' '}
-                  {formatDate(connection.expiresAt)}
+                  Connected {formatDate(connection.approvedAt)} ·{' '}
+                  {connection.expiresAt === null
+                    ? 'Never expires'
+                    : `Expires ${formatDate(connection.expiresAt)}`}
                 </p>
               </div>
               <button

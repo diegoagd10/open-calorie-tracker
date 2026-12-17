@@ -130,10 +130,12 @@ export class OAuthTokens {
     if (binding && binding.clientId !== input.client_id) return invalid()
     const response = await request(active, 'token', body)
     const data: unknown = await response.json()
+    const replay = Boolean(binding && this.replaying(binding))
     if (!response.ok) {
       const error = oauthError.safeParse(data)
       if (!error.success) return unavailable()
-      if (binding?.spent && error.data.error === 'invalid_grant') await this.grants.close(binding)
+      if (binding?.spent && !replay && error.data.error === 'invalid_grant')
+        await this.grants.close(binding)
       return failure(error.data.error, response.status)
     }
     if (!binding) return invalid()
@@ -142,7 +144,7 @@ export class OAuthTokens {
     try {
       if (
         !issued.success ||
-        binding.spent ||
+        (binding.spent && !replay) ||
         (issued.data.refresh_token && !binding.scopes.includes('offline_access'))
       )
         return invalid()
@@ -162,8 +164,14 @@ export class OAuthTokens {
       accepted = true
       return { pair, connection }
     } finally {
-      if (!accepted) await this.grants.close(binding)
+      if (!accepted && !replay) await this.grants.close(binding)
     }
+  }
+
+  private replaying(binding: { spent: number; replayUntil: number | null }) {
+    return (
+      Boolean(binding.spent) && binding.replayUntil !== null && binding.replayUntil > Date.now()
+    )
   }
 
   private async deliver(active: ActiveIssuer, { pair, connection }: Pending) {
@@ -179,7 +187,8 @@ export class OAuthTokens {
         !delegatedActor(active.config, current, claims, now)
       )
         return invalid()
-      const remaining = Math.floor((current.expiresAt - now) / 1000)
+      const remaining =
+        current.expiresAt === null ? pair.expires_in : Math.floor((current.expiresAt - now) / 1000)
       if (remaining <= 0) return invalid()
       sent = true
       return Response.json(
