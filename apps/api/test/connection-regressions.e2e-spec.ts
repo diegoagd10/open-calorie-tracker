@@ -63,7 +63,9 @@ const open = async (fixture: Fixture) => {
     ((await list()) as { connections: unknown[] }).connections.length === 1
   const shown = async () => {
     const response = await withBearer(http.get(url + '/tools'), owner).expect(200)
-    return (response.body as { connections: { tools: McpOperation[] }[] }).connections[0]?.tools
+    return (
+      response.body as { connections: { tools: McpOperation[] }[] }
+    ).connections[0]?.tools.toSorted()
   }
   const patch = async (changes: Changes) =>
     (await withBearer(http.patch(`${url}/${await grantId()}`), owner).send({ changes })).status
@@ -85,26 +87,28 @@ const latch = () => {
   return { opened, release }
 }
 
-it.each<[IssuerConfig['mode'], string[], string, string[]]>([
+it.each<[IssuerConfig['mode'], string[], string, string, string[]]>([
   [
     'granular',
     ['mcp:get_meals', 'mcp:log_water', 'offline_access'],
     'mcp:get_meals offline_access',
-    ['get_meals'],
+    'mcp:get_meals mcp:log_water offline_access',
+    ['get_meals', 'log_water'],
   ],
   [
     'append',
     ['meals:read', 'meals:append', 'offline_access'],
     'meals:read offline_access',
+    'meals:read offline_access',
     ['get_food_entry', 'get_meals'],
   ],
 ])(
-  '#1 a narrowed refresh stays narrowed after the next refresh (%s)',
-  async (mode, scopes, narrow, kept) => {
+  '#1 a refresh that asks for fewer tools keeps what Settings grants in granular mode and stays narrowed otherwise (%s)',
+  async (mode, scopes, narrow, announced, kept) => {
     const { first, renew, refresh, tools } = await start(scopes, mode)
     const narrowed = await issued(await renew(claude, refresh(first), narrow))
     const next = await issued(await renew(claude, refresh(narrowed)))
-    expect(next.scope).toBe(narrow)
+    expect(next.scope).toBe(announced)
     expect(await tools(next.access_token)).toEqual(kept)
     expect(await tools(narrowed.access_token)).toEqual(kept)
   },
@@ -150,20 +154,18 @@ it('#3 a retry inside the grace window after a change during rotation returns th
   expect(await tools(rotated.access_token)).toEqual(['get_meals'])
 })
 
-it('#4 a refresh that asks only for offline access is refused and keeps the app connected', async () => {
+it('#4 a refresh that asks only for offline access gets the granted tools and keeps the app connected', async () => {
   const { first, renew, refresh, tools, connected } = await start([
     'mcp:get_meals',
     'offline_access',
   ])
-  const refused = await renew(claude, refresh(first), 'offline_access')
-  expect(refused.status).toBe(400)
-  expect(await refused.json()).toMatchObject({ error: 'invalid_scope' })
-  expect(await connected()).toBe(true)
-  const renewed = await issued(await renew(claude, refresh(first)))
+  const renewed = await issued(await renew(claude, refresh(first), 'offline_access'))
+  expect(renewed.scope).toBe('mcp:get_meals offline_access')
   expect(await tools(renewed.access_token)).toEqual(['get_meals'])
+  expect(await connected()).toBe(true)
 })
 
-it('#4 a refresh whose requested tools the owner turns off meanwhile is refused and keeps the app connected', async () => {
+it('#4 a refresh whose requested tools the owner turns off meanwhile gets the remaining tools and keeps the app connected', async () => {
   const service = await start(['mcp:get_meals', 'mcp:log_water', 'offline_access'])
   const { first, renew, refresh, edit, tools, connected, reader } = service
   const narrowed = await issued(await renew(claude, refresh(first), 'mcp:log_water offline_access'))
@@ -173,11 +175,10 @@ it('#4 a refresh whose requested tools the owner turns off meanwhile is refused 
     await edit({ log_water: false })
     return claims
   })
-  const refused = await renew(claude, refresh(narrowed))
-  expect(refused.status).toBe(400)
-  expect(await refused.json()).toMatchObject({ error: 'invalid_scope' })
+  const renewed = await issued(await renew(claude, refresh(narrowed)))
+  expect(renewed.scope).toBe('mcp:get_meals offline_access')
+  expect(await tools(renewed.access_token)).toEqual(['get_meals'])
   expect(await connected()).toBe(true)
-  expect(await tools(first.access_token)).toEqual(['get_meals'])
 })
 
 it('#7 a delayed refresh reply announces only the tools the owner still allows', async () => {
@@ -201,7 +202,7 @@ it('#7 a delayed refresh reply announces only the tools the owner still allows',
   expect(await tools(renewed.access_token)).toEqual(['get_meals'])
 })
 
-it('#8 a legacy client keeps refreshing with its original scope after the owner edits its tools', async () => {
+it('#8 a legacy client keeps refreshing with its original scope and gets the tools the owner turns on', async () => {
   const fixture = await grantFixture(await temporary(), 'append')
   const legacy = await open(fixture)
   const scope = 'meals:read meals:append offline_access'
@@ -214,7 +215,12 @@ it('#8 a legacy client keeps refreshing with its original scope after the owner 
   const renewed = await renew(claude, refresh(first), scope)
   expect(renewed.status).toBe(200)
   const body = (await renewed.json()) as { access_token: string }
-  expect(await tools(body.access_token)).toEqual(['get_food_entry', 'get_meals', 'log_food'])
+  expect(await tools(body.access_token)).toEqual([
+    'get_daily_log',
+    'get_food_entry',
+    'get_meals',
+    'log_food',
+  ])
 })
 
 it('#9 the connections list still parses in the previously deployed web build', async () => {

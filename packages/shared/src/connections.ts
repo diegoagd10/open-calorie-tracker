@@ -39,9 +39,20 @@ export const connectionChangesSchema = z.strictObject({
 
 export const connectionToolsSchema = z.strictObject({ tools: mcpOperationsSchema })
 
+export const waitingChangesSchema = z.array(
+  z.strictObject({
+    id: z.uuidv4(),
+    grantId: grant.grantId,
+    client: grant.client,
+    changes: connectionChangesSchema.shape.changes,
+    at: z.number(),
+  }),
+)
+
 export type ConnectionSettings = z.infer<typeof connectionSettingsSchema>
 export type ConnectionSummary = z.infer<typeof connectionSummarySchema>
 export type ConnectionAccess = z.infer<typeof connectionAccessSchema>
 export type ConnectionAccessSettings = z.infer<typeof connectionAccessSettingsSchema>
 export type ConnectionChanges = z.infer<typeof connectionChangesSchema>['changes']
 export type ConnectionTools = z.infer<typeof connectionToolsSchema>
+export type WaitingChange = z.infer<typeof waitingChangesSchema>[number]

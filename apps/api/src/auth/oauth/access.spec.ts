@@ -96,7 +96,7 @@ it('requires a known client, an explicit grant and the server mode for each perm
   }
 })
 
-it('grants a token the tools in both its own scope and the owner’s current grant', () => {
+it('grants a granular token the owner’s current tools whatever its own scope', () => {
   const catalog = [...MCP_SCOPES, 'offline_access']
   const legacy = ['meals:read', 'meals:append', 'offline_access']
   expect(effectivePermissions('granular', catalog, ['mcp:get_meals', 'offline_access'])).toEqual([
@@ -104,10 +104,16 @@ it('grants a token the tools in both its own scope and the owner’s current gra
   ])
   expect(effectivePermissions('granular', legacy, ['mcp:get_meals', 'mcp:get_daily_log'])).toEqual([
     'mcp:get_meals',
+    'mcp:get_daily_log',
   ])
   expect(effectivePermissions('granular', legacy, legacy)).toEqual(['meals:read', 'meals:append'])
-  expect(effectivePermissions('granular', ['mcp:log_water'], ['mcp:get_meals'])).toBeNull()
-  expect(effectivePermissions('granular', ['offline_access'], catalog)).toBeNull()
+  expect(effectivePermissions('granular', ['mcp:log_water'], ['mcp:get_meals'])).toEqual([
+    'mcp:get_meals',
+  ])
+  expect(effectivePermissions('granular', ['offline_access'], catalog)).toEqual(MCP_SCOPES)
+  expect(effectivePermissions('granular', ['mcp:get_meals', 'mcp:get_meals'], catalog)).toBeNull()
+  expect(effectivePermissions('granular', ['food-entries:write'], catalog)).toBeNull()
+  expect(effectivePermissions('granular', catalog, ['offline_access'])).toBeNull()
   expect(effectivePermissions('append', catalog.concat('meals:read'), legacy)).toEqual([
     'meals:read',
   ])

@@ -11,8 +11,10 @@ import {
   MCP_PERMISSIONS,
   type McpAction,
   type McpOperation,
+  type WaitingChange as Waiting,
+  waitingChangesSchema,
 } from '@open-calorie-tracker/shared'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Alert } from '@/components/alert'
 import { DANGER_BUTTON, DialogHeader, SECONDARY_BUTTON } from '@/components/dialog-parts'
 import { Modal } from '@/components/modal'
@@ -22,42 +24,145 @@ import { formatDate } from './api-keys/format'
 import { Section, SECONDARY_BUTTON as ACTION } from './section'
 
 const CONNECTIONS = '/api/connections'
+const WAITING = 'oct.connections.waiting'
+const REPLAY_FOR = 30_000
 
-let clock = 0
-const tick = () => ++clock
+const stored = (): Waiting[] => {
+  try {
+    const parsed = waitingChangesSchema.safeParse(
+      JSON.parse(sessionStorage.getItem(WAITING) ?? '[]'),
+    )
+    return parsed.success ? parsed.data.filter(({ at }) => at > Date.now() - REPLAY_FOR) : []
+  } catch {
+    return []
+  }
+}
 
-type Loaded = ConnectionAccessSettings & { at: number }
+const fetchList = async (): Promise<ConnectionAccessSettings | 'failed' | 'unauthorized'> => {
+  try {
+    const response = await fetch(`${CONNECTIONS}/tools`, { cache: 'no-store' })
+    if (response.status === 401) {
+      logInAgain()
+      return 'unauthorized'
+    }
+    const parsed = response.ok && connectionAccessSettingsSchema.safeParse(await response.json())
+    return parsed && parsed.success ? parsed.data : 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
+const withTools = (
+  list: ConnectionAccessSettings | 'failed' | undefined,
+  grantId: string,
+  tools: McpOperation[],
+) =>
+  list && list !== 'failed'
+    ? {
+        ...list,
+        connections: list.connections.map((connection) =>
+          connection.grantId === grantId ? { ...connection, tools } : connection,
+        ),
+      }
+    : list
 
 const useConnections = () => {
-  const [result, setResult] = useState<Loaded | 'failed'>()
-  const [revision, setRevision] = useState(0)
+  const [list, setList] = useState<ConnectionAccessSettings | 'failed'>()
+  const [waiting, setWaiting] = useState<Waiting[]>([])
+  const [notice, setNotice] = useState<string>()
+  const queue = useRef<Waiting[]>([])
+  const tasks = useRef(Promise.resolve())
+  const started = useRef(false)
+
+  const run = (task: () => Promise<unknown>) => {
+    tasks.current = tasks.current.then(task).then(
+      () => {},
+      () => {},
+    )
+  }
+  const keep = (items: Waiting[]) => {
+    queue.current = items
+    setWaiting(items)
+  }
+  const remember = (items: Waiting[]) => sessionStorage.setItem(WAITING, JSON.stringify(items))
+  const confirm = (done: (item: Waiting) => boolean) =>
+    remember(stored().filter((item) => !done(item)))
+  const refresh = async () => {
+    const result = await fetchList()
+    if (result !== 'unauthorized') setList(result)
+    return result
+  }
+
+  const send = async (item: Waiting) => {
+    if (!queue.current.includes(item)) return
+    const url = `${CONNECTIONS}/${item.grantId}`
+    const body = { changes: item.changes }
+    const { outcome, response } = await sendRequest('PATCH', url, body, { keepalive: true })
+    const parsed =
+      response && connectionToolsSchema.safeParse(await response.json().catch(() => null))
+    const sameGrant = ({ grantId }: Waiting) => grantId === item.grantId
+    const done = outcome === 'gone' ? sameGrant : ({ id }: Waiting) => id === item.id
+    if (parsed?.success || outcome === 'unauthorized') {
+      keep(queue.current.filter((other) => !done(other)))
+      confirm(done)
+      if (parsed?.success) setList((current) => withTools(current, item.grantId, parsed.data.tools))
+      return
+    }
+    const result = await refresh()
+    keep(queue.current.filter((other) => !done(other)))
+    if (typeof result !== 'object') return
+    confirm(done)
+    if (outcome === 'gone') {
+      if (result.connections.some(({ client }) => client === item.client))
+        setNotice(`${item.client} reconnected. Showing its current access.`)
+      return
+    }
+    const now = result.connections.find(({ grantId }) => grantId === item.grantId)
+    const asked = Object.entries(item.changes) as [McpOperation, boolean][]
+    if (now && asked.some(([tool, on]) => now.tools.includes(tool) !== on))
+      setNotice(`Couldn’t update ${item.client}’s access. Try again.`)
+  }
 
   useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    const load = async () => {
-      const at = tick()
-      try {
-        const response = await fetch(`${CONNECTIONS}/tools`, { cache: 'no-store', signal })
-        if (signal.aborted) return
-        if (response.status === 401) return logInAgain()
-        const parsed =
-          response.ok && connectionAccessSettingsSchema.safeParse(await response.json())
-        if (!signal.aborted) setResult(parsed && parsed.success ? { ...parsed.data, at } : 'failed')
-      } catch {
-        if (!signal.aborted) setResult('failed')
-      }
-    }
-    void load()
-    return () => controller.abort()
-  }, [revision])
+    if (started.current) return
+    started.current = true
+    run(async () => {
+      const result = await refresh()
+      if (typeof result !== 'object') return
+      const live = ({ grantId }: Waiting) =>
+        result.connections.some((connection) => connection.grantId === grantId)
+      confirm((item) => !live(item))
+      const replay = stored()
+      keep([...replay, ...queue.current])
+      replay.forEach((item) => run(() => send(item)))
+    })
+  })
 
-  const reload = () => setRevision((value) => value + 1)
+  useEffect(() => {
+    const reloadIdle = () => {
+      if (document.visibilityState === 'visible' && queue.current.length === 0) run(refresh)
+    }
+    window.addEventListener('focus', reloadIdle)
+    document.addEventListener('visibilitychange', reloadIdle)
+    return () => {
+      window.removeEventListener('focus', reloadIdle)
+      document.removeEventListener('visibilitychange', reloadIdle)
+    }
+  })
+
+  const change = ({ grantId, client }: ConnectionAccess, changes: ConnectionChanges) => {
+    const item = { id: crypto.randomUUID(), grantId, client, changes, at: Date.now() }
+    keep([...queue.current, item])
+    remember([...stored(), item])
+    setNotice(undefined)
+    run(() => send(item))
+  }
+  const reload = () => run(refresh)
   const retry = () => {
-    setResult(undefined)
+    setList(undefined)
     reload()
   }
-  return { result, reload, retry }
+  return { list, waiting, notice, change, reload, retry }
 }
 
 type DialogProps = {
@@ -126,36 +231,10 @@ const PRESETS: { label: string; tools: McpOperation[] }[] = [
 const sameTools = (a: readonly McpOperation[], b: readonly McpOperation[]) =>
   a.length === b.length && a.every((tool) => b.includes(tool))
 
-type Pending = { id: number; changes: ConnectionChanges }
-
-const withChanges = (tools: readonly McpOperation[], pending: readonly Pending[]) =>
+const withChanges = (tools: readonly McpOperation[], waiting: readonly Waiting[]) =>
   MCP_OPERATIONS.filter((tool) =>
-    pending.reduce((on, { changes }) => changes[tool] ?? on, tools.includes(tool)),
+    waiting.reduce((on, { changes }) => changes[tool] ?? on, tools.includes(tool)),
   )
-
-const useTools = (connection: ConnectionAccess, loadedAt: number, reload: () => void) => {
-  const [saved, setSaved] = useState<{ tools: McpOperation[]; at: number }>()
-  const [pending, setPending] = useState<Pending[]>([])
-  const [failed, setFailed] = useState(false)
-  const server = saved && saved.at > loadedAt ? saved.tools : connection.tools
-
-  const change = async (changes: ConnectionChanges) => {
-    const id = tick()
-    setPending((list) => [...list, { id, changes }])
-    setFailed(false)
-    const url = `${CONNECTIONS}/${connection.grantId}`
-    const { outcome, response } = await sendRequest('PATCH', url, { changes }, { keepalive: true })
-    const parsed =
-      response && connectionToolsSchema.safeParse(await response.json().catch(() => null))
-    const at = tick()
-    setPending((list) => list.filter((item) => item.id !== id))
-    if (parsed?.success) return setSaved({ tools: parsed.data.tools, at })
-    if (outcome === 'unauthorized') return
-    if (outcome !== 'gone') setFailed(true)
-    reload()
-  }
-  return { tools: withChanges(server, pending), failed, change }
-}
 
 const SWITCH_TRACK =
   'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-line-strong transition peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:opacity-60'
@@ -199,15 +278,18 @@ const PRESET =
 
 type ConnectionProps = {
   connection: ConnectionAccess
-  loadedAt: number
+  waiting: readonly Waiting[]
   editable: boolean
   onDisconnect: () => void
-  reload: () => void
+  change: (changes: ConnectionChanges) => void
 }
 
-function Connection({ connection, loadedAt, editable, onDisconnect, reload }: ConnectionProps) {
+function Connection({ connection, waiting, editable, onDisconnect, change }: ConnectionProps) {
   const { client } = connection
-  const { tools, failed, change } = useTools(connection, loadedAt, reload)
+  const tools = withChanges(
+    connection.tools,
+    waiting.filter(({ grantId }) => grantId === connection.grantId),
+  )
   const noteId = useId()
   const lastTool = tools.length === 1 ? tools[0] : undefined
   const preset = (chosen: readonly McpOperation[]) =>
@@ -242,14 +324,13 @@ function Connection({ connection, loadedAt, editable, onDisconnect, reload }: Co
               type="button"
               aria-pressed={sameTools(tools, chosen)}
               className={PRESET}
-              onClick={() => void change(preset(chosen))}
+              onClick={() => change(preset(chosen))}
             >
               {label}
             </button>
           ))}
         </div>
       )}
-      {failed && <Alert>Couldn’t update {client}’s access. Try again.</Alert>}
       <table className="w-full table-fixed text-sm">
         <caption className="sr-only">{client} tool access</caption>
         <thead>
@@ -285,7 +366,7 @@ function Connection({ connection, loadedAt, editable, onDisconnect, reload }: Co
                       locked={editable && tool === lastTool}
                       readOnly={!editable}
                       noteId={noteId}
-                      onToggle={() => void change({ [tool]: !tools.includes(tool) })}
+                      onToggle={() => change({ [tool]: !tools.includes(tool) })}
                     />
                   )}
                 </td>
@@ -308,7 +389,7 @@ function Connection({ connection, loadedAt, editable, onDisconnect, reload }: Co
   )
 }
 
-const describe = (result: Loaded | 'failed') => {
+const describe = (result: ConnectionAccessSettings | 'failed') => {
   if (result !== 'failed' && !result.enabled)
     return 'Access is paused on this server. You can still disconnect apps.'
   return result !== 'failed' && result.editable
@@ -317,13 +398,18 @@ const describe = (result: Loaded | 'failed') => {
 }
 
 export function ConnectionsSection() {
-  const { result, reload, retry } = useConnections()
+  const { list: result, waiting, notice, change, reload, retry } = useConnections()
   const [selected, setSelected] = useState<ConnectionAccess>()
   if (!result || (result !== 'failed' && !result.enabled && result.connections.length === 0))
     return null
 
   return (
     <Section id="connections" title="Connected apps" description={describe(result)}>
+      {notice && (
+        <div className="px-4 pt-4 sm:px-5">
+          <Alert>{notice}</Alert>
+        </div>
+      )}
       {result === 'failed' ? (
         <div className="flex flex-col items-start gap-3 p-4 sm:p-5">
           <Alert>Couldn’t load connected apps.</Alert>
@@ -339,10 +425,10 @@ export function ConnectionsSection() {
             <Connection
               key={connection.grantId}
               connection={connection}
-              loadedAt={result.at}
+              waiting={waiting}
               editable={result.editable}
               onDisconnect={() => setSelected(connection)}
-              reload={reload}
+              change={(changes) => change(connection, changes)}
             />
           ))}
         </ul>

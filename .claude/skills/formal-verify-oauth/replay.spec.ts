@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vite-plus/test'
 import { replayPlan, type Step } from '../../formal-verification/graph.ts'
 import { claude } from '../../../apps/api/test/oauth-clients.js'
 import { grantFixture, issued } from '../../../apps/api/test/oauth-grant.js'
-import { MCP_OPERATIONS, MCP_SCOPES, type McpOperation } from '../../../packages/shared/src/mcp.js'
+import { MCP_OPERATIONS, type McpOperation } from '../../../packages/shared/src/mcp.js'
 
 type Service = Awaited<ReturnType<Awaited<ReturnType<typeof grantFixture>>['open']>>
 const toolSets: McpOperation[][] = [[], ['get_meals', 'log_water'], ['get_meals']]
@@ -196,8 +196,8 @@ const replay = async (path: Step[]) => {
           where: (row, { eq }) => eq(row.userId, sub),
         })),
       ]
-      const catalog = issuedScopes.every(({ scopes }) =>
-        MCP_SCOPES.every((scope) => (JSON.parse(scopes) as string[]).includes(scope)),
+      const asApproved = issuedScopes.every(({ scopes }) =>
+        same(JSON.parse(scopes) as string[], [...scopesOf(1), 'offline_access']),
       )
       expect({
         active,
@@ -207,14 +207,14 @@ const replay = async (path: Step[]) => {
         tools: granted
           ? toolSets.findIndex((_, set) => set > 0 && same(scopesOf(set), granted))
           : 1,
-        ceiling: active ? (issuedScopes.length > 0 && catalog ? 3 : 0) : state['ceiling'],
+        scope: active ? (issuedScopes.length > 0 && asApproved ? 1 : 0) : state['scope'],
       }).toEqual({
         active: state['active'],
         revision: state['revision'],
         proposed: state['proposed'],
         reply: state['reply'],
         tools: state['tools'],
-        ceiling: state['ceiling'],
+        scope: state['scope'],
       })
     }
   } catch (error) {

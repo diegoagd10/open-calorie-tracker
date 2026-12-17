@@ -1,9 +1,9 @@
 {
   "apps/api/drizzle/0013_oauth_connections.sql": "aa3a870b092977d710c2c7a30eb4ab765344947d",
   "apps/api/drizzle/0015_oauth_grant_lifetime.sql": "a8da58332ac4311f3f52094f86fb2b16ee8f0bdd",
-  "apps/api/src/auth/oauth/access.ts": "2f713f7db34c0a88420efebb02b33c860a359ea6",
+  "apps/api/src/auth/oauth/access.ts": "7cddb6213cb0d87b53f2c034668fd5cb36bd874c",
   "apps/api/src/auth/oauth/clients.ts": "d9d08dbe8081feabc59d13b67937c5f7826889d7",
-  "apps/api/src/auth/oauth/connections/lifecycle.ts": "1ceaed6c43b0ced610fcfa7b30e781abdbef34ce",
+  "apps/api/src/auth/oauth/connections/lifecycle.ts": "e20b981cdf3c7576b2fee457c915a30e540b1f61",
   "apps/api/src/auth/oauth/connections/store.ts": "c324a9f020c9a62b1fe1fadd9ddb1111aef21a0f",
   "apps/api/src/auth/oauth/consent/action.ts": "12e219de30fdc8365db88bceb20a21ac17a813dc",
   "apps/api/src/auth/oauth/consent/consent.ts": "1132ee8bcefb39d84179920f101516e6e6a8cb54",
@@ -17,7 +17,7 @@
   "apps/api/src/auth/oauth/runtime.ts": "27cbd9f8b563f7086c0a9ac088f89618339e4af7",
   "apps/api/src/auth/oauth/schema.ts": "e60df2b1f5e1fae423b415bcd08b0690bdf4453d",
   "apps/api/src/auth/oauth/scopes.ts": "ae1b40876f402640182b5ce968a5bc528e100789",
-  "apps/api/src/auth/oauth/tokens.ts": "5f382e05995dbdd4aa5d1d2ba58e8f99cda622a3",
+  "apps/api/src/auth/oauth/tokens.ts": "a4af7cefc9c818203f3c72bf7333408404de98c4",
   "apps/api/src/auth/policy/delegated.ts": "df8e1fb03207f6d8613c35c4f74366487c597c12",
   "packages/shared/src/mcp.ts": "2b09528431267e47bd787803f8770b515290283b"
 }

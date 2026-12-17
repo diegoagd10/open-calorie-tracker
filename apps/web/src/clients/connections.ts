@@ -2,6 +2,9 @@ import { bearer, send } from './http'
 
 const CONNECTIONS = '/v1/settings/connections'
 
+export const fetchConnections = (token: string) =>
+  send('GET', CONNECTIONS, { headers: bearer(token) })
+
 export const fetchAccess = (token: string) =>
   send('GET', `${CONNECTIONS}/tools`, { headers: bearer(token) })
 

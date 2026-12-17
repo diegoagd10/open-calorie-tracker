@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common'
-import { MCP_SCOPES } from '@open-calorie-tracker/shared'
 import { z } from 'zod'
 import { Database } from '../../db/database.js'
 import { type ActiveIssuer, claimPermissions, effectivePermissions, validClaims } from './access.js'
@@ -132,11 +131,15 @@ export class OAuthTokens {
     const replay = Boolean(
       binding?.spent && binding.replayUntil !== null && binding.replayUntil > Date.now(),
     )
-    if (!code && binding && !binding.spent) {
-      const requested = input.scope?.split(' ') ?? binding.tokenScopes
-      if (!effectivePermissions(active.config.mode, requested, binding.scopes))
-        return failure('invalid_scope')
-    }
+    if (!code && active.config.mode === 'granular') body.delete('scope')
+    else if (
+      !code &&
+      binding &&
+      !binding.spent &&
+      input.scope &&
+      !effectivePermissions(active.config.mode, input.scope.split(' '), binding.scopes)
+    )
+      return failure('invalid_scope')
     const response = await request(active, 'token', body)
     const data: unknown = await response.json()
     if (!response.ok) {
@@ -170,11 +173,7 @@ export class OAuthTokens {
         ? await store.activate(binding.clientId, binding.sub)
         : await store.current(binding.clientId, binding.sub)
       if (!connection) return invalid()
-      const ceiling =
-        code && active.config.mode === 'granular'
-          ? [...new Set([...MCP_SCOPES, ...binding.scopes])]
-          : undefined
-      await this.grants.limitTokens(connection, code || replay ? undefined : digest, ceiling)
+      await this.grants.limitTokens(connection, code || replay ? undefined : digest)
       if (code) await this.grants.sweep()
       accepted = true
       return { pair, connection, replay }

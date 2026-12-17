@@ -28,7 +28,7 @@ The public client uses PKCE S256. Reject a different callback, a missing code ch
 
 In `append` mode, reconnect to the same URL. Leave **Log food** unchecked for a read-only test. To add food, reconnect again, review the replacement warning, enable **Log food** and confirm the action in Claude. Check the entry in OCT before trying again.
 
-In `granular` mode you don't need to reconnect. Open **Settings → Connected apps** and turn Claude's tools on or off. Claude gets the change on its next request. A connection made before tool switches existed can only use the tools it was first approved for, so reconnect it once to turn on others.
+In `granular` mode you don't need to reconnect. Open **Settings → Connected apps** and turn Claude's tools on or off. Claude gets the change on its next request. Settings alone decides the tools, so the app can't narrow itself below what Settings allows.
 
 In OCT, open **Settings → Connected apps** and disconnect Claude. Verify access has stopped, then remove the private test connector from Claude. If the host changed or the installation is stale, revoke the previous approval before adding the replacement.
 

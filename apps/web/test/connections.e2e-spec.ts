@@ -425,10 +425,12 @@ it('#6 a change the server saved shows as saved when its reply is lost', async (
     },
     { times: 1 },
   )
+  const reloaded = page.waitForResponse(SEEDED.webUrl + '/api/connections/tools')
   await cell('Water: Log').click()
-  await alertIn(section).waitFor()
+  await reloaded
   expect(await claude.granted()).toContain('mcp:log_water')
   await expect.poll(() => checked(cell('Water: Log')), eventually).toBe('on')
+  expect(await alertIn(section).count()).toBe(0)
 })
 
 it('#10 disconnecting another app keeps a pending change on screen', async () => {

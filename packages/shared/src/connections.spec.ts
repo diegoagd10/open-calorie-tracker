@@ -5,6 +5,7 @@ import {
   connectionChangesSchema,
   connectionSettingsSchema,
   connectionToolsSchema,
+  waitingChangesSchema,
 } from './connections'
 import { MCP_OPERATIONS } from './mcp'
 
@@ -67,5 +68,28 @@ describe('connection settings', () => {
     expect(connectionAccessSchema.safeParse({ ...rest, scopes: ['mcp:get_meals'] }).success).toBe(
       false,
     )
+  })
+})
+
+describe('waitingChangesSchema', () => {
+  const waiting = {
+    id: '0b6f8a1e-2c3d-4e5f-9a8b-7c6d5e4f3a2b',
+    grantId: grant.grantId,
+    client: 'Claude',
+    changes: { log_water: true },
+    at: 1,
+  }
+
+  it('accepts the changes a page has not confirmed yet', () => {
+    expect(waitingChangesSchema.parse([waiting])).toEqual([waiting])
+  })
+
+  it.each([
+    ['no changes', { ...waiting, changes: {} }],
+    ['an unknown client', { ...waiting, client: 'Gemini' }],
+    ['no time', { ...waiting, at: undefined }],
+    ['no id', { ...waiting, id: undefined }],
+  ])('rejects %s', (_name, item) => {
+    expect(waitingChangesSchema.safeParse([item]).success).toBe(false)
   })
 })

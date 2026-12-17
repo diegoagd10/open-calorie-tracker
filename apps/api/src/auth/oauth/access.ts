@@ -42,15 +42,14 @@ export const effectivePermissions = (
 ): Permission[] | null => {
   if (new Set(token).size !== token.length || !token.every((scope) => vocabulary.has(scope)))
     return null
-  const raw = scopePermissions(
-    token.filter((scope) => grant.includes(scope)),
-    mode,
-  )
-  if (mode !== 'granular') return raw
-  const allowed = grantedTools(grant)
-  const tools = grantedTools(token).filter((tool) => allowed.includes(tool))
+  if (mode !== 'granular')
+    return scopePermissions(
+      token.filter((scope) => grant.includes(scope)),
+      mode,
+    )
+  const tools = grantedTools(grant)
   if (tools.length === 0) return null
-  return raw && grantedTools(raw).join() === tools.join() ? raw : tools.map(mcpScope)
+  return scopePermissions(grant, mode) ?? tools.map(mcpScope)
 }
 
 export const claimPermissions = (
