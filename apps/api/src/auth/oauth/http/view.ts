@@ -44,8 +44,8 @@ const operationGroups = (scopes: readonly string[], selected: readonly string[])
   for (const operation of MCP_OPERATIONS) {
     const scope = mcpScope(operation)
     if (!scopes.includes(scope)) continue
-    const { group, label, write } = MCP_PERMISSIONS[operation]
-    const row = option(scope, label, write ? 'Write' : 'Read', selected.includes(scope))
+    const { group, label, action } = MCP_PERMISSIONS[operation]
+    const row = option(scope, label, action === 'view' ? 'Read' : 'Write', selected.includes(scope))
     groups.set(group, (groups.get(group) ?? '') + row)
   }
   return [...groups]

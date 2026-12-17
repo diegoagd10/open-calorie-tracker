@@ -9,7 +9,7 @@ import type { McpActor } from './actors.js'
 
 export type Writer = number | McpActor
 type WriteOperation = {
-  [K in McpOperation]: (typeof MCP_PERMISSIONS)[K]['write'] extends true ? K : never
+  [K in McpOperation]: (typeof MCP_PERMISSIONS)[K]['action'] extends 'view' ? never : K
 }[McpOperation]
 
 export const writeAccess = (actor: Writer, operation: WriteOperation) => {
