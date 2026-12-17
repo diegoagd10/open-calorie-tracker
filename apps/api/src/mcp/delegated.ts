@@ -10,15 +10,14 @@ import type { IssuerConfig } from '../config/oauth.js'
 
 export const oauthDescriptor = (actor: OAuthActor, name: McpOperation) => {
   const securitySchemes = [{ type: 'oauth2', scopes: requiredScopes(actor, name) }]
+  const { action } = MCP_PERMISSIONS[name]
   return {
     securitySchemes,
     _meta: { securitySchemes },
     annotations: {
-      readOnlyHint: !MCP_PERMISSIONS[name].write,
-      destructiveHint:
-        name.startsWith('delete_') || name.startsWith('update_') || name === 'log_weight',
-      idempotentHint:
-        !MCP_PERMISSIONS[name].write || name === 'log_food' || name === 'create_serving_size',
+      readOnlyHint: action === 'view',
+      destructiveHint: action === 'edit' || action === 'delete' || name === 'log_weight',
+      idempotentHint: action === 'view' || name === 'log_food' || name === 'create_serving_size',
       openWorldHint: name === 'get_product',
     },
   }

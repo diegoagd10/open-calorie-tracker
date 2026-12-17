@@ -195,7 +195,6 @@ describe('private OAuth grant service', () => {
       { exp: 0 },
       { iss: 'https://other.invalid' },
       { aud: 'https://other.invalid/mcp' },
-      { scope: 'meals:read meals:append' },
       { scope: 'meals:read food-entries:write' },
       { client_id: chatgpt.client_id },
       { sub: opaque() },
@@ -203,6 +202,8 @@ describe('private OAuth grant service', () => {
       lookup.mockResolvedValueOnce({ ...claims, ...change })
       expect(await service.access.resolve(pair.access_token)).toBeNull()
     }
+    lookup.mockResolvedValueOnce({ ...claims, scope: 'meals:read meals:append' })
+    expect(await service.access.resolve(pair.access_token)).toEqual(actor)
     expect(await service.access.resolve(pair.access_token)).toEqual(actor)
     await service.database.db.run(sql`UPDATE oauth_connections SET expires_at=0`)
     expect(await service.access.resolve(pair.access_token)).toBeNull()

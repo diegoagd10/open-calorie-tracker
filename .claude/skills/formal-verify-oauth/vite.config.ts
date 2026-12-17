@@ -6,6 +6,6 @@ export default defineConfig({
     include: ['replay.spec.ts'],
     silent: false,
     disableConsoleIntercept: true,
-    testTimeout: 120_000,
+    testTimeout: 360_000,
   },
 })

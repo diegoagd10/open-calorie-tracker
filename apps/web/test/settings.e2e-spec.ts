@@ -241,7 +241,7 @@ describe('Settings page (e2e)', () => {
       expect(await settings.title().isVisible()).toBe(true)
       expect(apiRequests.sort()).toEqual([
         'GET /api/api-keys',
-        'GET /api/connections',
+        'GET /api/connections/tools',
         'GET /api/daily-goals',
         'GET /api/profile',
         'GET /api/weight-goal',

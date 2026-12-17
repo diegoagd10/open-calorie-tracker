@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { z } from 'zod'
 import { Database } from '../../db/database.js'
-import { type ActiveIssuer, claimPermissions, delegatedActor } from './access.js'
+import { type ActiveIssuer, claimPermissions, effectivePermissions, validClaims } from './access.js'
 import { clientProfile } from './clients.js'
 import { GrantLifecycle } from './connections/lifecycle.js'
 import type { Connection } from './connections/store.js'
@@ -131,6 +131,15 @@ export class OAuthTokens {
     const replay = Boolean(
       binding?.spent && binding.replayUntil !== null && binding.replayUntil > Date.now(),
     )
+    if (!code && active.config.mode === 'granular') body.delete('scope')
+    else if (
+      !code &&
+      binding &&
+      !binding.spent &&
+      input.scope &&
+      !effectivePermissions(active.config.mode, input.scope.split(' '), binding.scopes)
+    )
+      return failure('invalid_scope')
     const response = await request(active, 'token', body)
     const data: unknown = await response.json()
     if (!response.ok) {
@@ -174,28 +183,28 @@ export class OAuthTokens {
   }
 
   private async deliver(active: ActiveIssuer, { pair, connection, replay }: Pending) {
-    let sent = false
+    let settled = replay
     try {
       const claims = await active.reader.introspect(pair.access_token)
-      if (!claims.active || claims.scope !== pair.scope) return invalid()
+      if (!claims.active) return invalid()
       const current = await this.grants.store.current(connection.clientId, connection.sub)
       const now = Date.now()
-      if (
-        !current ||
-        current.grantId !== connection.grantId ||
-        !delegatedActor(active.config, current, claims, now)
-      )
-        return invalid()
+      if (!current || current.grantId !== connection.grantId) return invalid()
+      if (!validClaims(active.config, current, claims, now)) return invalid()
       const remaining =
         current.expiresAt === null ? pair.expires_in : Math.floor((current.expiresAt - now) / 1000)
       if (remaining <= 0) return invalid()
-      sent = true
+      const token = claims.scope.split(' ')
+      const permissions = effectivePermissions(active.config.mode, token, current.scopes)
+      settled = true
+      if (!permissions) return failure('invalid_scope')
+      const scope = [...permissions, ...token.filter((name) => name === 'offline_access')]
       return Response.json(
-        { ...pair, expires_in: Math.min(pair.expires_in, remaining) },
+        { ...pair, scope: scope.join(' '), expires_in: Math.min(pair.expires_in, remaining) },
         { headers },
       )
     } finally {
-      if (!sent && !replay) await this.grants.close(connection)
+      if (!settled) await this.grants.close(connection)
     }
   }
 

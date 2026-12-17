@@ -28,6 +28,8 @@ The public client uses PKCE S256. Reject a different callback, a missing code ch
 
 In `append` mode, reconnect to the same URL. Leave **Log food** unchecked for a read-only test. To add food, reconnect again, review the replacement warning, enable **Log food** and confirm the action in Claude. Check the entry in OCT before trying again.
 
+In `granular` mode you don't need to reconnect. Open **Settings → Connected apps** and turn Claude's tools on or off. Claude gets the change on its next request. Settings alone decides the tools, so the app can't narrow itself below what Settings allows.
+
 In OCT, open **Settings → Connected apps** and disconnect Claude. Verify access has stopped, then remove the private test connector from Claude. If the host changed or the installation is stale, revoke the previous approval before adding the replacement.
 
 Use the [verification recipe](../.claude/skills/verify-open-calorie-tracker/features/claude.md) for the two-account test and cleanup. See [Claude’s connector instructions](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) for account permissions and menu changes.

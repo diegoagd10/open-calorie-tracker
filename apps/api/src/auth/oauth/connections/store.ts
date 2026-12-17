@@ -2,12 +2,16 @@ import { ServiceUnavailableException } from '@nestjs/common'
 import {
   API_KEY_EXPIRES_IN,
   type ApiKeyExpiresIn,
+  type ConnectionChanges,
   connectionSummarySchema,
+  MCP_OPERATIONS,
+  mcpScope,
 } from '@open-calorie-tracker/shared'
 import { type SQL, sql } from 'drizzle-orm'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Database } from '../../../db/database.js'
 import { type UserId, userIdSchema } from '../../policy/actors.js'
+import { grantedTools } from '../../policy/delegated.js'
 import { clientProfile } from '../clients.js'
 import { scopePermissions } from '../scopes.js'
 
@@ -220,6 +224,27 @@ export class ConnectionStore {
         AND (expires_at IS NULL OR expires_at>${this.now()})
         AND EXISTS (SELECT 1 FROM users WHERE id=owner_id)`)
     return toConnection(row)
+  }
+
+  async change(ownerId: UserId, grantId: string, changes: ConnectionChanges) {
+    const live = sql`owner_id=${ownerId} AND grant_id=${grantId} AND revoked_at IS NULL
+      AND sub IS NOT NULL AND (expires_at IS NULL OR expires_at>${this.now()})`
+    for (;;) {
+      const current = await this.one<{ scopes: string }>(
+        sql`SELECT scopes FROM oauth_connections WHERE ${live}`,
+      )
+      if (!current) return null
+      const scopes = current.scopes.split(' ')
+      const granted = grantedTools(scopes)
+      const tools = MCP_OPERATIONS.filter((tool) => changes[tool] ?? granted.includes(tool))
+      if (tools.length === 0) return tools
+      const offline = scopes.includes('offline_access') ? ['offline_access'] : []
+      const saved = await this.one<{ grantId: string }>(sql`
+        UPDATE oauth_connections SET scopes=${[...tools.map(mcpScope), ...offline].join(' ')}
+        WHERE ${live} AND scopes=${current.scopes}
+        RETURNING grant_id AS grantId`)
+      if (saved) return tools
+    }
   }
 
   async disconnect(ownerId: UserId, grantId: string) {

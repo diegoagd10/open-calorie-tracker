@@ -35,17 +35,24 @@ export const isLegacyOAuth = (actor: McpActor) =>
 export const requiredScopes = (actor: OAuthActor, name: McpOperation): Permission[] =>
   isLegacyOAuth(actor) ? (meals[name] ?? []) : [mcpScope(name)]
 
+export const grantedTools = (scopes: readonly string[]) =>
+  MCP_OPERATIONS.filter((name) => {
+    const legacy = meals[name] ?? []
+    return (
+      scopes.includes(mcpScope(name)) ||
+      (legacy.length > 0 && legacy.every((scope) => scopes.includes(scope)))
+    )
+  })
+
 export const operationsFor = (actor: McpActor) => {
   if (actor.kind === 'api-key' && !actor.operations) {
     return (Object.keys(legacyKeys) as McpOperation[]).filter((name) =>
       allowsTool(actor, legacyKeys[name] ?? []),
     )
   }
-  return MCP_OPERATIONS.filter((name) => {
-    if (actor.kind === 'api-key') return actor.operations?.includes(name)
-    const required = requiredScopes(actor, name)
-    return required.length > 0 && required.every((scope) => actor.permissions.includes(scope))
-  })
+  if (actor.kind === 'api-key')
+    return MCP_OPERATIONS.filter((name) => actor.operations?.includes(name))
+  return grantedTools(actor.permissions)
 }
 
 export const resourceChallenge = (origin: string, required: readonly string[]) =>

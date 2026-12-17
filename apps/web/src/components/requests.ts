@@ -6,10 +6,12 @@ export const sendRequest = async (
   method: string,
   url: string,
   body?: unknown,
+  { keepalive = false } = {},
 ): Promise<{ outcome: Outcome; response?: Response }> => {
   try {
     const response = await fetch(url, {
       method,
+      keepalive,
       ...(body === undefined
         ? {}
         : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
