@@ -9,7 +9,7 @@
   "apps/api/src/auth/oauth/consent/consent.ts": "1132ee8bcefb39d84179920f101516e6e6a8cb54",
   "apps/api/src/auth/oauth/consent/request.ts": "cac1a075c8698b3c2f3fd8314b63498d788d4d23",
   "apps/api/src/auth/oauth/http/browser.ts": "1d4540702981f17ad4bb60a1a61e3c44c783a51e",
-  "apps/api/src/auth/oauth/http/router.ts": "7a915eabf4476cc24f09e701439d41d7b6de8da6",
+  "apps/api/src/auth/oauth/http/router.ts": "36c736abc08fe4a3c7b85fd6b790649824ea45bc",
   "apps/api/src/auth/oauth/issuer.ts": "80256a4f227e968394425472eed6c63eae8a443d",
   "apps/api/src/auth/oauth/metadata.ts": "94e609eefc8df0c9facadf17fb4475dbfbde07af",
   "apps/api/src/auth/oauth/mode.ts": "494d6f11e5bc8ba053f852ca819e080f9cbdaf15",

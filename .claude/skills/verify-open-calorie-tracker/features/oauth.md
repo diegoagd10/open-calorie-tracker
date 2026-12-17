@@ -55,4 +55,4 @@ For an authorized HTTPS rehearsal, follow [the deployment procedure](../../../..
 
 - Do not enable connectors on a shared installation for this recipe. The local fixture does not establish compatibility with hosted accounts.
 - Never record credentials, consent submissions or callback URLs. Keep live credentials and the issuer database outside evidence.
-- On the clean consent page the same-origin referrer policy allows a native form to send its exact Origin. Redirects send no referrer.
+- On the clean consent page the same-origin referrer policy allows a native form to send its exact Origin. The form posts only to this server. An allowed or declined decision returns a page that continues to the client and sends no referrer.

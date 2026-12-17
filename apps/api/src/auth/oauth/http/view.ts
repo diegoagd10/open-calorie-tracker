@@ -53,6 +53,20 @@ const operationGroups = (scopes: readonly string[], selected: readonly string[])
     .join('')
 }
 
+export const handoffView = (client: { name: string }, redirect: string) => {
+  const name = escape(client.name)
+  const target = escape(redirect)
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="0;url=${target}">
+<title>Returning to ${name}</title><style>${consentStyle}</style></head>
+<body><main>
+<header><span aria-hidden="true">OC</span>Open Calorie Tracker</header>
+<h1>Returning to ${name}…</h1>
+<p><a href="${target}">Continue to ${name}</a></p>
+</main></body></html>`
+}
+
 export const consentView = (
   { client, scopes }: Intent,
   csrf: string,

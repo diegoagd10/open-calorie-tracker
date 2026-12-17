@@ -9,7 +9,11 @@ The consent page has the clean URL `/connect` and rejects query parameters. Its 
 makes the browser send `Origin: null` when submitting the form. A same-origin policy
 preserves the exact origin check and sends only the clean path to this same server.
 The form rejects absent, opaque and different origins. It also requires the intent cookie
-and matching CSRF value. Redirects and every other response use `no-referrer`.
+and matching CSRF value. The consent form allows only `form-action 'self'`. An accepted
+or declined decision answers 200 from `/connect`, clears the intent cookie, and continues
+to the client with a refresh and a link. That page uses `form-action 'none'` and
+`Referrer-Policy: no-referrer`, so the authorization code is not a form navigation and
+is not sent as a referrer. Redirects and every other response use `no-referrer`.
 Local HTTPS tests verified the simulated client callback received no Referer header.
 
 Each API process limits traffic to 120 requests per IP and 600 requests per client in a
