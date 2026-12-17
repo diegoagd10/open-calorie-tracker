@@ -8,7 +8,7 @@ import { claude } from '../../../apps/api/test/oauth-clients.js'
 import { grantFixture, issued } from '../../../apps/api/test/oauth-grant.js'
 import type { Step } from '../../formal-verification/graph.ts'
 
-export const replayDelegated = async (path: Step[]) => {
+export const replayDelegated = async (path: Step[], lifetime: '30d' | 'never') => {
   const folder = await mkdtemp(join(tmpdir(), 'oct-log-once-'))
   try {
     const fixture = await grantFixture('file:' + join(folder, 'private.db'))
@@ -16,14 +16,14 @@ export const replayDelegated = async (path: Step[]) => {
     try {
       const service = app.get(FoodEntriesService)
       const { query } = database.db
-      const code = await approve(claude, ['meals:read', 'meals:append'])
+      const code = await approve(claude, ['meals:read', 'meals:append'], lifetime)
       const actor = await access.resolve((await issued(await exchange(code))).access_token)
       if (!actor) throw new Error('Expected an active grant')
       const requestId = randomUUID()
       const taken: string[] = []
       for (const { action, state } of path) {
         taken.push(action)
-        const where = 'Delegated: ' + taken.join(', ')
+        const where = 'Delegated (' + lifetime + '): ' + taken.join(', ')
         if (action.startsWith('Append')) {
           const attempt = Number(action.slice('Append'.length))
           const response = service.append(actor, {

@@ -200,8 +200,12 @@ const delegatedSteps = new Set(delegated.flat()).size
 it('checks the grant and logs one delegated food entry across retries', async () => {
   expect(delegatedSteps).toBeGreaterThan(0)
   expect(steps + delegatedSteps).toBe(plan.steps)
-  for (const path of delegated) await replayDelegated(path)
-  console.log(`Replayed ${delegatedSteps} steps of delegated food logging on the API and SQLite`)
+  for (const lifetime of ['30d', 'never'] as const) {
+    for (const path of delegated) await replayDelegated(path, lifetime)
+    console.log(
+      `Replayed ${delegatedSteps} steps of delegated food logging on the API and SQLite (${lifetime})`,
+    )
+  }
 })
 
 const scenarios = KINDS.flatMap((kind) =>
