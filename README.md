@@ -28,6 +28,8 @@ pnpm dev:web                  # http://localhost:3000
 pnpm --filter @open-calorie-tracker/shared dev   # only when editing packages/shared
 ```
 
+Learn [how sign-in and OAuth work](docs/auth.md), then [protect a water entry and add API key access](docs/auth-tutorial.md).
+
 ## Code quality ([Vite+](https://viteplus.dev))
 
 ```bash
