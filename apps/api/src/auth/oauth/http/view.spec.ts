@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { profiles } from '../clients.js'
-import { consentView } from './view.js'
+import { consentView, handoffView } from './view.js'
 
 describe('connection permissions', () => {
   for (const client of profiles) {
@@ -45,6 +45,24 @@ describe('connection permissions', () => {
       expect(page).toContain('Cancel')
     })
   }
+})
+
+it('escapes the handoff callback so the browser keeps the authorization URL', () => {
+  const redirect = `https://client.example/cb?code=a&b&state=x"y'z<w>&iss=https://oct.invalid/api/auth`
+  const page = handoffView({ name: `A<B>&"'` }, redirect)
+  const raw = /<meta http-equiv="refresh" content="0;url=([^"]*)">/.exec(page)?.[1]
+  expect(raw).toBe(
+    'https://client.example/cb?code=a&amp;b&amp;state=x&quot;y&#39;z&lt;w&gt;&amp;iss=https://oct.invalid/api/auth',
+  )
+  expect(page).toContain(`<a href="${raw}">Continue to A&lt;B&gt;&amp;&quot;&#39;</a>`)
+  expect(page).toContain('Returning to A&lt;B&gt;&amp;&quot;&#39;…')
+  expect(page).not.toMatch(/<script|<iframe|<img|<link|<form/)
+  const decoded = raw?.replaceAll(/&(?:amp|lt|gt|quot|#39);/g, (entity) => {
+    const text = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[entity.slice(1, -1)]
+    if (!text) throw new Error('Unexpected HTML entity')
+    return text
+  })
+  expect(decoded).toBe(redirect)
 })
 
 it('asks for each requested operation independently and restores the selection after a failed login', () => {

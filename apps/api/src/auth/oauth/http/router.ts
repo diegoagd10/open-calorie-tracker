@@ -14,7 +14,7 @@ import { OAuthTokens } from '../tokens.js'
 import { clearIntent, csrf, intentNonce, readDecision, setIntent } from './browser.js'
 import { form, parameters } from './parameters.js'
 import { OAuthRateLimit } from './rate-limit.js'
-import { consentView } from './view.js'
+import { consentView, handoffView } from './view.js'
 
 const resource = '/.well-known/oauth-protected-resource'
 const metadata = '/.well-known/oauth-authorization-server/api/auth'
@@ -38,6 +38,14 @@ const fail = (res: Response, status: number, error = 'invalid_request') =>
   res.status(status).json({ error })
 const redirect = (res: Response, location: string) =>
   res.status(303).set('Location', location).end()
+const policy = (formAction: `'self'` | `'none'`) =>
+  `default-src 'none'; style-src ${styleSource}; frame-ancestors 'none'; base-uri 'none'; form-action ${formAction}`
+const handoff = (res: Response, client: { name: string }, location: string) => {
+  res.set('Cache-Control', 'no-store')
+  res.set('Referrer-Policy', 'no-referrer')
+  res.set('Content-Security-Policy', policy(`'none'`))
+  return res.status(200).type('html').send(handoffView(client, location))
+}
 
 export const mountOAuthHttp = (
   app: NestExpressApplication,
@@ -60,10 +68,7 @@ export const mountOAuthHttp = (
     const intent = await consent.inspect(nonce)
     if (status !== 200) setIntent(res, nonce, intent.expiresAt)
     res.set('Referrer-Policy', 'same-origin')
-    res.set(
-      'Content-Security-Policy',
-      `default-src 'none'; style-src ${styleSource}; frame-ancestors 'none'; base-uri 'none'; form-action 'self' ${intent.client.redirectUri}`,
-    )
+    res.set('Content-Security-Policy', policy(`'self'`))
     res
       .status(status)
       .type('html')
@@ -89,7 +94,7 @@ export const mountOAuthHttp = (
         input.accept ? input.lifetime : undefined,
       )
     clearIntent(res)
-    return redirect(res, result.redirect)
+    return handoff(res, client, result.redirect)
   }
 
   const handle = async (req: Request, res: Response, path: string, query: string) => {

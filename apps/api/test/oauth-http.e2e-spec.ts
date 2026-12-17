@@ -31,6 +31,27 @@ const query = () =>
     code_challenge_method: 'S256',
     code_challenge: createHash('sha256').update(key()).digest('base64url'),
   })
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  '#39': "'",
+}
+const decode = (value: string) =>
+  value.replaceAll(/&(?:amp|lt|gt|quot|#39);/g, (entity) => {
+    const text = ENTITIES[entity.slice(1, -1)]
+    if (!text) throw new Error('Unexpected HTML entity')
+    return text
+  })
+const handoff = (html: string) => {
+  const refresh = /<meta http-equiv="refresh" content="0;url=([^"]*)">/.exec(html)?.[1]
+  const link = /<a href="([^"]*)">/.exec(html)?.[1]
+  if (!refresh || refresh !== link) throw new Error('Missing handoff')
+  const target = decode(refresh)
+  return { raw: refresh, target, url: new URL(target) }
+}
+const formAction = (value: unknown) => /form-action ([^;]+)/.exec(String(value))?.[1]
 
 const boot = async (mode = 'append') => {
   const dir = await mkdtemp(join(tmpdir(), 'oct-http-'))
@@ -179,7 +200,11 @@ it('keeps browser confirmation tied to one intention, with clean redirects and n
       .expect(200)
       .expect('Referrer-Policy', 'same-origin')
       .expect('Cache-Control', 'no-store')
-    expect(String(view.headers['content-security-policy'])).toContain("frame-ancestors 'none'")
+    const policy = String(view.headers['content-security-policy'])
+    expect(policy).toContain("frame-ancestors 'none'")
+    expect(formAction(policy)).toBe("'self'")
+    expect(policy.includes(claude.redirect_uris[0])).toBe(false)
+    expect(view.headers['pragma']).toBe('no-cache')
     const csrf = /name="csrf" value="([^"]+)"/.exec(view.text)?.[1]
     if (!csrf) throw new Error('Missing CSRF field')
     expect(view.text.includes('Claude')).toBe(true)
@@ -208,13 +233,35 @@ it('keeps browser confirmation tied to one intention, with clean redirects and n
   await cancel(b.cookie, a.csrf).expect(400)
   await cancel(a.cookie + '; ' + b.cookie, a.csrf).expect(400)
   const response = await cancel(b.cookie, b.csrf)
-    .expect(303)
+    .expect(200)
+    .expect('Content-Type', 'text/html; charset=utf-8')
+    .expect('Cache-Control', 'no-store')
+    .expect('Pragma', 'no-cache')
     .expect('Referrer-Policy', 'no-referrer')
-  const result = new URL(String(response.headers['location']))
-  expect(result.searchParams.get('error')).toBe('access_denied')
-  expect(result.searchParams.get('iss')).toBe(origin + '/api/auth')
-  expect(result.searchParams.get('state') === b.params.get('state')).toBe(true)
-  expect(result.searchParams.has('code')).toBe(false)
+  expect(response.headers['location']).toBeUndefined()
+  expect(formAction(response.headers['content-security-policy'])).toBe("'none'")
+  expect(response.headers['set-cookie']).toEqual([
+    '__Host-oct-connect=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
+  ])
+  const denied = handoff(response.text)
+  const state = b.params.get('state')
+  if (!state) throw new Error('Missing state')
+  expect(denied.raw.includes('&amp;')).toBe(true)
+  expect(response.text.includes('Returning to Claude…')).toBe(true)
+  expect(response.text.includes('>Continue to Claude<')).toBe(true)
+  expect(denied.target).toBe(
+    claude.redirect_uris[0] +
+      '?' +
+      new URLSearchParams({
+        error: 'access_denied',
+        state,
+        iss: origin + '/api/auth',
+      }),
+  )
+  expect(denied.url.searchParams.get('error')).toBe('access_denied')
+  expect(denied.url.searchParams.get('iss')).toBe(origin + '/api/auth')
+  expect(denied.url.searchParams.get('state')).toBe(state)
+  expect(denied.url.searchParams.has('code')).toBe(false)
   await cancel(b.cookie, b.csrf).expect(400)
   const bad = await http
     .post('/connect')
@@ -225,7 +272,63 @@ it('keeps browser confirmation tied to one intention, with clean redirects and n
     .expect(401)
   expect(bad.text.includes(identity.password)).toBe(false)
   expect(bad.text.includes(identity.username)).toBe(false)
+  expect(formAction(bad.headers['content-security-policy'])).toBe("'self'")
+  expect(String(bad.headers['content-security-policy']).includes(claude.redirect_uris[0])).toBe(
+    false,
+  )
   await cancel(a.cookie, a.csrf).expect(400)
+})
+
+it('returns an HTML handoff when the owner allows the connection', async () => {
+  const { http } = await boot()
+  const params = query()
+  const start = await http.get(auth + '?' + params).expect(303)
+  const [cookie] = String(start.headers['set-cookie']).split(';')
+  if (!cookie) throw new Error('Missing intent')
+  const view = await http.get('/connect').set('Cookie', cookie).expect(200)
+  expect(formAction(view.headers['content-security-policy'])).toBe("'self'")
+  expect(String(view.headers['content-security-policy']).includes(claude.redirect_uris[0])).toBe(
+    false,
+  )
+  const csrf = /name="csrf" value="([^"]+)"/.exec(view.text)?.[1]
+  if (!csrf) throw new Error('Missing form')
+  const response = await http
+    .post('/connect')
+    .set('Origin', origin)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ ...identity, decision: 'allow', lifetime: '30d', csrf, offline: 'yes' })
+    .expect(200)
+    .expect('Content-Type', 'text/html; charset=utf-8')
+    .expect('Cache-Control', 'no-store')
+    .expect('Pragma', 'no-cache')
+    .expect('Referrer-Policy', 'no-referrer')
+  expect(response.headers['location']).toBeUndefined()
+  expect(formAction(response.headers['content-security-policy'])).toBe("'none'")
+  expect(response.headers['set-cookie']).toEqual([
+    '__Host-oct-connect=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
+  ])
+  const allowed = handoff(response.text)
+  const state = params.get('state')
+  if (!state) throw new Error('Missing state')
+  const code = allowed.url.searchParams.get('code')
+  if (!code) throw new Error('Missing code')
+  expect(allowed.raw.includes('&amp;state=')).toBe(true)
+  expect(allowed.raw.includes('&amp;iss=')).toBe(true)
+  expect(response.text.includes('Returning to Claude…')).toBe(true)
+  expect(response.text.includes('>Continue to Claude<')).toBe(true)
+  expect(allowed.url.searchParams.get('state')).toBe(state)
+  expect(allowed.url.searchParams.get('iss')).toBe(origin + '/api/auth')
+  expect([...allowed.url.searchParams.keys()].sort()).toEqual(['code', 'iss', 'state'])
+  expect(allowed.target).toBe(allowed.url.href)
+  expect(allowed.url.origin + allowed.url.pathname).toBe(claude.redirect_uris[0])
+  await http
+    .post('/connect')
+    .set('Origin', origin)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ ...identity, decision: 'allow', lifetime: '30d', csrf, offline: 'yes' })
+    .expect(400)
 })
 
 it('resolves the same trusted proxy IP as login without accepting a forged earlier hop', async () => {
@@ -311,6 +414,10 @@ it('requires at least one requested operation and rejects extra permissions', as
   for (const choices of [{}, { offline: 'yes' }]) {
     const empty = await submit(choices).expect(400)
     expect(empty.text).toContain('Select at least one permission')
+    expect(formAction(empty.headers['content-security-policy'])).toBe("'self'")
+    expect(String(empty.headers['content-security-policy']).includes(claude.redirect_uris[0])).toBe(
+      false,
+    )
   }
   await submit({ 'mcp:get_weight_history': 'yes' }).expect(400)
 })
