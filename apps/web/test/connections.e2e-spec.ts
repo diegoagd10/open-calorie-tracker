@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { type Client, createClient } from '@libsql/client'
 import {
   connectionToolsSchema,
   MCP_OPERATIONS,
@@ -18,11 +19,14 @@ import { connectDatabase, signedInPage } from './session'
 
 let browser: Browser
 let database: Database
+let sqlite: Client
 beforeAll(async () => {
   browser = await chromium.launch()
   database = await connectDatabase()
+  sqlite = createClient({ url: `file:${SEEDED.databasePath}`, timeout: 5_000 })
 })
 afterAll(async () => {
+  sqlite.close()
   database.close()
   await browser.close()
 })
@@ -100,7 +104,7 @@ const fixture = async (mobile = false, editable = true) => {
     })
     return bodies
   }
-  return { page, section, approve, open, dialog, confirm, matrix, cell, preset, patches }
+  return { page, ownerId, section, approve, open, dialog, confirm, matrix, cell, preset, patches }
 }
 
 it.each([false, true])(
@@ -304,4 +308,156 @@ it('names only the approved tools, never legacy scopes', async () => {
   expect(await textOf(dialog)).not.toContain('meals')
   await confirm()
   await expect.poll(active, eventually).toBe(false)
+})
+
+type Changes = Partial<Record<McpOperation, boolean>>
+type Reply = { status: number; json?: unknown }
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const changeGrant = async (ownerId: UserId, grantId: string, body: unknown): Promise<Reply> => {
+  const { rows } = await sqlite.execute({
+    sql: `SELECT scopes FROM oauth_connections
+      WHERE owner_id=? AND grant_id=? AND revoked_at IS NULL AND sub IS NOT NULL`,
+    args: [ownerId, grantId],
+  })
+  const stored = rows[0]?.['scopes']
+  if (typeof stored !== 'string') return { status: 404 }
+  const scopes = stored.split(' ')
+  const { tools, changes } = body as { tools?: McpOperation[]; changes?: Changes }
+  const next =
+    tools ?? MCP_OPERATIONS.filter((tool) => changes?.[tool] ?? scopes.includes(mcpScope(tool)))
+  if (next.length === 0) return { status: 409 }
+  const offline = scopes.includes('offline_access') ? ['offline_access'] : []
+  await sqlite.execute({
+    sql: 'UPDATE oauth_connections SET scopes=? WHERE grant_id=?',
+    args: [[...next.map(mcpScope), ...offline].join(' '), grantId],
+  })
+  return tools ? { status: 204 } : { status: 200, json: { tools: next } }
+}
+
+const grantOf = (url: string) => new URL(url).pathname.split('/').at(-1) ?? ''
+
+const settingsServer = async (page: Page, ownerId: UserId, editable = true) => {
+  await page.route(/\/api\/connections(\/tools)?$/, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const response = await route.fetch()
+    const json = { ...((await response.json()) as object), enabled: true, editable }
+    await route.fulfill({ response, json })
+  })
+  let queue: Promise<unknown> = Promise.resolve()
+  await page.route('**/api/connections/*', async (route) => {
+    const request = route.request()
+    if (request.method() !== 'PATCH') return route.fallback()
+    const reply = queue.then(() =>
+      changeGrant(ownerId, grantOf(request.url()), request.postDataJSON()),
+    )
+    queue = reply.catch(() => {})
+    await route.fulfill(await reply)
+  })
+}
+
+const slowChanges = (page: Page, ms: number) =>
+  page.route('**/api/connections/*', async (route) => {
+    if (route.request().method() === 'PATCH') await sleep(ms)
+    await route.fallback()
+  })
+
+it('#2 a stale second tab does not restore a tool the first tab turned off', async () => {
+  const { page, ownerId, matrix, cell, approve } = await fixture(false, false)
+  await settingsServer(page, ownerId)
+  const claude = await approve('Claude', scopesOf(['get_meals', 'delete_water_entry']))
+  await page.goto(url)
+  await matrix.waitFor()
+  const stale = await page.context().newPage()
+  await settingsServer(stale, ownerId)
+  await stale.goto(url)
+  const staleLog = stale
+    .getByRole('table', { name: 'Claude tool access' })
+    .getByRole('checkbox', { name: 'Water: Log', exact: true })
+  await staleLog.waitFor()
+  await cell('Water: Delete').click()
+  await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(['get_meals']))
+  await staleLog.click()
+  await expect.poll(claude.granted, eventually).toContain('mcp:log_water')
+  expect(await claude.granted()).toStrictEqual(scopesOf(['get_meals', 'log_water']))
+})
+
+it('#5 reloading while changes are on their way keeps every change the switches showed', async () => {
+  const { page, ownerId, matrix, cell, approve } = await fixture(false, false)
+  await settingsServer(page, ownerId)
+  const claude = await approve('Claude', scopesOf(['get_meals', 'delete_water_entry']))
+  await slowChanges(page, 1500)
+  await page.goto(url)
+  await matrix.waitFor()
+  await cell('Water: Log').click()
+  await cell('Water: Delete').click()
+  expect(await checked(cell('Water: Delete'))).toBe('off')
+  await page.reload()
+  await matrix.waitFor()
+  await expect
+    .poll(claude.granted, { timeout: 10_000, interval: 100 })
+    .toStrictEqual(scopesOf(['get_meals', 'log_water']))
+})
+
+it('#6 a change the server saved shows as saved when its reply is lost', async () => {
+  const { page, ownerId, section, matrix, cell, approve } = await fixture(false, false)
+  await settingsServer(page, ownerId)
+  const claude = await approve('Claude')
+  await page.goto(url)
+  await matrix.waitFor()
+  await page.route(
+    '**/api/connections/*',
+    async (route) => {
+      const request = route.request()
+      await changeGrant(ownerId, grantOf(request.url()), request.postDataJSON())
+      await route.fulfill({ status: 502 })
+    },
+    { times: 1 },
+  )
+  await cell('Water: Log').click()
+  await alertIn(section).waitFor()
+  expect(await claude.granted()).toContain('mcp:log_water')
+  await expect.poll(() => checked(cell('Water: Log')), eventually).toBe('on')
+})
+
+it('#10 disconnecting another app keeps a pending change on screen', async () => {
+  const { page, ownerId, section, matrix, cell, approve } = await fixture(false, false)
+  await settingsServer(page, ownerId)
+  const claude = await approve('Claude', scopesOf(['get_meals', 'delete_water_entry']))
+  await approve('ChatGPT')
+  await slowChanges(page, 2500)
+  await page.goto(url)
+  await matrix.waitFor()
+  await cell('Water: Delete').click()
+  await section.getByRole('button', { name: 'Disconnect ChatGPT' }).click()
+  const dialog = page.getByRole('alertdialog', { name: 'Disconnect ChatGPT?' })
+  await dialog.getByRole('button', { name: 'Disconnect', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await section.getByRole('listitem').filter({ hasText: 'ChatGPT' }).waitFor({ state: 'detached' })
+  await matrix.waitFor()
+  expect(await checked(cell('Water: Delete'))).toBe('off')
+  await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(['get_meals']))
+  expect(await checked(cell('Water: Delete'))).toBe('off')
+})
+
+it('#11 shows one switch per tool', async () => {
+  const { page, matrix, cell, approve } = await fixture(false, false)
+  await approve('Claude', scopesOf(['get_meals']))
+  await page.goto(url)
+  await matrix.waitFor()
+  expect(await matrix.getByRole('checkbox').count()).toBe(MCP_OPERATIONS.length)
+  expect(await checked(cell('Meals: View'))).toBe('on')
+  expect(await checked(cell('Food: View'))).toBe('off')
+})
+
+it('#12 does not ask the owner to choose tools when the server does not allow changes', async () => {
+  const { page, ownerId, section, matrix, approve } = await fixture(false, false)
+  await settingsServer(page, ownerId, false)
+  await approve('Claude')
+  await page.goto(url)
+  await matrix.waitFor()
+  const text = await textOf(section)
+  expect(text).toContain('Review which apps can access your account.')
+  expect(text).not.toContain('Choose which tools each app can use.')
 })
