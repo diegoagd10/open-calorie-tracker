@@ -16,6 +16,25 @@ type Client = { client_id: string; redirect_uris: readonly [string, ...string[]]
 const invalid = (): never => {
   throw new Error('Unexpected OAuth response')
 }
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  '#39': "'",
+}
+const callbackUrl = (html: string) => {
+  const refresh = /<meta http-equiv="refresh" content="0;url=([^"]*)">/.exec(html)?.[1]
+  const link = /<a href="([^"]*)">/.exec(html)?.[1]
+  if (!refresh || refresh !== link) return invalid()
+  return new URL(
+    refresh.replaceAll(/&(?:amp|lt|gt|quot|#39);/g, (entity) => {
+      const text = ENTITIES[entity.slice(1, -1)]
+      if (!text) return invalid()
+      return text
+    }),
+  )
+}
 
 export const oauthHttpFixture = async (url: string, mode: IssuerConfig['mode'] = 'append') => {
   const fixture = await grantFixture(url, mode)
@@ -85,7 +104,17 @@ export const oauthHttpFixture = async (url: string, mode: IssuerConfig['mode'] =
       if (!cookie) return invalid()
       const view = await http.get('/connect').set('Cookie', cookie)
       const csrf = /name="csrf" value="([^"]+)"/.exec(view.text)?.[1]
-      if (view.status !== 200 || !csrf) return invalid()
+      const formAction = /form-action ([^;]+)/.exec(
+        String(view.headers['content-security-policy']),
+      )?.[1]
+      if (
+        view.status !== 200 ||
+        !csrf ||
+        !redirect_uri ||
+        formAction !== "'self'" ||
+        String(view.headers['content-security-policy']).includes(redirect_uri)
+      )
+        return invalid()
       const approval = await http
         .post('/connect')
         .set('Cookie', cookie)
@@ -102,8 +131,26 @@ export const oauthHttpFixture = async (url: string, mode: IssuerConfig['mode'] =
           ...(scopes.includes('meals:append') ? { append: 'yes' } : {}),
           ...(scopes.includes('offline_access') ? { offline: 'yes' } : {}),
         })
-      if (approval.status !== 303) return invalid()
-      const redirect = new URL(String(approval.headers['location']))
+      const cleared = approval.headers['set-cookie']
+      const decision = /form-action ([^;]+)/.exec(
+        String(approval.headers['content-security-policy']),
+      )?.[1]
+      if (
+        approval.status !== 200 ||
+        approval.headers['location'] !== undefined ||
+        approval.headers['cache-control'] !== 'no-store' ||
+        approval.headers['pragma'] !== 'no-cache' ||
+        approval.headers['referrer-policy'] !== 'no-referrer' ||
+        !String(approval.headers['content-type']).startsWith('text/html') ||
+        decision !== "'none'" ||
+        !Array.isArray(cleared) ||
+        cleared.length !== 1
+      )
+        return invalid()
+      const expired = String(cleared[0])
+      if (!expired.startsWith('__Host-oct-connect=;') || !expired.includes('Max-Age=0'))
+        return invalid()
+      const redirect = callbackUrl(approval.text)
       const params = redirect.searchParams
       const code = params.get('code')
       if (
