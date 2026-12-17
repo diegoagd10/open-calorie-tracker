@@ -1,7 +1,7 @@
 {
   "apps/api/drizzle/0009_protect_deletes_and_normalize_serving_sizes.sql": "94143e4832fa83ed8620c6fa235d0b5441abb993",
   "apps/api/src/auth/policy/actors.ts": "715349a34cb8608075bab4bc15612cc5bf5f49bd",
-  "apps/api/src/auth/policy/delegated.ts": "80d3d6057053ea777bede42e1d4ae2a8129592ee",
+  "apps/api/src/auth/policy/delegated.ts": "df8e1fb03207f6d8613c35c4f74366487c597c12",
   "apps/api/src/auth/policy/write.ts": "6aba20d2ce729d306fa27f92ab052f7cfa513c8b",
   "apps/api/src/db/insert-once.ts": "fc5981c548aaa36f3fd38855c89eabe59f1255ea",
   "apps/api/src/db/schema.ts": "4963e04867c0272b53da6d2f277815e0cd1b28c3",
@@ -20,7 +20,7 @@
   "apps/web/src/components/food-log/use-entry-submission.tsx": "faaae4c614d40542ca825216e858e20a38ff5231",
   "apps/web/src/components/food/food-dialog.tsx": "9b0dffecb1752f8ab61d096bab9587ede7680362",
   "apps/web/src/components/food/food-requests.ts": "e8184843efdfa2bb68fbcec7df8dc709a9a0ef49",
-  "apps/web/src/components/requests.ts": "df60dbcd47b58e110e9fae9dbfd084af70b07d02",
+  "apps/web/src/components/requests.ts": "ec6571e17a5da5f5eaef6838af426dde00b2df58",
   "apps/web/src/components/use-request-id.ts": "075ec66fe4929135194d64020aca7098ba4c72cf",
   "apps/web/src/components/use-submission.ts": "49c65baf235dc5db8dd1d49728579f94457b2289",
   "apps/web/src/components/water/add-water-dialog.tsx": "5a27793fc2c9407fdc357d1ccfa41684ce4fcdd1",
@@ -28,6 +28,6 @@
   "apps/web/src/components/water/water-requests.ts": "33aae074bd91751e47bda53fd0273a0f48367ae6",
   "packages/shared/src/create-request.ts": "8ae5379c87f0925b85b90a0cfd786990eefe4250",
   "packages/shared/src/food.ts": "061a7ea5d397f14b413e5a744f3d546b3963b848",
-  "packages/shared/src/mcp.ts": "2676f7f9c0c69a431e7023917486de2d7cbbde9a",
+  "packages/shared/src/mcp.ts": "2b09528431267e47bd787803f8770b515290283b",
   "packages/shared/src/water.ts": "cde6747ac08cd10763f217687c4b08bcaba371f1"
 }

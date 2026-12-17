@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MCP_OPERATIONS, MCP_SCOPES, type McpOperation } from '@open-calorie-tracker/shared'
+import { MCP_SCOPES, type McpOperation } from '@open-calorie-tracker/shared'
 import request from 'supertest'
 import { expect, it, onTestFinished, vi } from 'vite-plus/test'
 import { z } from 'zod'
@@ -49,12 +49,8 @@ const open = async (fixture: Fixture) => {
     if (!connection) throw new Error('Expected a connection')
     return connection.grantId
   }
-  const edit = async (changes: Changes) => {
-    const [connection] = (await service.access.list(service.owner)).connections
-    if (!connection) throw new Error('Expected a connection')
-    const tools = MCP_OPERATIONS.filter((tool) => changes[tool] ?? connection.tools.includes(tool))
-    await service.access.update(service.owner, connection.grantId, tools)
-  }
+  const edit = async (changes: Changes) =>
+    service.access.change(service.owner, await grantId(), changes)
   const tools = async (token: string) => {
     const actor = await service.access.resolve(token)
     return actor && operationsFor(actor).toSorted()

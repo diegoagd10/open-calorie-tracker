@@ -11,7 +11,7 @@ import {
   Patch,
   UseGuards,
 } from '@nestjs/common'
-import { type ConnectionTools, connectionToolsSchema } from '@open-calorie-tracker/shared'
+import { connectionChangesSchema, type ConnectionChanges } from '@open-calorie-tracker/shared'
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js'
 import { AccessTokenGuard, CurrentWebSession } from '../../access-token.guard.js'
 import type { WebSession } from '../../web/web-provider.js'
@@ -30,14 +30,19 @@ export class ConnectionsController {
     return this.access.list(session.actor)
   }
 
+  @Get('tools')
+  @Header('Cache-Control', 'no-store')
+  tools(@CurrentWebSession() session: WebSession) {
+    return this.access.access(session.actor)
+  }
+
   @Patch(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  update(
+  change(
     @CurrentWebSession() session: WebSession,
     @Param('id', grantId) id: string,
-    @Body(new ZodValidationPipe(connectionToolsSchema)) { tools }: ConnectionTools,
+    @Body(new ZodValidationPipe(connectionChangesSchema)) body: { changes: ConnectionChanges },
   ) {
-    return this.access.update(session.actor, id, tools)
+    return this.access.change(session.actor, id, body.changes)
   }
 
   @Delete(':id')

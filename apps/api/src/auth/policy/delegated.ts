@@ -35,13 +35,14 @@ export const isLegacyOAuth = (actor: McpActor) =>
 export const requiredScopes = (actor: OAuthActor, name: McpOperation): Permission[] =>
   isLegacyOAuth(actor) ? (meals[name] ?? []) : [mcpScope(name)]
 
-export const grantedTools = (permissions: readonly string[]) => {
-  const legacy = permissions.includes('meals:read')
-  return MCP_OPERATIONS.filter((name) => {
-    const required = legacy ? (meals[name] ?? []) : [mcpScope(name)]
-    return required.length > 0 && required.every((scope) => permissions.includes(scope))
+export const grantedTools = (scopes: readonly string[]) =>
+  MCP_OPERATIONS.filter((name) => {
+    const legacy = meals[name] ?? []
+    return (
+      scopes.includes(mcpScope(name)) ||
+      (legacy.length > 0 && legacy.every((scope) => scopes.includes(scope)))
+    )
   })
-}
 
 export const operationsFor = (actor: McpActor) => {
   if (actor.kind === 'api-key' && !actor.operations) {

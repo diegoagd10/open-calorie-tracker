@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { expect, it } from 'vite-plus/test'
 import { userIdSchema } from '../policy/actors.js'
-import { delegatedActor } from './access.js'
+import { MCP_SCOPES } from '@open-calorie-tracker/shared'
+import { delegatedActor, effectivePermissions } from './access.js'
 
 const config = { origin: 'https://oct.invalid', mode: 'append' as const }
 const clientId = 'https://claude.ai/oauth/mcp-oauth-client-metadata'
@@ -58,8 +59,9 @@ it('maps only a currently valid grant to a delegated actor and hides the technic
     ),
   ).toBeNull()
   expect(
-    delegatedActor(config, connection, { ...claims, scope: 'meals:read meals:append' }, now),
-  ).toBeNull()
+    delegatedActor(config, connection, { ...claims, scope: 'meals:read meals:append' }, now)
+      ?.permissions,
+  ).toEqual(['meals:read'])
 })
 
 it('requires a known client, an explicit grant and the server mode for each permission', () => {
@@ -79,13 +81,34 @@ it('requires a known client, an explicit grant and the server mode for each perm
     'meals:append',
   ])
   expect(delegatedActor({ ...config, mode: 'read' }, grant, append, now)).toBeNull()
+  expect(
+    delegatedActor(config, grant, { ...claims, scope: 'meals:read offline_access' }, now)
+      ?.permissions,
+  ).toEqual(['meals:read'])
   for (const scope of [
     'meals:append',
+    'offline_access',
     'meals:read meals:read',
-    'meals:read offline_access',
     'meals:read food-entries:write',
     'meals:read  meals:append',
   ]) {
     expect(delegatedActor(config, grant, { ...claims, scope }, now)).toBeNull()
   }
+})
+
+it('grants a token the tools in both its own scope and the owner’s current grant', () => {
+  const catalog = [...MCP_SCOPES, 'offline_access']
+  const legacy = ['meals:read', 'meals:append', 'offline_access']
+  expect(effectivePermissions('granular', catalog, ['mcp:get_meals', 'offline_access'])).toEqual([
+    'mcp:get_meals',
+  ])
+  expect(effectivePermissions('granular', legacy, ['mcp:get_meals', 'mcp:get_daily_log'])).toEqual([
+    'mcp:get_meals',
+  ])
+  expect(effectivePermissions('granular', legacy, legacy)).toEqual(['meals:read', 'meals:append'])
+  expect(effectivePermissions('granular', ['mcp:log_water'], ['mcp:get_meals'])).toBeNull()
+  expect(effectivePermissions('granular', ['offline_access'], catalog)).toBeNull()
+  expect(effectivePermissions('append', catalog.concat('meals:read'), legacy)).toEqual([
+    'meals:read',
+  ])
 })

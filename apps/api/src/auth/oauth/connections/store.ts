@@ -2,8 +2,9 @@ import { ServiceUnavailableException } from '@nestjs/common'
 import {
   API_KEY_EXPIRES_IN,
   type ApiKeyExpiresIn,
+  type ConnectionChanges,
   connectionSummarySchema,
-  type McpOperation,
+  MCP_OPERATIONS,
   mcpScope,
 } from '@open-calorie-tracker/shared'
 import { type SQL, sql } from 'drizzle-orm'
@@ -209,8 +210,7 @@ export class ConnectionStore {
       connectionSummarySchema.parse({
         grantId,
         client: clientProfile(clientId)?.name,
-        tools: grantedTools(scopes.split(' ')),
-        offline: scopes.split(' ').includes('offline_access'),
+        scopes: scopes.split(' '),
         approvedAt: new Date(approvedAt).toISOString(),
         expiresAt: expiresAt === null ? null : new Date(expiresAt).toISOString(),
       }),
@@ -226,38 +226,25 @@ export class ConnectionStore {
     return toConnection(row)
   }
 
-  limitScopes(subjects: SQL, source: 'grant' | 'token') {
-    const tables = [
-      [sql.identifier('issuer_oauth_access_token'), sql`TRUE`],
-      [sql.identifier('issuer_oauth_refresh_token'), sql`revoked IS NULL`],
-    ] as const
-    return tables.map(([table, live]) => {
-      const grant = sql`c.sub=${table}.userId AND c.client_id=${table}.clientId`
-      const scopes =
-        source === 'token' ? sql`${table}.scopes` : sql`'["' || replace(c.scopes,' ','","') || '"]'`
-      return this.db.run(sql`UPDATE ${table} SET scopes=(
-          SELECT json_group_array(s.value) FROM oauth_connections c, json_each(${scopes}) s
-          WHERE ${grant} AND instr(' ' || c.scopes || ' ', ' ' || s.value || ' ')>0)
-        WHERE userId IN (${subjects}) AND ${live}
-          AND EXISTS (SELECT 1 FROM oauth_connections c WHERE ${grant})`)
-    })
-  }
-
-  async update(ownerId: UserId, grantId: string, tools: readonly McpOperation[]) {
-    const owned = sql`owner_id=${ownerId} AND grant_id=${grantId}`
-    const [updated] = await checked(
-      this.db.batch([
-        this.db.get<{ grantId: string } | undefined>(sql`
-        UPDATE oauth_connections SET scopes=${tools.map(mcpScope).join(' ')} ||
-          CASE WHEN instr(' ' || scopes || ' ', ' offline_access ')>0
-            THEN ' offline_access' ELSE '' END
-        WHERE ${owned} AND revoked_at IS NULL AND sub IS NOT NULL
-          AND (expires_at IS NULL OR expires_at>${this.now()})
-        RETURNING grant_id AS grantId`),
-        ...this.limitScopes(sql`SELECT sub FROM oauth_connections WHERE ${owned}`, 'grant'),
-      ]),
-    )
-    return Boolean(updated)
+  async change(ownerId: UserId, grantId: string, changes: ConnectionChanges) {
+    const live = sql`owner_id=${ownerId} AND grant_id=${grantId} AND revoked_at IS NULL
+      AND sub IS NOT NULL AND (expires_at IS NULL OR expires_at>${this.now()})`
+    for (;;) {
+      const current = await this.one<{ scopes: string }>(
+        sql`SELECT scopes FROM oauth_connections WHERE ${live}`,
+      )
+      if (!current) return null
+      const scopes = current.scopes.split(' ')
+      const granted = grantedTools(scopes)
+      const tools = MCP_OPERATIONS.filter((tool) => changes[tool] ?? granted.includes(tool))
+      if (tools.length === 0) return tools
+      const offline = scopes.includes('offline_access') ? ['offline_access'] : []
+      const saved = await this.one<{ grantId: string }>(sql`
+        UPDATE oauth_connections SET scopes=${[...tools.map(mcpScope), ...offline].join(' ')}
+        WHERE ${live} AND scopes=${current.scopes}
+        RETURNING grant_id AS grantId`)
+      if (saved) return tools
+    }
   }
 
   async disconnect(ownerId: UserId, grantId: string) {

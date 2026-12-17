@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common'
+import { MCP_SCOPES } from '@open-calorie-tracker/shared'
 import { z } from 'zod'
 import { Database } from '../../db/database.js'
-import { type ActiveIssuer, claimPermissions, delegatedActor } from './access.js'
+import { type ActiveIssuer, claimPermissions, effectivePermissions, validClaims } from './access.js'
 import { clientProfile } from './clients.js'
 import { GrantLifecycle } from './connections/lifecycle.js'
 import type { Connection } from './connections/store.js'
@@ -131,6 +132,11 @@ export class OAuthTokens {
     const replay = Boolean(
       binding?.spent && binding.replayUntil !== null && binding.replayUntil > Date.now(),
     )
+    if (!code && binding && !binding.spent) {
+      const requested = input.scope?.split(' ') ?? binding.tokenScopes
+      if (!effectivePermissions(active.config.mode, requested, binding.scopes))
+        return failure('invalid_scope')
+    }
     const response = await request(active, 'token', body)
     const data: unknown = await response.json()
     if (!response.ok) {
@@ -164,8 +170,11 @@ export class OAuthTokens {
         ? await store.activate(binding.clientId, binding.sub)
         : await store.current(binding.clientId, binding.sub)
       if (!connection) return invalid()
-      const source = code || input.scope !== undefined ? 'token' : 'grant'
-      await this.grants.limitTokens(connection, source, code || replay ? undefined : digest)
+      const ceiling =
+        code && active.config.mode === 'granular'
+          ? [...new Set([...MCP_SCOPES, ...binding.scopes])]
+          : undefined
+      await this.grants.limitTokens(connection, code || replay ? undefined : digest, ceiling)
       if (code) await this.grants.sweep()
       accepted = true
       return { pair, connection, replay }
@@ -175,25 +184,28 @@ export class OAuthTokens {
   }
 
   private async deliver(active: ActiveIssuer, { pair, connection, replay }: Pending) {
-    let sent = false
+    let settled = replay
     try {
       const claims = await active.reader.introspect(pair.access_token)
       if (!claims.active) return invalid()
       const current = await this.grants.store.current(connection.clientId, connection.sub)
       const now = Date.now()
       if (!current || current.grantId !== connection.grantId) return invalid()
-      const granted = { ...claims, scope: current.scopes.join(' ') }
-      if (!delegatedActor(active.config, current, granted, now)) return invalid()
+      if (!validClaims(active.config, current, claims, now)) return invalid()
       const remaining =
         current.expiresAt === null ? pair.expires_in : Math.floor((current.expiresAt - now) / 1000)
       if (remaining <= 0) return invalid()
-      sent = true
+      const token = claims.scope.split(' ')
+      const permissions = effectivePermissions(active.config.mode, token, current.scopes)
+      settled = true
+      if (!permissions) return failure('invalid_scope')
+      const scope = [...permissions, ...token.filter((name) => name === 'offline_access')]
       return Response.json(
-        { ...pair, scope: claims.scope, expires_in: Math.min(pair.expires_in, remaining) },
+        { ...pair, scope: scope.join(' '), expires_in: Math.min(pair.expires_in, remaining) },
         { headers },
       )
     } finally {
-      if (!sent && !replay) await this.grants.close(connection)
+      if (!settled) await this.grants.close(connection)
     }
   }
 

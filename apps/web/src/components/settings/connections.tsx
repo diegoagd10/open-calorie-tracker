@@ -1,16 +1,18 @@
 'use client'
 
 import {
-  type ConnectionSettings,
-  type ConnectionSummary,
-  connectionSettingsSchema,
+  type ConnectionAccess,
+  type ConnectionAccessSettings,
+  type ConnectionChanges,
+  connectionAccessSettingsSchema,
+  connectionToolsSchema,
   GENERIC_ERROR_MESSAGE,
   MCP_OPERATIONS,
   MCP_PERMISSIONS,
   type McpAction,
   type McpOperation,
 } from '@open-calorie-tracker/shared'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Alert } from '@/components/alert'
 import { DANGER_BUTTON, DialogHeader, SECONDARY_BUTTON } from '@/components/dialog-parts'
 import { Modal } from '@/components/modal'
@@ -21,20 +23,27 @@ import { Section, SECONDARY_BUTTON as ACTION } from './section'
 
 const CONNECTIONS = '/api/connections'
 
+let clock = 0
+const tick = () => ++clock
+
+type Loaded = ConnectionAccessSettings & { at: number }
+
 const useConnections = () => {
-  const [result, setResult] = useState<ConnectionSettings | 'failed'>()
+  const [result, setResult] = useState<Loaded | 'failed'>()
   const [revision, setRevision] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
     const load = async () => {
+      const at = tick()
       try {
-        const response = await fetch(CONNECTIONS, { cache: 'no-store', signal })
+        const response = await fetch(`${CONNECTIONS}/tools`, { cache: 'no-store', signal })
         if (signal.aborted) return
         if (response.status === 401) return logInAgain()
-        const parsed = response.ok && connectionSettingsSchema.safeParse(await response.json())
-        if (!signal.aborted) setResult(parsed && parsed.success ? parsed.data : 'failed')
+        const parsed =
+          response.ok && connectionAccessSettingsSchema.safeParse(await response.json())
+        if (!signal.aborted) setResult(parsed && parsed.success ? { ...parsed.data, at } : 'failed')
       } catch {
         if (!signal.aborted) setResult('failed')
       }
@@ -43,15 +52,16 @@ const useConnections = () => {
     return () => controller.abort()
   }, [revision])
 
-  const reload = () => {
+  const reload = () => setRevision((value) => value + 1)
+  const retry = () => {
     setResult(undefined)
-    setRevision((value) => value + 1)
+    reload()
   }
-  return { result, reload }
+  return { result, reload, retry }
 }
 
 type DialogProps = {
-  connection: ConnectionSummary
+  connection: ConnectionAccess
   onKeep: () => void
   onDisconnected: () => void
 }
@@ -101,7 +111,7 @@ const ROWS = Object.entries(
   group,
   cells: ACTIONS.map(({ action, label }) => ({
     label,
-    operations: operations.filter((operation) => MCP_PERMISSIONS[operation].action === action),
+    tool: operations.find((operation) => MCP_PERMISSIONS[operation].action === action),
   })),
 }))
 
@@ -116,79 +126,66 @@ const PRESETS: { label: string; tools: McpOperation[] }[] = [
 const sameTools = (a: readonly McpOperation[], b: readonly McpOperation[]) =>
   a.length === b.length && a.every((tool) => b.includes(tool))
 
-const toggled = (tools: readonly McpOperation[], cell: readonly McpOperation[]) => {
-  const on = cell.every((tool) => tools.includes(tool))
-  return MCP_OPERATIONS.filter((tool) => (cell.includes(tool) ? !on : tools.includes(tool)))
-}
+type Pending = { id: number; changes: ConnectionChanges }
 
-const useTools = (grantId: string, initial: McpOperation[], onGone: () => void) => {
-  const [tools, setTools] = useState(initial)
+const withChanges = (tools: readonly McpOperation[], pending: readonly Pending[]) =>
+  MCP_OPERATIONS.filter((tool) =>
+    pending.reduce((on, { changes }) => changes[tool] ?? on, tools.includes(tool)),
+  )
+
+const useTools = (connection: ConnectionAccess, loadedAt: number, reload: () => void) => {
+  const [saved, setSaved] = useState<{ tools: McpOperation[]; at: number }>()
+  const [pending, setPending] = useState<Pending[]>([])
   const [failed, setFailed] = useState(false)
-  const saved = useRef(initial)
-  const wanted = useRef(initial)
-  const sending = useRef(false)
+  const server = saved && saved.at > loadedAt ? saved.tools : connection.tools
 
-  const flush = async () => {
-    sending.current = true
-    while (wanted.current !== saved.current) {
-      const body = wanted.current
-      const { outcome } = await sendRequest('PATCH', `${CONNECTIONS}/${grantId}`, { tools: body })
-      if (outcome === 'unauthorized') return
-      if (outcome === 'gone') return onGone()
-      if (outcome !== 'saved') {
-        wanted.current = saved.current
-        setTools(saved.current)
-        setFailed(true)
-        break
-      }
-      saved.current = body
-    }
-    sending.current = false
-  }
-
-  const change = (next: McpOperation[]) => {
-    wanted.current = next
-    setTools(next)
+  const change = async (changes: ConnectionChanges) => {
+    const id = tick()
+    setPending((list) => [...list, { id, changes }])
     setFailed(false)
-    if (!sending.current) void flush()
+    const url = `${CONNECTIONS}/${connection.grantId}`
+    const { outcome, response } = await sendRequest('PATCH', url, { changes }, { keepalive: true })
+    const parsed =
+      response && connectionToolsSchema.safeParse(await response.json().catch(() => null))
+    const at = tick()
+    setPending((list) => list.filter((item) => item.id !== id))
+    if (parsed?.success) return setSaved({ tools: parsed.data.tools, at })
+    if (outcome === 'unauthorized') return
+    if (outcome !== 'gone') setFailed(true)
+    reload()
   }
-  return { tools, failed, change }
+  return { tools: withChanges(server, pending), failed, change }
 }
 
 const SWITCH_TRACK =
-  'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-line-strong transition peer-checked:bg-accent peer-indeterminate:bg-accent/50 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:opacity-60'
+  'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-line-strong transition peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:opacity-60'
 const SWITCH_THUMB =
-  'absolute left-1 size-4 rounded-full bg-fg transition group-has-checked:translate-x-4 group-has-checked:bg-on-accent group-has-indeterminate:h-1 group-has-indeterminate:translate-x-2 group-has-indeterminate:bg-on-accent'
+  'absolute left-1 size-4 rounded-full bg-fg transition group-has-checked:translate-x-4 group-has-checked:bg-on-accent'
 
 type SwitchProps = {
   label: string
-  operations: McpOperation[]
-  tools: McpOperation[]
+  on: boolean
+  title: string
   locked: boolean
   readOnly: boolean
   noteId: string
-  onChange: (tools: McpOperation[]) => void
+  onToggle: () => void
 }
 
-function ToolSwitch({ label, operations, tools, locked, readOnly, noteId, onChange }: SwitchProps) {
-  const on = operations.filter((tool) => tools.includes(tool)).length
-  const mixed = on > 0 && on < operations.length
+function ToolSwitch({ label, on, title, locked, readOnly, noteId, onToggle }: SwitchProps) {
   return (
     <label
-      title={operations.map((tool) => MCP_PERMISSIONS[tool].label).join('\n')}
+      title={title}
       className="group relative inline-flex min-h-11 min-w-11 items-center justify-center"
     >
       <input
-        ref={(input) => {
-          if (input) input.indeterminate = mixed
-        }}
         type="checkbox"
         className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
         aria-label={label}
         aria-describedby={locked ? noteId : undefined}
-        checked={on === operations.length}
+        checked={on}
         disabled={readOnly || locked}
-        onChange={() => onChange(toggled(tools, operations))}
+        onChange={onToggle}
       />
       <span aria-hidden className={SWITCH_TRACK}>
         <span className={SWITCH_THUMB} />
@@ -201,19 +198,20 @@ const PRESET =
   'h-9 rounded-full border border-line-strong bg-bg px-4 text-sm whitespace-nowrap transition aria-pressed:border-accent aria-pressed:font-semibold aria-pressed:text-accent-text disabled:cursor-not-allowed disabled:opacity-60'
 
 type ConnectionProps = {
-  connection: ConnectionSummary
+  connection: ConnectionAccess
+  loadedAt: number
   editable: boolean
   onDisconnect: () => void
-  onGone: () => void
+  reload: () => void
 }
 
-function Connection({ connection, editable, onDisconnect, onGone }: ConnectionProps) {
-  const { client, grantId } = connection
-  const { tools, failed, change } = useTools(grantId, connection.tools, onGone)
+function Connection({ connection, loadedAt, editable, onDisconnect, reload }: ConnectionProps) {
+  const { client } = connection
+  const { tools, failed, change } = useTools(connection, loadedAt, reload)
   const noteId = useId()
-  const lockedCell = ROWS.flatMap((row) => row.cells).some(
-    ({ operations }) => operations.length > 0 && toggled(tools, operations).length === 0,
-  )
+  const lastTool = tools.length === 1 ? tools[0] : undefined
+  const preset = (chosen: readonly McpOperation[]) =>
+    Object.fromEntries(MCP_OPERATIONS.map((tool) => [tool, chosen.includes(tool)]))
   return (
     <li className="flex flex-col gap-4 py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -238,15 +236,15 @@ function Connection({ connection, editable, onDisconnect, onGone }: ConnectionPr
       </div>
       {editable && (
         <div className="flex flex-wrap gap-2">
-          {PRESETS.map((preset) => (
+          {PRESETS.map(({ label, tools: chosen }) => (
             <button
-              key={preset.label}
+              key={label}
               type="button"
-              aria-pressed={sameTools(tools, preset.tools)}
+              aria-pressed={sameTools(tools, chosen)}
               className={PRESET}
-              onClick={() => change(preset.tools)}
+              onClick={() => void change(preset(chosen))}
             >
-              {preset.label}
+              {label}
             </button>
           ))}
         </div>
@@ -272,9 +270,9 @@ function Connection({ connection, editable, onDisconnect, onGone }: ConnectionPr
               <th scope="row" className="py-0.5 pr-1 text-left font-normal text-fg-soft">
                 {group}
               </th>
-              {cells.map(({ label, operations }) => (
+              {cells.map(({ label, tool }) => (
                 <td key={label} className="text-center">
-                  {operations.length === 0 ? (
+                  {tool === undefined ? (
                     <span className="text-muted">
                       <span aria-hidden>—</span>
                       <span className="sr-only">None</span>
@@ -282,12 +280,12 @@ function Connection({ connection, editable, onDisconnect, onGone }: ConnectionPr
                   ) : (
                     <ToolSwitch
                       label={`${group}: ${label}`}
-                      operations={operations}
-                      tools={tools}
-                      locked={toggled(tools, operations).length === 0}
+                      on={tools.includes(tool)}
+                      title={MCP_PERMISSIONS[tool].label}
+                      locked={editable && tool === lastTool}
                       readOnly={!editable}
                       noteId={noteId}
-                      onChange={change}
+                      onToggle={() => void change({ [tool]: !tools.includes(tool) })}
                     />
                   )}
                 </td>
@@ -296,7 +294,7 @@ function Connection({ connection, editable, onDisconnect, onGone }: ConnectionPr
           ))}
         </tbody>
       </table>
-      {editable && lockedCell && (
+      {editable && lastTool && (
         <p id={noteId} className="text-xs text-muted">
           To remove all access, disconnect.
         </p>
@@ -310,23 +308,26 @@ function Connection({ connection, editable, onDisconnect, onGone }: ConnectionPr
   )
 }
 
+const describe = (result: Loaded | 'failed') => {
+  if (result !== 'failed' && !result.enabled)
+    return 'Access is paused on this server. You can still disconnect apps.'
+  return result !== 'failed' && result.editable
+    ? 'Choose which tools each app can use.'
+    : 'Review which apps can access your account.'
+}
+
 export function ConnectionsSection() {
-  const { result, reload } = useConnections()
-  const [selected, setSelected] = useState<ConnectionSummary>()
+  const { result, reload, retry } = useConnections()
+  const [selected, setSelected] = useState<ConnectionAccess>()
   if (!result || (result !== 'failed' && !result.enabled && result.connections.length === 0))
     return null
 
-  const description =
-    result !== 'failed' && !result.enabled
-      ? 'Access is paused on this server. You can still disconnect apps.'
-      : 'Choose which tools each app can use.'
-
   return (
-    <Section id="connections" title="Connected apps" description={description}>
+    <Section id="connections" title="Connected apps" description={describe(result)}>
       {result === 'failed' ? (
         <div className="flex flex-col items-start gap-3 p-4 sm:p-5">
           <Alert>Couldn’t load connected apps.</Alert>
-          <button type="button" className={ACTION} onClick={reload}>
+          <button type="button" className={ACTION} onClick={retry}>
             Try again
           </button>
         </div>
@@ -338,9 +339,10 @@ export function ConnectionsSection() {
             <Connection
               key={connection.grantId}
               connection={connection}
+              loadedAt={result.at}
               editable={result.editable}
               onDisconnect={() => setSelected(connection)}
-              onGone={reload}
+              reload={reload}
             />
           ))}
         </ul>

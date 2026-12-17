@@ -1,5 +1,5 @@
 export const MCP_PERMISSIONS = {
-  get_meals: { group: 'Food', label: 'View meals for a day', action: 'view' },
+  get_meals: { group: 'Meals', label: 'View meals for a day', action: 'view' },
   get_food_entry: { group: 'Food', label: 'View individual food entries', action: 'view' },
   log_food: { group: 'Food', label: 'Log food and create portions as needed', action: 'log' },
   update_food_entry: {

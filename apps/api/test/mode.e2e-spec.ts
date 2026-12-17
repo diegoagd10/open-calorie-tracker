@@ -142,11 +142,7 @@ it('keeps owner removal available during shutdown and honors that removal on res
     const reply = await withBearer(http.get(path), token).expect(200)
     expect(reply.body).toMatchObject({ enabled: false, connections: [{ client: 'Claude' }] })
     await withBearer(http.delete(path + '/' + grant.grantId), token).expect(204)
-    await withBearer(http.get(path), token).expect(200, {
-      enabled: false,
-      editable: false,
-      connections: [],
-    })
+    await withBearer(http.get(path), token).expect(200, { enabled: false, connections: [] })
   } finally {
     await disabled.close()
   }
@@ -304,10 +300,15 @@ it('keeps existing grants unchanged when enabling granular access with a provisi
   expect((await service.access.resolve(pair.access_token))?.permissions).toEqual(['mcp:log_water'])
   expect(await service.access.resolve(old.access_token)).toBeNull()
   if (!pair.refresh_token) throw new Error('Expected refresh')
-  const upgrade = await service.renew(
-    claude,
-    pair.refresh_token,
-    'mcp:log_water mcp:get_weight_history offline_access',
+  const upgrade = await issued(
+    await service.renew(
+      claude,
+      pair.refresh_token,
+      'mcp:log_water mcp:get_weight_history offline_access',
+    ),
   )
-  expect(await upgrade.json()).toMatchObject({ error: 'invalid_scope' })
+  expect(upgrade.scope).toBe('mcp:log_water offline_access')
+  expect((await service.access.resolve(upgrade.access_token))?.permissions).toEqual([
+    'mcp:log_water',
+  ])
 })

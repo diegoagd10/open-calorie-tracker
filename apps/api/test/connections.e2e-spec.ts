@@ -71,7 +71,7 @@ describe('connection management while OAuth is off', () => {
     const key = await signAccessToken({ scope: 'water-entries:read' })
     await list(key).expect(403)
     await remove(key, active.grantId).expect(403)
-    await list(other).expect(200, { enabled: false, editable: false, connections: [] })
+    await list(other).expect(200, { enabled: false, connections: [] })
     await remove(other, active.grantId).expect(204)
     await remove(owner, first.id).expect(400)
     expect(await store.current(first.id, active.sub)).toMatchObject(active)
@@ -91,11 +91,7 @@ it('keeps an independently approved client usable after Settings disconnects one
     fixture.credentials.username,
     fixture.credentials.password,
   )
-  await withBearer(http.get(url), owner).expect(200, {
-    enabled: true,
-    editable: false,
-    connections: [],
-  })
+  await withBearer(http.get(url), owner).expect(200, { enabled: true, connections: [] })
   const removed = await connect(claude)
   const retained = await connect(chatgpt)
   const response = await withBearer(http.get(url), owner).expect(200)

@@ -15,6 +15,7 @@ await verify({
       { design: 'SkipRecheck', breaks: 'NoLateDelivery' },
       { design: 'KeepIssuedTools', breaks: 'ToolsFollowGrant' },
       { design: 'RejectChangedTools', breaks: 'ToolsFollowGrant' },
+      { design: 'RewriteTokens', breaks: 'ToolsFollowGrant' },
     ],
   },
 })

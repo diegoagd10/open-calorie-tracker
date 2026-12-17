@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { type Client, createClient } from '@libsql/client'
 import {
-  connectionToolsSchema,
+  connectionChangesSchema,
   MCP_OPERATIONS,
   MCP_PERMISSIONS,
   type McpOperation,
@@ -32,7 +32,7 @@ afterAll(async () => {
 })
 
 const url = SEEDED.webUrl + '/settings'
-type Body = { tools: string[] }
+type Changes = Partial<Record<McpOperation, boolean>>
 const scopesOf = (tools: readonly McpOperation[]) => tools.map(mcpScope)
 const FOOD_VIEW: McpOperation[] = ['get_meals', 'get_food_entry']
 const CLAUDE_SCOPES = scopesOf(FOOD_VIEW)
@@ -44,20 +44,49 @@ const checked = (locator: Locator) =>
   )
 // oxlint-disable-next-line local/no-comments
 // The test API runs without OAuth, so it reports connections as read only and answers PATCH
-// with 409. The API e2e tests cover that endpoint; here the same store write stands in for it.
-const editableApi = async (page: Page, store: ConnectionStore, ownerId: UserId) => {
-  await page.route('**/api/connections', async (route) => {
+// with 409. The API e2e tests cover that endpoint; here a write to the same grant stands in for it.
+type Reply = { status: number; json?: unknown }
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const changeGrant = async (ownerId: UserId, grantId: string, body: unknown): Promise<Reply> => {
+  const { rows } = await sqlite.execute({
+    sql: `SELECT scopes FROM oauth_connections
+      WHERE owner_id=? AND grant_id=? AND revoked_at IS NULL AND sub IS NOT NULL`,
+    args: [ownerId, grantId],
+  })
+  const stored = rows[0]?.['scopes']
+  if (typeof stored !== 'string') return { status: 404 }
+  const scopes = stored.split(' ')
+  const { changes } = connectionChangesSchema.parse(body)
+  const next = MCP_OPERATIONS.filter((tool) => changes[tool] ?? scopes.includes(mcpScope(tool)))
+  if (next.length === 0) return { status: 409 }
+  const offline = scopes.includes('offline_access') ? ['offline_access'] : []
+  await sqlite.execute({
+    sql: 'UPDATE oauth_connections SET scopes=? WHERE grant_id=?',
+    args: [[...next.map(mcpScope), ...offline].join(' '), grantId],
+  })
+  return { status: 200, json: { tools: next } }
+}
+
+const grantOf = (url: string) => new URL(url).pathname.split('/').at(-1) ?? ''
+
+const settingsServer = async (page: Page, ownerId: UserId, editable = true) => {
+  await page.route('**/api/connections/tools', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
     const response = await route.fetch()
-    const json = { ...((await response.json()) as object), editable: true }
+    const json = { ...((await response.json()) as object), enabled: true, editable }
     await route.fulfill({ response, json })
   })
+  let queue: Promise<unknown> = Promise.resolve()
   await page.route('**/api/connections/*', async (route) => {
     const request = route.request()
     if (request.method() !== 'PATCH') return route.fallback()
-    const grantId = new URL(request.url()).pathname.split('/').at(-1) ?? ''
-    const { tools } = connectionToolsSchema.parse(request.postDataJSON())
-    const updated = await store.update(ownerId, grantId, tools)
-    await route.fulfill({ status: updated ? 204 : 404 })
+    const reply = queue.then(() =>
+      changeGrant(ownerId, grantOf(request.url()), request.postDataJSON()),
+    )
+    queue = reply.catch(() => {})
+    await route.fulfill(await reply)
   })
 }
 
@@ -72,7 +101,7 @@ const fixture = async (mobile = false, editable = true) => {
   })
   const ownerId = userIdSchema.parse(record?.id)
   const store = new ConnectionStore(database)
-  if (editable) await editableApi(page, store, ownerId)
+  if (editable) await settingsServer(page, ownerId)
   const approve = async (
     name: 'Claude' | 'ChatGPT',
     scopes = name === 'Claude' ? CLAUDE_SCOPES : CHATGPT_SCOPES,
@@ -97,10 +126,10 @@ const fixture = async (mobile = false, editable = true) => {
   const matrix = section.getByRole('table', { name: 'Claude tool access' })
   const cell = (name: string) => matrix.getByRole('checkbox', { name, exact: true })
   const preset = (name: string) => section.getByRole('button', { name, exact: true })
-  const patches = (): string[][] => {
-    const bodies: string[][] = []
+  const patches = () => {
+    const bodies: { changes: Changes }[] = []
     page.on('request', (request) => {
-      if (request.method() === 'PATCH') bodies.push((request.postDataJSON() as Body).tools)
+      if (request.method() === 'PATCH') bodies.push(request.postDataJSON() as { changes: Changes })
     })
     return bodies
   }
@@ -136,7 +165,7 @@ it.each([false, true])(
 
 it('hides an empty section while OAuth is off', async () => {
   const { page, section } = await fixture(false, false)
-  const loaded = page.waitForResponse(SEEDED.webUrl + '/api/connections')
+  const loaded = page.waitForResponse(SEEDED.webUrl + '/api/connections/tools')
   await page.goto(url)
   expect(await (await loaded).json()).toMatchObject({ enabled: false, connections: [] })
   expect(await section.count()).toBe(0)
@@ -148,7 +177,7 @@ it('keeps a replaced connection visible after a stale confirmation', async () =>
   await page.goto(url)
   await open()
   const active = await approve('Claude')
-  const reload = page.waitForResponse(SEEDED.webUrl + '/api/connections')
+  const reload = page.waitForResponse(SEEDED.webUrl + '/api/connections/tools')
   await confirm()
   await reload
   await dialog.waitFor({ state: 'hidden' })
@@ -173,7 +202,9 @@ it('keeps the confirmation open on failure and allows retry', async () => {
 it('offers a reload after a failed list request', async () => {
   const { page, section, approve } = await fixture()
   await approve('ChatGPT')
-  await page.route('**/api/connections', (route) => route.fulfill({ status: 502 }), { times: 1 })
+  await page.route('**/api/connections/tools', (route) => route.fulfill({ status: 502 }), {
+    times: 1,
+  })
   await page.goto(url)
   await alertIn(section).waitFor()
   await section.getByRole('button', { name: 'Try again' }).click()
@@ -185,15 +216,13 @@ it('shows the granted tools as switches and fits on mobile', async () => {
   await approve('Claude', [...scopesOf(['get_meals', 'log_water', 'get_weight_history'])])
   await page.goto(url)
   await matrix.waitFor()
-  expect(await checked(cell('Food: View'))).toBe('mixed')
-  expect(await cell('Food: View').locator('..').getAttribute('title')).toBe(
-    'View meals for a day\nView individual food entries',
-  )
+  expect(await checked(cell('Meals: View'))).toBe('on')
+  expect(await cell('Meals: View').locator('..').getAttribute('title')).toBe('View meals for a day')
+  expect(await checked(cell('Food: View'))).toBe('off')
   expect(await checked(cell('Water: Log'))).toBe('on')
   expect(await checked(cell('Weight: View'))).toBe('on')
   expect(await checked(cell('Food: Log'))).toBe('off')
   expect(await cell('Weight: Delete').count()).toBe(0)
-  expect(await matrix.getByRole('checkbox').count()).toBe(14)
   const products = matrix.getByRole('row').filter({ hasText: 'Products' })
   expect(await products.getByRole('checkbox').count()).toBe(1)
   expect(await products.getByText('—').count()).toBe(3)
@@ -202,7 +231,7 @@ it('shows the granted tools as switches and fits on mobile', async () => {
   )
 })
 
-it('sends the whole list in catalog order and keeps it after reload', async () => {
+it('sends only what changed and keeps it after reload', async () => {
   const { page, matrix, cell, approve, patches } = await fixture()
   const claude = await approve('Claude')
   const sent = patches()
@@ -211,8 +240,11 @@ it('sends the whole list in catalog order and keeps it after reload', async () =
   await cell('Water: Log').click()
   await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf([...FOOD_VIEW, 'log_water']))
   await cell('Food: View').click()
-  await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(['log_water']))
-  expect(sent).toStrictEqual([[...FOOD_VIEW, 'log_water'], ['log_water']])
+  await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(['get_meals', 'log_water']))
+  expect(sent).toStrictEqual([
+    { changes: { log_water: true } },
+    { changes: { get_food_entry: false } },
+  ])
   await page.reload()
   await matrix.waitFor()
   expect(await checked(cell('Water: Log'))).toBe('on')
@@ -247,7 +279,7 @@ it('keeps the last tool on and points to Disconnect', async () => {
   expect(await cell('Daily log: View').isDisabled()).toBe(true)
   expect(await descriptionOf(cell('Daily log: View'))).toBe('To remove all access, disconnect.')
   expect(await cell('Food: View').isDisabled()).toBe(false)
-  await cell('Food: View').click()
+  await cell('Meals: View').click()
   expect(await cell('Daily log: View').isDisabled()).toBe(false)
   expect(await section.getByText('To remove all access, disconnect.').count()).toBe(0)
 })
@@ -284,12 +316,12 @@ it('shows the matrix read only when access cannot be edited', async () => {
   const { page, section, matrix, cell, approve, patches } = await fixture(false, false)
   await approve('Claude')
   const sent = patches()
-  const loaded = page.waitForResponse(SEEDED.webUrl + '/api/connections')
+  const loaded = page.waitForResponse(SEEDED.webUrl + '/api/connections/tools')
   await page.goto(url)
   expect(await (await loaded).json()).toMatchObject({ enabled: false, editable: false })
   await matrix.waitFor()
   expect(await checked(cell('Food: View'))).toBe('on')
-  for (const name of ['Food: View', 'Water: Log']) expect(await cell(name).isDisabled()).toBe(true)
+  for (const name of ['Meals: View', 'Water: Log']) expect(await cell(name).isDisabled()).toBe(true)
   expect(await section.getByRole('button', { name: 'Everything' }).count()).toBe(0)
   expect(await section.getByRole('button', { name: 'Disconnect Claude' }).isEnabled()).toBe(true)
   expect(await textOf(section)).not.toContain('Changes apply')
@@ -309,53 +341,6 @@ it('names only the approved tools, never legacy scopes', async () => {
   await confirm()
   await expect.poll(active, eventually).toBe(false)
 })
-
-type Changes = Partial<Record<McpOperation, boolean>>
-type Reply = { status: number; json?: unknown }
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-const changeGrant = async (ownerId: UserId, grantId: string, body: unknown): Promise<Reply> => {
-  const { rows } = await sqlite.execute({
-    sql: `SELECT scopes FROM oauth_connections
-      WHERE owner_id=? AND grant_id=? AND revoked_at IS NULL AND sub IS NOT NULL`,
-    args: [ownerId, grantId],
-  })
-  const stored = rows[0]?.['scopes']
-  if (typeof stored !== 'string') return { status: 404 }
-  const scopes = stored.split(' ')
-  const { tools, changes } = body as { tools?: McpOperation[]; changes?: Changes }
-  const next =
-    tools ?? MCP_OPERATIONS.filter((tool) => changes?.[tool] ?? scopes.includes(mcpScope(tool)))
-  if (next.length === 0) return { status: 409 }
-  const offline = scopes.includes('offline_access') ? ['offline_access'] : []
-  await sqlite.execute({
-    sql: 'UPDATE oauth_connections SET scopes=? WHERE grant_id=?',
-    args: [[...next.map(mcpScope), ...offline].join(' '), grantId],
-  })
-  return tools ? { status: 204 } : { status: 200, json: { tools: next } }
-}
-
-const grantOf = (url: string) => new URL(url).pathname.split('/').at(-1) ?? ''
-
-const settingsServer = async (page: Page, ownerId: UserId, editable = true) => {
-  await page.route(/\/api\/connections(\/tools)?$/, async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    const response = await route.fetch()
-    const json = { ...((await response.json()) as object), enabled: true, editable }
-    await route.fulfill({ response, json })
-  })
-  let queue: Promise<unknown> = Promise.resolve()
-  await page.route('**/api/connections/*', async (route) => {
-    const request = route.request()
-    if (request.method() !== 'PATCH') return route.fallback()
-    const reply = queue.then(() =>
-      changeGrant(ownerId, grantOf(request.url()), request.postDataJSON()),
-    )
-    queue = reply.catch(() => {})
-    await route.fulfill(await reply)
-  })
-}
 
 const slowChanges = (page: Page, ms: number) =>
   page.route('**/api/connections/*', async (route) => {

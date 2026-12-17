@@ -15,6 +15,7 @@ import { claude } from './oauth-clients.js'
 import { grantFixture, issued } from './oauth-grant.js'
 
 const url = '/v1/settings/connections'
+type Changes = Partial<Record<McpOperation, boolean>>
 const approved = ['mcp:get_meals', 'mcp:log_water', 'mcp:delete_water_entry', 'offline_access']
 
 const temporary = async () => {
@@ -32,15 +33,17 @@ const start = async (mode: IssuerConfig['mode'] = 'granular', scopes = approved)
   const owner = await accessTokenFor(app, username, password)
   const pair = await connect(claude, fixture.credentials, scopes)
   const settings = async () =>
-    (await withBearer(http.get(url), owner).expect(200)).body as {
+    (await withBearer(http.get(url + '/tools'), owner).expect(200)).body as {
       enabled: boolean
       editable: boolean
       connections: { grantId: string; tools: string[]; offline: boolean }[]
     }
   const [connection] = (await settings()).connections
   if (!connection) throw new Error('Expected a connection')
-  const change = (body: unknown, id = connection.grantId, session: string | null = owner) =>
+  const send = (body: unknown, id = connection.grantId, session: string | null = owner) =>
     withBearer(http.patch(url + '/' + id), session).send(body as object)
+  const change = (changes: Changes, id?: string, session?: string | null) =>
+    send({ changes }, id, session)
   const tools = async (token: string) => {
     const response = await http
       .post('/mcp')
@@ -53,18 +56,22 @@ const start = async (mode: IssuerConfig['mode'] = 'granular', scopes = approved)
       .map(({ name }) => name)
       .sort()
   }
-  return { app, http, owner, pair, renew, settings, change, tools, connection }
+  return { app, http, owner, pair, renew, settings, send, change, tools, connection }
 }
 
 it('narrows and widens the same bearer token, keeps offline access and survives refresh', async () => {
   const { pair, renew, settings, change, tools } = await start()
   expect(await tools(pair.access_token)).toEqual(['delete_water_entry', 'get_meals', 'log_water'])
 
-  await change({ tools: ['log_water'] }).expect(204)
+  await change({ get_meals: false, delete_water_entry: false }).expect(200, {
+    tools: ['log_water'],
+  })
   expect(await tools(pair.access_token)).toEqual(['log_water'])
   expect((await settings()).connections).toMatchObject([{ tools: ['log_water'], offline: true }])
 
-  await change({ tools: ['log_weight', 'get_meals', 'log_water'] }).expect(204)
+  await change({ log_weight: true, get_meals: true }).expect(200, {
+    tools: ['get_meals', 'log_water', 'log_weight'],
+  })
   expect(await tools(pair.access_token)).toEqual(['get_meals', 'log_water', 'log_weight'])
   expect((await settings()).connections).toMatchObject([
     { tools: ['get_meals', 'log_water', 'log_weight'], offline: true },
@@ -72,17 +79,12 @@ it('narrows and widens the same bearer token, keeps offline access and survives 
 
   if (!pair.refresh_token) throw new Error('Expected offline access')
   const renewed = await renew(claude, pair.refresh_token)
-  expect(renewed.scope.split(' ').sort()).toEqual([
-    'mcp:get_meals',
-    'mcp:log_water',
-    'mcp:log_weight',
-    'offline_access',
-  ])
+  expect(renewed.scope).toBe('mcp:get_meals mcp:log_water mcp:log_weight offline_access')
   expect(await tools(renewed.access_token)).toEqual(['get_meals', 'log_water', 'log_weight'])
-  await change({ tools: ['get_meals'] }).expect(204)
+  await change({ log_water: false, log_weight: false }).expect(200, { tools: ['get_meals'] })
   if (!renewed.refresh_token) throw new Error('Expected rotation')
   const next = await renew(claude, renewed.refresh_token)
-  expect(next.scope.split(' ').sort()).toEqual(['mcp:get_meals', 'offline_access'])
+  expect(next.scope).toBe('mcp:get_meals offline_access')
   expect(await tools(next.access_token)).toEqual(['get_meals'])
   expect((await settings()).connections).toHaveLength(1)
 })
@@ -93,16 +95,17 @@ it('shows a legacy grant as tools and replaces it with the chosen tools', async 
     'offline_access',
   ])
   const { db } = app.get(Database)
-  const legacy = ['meals:read', 'meals:append', 'offline_access']
-  await db.batch([
-    db.run(sql`UPDATE oauth_connections SET scopes=${legacy.join(' ')}`),
-    db.run(sql`UPDATE issuer_oauth_access_token SET scopes=${JSON.stringify(legacy)}`),
-    db.run(sql`UPDATE issuer_oauth_refresh_token SET scopes=${JSON.stringify(legacy)}`),
-  ])
+  await db.run(sql`UPDATE oauth_connections SET scopes='meals:read meals:append offline_access'`)
   expect((await settings()).connections).toMatchObject([
     { tools: ['get_meals', 'get_food_entry', 'log_food'], offline: true },
   ])
-  await change({ tools: ['get_daily_log'] }).expect(204)
+  expect(await tools(pair.access_token)).toEqual(['get_food_entry', 'get_meals', 'log_food'])
+  await change({
+    get_daily_log: true,
+    get_meals: false,
+    get_food_entry: false,
+    log_food: false,
+  }).expect(200, { tools: ['get_daily_log'] })
   expect((await settings()).connections).toMatchObject([
     { tools: ['get_daily_log'], offline: true },
   ])
@@ -111,38 +114,52 @@ it('shows a legacy grant as tools and replaces it with the chosen tools', async 
 
 it('keeps a grant without offline access offline-free', async () => {
   const { settings, change } = await start('granular', ['mcp:get_meals', 'mcp:log_water'])
-  await change({ tools: ['log_water', 'get_product'] }).expect(204)
+  await change({ get_meals: false, get_product: true }).expect(200, {
+    tools: ['log_water', 'get_product'],
+  })
   expect((await settings()).connections).toMatchObject([
     { tools: ['log_water', 'get_product'], offline: false },
   ])
 })
 
-it('rejects invalid tool lists, foreign or retired grants and other credentials', async () => {
-  const { app, http, owner, pair, settings, change, tools, connection } = await start()
+it('refuses to turn off the last tool and leaves the grant as it was', async () => {
+  const { pair, settings, change, tools, connection } = await start('granular', [
+    'mcp:get_meals',
+    'offline_access',
+  ])
+  await change({ get_meals: false }).expect(409)
+  await change({ get_meals: false, log_water: false }).expect(409)
+  expect((await settings()).connections).toMatchObject([{ tools: connection.tools }])
+  expect(await tools(pair.access_token)).toEqual(['get_meals'])
+})
+
+it('rejects invalid changes, foreign or retired grants and other credentials', async () => {
+  const { app, http, owner, pair, settings, send, change, tools, connection } = await start()
   for (const body of [
     {},
-    { tools: [] },
-    { tools: ['get_meals', 'get_meals'] },
-    { tools: ['meals:read'] },
-    { tools: 'get_meals' },
-    { tools: ['get_meals'], scopes: ['offline_access'] },
+    { changes: {} },
+    { changes: { meals_read: true } },
+    { changes: { get_meals: 'on' } },
+    { tools: ['get_meals'] },
+    { changes: { get_meals: true }, scopes: ['offline_access'] },
   ])
-    await change(body).expect(400)
-  await change({ tools: ['get_meals'] }, 'not-a-grant').expect(400)
-  await change({ tools: ['get_meals'] }, randomUUID()).expect(404)
-  await change({ tools: ['get_meals'] }, connection.grantId, null).expect(401)
+    await send(body).expect(400)
+  await change({ get_product: true }, 'not-a-grant').expect(400)
+  await change({ get_product: true }, randomUUID()).expect(404)
+  await change({ get_product: true }, connection.grantId, null).expect(401)
   const key = await signAccessToken({ scope: 'water-entries:read' })
-  await change({ tools: ['get_meals'] }, connection.grantId, key).expect(403)
-  await change({ tools: ['get_meals'] }, connection.grantId, pair.access_token).expect(401)
+  await change({ get_product: true }, connection.grantId, key).expect(403)
+  await change({ get_product: true }, connection.grantId, pair.access_token).expect(401)
+  await withBearer(http.get(url + '/tools'), key).expect(403)
 
   const password = randomUUID()
   await seedUser(app.get(Database), { username: 'bob', password })
   const other = await accessTokenFor(app, 'bob', password)
-  await change({ tools: ['get_meals'] }, connection.grantId, other).expect(404)
+  await change({ get_product: true }, connection.grantId, other).expect(404)
   expect((await settings()).connections).toMatchObject([{ tools: connection.tools }])
 
   await withBearer(http.delete(url + '/' + connection.grantId), owner).expect(204)
-  await change({ tools: ['get_meals'] }).expect(404)
+  await change({ get_product: true }).expect(404)
   expect(await tools(pair.access_token)).toBe(401)
 })
 
@@ -153,7 +170,7 @@ it('refuses changes when the server does not issue granular tools', async () => 
     'offline_access',
   ])
   expect(await settings()).toMatchObject({ enabled: true, editable: false })
-  await change({ tools: ['get_meals'] }).expect(409)
+  await change({ get_meals: false }).expect(409)
   expect((await settings()).connections).toMatchObject([{ tools: connection.tools }])
 })
 
@@ -195,14 +212,14 @@ const paused = async (service: Service, at: Pause, start: () => Promise<Response
   }
 }
 
-it.each<[Pause, string, McpOperation[]]>([
-  ['issuance', 'narrows', ['get_meals']],
-  ['issuance', 'widens', ['get_meals', 'log_water', 'log_weight']],
-  ['delivery', 'narrows', ['get_meals']],
-  ['delivery', 'widens', ['get_meals', 'log_water', 'log_weight']],
+it.each<[Pause, string, Changes, McpOperation[]]>([
+  ['issuance', 'narrows', { log_water: false }, ['get_meals']],
+  ['issuance', 'widens', { log_weight: true }, ['get_meals', 'log_water', 'log_weight']],
+  ['delivery', 'narrows', { log_water: false }, ['get_meals']],
+  ['delivery', 'widens', { log_weight: true }, ['get_meals', 'log_water', 'log_weight']],
 ])(
   'delivers a refresh paused at %s that %s with the current tools and keeps the grant',
-  async (at, _, chosen) => {
+  async (at, _, changes, chosen) => {
     const fixture = await grantFixture(await temporary(), 'granular')
     const service = await fixture.open()
     onTestFinished(() => service.app.close())
@@ -216,30 +233,15 @@ it.each<[Pause, string, McpOperation[]]>([
     const [connection] = (await service.access.list(service.owner)).connections
     if (!connection) throw new Error('Expected a connection')
 
-    const { db } = service.database
-    const issuedBefore = sql`SELECT id FROM issuer_oauth_access_token
-      UNION ALL SELECT id FROM issuer_oauth_refresh_token`
-    const earlier = (await db.all<{ id: string }>(issuedBefore)).map(({ id }) => id)
     const release = await paused(service, at, () => service.renew(claude, refresh))
-    await service.access.update(service.owner, connection.grantId, chosen)
-    if (at === 'issuance') {
-      const stale = JSON.stringify(['mcp:get_meals', 'mcp:log_water', 'offline_access'])
-      const fresh = sql`id NOT IN (${sql.join(
-        earlier.map((id) => sql`${id}`),
-        sql`,`,
-      )})`
-      await db.batch([
-        db.run(sql`UPDATE issuer_oauth_access_token SET scopes=${stale} WHERE ${fresh}`),
-        db.run(sql`UPDATE issuer_oauth_refresh_token SET scopes=${stale} WHERE ${fresh}`),
-      ])
-    }
+    await service.access.change(service.owner, connection.grantId, changes)
     const pair = await issued(await release())
     vi.restoreAllMocks()
 
     const expected = chosen.map((tool) => 'mcp:' + tool)
     expect((await service.access.resolve(pair.access_token))?.permissions).toEqual(expected)
     expect((await service.access.resolve(first.access_token))?.permissions).toEqual(expected)
-    expect((await service.access.list(service.owner)).connections).toMatchObject([
+    expect((await service.access.access(service.owner)).connections).toMatchObject([
       { grantId: connection.grantId, tools: chosen, offline: true },
     ])
     if (!pair.refresh_token) throw new Error('Expected rotation')
@@ -261,7 +263,7 @@ it('replays a retried refresh inside the grace window after a tool change', asyn
   const [connection] = (await service.access.list(service.owner)).connections
   if (!connection) throw new Error('Expected a connection')
   const rotated = await issued(await service.renew(claude, first.refresh_token))
-  await service.access.update(service.owner, connection.grantId, ['get_meals'])
+  await service.access.change(service.owner, connection.grantId, { log_water: false })
   const retried = await issued(await service.renew(claude, first.refresh_token))
   expect(retried.access_token).toBe(rotated.access_token)
   expect(retried.scope).toBe('mcp:get_meals offline_access')
