@@ -1,0 +1,437 @@
+== HEAD 2bff9f9
+== API: apps/api/test/connection-regressions.e2e-spec.ts
+
+ RUN  v5.1.2 <repo>/apps/api
+
+ ❯ test/connection-regressions.e2e-spec.ts (17 tests | 6 failed) 1922ms
+   × second review #1 a retry with another scope right after a refresh during a change keeps the app connected 88ms
+   × second review #1 restoring a tool after a refresh during its removal keeps the app connected 93ms
+   × second review #2 Settings shows the tools of a client that echoes the announced scope 90ms
+   × second review #2 Settings shows the tools of a client that narrowed its own scope 88ms
+   × second review #2 an app connected before tool switches gets the tools the owner turns on 104ms
+   × second review #8 a legacy client can echo the scope a refresh announced after an owner edit 112ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > second review #1 a retry with another scope right after a refresh during a change keeps the app connected
+AssertionError: expected { reply: 'invalid_grant', …(1) } to deeply equal { reply: 'issued', connected: true }
+
+- Expected
++ Received
+
+  {
+    "connected": true,
+-   "reply": "issued",
++   "reply": "invalid_grant",
+  }
+
+ ❯ test/connection-regressions.e2e-spec.ts:247:75
+    245|   await renew(claude, refresh(first), 'mcp:log_water offline_access')
+    246|   const retried = await renew(claude, refresh(first), 'mcp:get_meals o…
+    247|   expect({ reply: await outcome(retried), connected: await connected()…
+       |                                                                           ^
+    248|     reply: 'issued',
+    249|     connected: true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > second review #1 restoring a tool after a refresh during its removal keeps the app connected
+AssertionError: expected { reply: 'invalid_grant', …(1) } to deeply equal { reply: 'issued', connected: true }
+
+- Expected
++ Received
+
+  {
+-   "connected": true,
+-   "reply": "issued",
++   "connected": false,
++   "reply": "invalid_grant",
+  }
+
+ ❯ test/connection-regressions.e2e-spec.ts:266:72
+    264|   await edit({ log_water: true })
+    265|   const next = await renew(claude, refresh(held))
+    266|   expect({ reply: await outcome(next), connected: await connected() })…
+       |                                                                        ^
+    267|     reply: 'issued',
+    268|     connected: true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > second review #2 Settings shows the tools of a client that echoes the announced scope
+AssertionError: expected null to deeply equal [ 'log_water' ]
+
+- Expected:
+[
+  "log_water",
+]
+
++ Received:
+null
+
+ ❯ test/connection-regressions.e2e-spec.ts:281:45
+    279|   expect(await patch({ get_meals: false })).toBe(200)
+    280|   expect(await shown()).toEqual(['log_water'])
+    281|   expect(await tools(renewed.access_token)).toEqual(await shown())
+       |                                             ^
+    282| })
+    283|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > second review #2 Settings shows the tools of a client that narrowed its own scope
+AssertionError: expected [ 'get_meals' ] to deeply equal [ 'get_meals', 'get_weight_history' ]
+
+- Expected
++ Received
+
+  [
+    "get_meals",
+-   "get_weight_history",
+  ]
+
+ ❯ test/connection-regressions.e2e-spec.ts:293:46
+    291|   expect(await patch({ get_weight_history: false })).toBe(200)
+    292|   expect(await patch({ get_weight_history: true })).toBe(200)
+    293|   expect(await tools(narrowed.access_token)).toEqual(await shown())
+       |                                              ^
+    294| })
+    295|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > second review #2 an app connected before tool switches gets the tools the owner turns on
+AssertionError: expected [ 'get_food_entry', 'get_meals', …(1) ] to include 'log_water'
+ ❯ test/connection-regressions.e2e-spec.ts:306:43
+    304|   const { patch, shown, tools } = await open(fixture)
+    305|   expect(await patch({ log_water: true })).toBe(200)
+    306|   expect(await tools(first.access_token)).toContain('log_water')
+       |                                           ^
+    307|   expect(await tools(first.access_token)).toEqual(await shown())
+    308| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  test/connection-regressions.e2e-spec.ts > second review #8 a legacy client can echo the scope a refresh announced after an owner edit
+AssertionError: expected { reply: 'invalid_scope', …(1) } to deeply equal { reply: 'issued', connected: true }
+
+- Expected
++ Received
+
+  {
+    "connected": true,
+-   "reply": "issued",
++   "reply": "invalid_scope",
+  }
+
+ ❯ test/connection-regressions.e2e-spec.ts:322:74
+    320|   const rotated = await issued(await renew(claude, refresh(first), sco…
+    321|   const echoed = await renew(claude, refresh(rotated), rotated.scope)
+    322|   expect({ reply: await outcome(echoed), connected: await connected() …
+       |                                                                          ^
+    323|     reply: 'issued',
+    324|     connected: true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 11 passed (17)
+   Start at  17:39:30
+   Duration  2.40s (tests 82%, import 15%, transform 2%)
+
+== web build
+$ next build
+== web: apps/web/test/connections.e2e-spec.ts (Chromium)
+
+ RUN  v5.1.2 <repo>/apps/web
+
+$ node dist/main
+$ node dist/main
+▲ Next.js 16.5.1
+- Local:         http://localhost:3100
+- Network:       http://<lan>:3100
+✓ Ready in 57ms
+▲ Next.js 16.5.1
+- Local:         http://localhost:3200
+- Network:       http://<lan>:3200
+✓ Ready in 56ms
+✓ Running next.config.ts took 18ms
+✓ Running next.config.ts took 19ms
+ ❯ test/connections.e2e-spec.ts (31 tests | 10 failed) 56591ms
+   × second review #3 a switch turned on then off ends off 1415ms
+   × second review #3 choosing Everything then Read only ends read only 1407ms
+   × second review #4 replies arriving out of order leave the switches equal to the server 1709ms
+   × second review #5 reloading while a change is on its way shows what the server ends with 11738ms
+   × second review #5 reloading right after each click, over 100 ms of latency, shows what the server ends with 17663ms
+   × second review #6 a saved change whose reply is lost is not reported as failed 1288ms
+   × second review #6 following the advice after a lost reply keeps the change 743ms
+   × second review #7 a tab that regains focus shows current access 5391ms
+   × second review #9 a tab loaded before the deploy still lists the connections 143ms
+   × second review #10 a change refused because the app reconnected says so 5167ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #3 a switch turned on then off ends off
+AssertionError: expected { …(2) } to deeply equal { server: [ 'mcp:get_meals' ], …(1) }
+
+- Expected
++ Received
+
+  {
+-   "page": "off",
++   "page": "on",
+    "server": [
+      "mcp:get_meals",
++     "mcp:delete_water_entry",
+    ],
+  }
+
+ ❯ test/connections.e2e-spec.ts:486:90
+    484|   await cell('Water: Delete').click()
+    485|   await expect.poll(() => traffic.served, settles).toBe(2)
+    486|   expect({ server: await claude.granted(), page: await checked(cell('W…
+       |                                                                                          ^
+    487|     server: scopesOf(['get_meals']),
+    488|     page: 'off',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #3 choosing Everything then Read only ends read only
+AssertionError: expected { …(2) } to deeply equal { …(2) }
+
+- Expected
++ Received
+
+  {
+-   "readOnly": "true",
++   "readOnly": "false",
+    "server": [
+      "mcp:get_meals",
+      "mcp:get_food_entry",
++     "mcp:log_food",
++     "mcp:update_food_entry",
++     "mcp:delete_food_entry",
+      "mcp:get_daily_log",
+      "mcp:get_water_entry",
++     "mcp:log_water",
++     "mcp:update_water_entry",
++     "mcp:delete_water_entry",
+      "mcp:get_weight_history",
++     "mcp:log_weight",
+      "mcp:list_serving_sizes",
++     "mcp:create_serving_size",
+      "mcp:get_product",
+    ],
+  }
+
+ ❯ test/connections.e2e-spec.ts:504:6
+    502|     server: await claude.granted(),
+    503|     readOnly: await preset('Read only').getAttribute('aria-pressed'),
+    504|   }).toEqual({ server: scopesOf(VIEW_TOOLS), readOnly: 'true' })
+       |      ^
+    505| })
+    506|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #4 replies arriving out of order leave the switches equal to the server
+AssertionError: expected { …(2) } to deeply equal { …(2) }
+
+- Expected
++ Received
+
+  {
+-   "page": "on",
++   "page": "off",
+    "server": [
+      "mcp:get_meals",
+      "mcp:delete_water_entry",
+    ],
+  }
+
+ ❯ test/connections.e2e-spec.ts:517:90
+    515|   await expect.poll(() => traffic.served, settles).toBe(2)
+    516|   await sleep(300)
+    517|   expect({ server: await claude.granted(), page: await checked(cell('W…
+       |                                                                                          ^
+    518|     server: scopesOf(['get_meals', 'delete_water_entry']),
+    519|     page: 'on',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #5 reloading while a change is on its way shows what the server ends with
+AssertionError: expected [ [ 'mcp:get_meals' ], 'on' ] to deeply equal [ [ 'mcp:get_meals' ], 'off' ]
+
+- Expected
++ Received
+
+  [
+    [
+      "mcp:get_meals",
+    ],
+-   "off",
++   "on",
+  ]
+
+ ❯ test/connections.e2e-spec.ts:535:6
+    533|   await expect
+    534|     .poll(async () => [await claude.granted(), await checked(cell('Wat…
+    535|     .toEqual([scopesOf(['get_meals']), 'off'])
+       |      ^
+    536| })
+    537|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ test/connections.e2e-spec.ts:533:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #5 reloading right after each click, over 100 ms of latency, shows what the server ends with
+AssertionError: expected [ +0, 1, 2, 3, 4, 5, 6, 7, 8, 9 ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   0,
++   1,
++   2,
++   3,
++   4,
++   5,
++   6,
++   7,
++   8,
++   9,
++ ]
+
+ ❯ test/connections.e2e-spec.ts:561:19
+    559|     await matrix.waitFor()
+    560|   }
+    561|   expect(differs).toEqual([])
+       |                   ^
+    562| }, 120_000)
+    563|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #6 a saved change whose reply is lost is not reported as failed
+AssertionError: expected { …(3) } to deeply equal { …(3) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,9 @@
+  {
+-   "alerts": [],
++   "alerts": [
++     "Couldn’t update Claude’s access. Try again.",
++   ],
+    "page": "on",
+    "server": [
+      "mcp:get_meals",
+      "mcp:delete_water_entry",
+    ],
+
+ ❯ test/connections.e2e-spec.ts:577:6
+    575|     page: await checked(cell('Water: Delete')),
+    576|     alerts: await alertIn(section).allInnerTexts(),
+    577|   }).toEqual({ server: scopesOf(['get_meals', 'delete_water_entry']), …
+       |      ^
+    578| })
+    579|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #6 following the advice after a lost reply keeps the change
+AssertionError: expected [ 'mcp:get_meals' ] to strictly equal [ 'mcp:get_meals', …(1) ]
+
+- Expected
++ Received
+
+  [
+    "mcp:get_meals",
+-   "mcp:delete_water_entry",
+  ]
+
+ ❯ test/connections.e2e-spec.ts:596:34
+    594|   await expect.poll(() => traffic.served, settles).toBeGreaterThan(0)
+    595|   await sleep(500)
+    596|   expect(await claude.granted()).toStrictEqual(scopesOf(['get_meals', …
+       |                                  ^
+    597| })
+    598|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #7 a tab that regains focus shows current access
+AssertionError: expected 'on' to be 'off' // Object.is equality
+
+Expected: "off"
+Received: "on"
+
+ ❯ test/connections.e2e-spec.ts:613:71
+    611|     document.dispatchEvent(new Event('visibilitychange'))
+    612|   })
+    613|   await expect.poll(() => checked(cell('Water: Delete')), eventually).…
+       |                                                                       ^
+    614| })
+    615|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ test/connections.e2e-spec.ts:613:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/10]⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #9 a tab loaded before the deploy still lists the connections
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ test/connections.e2e-spec.ts:625:18
+    623|     return { status: response.status, json: (await response.json().cat…
+    624|   })
+    625|   expect(status).toBe(200)
+       |                  ^
+    626|   expect(connectionSettingsSchema.parse(json).connections).toMatchObje…
+    627|     { client: 'Claude', scopes: CLAUDE_SCOPES },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/10]⎯
+
+ FAIL  test/connections.e2e-spec.ts > second review #10 a change refused because the app reconnected says so
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "Claude reconnected. Showing its current access.",
+- ]
++ []
+
+ ❯ test/connections.e2e-spec.ts:641:6
+    639|   await expect
+    640|     .poll(() => alertIn(section).allInnerTexts(), eventually)
+    641|     .toEqual(['Claude reconnected. Showing its current access.'])
+       |      ^
+    642|   expect(await reconnected.granted()).toStrictEqual(tools)
+    643|   await expect.poll(() => checked(cell('Water: Delete')), eventually).…
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ test/connections.e2e-spec.ts:639:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/10]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  10 failed | 21 passed (31)
+   Start at  17:39:36
+   Duration  61.25s (tests 99%, import 1%)
+
+== exit 1

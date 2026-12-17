@@ -1,0 +1,36 @@
+== HEAD 515a0e2
+== API: apps/api/test/connection-regressions.e2e-spec.ts
+
+ RUN  v5.1.2 <repo>/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  17:40:38
+   Duration  2.38s (tests 82%, import 15%, transform 3%)
+
+== web build
+$ next build
+== web: apps/web/test/connections.e2e-spec.ts (Chromium)
+
+ RUN  v5.1.2 <repo>/apps/web
+
+$ node dist/main
+$ node dist/main
+▲ Next.js 16.5.1
+- Local:         http://localhost:3100
+- Network:       http://<lan>:3100
+✓ Ready in 58ms
+▲ Next.js 16.5.1
+- Local:         http://localhost:3200
+- Network:       http://<lan>:3200
+✓ Ready in 57ms
+✓ Running next.config.ts took 18ms
+✓ Running next.config.ts took 23ms
+
+ Test Files  1 passed (1)
+      Tests  31 passed (31)
+   Start at  17:40:45
+   Duration  25.79s (tests 98%, import 2%)
+
+== exit 0
