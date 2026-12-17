@@ -6,6 +6,9 @@ import {
   type ApiKey,
   type ApiKeyExpiresIn,
   GENERIC_ERROR_MESSAGE,
+  MCP_OPERATIONS,
+  MCP_PERMISSIONS,
+  type McpOperation,
   apiKeyCreateSchema,
   apiKeyExpiresAt,
   sameApiKeyName,
@@ -53,6 +56,85 @@ const expiryNote = (expiresIn: ApiKeyExpiresIn, from: Date) => {
   return expiresAt === null ? 'This key never expires.' : `Expires on ${formatDate(expiresAt)}.`
 }
 
+const GROUPS = Object.groupBy(MCP_OPERATIONS, (operation) => MCP_PERMISSIONS[operation].group)
+
+const ACCESS_CHOICE =
+  'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line-strong bg-bg has-checked:border-accent has-checked:text-accent-text'
+
+function KeyAccess({
+  operations,
+  onChange,
+  pending,
+}: {
+  operations: McpOperation[] | undefined
+  onChange: (operations: McpOperation[] | undefined) => void
+  pending: boolean
+}) {
+  return (
+    <fieldset disabled={pending} className="min-w-0 text-sm disabled:opacity-60">
+      <legend className="mb-1.5 font-medium">Access</legend>
+      <div className="grid grid-cols-2 gap-2">
+        <label className={ACCESS_CHOICE}>
+          <input
+            type="radio"
+            name="access"
+            className="accent-accent"
+            checked={operations === undefined}
+            onChange={() => onChange(undefined)}
+          />
+          Full API access
+        </label>
+        <label className={ACCESS_CHOICE}>
+          <input
+            type="radio"
+            name="access"
+            className="accent-accent"
+            checked={operations !== undefined}
+            onChange={() => onChange([])}
+          />
+          MCP only
+        </label>
+      </div>
+      {operations === undefined ? (
+        <p className="mt-1.5 text-muted">Includes the REST API and all standard MCP tools.</p>
+      ) : (
+        <>
+          <p className="mt-1.5 text-muted">
+            Choose at least one tool. This key can’t access the REST API.
+          </p>
+          <div className="mt-3 flex flex-col gap-4">
+            {Object.entries(GROUPS).map(([group, names]) => (
+              <fieldset key={group} className="min-w-0">
+                <legend className="font-semibold">{group}</legend>
+                {names.map((name) => (
+                  <label
+                    key={name}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-line py-2 text-fg-soft"
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4 shrink-0 accent-accent"
+                      checked={operations.includes(name)}
+                      onChange={(event) =>
+                        onChange(
+                          event.target.checked
+                            ? [...operations, name]
+                            : operations.filter((value) => value !== name),
+                        )
+                      }
+                    />
+                    {MCP_PERMISSIONS[name].label}
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </div>
+        </>
+      )}
+    </fieldset>
+  )
+}
+
 type CreateApiKeyDialogProps = {
   keys: readonly ApiKey[]
   onClose: () => void
@@ -64,6 +146,7 @@ export function CreateApiKeyDialog({ keys, onClose, onCreated }: CreateApiKeyDia
   const expiresLabelId = useId()
   const nameField = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
+  const [operations, setOperations] = useState<McpOperation[]>()
   const [expiresIn, setExpiresIn] = useState(DEFAULT_EXPIRY)
   const [openedAt] = useState(() => new Date())
   const [takenElsewhere, setTakenElsewhere] = useState(false)
@@ -74,12 +157,12 @@ export function CreateApiKeyDialog({ keys, onClose, onCreated }: CreateApiKeyDia
   useEffect(() => nameField.current?.focus(), [])
 
   const taken = takenElsewhere || keys.some((key) => sameApiKeyName(key.name, name))
-  const canSubmit = name.trim() !== '' && !taken && !pending
+  const canSubmit = name.trim() !== '' && operations?.length !== 0 && !taken && !pending
   const close = () => !pending && onClose()
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const input = apiKeyCreateSchema.safeParse({ name, expiresIn })
+    const input = apiKeyCreateSchema.safeParse({ name, expiresIn, operations })
     if (!canSubmit || running.current || !input.success) return
 
     running.current = true
@@ -110,7 +193,11 @@ export function CreateApiKeyDialog({ keys, onClose, onCreated }: CreateApiKeyDia
         <DialogHeader
           titleId={titleId}
           title="Create API key"
-          subtitle="A key acts as you: it can read and change your log."
+          subtitle={
+            operations === undefined
+              ? 'A key acts as you: it can read and change your log.'
+              : 'This key can use only the tools you select.'
+          }
           onClose={close}
           disabled={pending}
         />
@@ -157,6 +244,7 @@ export function CreateApiKeyDialog({ keys, onClose, onCreated }: CreateApiKeyDia
           </div>
           <p className="text-sm text-muted">{expiryNote(expiresIn, openedAt)}</p>
         </div>
+        <KeyAccess operations={operations} pending={pending} onChange={setOperations} />
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" disabled={pending} onClick={close} className={SECONDARY_BUTTON}>
             Cancel

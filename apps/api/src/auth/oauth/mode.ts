@@ -4,9 +4,11 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
+import type { IssuerConfig } from '../../config/oauth.js'
 import { Database } from '../../db/database.js'
 import { GrantLifecycle } from './connections/lifecycle.js'
 import { OAuthRuntime } from './runtime.js'
+import { scopePermissions } from './scopes.js'
 
 const BATCH_SIZE = 100
 
@@ -17,7 +19,7 @@ export class OAuthMode implements OnApplicationBootstrap {
     private readonly runtime: OAuthRuntime,
   ) {}
 
-  private async removeWriteRequests() {
+  private async removeUnsupportedRequests(mode: IssuerConfig['mode']) {
     const db = this.database.db
     let last = ''
     for (;;) {
@@ -25,7 +27,8 @@ export class OAuthMode implements OnApplicationBootstrap {
       SELECT nonce_hash AS digest,signed_query AS query FROM oauth_intents
        WHERE nonce_hash>${last} ORDER BY nonce_hash LIMIT ${BATCH_SIZE}`)
       for (const { digest, query } of intents) {
-        if (new URLSearchParams(query).get('scope')?.split(' ').includes('meals:append')) {
+        const scopes = new URLSearchParams(query).get('scope')?.split(' ') ?? []
+        if (!scopePermissions(scopes, mode)) {
           await db.run(sql`DELETE FROM oauth_intents WHERE nonce_hash=${digest}`)
         }
         last = digest
@@ -33,16 +36,20 @@ export class OAuthMode implements OnApplicationBootstrap {
       if (intents.length < BATCH_SIZE) return
     }
   }
-  private async closeWriteGrants() {
+  private async closeUnsupportedGrants(mode: IssuerConfig['mode']) {
     const grants = new GrantLifecycle(this.database)
-    const write = sql`instr(' ' || scopes || ' ', ' meals:append ')>0`
+    const granular = sql`instr(' ' || scopes, ' mcp:')>0`
+    const unsupported =
+      mode === 'read'
+        ? sql`(${granular} OR instr(' ' || scopes || ' ', ' meals:append ')>0)`
+        : granular
     let last = ''
     for (;;) {
       const batch = await this.database.db.all<{ sub: string; clientId: string }>(sql`
       SELECT sub,client_id AS clientId FROM oauth_connections
-      WHERE sub>${last} AND revoked_at IS NULL AND ${write}
+      WHERE sub>${last} AND revoked_at IS NULL AND ${unsupported}
       UNION ALL
-      SELECT sub,client_id AS clientId FROM oauth_pending WHERE sub>${last} AND ${write}
+      SELECT sub,client_id AS clientId FROM oauth_pending WHERE sub>${last} AND ${unsupported}
       ORDER BY sub LIMIT ${BATCH_SIZE}`)
       for (const subject of batch) {
         await grants.close(subject)
@@ -52,10 +59,11 @@ export class OAuthMode implements OnApplicationBootstrap {
     }
   }
   async onApplicationBootstrap() {
-    if (this.runtime.active?.config.mode !== 'read') return
+    const mode = this.runtime.active?.config.mode
+    if (!mode || mode === 'granular') return
     try {
-      await this.removeWriteRequests()
-      await this.closeWriteGrants()
+      await this.removeUnsupportedRequests(mode)
+      await this.closeUnsupportedGrants(mode)
     } catch {
       throw new ServiceUnavailableException('Cannot retire previous OAuth write permissions')
     }

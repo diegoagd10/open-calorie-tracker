@@ -7,7 +7,7 @@ import { CheckIcon, InfoIcon } from '@/components/icons'
 import { Modal } from '@/components/modal'
 import { PRIMARY_BUTTON } from '../section'
 import { CopyButton } from './copy-button'
-import { formatDate } from './format'
+import { accessLabel, formatDate } from './format'
 import { useCopy } from './use-copy'
 
 export function KeyCreatedDialog({ apiKey, onDone }: { apiKey: ApiKey; onDone: () => void }) {
@@ -29,6 +29,7 @@ export function KeyCreatedDialog({ apiKey, onDone }: { apiKey: ApiKey; onDone: (
           </span>
         }
       />
+      <p className="text-sm text-fg-soft">{accessLabel(apiKey)}</p>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={keyFieldId} className="text-sm font-medium">
           Your API key
@@ -55,7 +56,11 @@ export function KeyCreatedDialog({ apiKey, onDone }: { apiKey: ApiKey; onDone: (
         password.
       </p>
       <div className="flex flex-col gap-1.5">
-        <p className="text-xs text-muted">Send it in the Authorization header:</p>
+        <p className="text-xs text-muted">
+          {apiKey.operations
+            ? 'Use the full key above for /v1/mcp. This example hides part of the key.'
+            : 'Send it in the Authorization header:'}
+        </p>
         <code className="rounded-lg bg-bg px-3 py-2.5 font-mono text-xs break-all">
           Authorization: Bearer {apiKey.preview}
         </code>

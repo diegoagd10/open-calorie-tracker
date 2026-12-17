@@ -29,15 +29,16 @@ const fixture = async (mobile = false) => {
   })
   const ownerId = userIdSchema.parse(record?.id)
   const store = new ConnectionStore(database)
-  const approve = async (name: 'Claude' | 'ChatGPT') => {
+  const approve = async (
+    name: 'Claude' | 'ChatGPT',
+    scopes = name === 'Claude' ? ['meals:read'] : ['meals:read', 'meals:append', 'offline_access'],
+  ) => {
     const clientId = profiles.find((profile) => profile.name === name)?.id
     if (!clientId) throw new Error('Fixture client missing')
     const query = randomUUID()
     const nonce = await store.issueIntent({ clientId, query })
     const sub = randomUUID()
     await store.consumeIntent(nonce)
-    const scopes =
-      name === 'Claude' ? ['meals:read'] : ['meals:read', 'meals:append', 'offline_access']
     const id = await store.approve({ nonce, ownerId, sub, scopes })
     if (!id || !(await store.activate(clientId, sub))) throw new Error('Approval failed')
     return async () => Boolean(await store.current(clientId, sub))
@@ -121,4 +122,27 @@ it('offers a reload after a failed list request', async () => {
   await alertIn(section).waitFor()
   await section.getByRole('button', { name: 'Try again' }).click()
   await section.getByText('ChatGPT', { exact: true }).waitFor()
+})
+
+it('lists only the operations approved by the owner on mobile', async () => {
+  const { page, section, approve, open, dialog, confirm } = await fixture(true)
+  const active = await approve('Claude', [
+    'mcp:get_weight_history',
+    'mcp:log_water',
+    'offline_access',
+  ])
+  await page.goto(url)
+  await section.waitFor()
+  const text = await textOf(section)
+  expect(text).toContain('View weight history')
+  expect(text).toContain('Log water')
+  expect(text).toContain('Offline access')
+  expect(text).not.toMatch(/meals|food|mcp:/i)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
+  await open()
+  expect(await textOf(dialog)).not.toContain('meals')
+  await confirm()
+  await expect.poll(active, eventually).toBe(false)
 })

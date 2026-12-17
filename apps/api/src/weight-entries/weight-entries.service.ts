@@ -9,6 +9,7 @@ import {
 import { asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { calendarDate, timeZone, todayIn } from '../daily-log/day.js'
+import { type Writer, writeAccess, writeBatch } from '../auth/policy/write.js'
 import { Database } from '../db/database.js'
 import { weightEntries } from '../db/schema.js'
 import { WeightGoalService } from '../settings/weight-goal/weight-goal.service.js'
@@ -84,12 +85,19 @@ export class WeightEntriesService {
     private readonly weightGoal: WeightGoalService,
   ) {}
 
-  async log(userId: number, { weight, date, timeZone }: LogWeightInput): Promise<WeightEntry> {
+  async log(actor: Writer, { weight, date, timeZone }: LogWeightInput): Promise<WeightEntry> {
     const entry = { date: date ?? todayIn(timeZone), weight }
-    await this.database.db
-      .insert(weightEntries)
-      .values({ ...entry, userId })
-      .onConflictDoUpdate({ target: [weightEntries.userId, weightEntries.date], set: { weight } })
+    const { userId, grant } = writeAccess(actor, 'log_weight')
+    const { db } = this.database
+    await writeBatch(db, grant, [
+      db
+        .insert(weightEntries)
+        .values({ ...entry, userId })
+        .onConflictDoUpdate({
+          target: [weightEntries.userId, weightEntries.date],
+          set: { weight },
+        }),
+    ])
     return entry
   }
 

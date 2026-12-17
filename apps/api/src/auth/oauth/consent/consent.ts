@@ -9,6 +9,7 @@ import type { Database } from '../../../db/database.js'
 import type { AuthService } from '../../auth.service.js'
 import { ConnectionStore } from '../connections/store.js'
 import { issuerHasher } from '../issuer.js'
+import { scopePermissions } from '../scopes.js'
 import { approveSubject, consentIssuer, signQuery } from './action.js'
 import { authorizeRequest, continueRequest, finalCallback, type Authorization } from './request.js'
 
@@ -68,8 +69,7 @@ export class OAuthConsent {
     if (!input.accept) return this.decline(request, 'access_denied')
     const { scopes } = input
     if (
-      !scopes.includes('meals:read') ||
-      new Set(scopes).size !== scopes.length ||
+      !scopePermissions(scopes, this.config.mode) ||
       scopes.some((scope) => !request.scopes.includes(scope))
     )
       return invalid()

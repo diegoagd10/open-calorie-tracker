@@ -77,7 +77,7 @@ beside the compose file (`chmod 600`):
 | `OCT_MCP_OAUTH`                  | Defaults to `off`. Only the API receives OAuth configuration.                                                                                   |
 
 For a disposable HTTPS rehearsal, follow [the issuer and recovery procedure](deploy/README.md#rehearse-oauth-over-https)
-before selecting `read` or `append`. Keep production off. The full set of optional API variables
+before selecting `read`, `append` or `granular`. Keep production off. The full set of optional API variables
 is in [the API environment example](apps/api/.env.example).
 
 ```bash
@@ -91,6 +91,27 @@ before exposing the web app. Back up by stopping the stack and copying `DATA_PAT
 **Upgrading an existing manual login database requires the bridge release first.**
 Keep automatic deployment on hold and follow [the offline conversion procedure](deploy/README.md#convert-web-credentials-in-maintenance).
 The API and support tools refuse to open an unconverted database.
+
+### Choose MCP permissions
+
+In **Settings → API keys → Create API key**, select **MCP only** and check the tools the app needs.
+Use the full key as a bearer credential at `/v1/mcp`. This key cannot be exchanged at `/v1/token`.
+**Full API access** preserves the existing REST and MCP behavior. Existing keys do not change.
+
+With `OCT_MCP_OAUTH=granular`, clients can request the same operations at `/mcp`.
+Each scope is `mcp:` followed by the tool name, such as `mcp:log_food` or `mcp:get_weight_history`.
+Only requested tools appear on the consent page. Select at least one. Choose **Stay connected**
+separately to allow renewal. Review the result in **Settings → Connected apps**.
+Changing the server mode never adds tools to an existing connection. Reconnect to approve more.
+Returning to `read` or `append` retires granular grants.
+
+`get_meals` returns only food entries. `get_daily_log` also exposes water, totals and goals.
+`log_food` can create a serving size as part of a food entry. It does not grant standalone
+serving size creation, editing or deletion. Supply one UUID as `requestId` per food entry and
+reuse it on retries. The [operation list](packages/shared/src/mcp.ts) defines all choices.
+
+Run `pnpm --filter api exec vp test run test/mcp-parity.e2e-spec.ts` to compare local API key and
+OAuth clients on disposable databases. The test uses local client metadata and a product fixture.
 
 ### Connect a test diary
 

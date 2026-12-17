@@ -198,6 +198,7 @@ export const apiKeys = sqliteTable(
     encryptedKey: text('encrypted_key').notNull(),
     keyHash: text('key_hash').notNull().unique(),
     preview: text('preview').notNull(),
+    mcpOperations: text('mcp_operations'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
     expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),

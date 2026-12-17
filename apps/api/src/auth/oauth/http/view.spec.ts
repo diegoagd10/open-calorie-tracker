@@ -40,3 +40,20 @@ describe('connection permissions', () => {
     })
   }
 })
+
+it('asks for each requested operation independently and restores the selection after a failed login', () => {
+  const intent = {
+    client: profiles[0],
+    scopes: ['mcp:get_weight_history', 'mcp:log_water', 'offline_access'],
+    expiresAt: Date.now() + 300_000,
+  }
+  const page = consentView(intent, 'synthetic', 200)
+  expect(page).not.toContain('Read meals')
+  expect(page).not.toContain('name="append"')
+  expect(page).toMatch(/name="mcp:get_weight_history" value="yes"/)
+  expect(page).toMatch(/name="mcp:log_water" value="yes">/)
+  const retry = consentView(intent, 'synthetic', 401, ['mcp:log_water'])
+  expect(retry).toMatch(/name="mcp:get_weight_history" value="yes">/)
+  expect(retry).toMatch(/name="mcp:log_water" value="yes" checked>/)
+  expect(retry).toMatch(/name="offline" value="yes">/)
+})

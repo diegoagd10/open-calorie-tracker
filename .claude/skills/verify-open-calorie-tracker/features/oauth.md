@@ -1,11 +1,11 @@
-# Connect to a meal assistant
+# Connect an MCP client
 
 Owners choose whether Claude or ChatGPT can read meals, stay connected or log new food entries. A fresh installation keeps connectors off. Owners can still remove existing connections from Settings.
 
 ## Sub-features
 
 - `discovery` publishes the configured issuer and the single MCP resource only while OAuth is enabled.
-- `consent` shows requested permissions, the callback and replacement behavior before sign-in. Reading is required. Logging food starts unchecked.
+- `consent` shows requested permissions, the callback and replacement behavior before sign-in. In read and append modes, food access is required. Granular mode lets the owner select any nonempty subset of the requested tools.
 - `disconnect` lets owners remove an existing approval even while new connections are disabled.
 - `downgrade` retires write access and pending write approvals before a read-only API opens. Restoring write support requires reconnecting.
 
@@ -40,7 +40,9 @@ $C api GET /v1/settings/connections
 
 All eight connector requests must return 404. The final Settings request must return 200 with `enabled` false and an empty `connections` array. The screenshots show the diary and the owner’s Settings with no empty connector section.
 
-Run `pnpm --filter api exec vp test run test/mode.e2e-spec.ts test/oauth-http.e2e-spec.ts test/oauth-flow.e2e-spec.ts` with dependencies installed. The tests create isolated SQLite fixtures for read and append modes and exercise simulated client metadata, authorization, token exchange, renewal and removal. They use no hosted client account.
+Run `pnpm --filter api exec vp test run test/mode.e2e-spec.ts test/oauth-http.e2e-spec.ts test/oauth-flow.e2e-spec.ts test/mcp-parity.e2e-spec.ts` with dependencies installed. The tests create isolated SQLite fixtures for read, append and granular modes and exercise simulated client metadata, authorization, token exchange, renewal and removal. They use no hosted client account.
+
+The paired clients must list identical input schemas and refuse direct calls outside each selection. The diary must reflect only authorized writes. In granular mode, request weight history alone and check that no food access is required. A downgrade retires granular approvals.
 
 For an authorized HTTPS rehearsal, follow [the deployment procedure](../../../../deploy/README.md#rehearse-oauth-over-https) on both an imported owner and a newly registered owner. Use separate synthetic databases. Keep production off.
 

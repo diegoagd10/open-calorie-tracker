@@ -5,9 +5,8 @@ import { OAuthAccess } from '../auth/oauth/access.js'
 import { OAuthRateLimit } from '../auth/oauth/http/rate-limit.js'
 import { resourceChallenge } from '../auth/policy/delegated.js'
 import { AppConfig } from '../config/config.js'
-import { DailyLogService } from '../daily-log/daily-log.service.js'
-import { FoodEntriesService } from '../food-entries/food-entries.service.js'
-import { delegatedServer } from './delegated.js'
+import { resourceMetadata } from '../auth/oauth/metadata.js'
+import { McpService } from './mcp.service.js'
 
 const bodyLimit = 64 * 1024
 const readBody = async (req: Request) => {
@@ -36,14 +35,10 @@ export const mountDelegatedMcp = (app: NestExpressApplication) => {
   const config = app.get(AppConfig).oauth
   if (!config) return
   const access = app.get(OAuthAccess)
-  const dailyLog = app.get(DailyLogService)
-  const foodEntries = app.get(FoodEntriesService)
+  const mcp = app.get(McpService)
   const peers = new OAuthRateLimit(120)
   const clients = new OAuthRateLimit(600)
-  const challenge = resourceChallenge(
-    config.origin,
-    config.mode === 'append' ? ['meals:read', 'meals:append'] : ['meals:read'],
-  )
+  const challenge = resourceChallenge(config.origin, resourceMetadata(config).scopes_supported)
   app.use(async (req: Request, res: Response, next: NextFunction) => {
     if (req.path !== '/mcp') return next()
     res.set('Cache-Control', 'no-store')
@@ -60,7 +55,7 @@ export const mountDelegatedMcp = (app: NestExpressApplication) => {
       const actor = await access.resolve(token)
       if (actor === null) return unauthorized()
       if (!clients.allow(actor.clientId)) return res.status(429).end()
-      if (!actor.permissions.includes('meals:read'))
+      if (!actor.permissions.length)
         return res
           .set('WWW-Authenticate', challenge + ', error="insufficient_scope"')
           .status(403)
@@ -69,7 +64,7 @@ export const mountDelegatedMcp = (app: NestExpressApplication) => {
         return res.status(415).end()
       const parsed = await readBody(req)
       if (parsed.error) return res.status(parsed.error).end()
-      const server = delegatedServer(actor, config, dailyLog, foodEntries)
+      const server = mcp.serverFor(actor, config)
       const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true })
       res.on('close', () => {
         void server.close()

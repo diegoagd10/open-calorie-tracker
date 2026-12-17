@@ -10,6 +10,7 @@ import { OAuthRuntime } from '../src/auth/oauth/runtime.js'
 import { OAuthTokens } from '../src/auth/oauth/tokens.js'
 import { userIdSchema } from '../src/auth/policy/actors.js'
 import { AppConfig } from '../src/config/config.js'
+import type { IssuerConfig } from '../src/config/oauth.js'
 import { Database } from '../src/db/database.js'
 import { seedUser } from '../src/db/seed.js'
 import { type TestApp, TEST_ENV } from './app.js'
@@ -34,7 +35,7 @@ export const issued = async (response: Response) => {
 
 type Client = typeof claude | typeof chatgpt
 
-export const grantFixture = async (url: string, mode: 'read' | 'append' = 'append') => {
+export const grantFixture = async (url: string, mode: IssuerConfig['mode'] = 'append') => {
   const profiles = clientFixtures()
   const config = AppConfig.fromEnv({
     ...TEST_ENV,

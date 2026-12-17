@@ -5,6 +5,9 @@ import {
   type ConnectionSummary,
   connectionSettingsSchema,
   GENERIC_ERROR_MESSAGE,
+  MCP_OPERATIONS,
+  MCP_PERMISSIONS,
+  mcpScope,
 } from '@open-calorie-tracker/shared'
 import { useEffect, useId, useState } from 'react'
 import { Alert } from '@/components/alert'
@@ -64,7 +67,7 @@ function DisconnectDialog({ connection, onKeep, onDisconnected }: DialogProps) {
       <DialogHeader
         titleId={titleId}
         title={`Disconnect ${connection.client}?`}
-        subtitle={`${connection.client} will lose access to your meals. To reconnect, you’ll need to approve access again.`}
+        subtitle={`${connection.client} will lose access to your account. To reconnect, you’ll need to approve access again.`}
       />
       {failed && <Alert>{GENERIC_ERROR_MESSAGE}</Alert>}
       <div className="grid gap-2 sm:grid-cols-2">
@@ -84,6 +87,14 @@ function DisconnectDialog({ connection, onKeep, onDisconnected }: DialogProps) {
   )
 }
 
+const permissions = (scopes: ConnectionSummary['scopes']) => {
+  if (scopes.includes('meals:read'))
+    return scopes.includes('meals:append') ? 'Read and log meals' : 'Read meals'
+  return MCP_OPERATIONS.filter((operation) => scopes.includes(mcpScope(operation)))
+    .map((operation) => MCP_PERMISSIONS[operation].label)
+    .join(' · ')
+}
+
 export function ConnectionsSection() {
   const { result, reload } = useConnections()
   const [selected, setSelected] = useState<ConnectionSummary>()
@@ -93,7 +104,7 @@ export function ConnectionsSection() {
   const description =
     result !== 'failed' && !result.enabled
       ? 'Access is paused on this server. You can still disconnect apps.'
-      : 'Review which apps can access your meals.'
+      : 'Review which apps can access your account.'
 
   return (
     <Section id="connections" title="Connected apps" description={description}>
@@ -116,7 +127,7 @@ export function ConnectionsSection() {
               <div className="flex flex-col gap-0.5">
                 <p className="font-semibold">{connection.client}</p>
                 <p className="text-sm text-fg-soft">
-                  {connection.scopes.includes('meals:append') ? 'Read and log meals' : 'Read meals'}
+                  {permissions(connection.scopes)}
                   {connection.scopes.includes('offline_access') && ' · Offline access'}
                 </p>
                 <p className="text-xs text-muted">

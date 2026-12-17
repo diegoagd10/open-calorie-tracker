@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { UnauthorizedException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { expect, it } from 'vite-plus/test'
@@ -37,12 +38,31 @@ it('lets an AuthModule consumer read an encrypted key and identify its owner unt
     const wrongSecret = new ApiKeysService(database, 'another-secret')
     await expect(wrongSecret.list(owner)).rejects.toThrow()
 
-    const lastUse = new Date('2026-06-30T23:59:59.999Z')
-    expect(await keys.registerUse(seeded.key, lastUse)).toBe(owner)
-    await expect(keys.registerUse(seeded.key, new Date('2026-07-01T00:00:00Z'))).rejects.toThrow(
-      UnauthorizedException,
+    const scoped = await keys.create(owner, {
+      name: 'Water',
+      expiresIn: 'never',
+      operations: ['log_water'],
+    })
+    const keysMatchingLegacyDigestFormat = await database.db.all<{ id: number }>(
+      sql`SELECT id FROM api_keys WHERE length(key_hash) = 64 AND key_hash NOT GLOB '*[^a-f0-9]*'`,
     )
-    expect((await keys.list(owner))[0]?.lastUsedAt).toBe(lastUse.toISOString())
+    expect(keysMatchingLegacyDigestFormat).toEqual([{ id: seeded.id }])
+    expect(await keys.registerUse(scoped.key, 'mcp')).toEqual({
+      kind: 'api-key',
+      userId: owner,
+      keyId: scoped.id,
+      scopes: [],
+      operations: ['log_water'],
+    })
+
+    const lastUse = new Date('2026-06-30T23:59:59.999Z')
+    expect(await keys.registerUse(seeded.key, 'exchange', lastUse)).toMatchObject({ userId: owner })
+    await expect(
+      keys.registerUse(seeded.key, 'exchange', new Date('2026-07-01T00:00:00Z')),
+    ).rejects.toThrow(UnauthorizedException)
+    expect(await keys.list(owner)).toContainEqual(
+      expect.objectContaining({ id: seeded.id, lastUsedAt: lastUse.toISOString() }),
+    )
   } finally {
     await consumer.close()
   }

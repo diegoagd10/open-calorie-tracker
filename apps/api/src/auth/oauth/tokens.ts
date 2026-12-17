@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { z } from 'zod'
 import { Database } from '../../db/database.js'
-import { type ActiveIssuer, allowsClaims, delegatedActor } from './access.js'
+import { type ActiveIssuer, claimPermissions, delegatedActor } from './access.js'
 import { clientProfile } from './clients.js'
 import { GrantLifecycle } from './connections/lifecycle.js'
 import type { Connection } from './connections/store.js'
@@ -149,7 +149,7 @@ export class OAuthTokens {
       const pair = issued.data
       if (code) {
         const claims = await active.reader.introspect(pair.access_token)
-        if (!claims.active || !allowsClaims(active.config, binding, claims, Date.now()))
+        if (!claims.active || !claimPermissions(active.config, binding, claims, Date.now()))
           return invalid()
       }
       const { store } = this.grants

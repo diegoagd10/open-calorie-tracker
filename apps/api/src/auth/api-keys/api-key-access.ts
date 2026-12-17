@@ -1,11 +1,7 @@
 import { Injectable } from '@nestjs/common'
-import {
-  API_ACCESS_TOKEN_TTL_SECONDS,
-  API_SCOPES,
-  type ApiTokenResponse,
-} from '@open-calorie-tracker/shared'
+import { API_ACCESS_TOKEN_TTL_SECONDS, type ApiTokenResponse } from '@open-calorie-tracker/shared'
 import { AccessTokens } from '../access-tokens.js'
-import { type ApiKeyActor, userIdSchema } from '../policy/actors.js'
+import type { ApiKeyActor } from '../policy/actors.js'
 import { ApiKeysService } from './api-keys.service.js'
 
 @Injectable()
@@ -16,7 +12,7 @@ export class ApiKeyAccess {
   ) {}
 
   async exchange(apiKey: string): Promise<ApiTokenResponse> {
-    const actor = await this.resolveKey(apiKey)
+    const actor = await this.keys.registerUse(apiKey, 'exchange')
     return {
       accessToken: await this.tokens.issueAccessToken(actor),
       tokenType: 'Bearer',
@@ -29,8 +25,7 @@ export class ApiKeyAccess {
     return this.tokens.verifyAccessToken(credential)
   }
 
-  async resolveKey(apiKey: string): Promise<ApiKeyActor> {
-    const userId = userIdSchema.parse(await this.keys.registerUse(apiKey))
-    return { kind: 'api-key', userId, scopes: API_SCOPES }
+  resolveKey(apiKey: string): Promise<ApiKeyActor> {
+    return this.keys.registerUse(apiKey, 'mcp')
   }
 }

@@ -64,3 +64,23 @@ it.each([
   target.search = new URLSearchParams({ state: fields.state, iss: issuer, code: 'one' }).toString()
   expect(() => finalCallback(config, target.href, request)).toThrow()
 })
+
+it('keeps the granular and legacy scope sets separate', () => {
+  const granular = { origin, mode: 'granular' as const }
+  const input = valid()
+  expect(authorizeRequest(granular, input).scopes).toEqual(fields.scope.split(' '))
+  input.set('scope', 'mcp:log_water')
+  expect(authorizeRequest(granular, input).scopes).toEqual(['mcp:log_water'])
+  for (const mode of ['read', 'append'] as const)
+    expect(() => authorizeRequest({ origin, mode }, input)).toThrow()
+  for (const scope of [
+    'meals:read mcp:log_water',
+    'mcp:log_water meals:append',
+    'offline_access',
+    'mcp:log_water mcp:log_water',
+    'mcp:log_water mcp:unknown',
+  ]) {
+    input.set('scope', scope)
+    expect(() => authorizeRequest(granular, input)).toThrow()
+  }
+})

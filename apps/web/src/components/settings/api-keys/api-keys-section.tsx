@@ -8,7 +8,7 @@ import { sendRequest } from '@/components/requests'
 import { PRIMARY_BUTTON, Section } from '../section'
 import { CopyButton, SMALL_BUTTON } from './copy-button'
 import { CreateApiKeyDialog } from './create-api-key-dialog'
-import { createdLabel, expiryLabel, isExpired, lastUsedLabel } from './format'
+import { accessLabel, createdLabel, expiryLabel, isExpired, lastUsedLabel } from './format'
 import { KeyCreatedDialog } from './key-created-dialog'
 import { RevokeApiKeyDialog } from './revoke-api-key-dialog'
 import { API_KEYS_URL, useApiKeys } from './use-api-keys'
@@ -98,6 +98,7 @@ function KeyItem({
           </p>
           <p className="font-mono text-sm text-fg-soft">{apiKey.preview}</p>
           <p className="text-xs text-muted">{details}</p>
+          <p className="mt-1 text-xs text-fg-soft">{accessLabel(apiKey)}</p>
         </div>
       </div>
       <div className="flex gap-2">

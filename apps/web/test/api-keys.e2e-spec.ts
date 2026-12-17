@@ -459,6 +459,22 @@ describe('API keys (e2e)', () => {
       expect(await keys.createKey().isEnabled()).toBe(enabled)
     })
 
+    it('drops MCP selections when switching back to full access', async () => {
+      await openCreateDialog({ fixedClock: false })
+      await keys.nameField().fill('Shortcuts')
+      const dialog = keys.createDialog()
+      const full = dialog.getByRole('radio', { name: 'Full API access' })
+      expect(await full.isChecked()).toBe(true)
+      await dialog.getByRole('radio', { name: 'MCP only' }).check()
+      await dialog.getByRole('checkbox', { name: 'Log water' }).check()
+      await full.check()
+      expect(await dialog.getByRole('checkbox').count()).toBe(0)
+      await keys.createKey().click()
+      await keys.dialogButton(keys.createdDialog(), 'Done').click()
+      expect((await storedKeys())[0]).not.toHaveProperty('operations')
+      expect(await itemText('Shortcuts')).toContain('Full API access')
+    })
+
     it('creates the key with the name trimmed and the expiry chosen', async () => {
       await createKey('  Shortcuts on iPhone  ')
 
@@ -878,6 +894,26 @@ describe('API keys (e2e)', () => {
     beforeEach(async () => {
       await context.close()
       await startAs(MOBILE)
+    })
+
+    it('grants only the selected MCP operations and shows them after reload', async () => {
+      await openCreateDialog({ fixedClock: false })
+      await keys.nameField().fill('Assistant')
+      const dialog = keys.createDialog()
+      await dialog.getByRole('radio', { name: 'MCP only' }).check()
+      expect(await dialog.getByRole('checkbox').count()).toBe(15)
+      expect(await keys.createKey().isDisabled()).toBe(true)
+      const water = dialog.getByRole('group', { name: 'Water' })
+      await water.getByRole('checkbox', { name: 'Log water' }).check()
+      await dialog.getByRole('checkbox', { name: 'Look up barcodes on Open Food Facts' }).check()
+      await keys.createKey().click()
+      await keys.dialogButton(keys.createdDialog(), 'Done').click()
+
+      await openKeys({ fixedClock: false })
+      expect(await storedKeys()).toMatchObject([{ operations: ['log_water', 'get_product'] }])
+      expect(await itemText('Assistant')).toContain(
+        'MCP only · Log water · Look up barcodes on Open Food Facts',
+      )
     })
 
     it('stacks each key over its buttons and puts Create API key under the list', async () => {

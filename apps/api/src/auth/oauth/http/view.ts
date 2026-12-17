@@ -1,3 +1,9 @@
+import {
+  MCP_OPERATIONS,
+  MCP_PERMISSIONS,
+  mcpScope,
+  type McpScope,
+} from '@open-calorie-tracker/shared'
 import type { OAuthConsent } from '../consent/consent.js'
 import { consentStyle } from './style.js'
 export type Intent = Awaited<ReturnType<OAuthConsent['inspect']>>
@@ -10,20 +16,34 @@ const escape = (value: string) =>
     .replaceAll("'", '&#39;')
 
 const option = (
-  field: 'append' | 'offline',
+  field: 'append' | 'offline' | McpScope,
   title: string,
   detail: string,
   checked: boolean,
 ) => `<label class="permission">
-<span><strong>${title}</strong><small>${detail}</small></span>
+<span><strong>${escape(title)}</strong><small>${detail}</small></span>
 <input type="checkbox" name="${field}" value="yes"${checked ? ' checked' : ''}>
 </label>`
+
+const operationGroups = (scopes: readonly string[], selected: readonly string[]) => {
+  const groups = new Map<string, string>()
+  for (const operation of MCP_OPERATIONS) {
+    const scope = mcpScope(operation)
+    if (!scopes.includes(scope)) continue
+    const { group, label, write } = MCP_PERMISSIONS[operation]
+    const row = option(scope, label, write ? 'Write' : 'Read', selected.includes(scope))
+    groups.set(group, (groups.get(group) ?? '') + row)
+  }
+  return [...groups]
+    .map(([group, rows]) => `<fieldset><legend>${escape(group)}</legend>${rows}</fieldset>`)
+    .join('')
+}
 
 export const consentView = (
   { client, scopes }: Intent,
   csrf: string,
   status: number,
-  selected: readonly string[] = ['meals:read', 'offline_access'],
+  selected: readonly string[] = ['offline_access'],
 ) => {
   const name = escape(client.name)
   const message =
@@ -34,6 +54,7 @@ export const consentView = (
         : status === 429
           ? 'Please wait and try again.'
           : ''
+  const legacy = scopes.includes('meals:read')
   const append = scopes.includes('meals:append')
     ? option(
         'append',
@@ -57,12 +78,17 @@ export const consentView = (
 <header><span aria-hidden="true">OC</span>Open Calorie Tracker</header>
 <form action="/connect" method="post" aria-labelledby="title">
 <h1 id="title">Connect ${name}</h1>
-<p>Choose what ${name} can do with your food log.</p>
+<p>Choose what ${name} can do.</p>
+${legacy ? '' : '<p' + (status === 400 ? ' role="alert"' : '') + '>Select at least one permission to continue.</p>'}
 <input type="hidden" name="csrf" value="${escape(csrf)}">
-<fieldset><legend>Permissions</legend>
+${
+  legacy
+    ? `<fieldset><legend>Permissions</legend>
 <div class="permission"><span><strong>Read meals</strong><small>View your meals and individual food entries.</small></span><span class="required">Required</span></div>
-${append}${offline}
-</fieldset>
+${append}</fieldset>`
+    : operationGroups(scopes, selected)
+}
+${offline ? `<fieldset><legend>Offline access</legend>${offline}</fieldset>` : ''}
 <p class="note">Connecting replaces any previous ${name} connection. You can disconnect anytime in Settings.</p>
 <details${message ? ' open' : ''}>
 <summary><span class="start">Continue to sign in</span><span class="edit">Review permissions</span></summary>

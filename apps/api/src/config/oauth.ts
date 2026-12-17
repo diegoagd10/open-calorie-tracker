@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const mode = z.enum(['off', 'read', 'append'])
+const mode = z.enum(['off', 'read', 'append', 'granular'])
 const origin = z.string().refine((url) => {
   const value = URL.parse(url)
   return value?.protocol === 'https:' && value.origin === url
@@ -8,7 +8,7 @@ const origin = z.string().refine((url) => {
 const secret = z.string().min(32).regex(/^\S+$/)
 
 export type IssuerConfig = {
-  mode: 'read' | 'append'
+  mode: Exclude<z.infer<typeof mode>, 'off'>
   origin: string
   issuerSecret: string
   tokenHashKey: string

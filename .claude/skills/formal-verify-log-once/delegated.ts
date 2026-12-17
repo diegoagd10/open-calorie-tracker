@@ -38,7 +38,7 @@ export const replayDelegated = async (path: Step[]) => {
               () => 'accepted',
               (error: unknown) => (error instanceof Error ? error.name : 'unknown'),
             )
-            expect(result, where).toBe('ForbiddenException')
+            expect(result, where).toBe(state['revoked'] ? 'ForbiddenException' : 'GoneException')
           } else {
             const saved = await response
             expect([saved.calories / 100], where).toEqual(state['rows'])

@@ -1,4 +1,4 @@
-import type { ApiKey } from '@open-calorie-tracker/shared'
+import { type ApiKey, MCP_PERMISSIONS } from '@open-calorie-tracker/shared'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -47,3 +47,8 @@ export const expiryLabel = (key: ApiKey, now: number) => {
   if (key.expiresAt === null) return 'Never expires'
   return `${isExpired(key, now) ? 'Expired' : 'Expires'} ${formatDate(key.expiresAt)}`
 }
+
+export const accessLabel = ({ operations }: ApiKey) =>
+  operations === undefined
+    ? 'Full API access · REST and MCP'
+    : ['MCP only', ...operations.map((name) => MCP_PERMISSIONS[name].label)].join(' · ')
