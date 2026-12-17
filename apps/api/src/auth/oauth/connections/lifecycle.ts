@@ -8,6 +8,7 @@ type BindingRow = Subject & { scopes: string; spent: number; replayUntil: number
 const now = sql`cast(round(unixepoch('subsec') * 1000) as integer)`
 const batchSize = 100
 const abandonedAfter = 300_000
+export const refreshTokenReuseInterval = 30
 
 const retired = sql`
   SELECT s.sub FROM oauth_subjects s
@@ -67,8 +68,8 @@ export class GrantLifecycle {
     await this.sweep()
   }
 
-  async limitTokens({ sub, expiresAt }: Connection) {
-    const shorten =
+  async limitTokens({ sub, expiresAt }: Connection, rotatedDigest?: string) {
+    const updates =
       expiresAt === null
         ? []
         : [
@@ -77,9 +78,16 @@ export class GrantLifecycle {
             this.db.run(sql`UPDATE issuer_oauth_refresh_token SET expiresAt=${expiresAt}
         WHERE userId=${sub} AND expiresAt>${expiresAt}`),
           ]
+    if (rotatedDigest) {
+      const replayUntil = Date.now() + refreshTokenReuseInterval * 1000
+      updates.push(
+        this.db.run(sql`UPDATE issuer_oauth_refresh_token SET rotationReplayExpiresAt=${replayUntil}
+          WHERE userId=${sub} AND token=${rotatedDigest} AND rotatedAt IS NOT NULL`),
+      )
+    }
     await this.db.batch([
       this.db.run(sql`DELETE FROM issuer_session WHERE userId=${sub}`),
-      ...shorten,
+      ...updates,
     ])
   }
 

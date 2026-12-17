@@ -1,6 +1,6 @@
 # Connect an MCP client
 
-Owners choose whether Claude or ChatGPT can read meals, stay connected or log new food entries. A fresh installation keeps connectors off. Owners can still remove existing connections from Settings.
+Owners choose which permissions to grant Claude, ChatGPT, Grok Bot or Grok Bot / Cursor and how long the connection lasts. A fresh installation keeps connectors off. Owners can still remove existing connections from Settings.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ Owners choose whether Claude or ChatGPT can read meals, stay connected or log ne
 
 ## How to get to it (user POV)
 
-- Start from the client’s Connect action. Review the permissions on the clean OCT page. Choose Cancel to decline without signing in.
+- Start from the client’s Connect action. Review the permissions and choose 30 days, 90 days, 1 year or Never. Choose Cancel to decline without signing in.
 - Choose Continue to sign in, then confirm the connection with your OCT username and password.
 - Open Settings in OCT to see current connections and disconnect a client.
 
@@ -40,9 +40,9 @@ $C api GET /v1/settings/connections
 
 All eight connector requests must return 404. The final Settings request must return 200 with `enabled` false and an empty `connections` array. The screenshots show the diary and the owner’s Settings with no empty connector section.
 
-Run `pnpm --filter api exec vp test run test/mode.e2e-spec.ts test/oauth-http.e2e-spec.ts test/oauth-flow.e2e-spec.ts test/mcp-parity.e2e-spec.ts` with dependencies installed. The tests create isolated SQLite fixtures for read, append and granular modes and exercise simulated client metadata, authorization, token exchange, renewal and removal. They use no hosted client account.
+Run `pnpm --filter api exec vp test run test/mode.e2e-spec.ts test/oauth-http.e2e-spec.ts test/oauth-flow.e2e-spec.ts test/mcp-parity.e2e-spec.ts test/delegated-mcp.e2e-spec.ts test/oauth-tokens.e2e-spec.ts test/oauth-public-client.e2e-spec.ts` with dependencies installed. The tests create isolated SQLite fixtures for read, append and granular modes and exercise simulated client metadata, authorization, token exchange, renewal and removal. They use no hosted client account.
 
-The paired clients must list identical input schemas and refuse direct calls outside each selection. The diary must reflect only authorized writes. In granular mode, request weight history alone and check that no food access is required. A downgrade retires granular approvals.
+The paired clients must list identical input schemas and refuse direct calls outside each selection. The diary must reflect only authorized writes, including food and water logged with Never. Check that a refresh retry within 30 seconds preserves the grant and that reusing a spent token after the deadline retires it. In granular mode, request weight history alone and check that no food access is required. A downgrade retires granular approvals.
 
 For an authorized HTTPS rehearsal, follow [the deployment procedure](../../../../deploy/README.md#rehearse-oauth-over-https) on both an imported owner and a newly registered owner. Use separate synthetic databases. Keep production off.
 

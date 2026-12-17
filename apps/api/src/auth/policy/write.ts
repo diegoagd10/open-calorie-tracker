@@ -36,7 +36,8 @@ export const writeAccess = (actor: Writer, operation: WriteOperation) => {
   const grant = sql`EXISTS (
     SELECT 1 FROM oauth_connections c JOIN users u ON u.id=c.owner_id
     WHERE c.owner_id=${userId} AND c.client_id=${actor.clientId} AND c.grant_id=${actor.grantId}
-      AND c.sub IS NOT NULL AND c.revoked_at IS NULL AND c.expires_at > unixepoch('subsec') * 1000
+      AND c.sub IS NOT NULL AND c.revoked_at IS NULL
+      AND (c.expires_at IS NULL OR c.expires_at > unixepoch('subsec') * 1000)
       AND ${permission}
   )`
   return { userId, grant }

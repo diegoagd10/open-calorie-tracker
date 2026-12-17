@@ -7,6 +7,7 @@ import { createHmac, randomBytes } from 'node:crypto'
 import type { IssuerConfig, ReaderCredentials } from '../../config/oauth.js'
 import type { Database } from '../../db/database.js'
 import { clientDiscovery, clientProfile, matchesClientRequest } from './clients.js'
+import { refreshTokenReuseInterval } from './connections/lifecycle.js'
 import { issuerScopes } from './metadata.js'
 import { issuerSchema } from './schema.js'
 
@@ -71,7 +72,7 @@ const configure = <Plugins extends BetterAuthPlugin[]>(
       mcp({
         resource: config.origin + '/mcp',
         disableJwtPlugin: true,
-        refreshTokenReuseInterval: 30,
+        refreshTokenReuseInterval,
         accessTokenExpiresIn: 600,
         codeExpiresIn: 300,
         refreshTokenExpiresIn: 2592000,
