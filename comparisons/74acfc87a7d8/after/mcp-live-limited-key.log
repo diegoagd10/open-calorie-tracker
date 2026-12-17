@@ -1,0 +1,11 @@
+→ POST /v1/mcp tools/call log_food {"name":"Toast","quantity":1,"calories":70,"servingSize":"slice","requestId":"d17d999b-3ba2-47f6-963c-e939d8f0f35e"}
+← {"result":{"content":[{"type":"text","text":"{\"id\":2,\"name\":\"Toast\",\"quantity\":1,\"servingSize\":\"slice\",\"source\":\"manual\",\"type\":\"food\",\"loggedAt\":\"2026-12-17T00:25:27.949Z\",\"calories\":70,\"protein\":null,\"carbohydrate\":null,\"fat\":null,\"fiber\":null,\"sugar\":null,\"sodium\":null,\"perServing\":{\"calories\":70,\"protein\":null,\"carbohydrate\":null,\"fat\":null,\"fiber\":null,\"sugar\":null,\"sodium\":null}}"}],"structuredContent":{"id":2,"name":"Toast","quantity":1,"servingSize":"slice","source":"manual","type":"food","loggedAt":"2026-12-17T00:25:27.949Z","calories":70,"protein":null,"carbohydrate":null,"fat":null,"fiber":null,"sugar":null,"sodium":null,"perServing":{"calories":70,"protein":null,"carbohydrate":null,"fat":null,"fiber":null,"sugar":null,"sodium":null}}},"jsonrpc":"2.0","id":1}
+
+(el dueño borró Toast en el Food Log: botón Delete → Delete 70 kcal)
+
+→ POST /v1/mcp tools/call log_food {"name":"Toast","quantity":1,"calories":70,"servingSize":"slice","requestId":"d17d999b-3ba2-47f6-963c-e939d8f0f35e"}
+← {"result":{"content":[{"type":"text","text":"This entry was deleted. It was not added again."}],"isError":true},"jsonrpc":"2.0","id":1}
+
+→ POST /v1/mcp tools/call log_food {"name":"Toast","quantity":0,"calories":70,"servingSize":"slice","requestId":"f3146c56-dc13-41b7-a88e-46374bddc709"}
+← {"result":{"content":[{"type":"text","text":"Too small: expected number to be >=0.01"}],"isError":true},"jsonrpc":"2.0","id":1}
+

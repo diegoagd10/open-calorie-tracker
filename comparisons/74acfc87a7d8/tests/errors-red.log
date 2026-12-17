@@ -1,0 +1,345 @@
+
+ RUN  v5.1.2 <repo>/apps/api
+
+ ❯ src/mcp/architecture.spec.ts (4 tests | 3 failed) 6ms
+   × only authorization code throws ForbiddenException, which MCP clients read as a scope problem 3ms
+   × only authorization and the MCP client contracts read the legacy meals scopes 1ms
+   × only the outcome classifier inspects exception classes in MCP code 0ms
+ ❯ src/db/mcp-write.spec.ts (9 tests | 1 failed) 125ms
+   ❯ MCP write authority at commit (9)
+     × requires a request ID for granular food logs while legacy keys can omit it 11ms
+ ❯ test/mcp-error-contract.e2e-spec.ts (3 tests | 2 failed) 504ms
+   × a legacy meals:append OAuth client keeps the previous error text 245ms
+   × no client sees the internal message of an unexpected failure 113ms
+ ❯ test/legacy-contract.e2e-spec.ts (1 test | 1 failed) 544ms
+   × meals:* OAuth clients observe the contract of the last release with the meals server 543ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/legacy-contract.e2e-spec.ts > meals:* OAuth clients observe the contract of the last release with the meals server
+AssertionError: expected { appendClient: { …(12) }, …(2) } to deeply equal { appendClient: { …(12) }, …(2) }
+
+- Expected
++ Received
+
+@@ -1,11 +1,11 @@
+  {
+    "appendClient": {
+      "deletedRetry": {
+        "content": [
+          {
+-           "text": "Something went wrong. Please try again later.",
++           "text": "Insufficient scope",
+            "type": "text",
+          },
+        ],
+        "isError": true,
+      },
+@@ -27,29 +27,31 @@
+        "isError": true,
+      },
+      "invalidDay": {
+        "content": [
+          {
+-           "text": "Invalid tool arguments",
++           "text": "date must be YYYY-MM-DD
++ date does not exist
++ Invalid input: expected string, received undefined",
+            "type": "text",
+          },
+        ],
+        "isError": true,
+      },
+      "invalidEntryId": {
+        "content": [
+          {
+-           "text": "Invalid tool arguments",
++           "text": "Too small: expected number to be >0",
+            "type": "text",
+          },
+        ],
+        "isError": true,
+      },
+      "invalidQuantity": {
+        "content": [
+          {
+-           "text": "Invalid tool arguments",
++           "text": "Too small: expected number to be >=0.01",
+            "type": "text",
+          },
+        ],
+        "isError": true,
+      },
+@@ -83,11 +85,11 @@
+        "isError": true,
+      },
+      "missingRequestId": {
+        "content": [
+          {
+-           "text": "Invalid tool arguments",
++           "text": "Invalid input: expected nonoptional, received undefined",
+            "type": "text",
+          },
+        ],
+        "isError": true,
+      },
+@@ -128,11 +130,11 @@
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": true,
+            },
+-           "description": "Food entries for one local calendar day, including calories and nutrients. Use an IANA time zone.",
++           "description": "Food entries for a local calendar day, including calories and nutrients. Use an IANA time zone.",
+            "inputSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "additionalProperties": false,
+              "properties": {
+                "date": {
+@@ -174,11 +176,11 @@
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": true,
+            },
+-           "description": "One of your food entries by ID, with calories and nutrients per serving.",
++           "description": "One food entry, with its calories and nutrients per serving. Calories are in kcal, sodium in mg, every other nutrient in g, and water in US fluid ounces.",
+            "inputSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+@@ -218,11 +220,11 @@
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": false,
+            },
+-           "description": "Log a food entry once. Generate one requestId UUID per entry and reuse it for every retry. The first saved entry wins. The serving size is created if needed. Use calories (kcal) and nutrients per serving (sodium in mg, others in g). Quantity is 0.01 to 20 servings. Omit unknown nutrients. loggedAt defaults to now.",
++           "description": "Logs a food the user ate, with its calories and nutrients per serving as the label prints them. Quantity is 0.01 to 20 servings inclusive, with up to two decimal places (0.5 for half a serving). Leave out the nutrients the label does not give. loggedAt is when they ate it, now when left out. Give each new entry its own requestId, a UUID, and send the same one when you retry, so that the entry is logged once. After deletion, retries are rejected for 30 days. Do not retry a deleted entry. Calories are in kcal, sodium in mg, every other nutrient in g, and water in US fluid ounces.",
+            "inputSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "additionalProperties": false,
+              "properties": {
+                "calories": {
+@@ -390,11 +392,11 @@
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": true,
+            },
+-           "description": "Food entries for one local calendar day, including calories and nutrients. Use an IANA time zone.",
++           "description": "Food entries for a local calendar day, including calories and nutrients. Use an IANA time zone.",
+            "inputSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "additionalProperties": false,
+              "properties": {
+                "date": {
+@@ -436,11 +438,11 @@
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": true,
+            },
+-           "description": "One of your food entries by ID, with calories and nutrients per serving.",
++           "description": "One food entry, with its calories and nutrients per serving. Calories are in kcal, sodium in mg, every other nutrient in g, and water in US fluid ounces.",
+            "inputSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+@@ -503,11 +505,11 @@
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": true,
+            },
+-           "description": "Food entries for one local calendar day, including calories and nutrients. Use an IANA time zone.",
++           "description": "Food entries for a local calendar day, including calories and nutrients. Use an IANA time zone.",
+            "inputSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "additionalProperties": false,
+              "properties": {
+                "date": {
+@@ -549,11 +551,11 @@
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": true,
+            },
+-           "description": "One of your food entries by ID, with calories and nutrients per serving.",
++           "description": "One food entry, with its calories and nutrients per serving. Calories are in kcal, sodium in mg, every other nutrient in g, and water in US fluid ounces.",
+            "inputSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+
+ ❯ test/legacy-contract.e2e-spec.ts:20:20
+     18|   }
+     19|   expect(recordedFrom).toBe(LAST_MEALS_SERVER_RELEASE)
+     20|   expect(observed).toEqual(contract)
+       |                    ^
+     21| }, 30_000)
+     22|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  test/mcp-error-contract.e2e-spec.ts > a legacy meals:append OAuth client keeps the previous error text
+AssertionError: expected { Object (isError, content) } to match object { Object (isError, content) }
+
+- Expected
++ Received
+
+  {
+    "content": [
+      {
+-       "text": "Something went wrong. Please try again later.",
++       "text": "Insufficient scope",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  }
+
+ ❯ test/mcp-error-contract.e2e-spec.ts:69:40
+     67|   expect((await call('log_food', args)).isError).toBeFalsy()
+     68|   await removeAll()
+     69|   expect(await call('log_food', args)).toMatchObject({
+       |                                        ^
+     70|     isError: true,
+     71|     content: [{ type: 'text', text: GENERIC_ERROR_MESSAGE }],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  test/mcp-error-contract.e2e-spec.ts > no client sees the internal message of an unexpected failure
+AssertionError: expected { jsonrpc: '2.0', …(2) } to match object { result: { isError: true, …(1) } }
+(5 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "result": {
+-     "content": [
+-       {
+-         "text": "Something went wrong. Please try again later.",
++   "error": {
++     "code": -32603,
++     "message": "SQLITE_BUSY: database is locked",
+    },
+-     ],
+-     "isError": true,
+-   },
++   "id": "ba6842b3-b9d0-423b-a84c-95bd0fab5071",
++   "jsonrpc": "2.0",
+  }
+
+ ❯ test/mcp-error-contract.e2e-spec.ts:106:18
+    104|       arguments: { ...food, loggedAt, requestId: randomUUID() },
+    105|     })
+    106|     expect(body).toMatchObject({
+       |                  ^
+    107|       result: { isError: true, content: [{ text: GENERIC_ERROR_MESSAGE…
+    108|     })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  src/db/mcp-write.spec.ts > MCP write authority at commit > requires a request ID for granular food logs while legacy keys can omit it
+AssertionError: expected error to be instance of BadRequestException
+
+- Expected:
+[Function BadRequestException]
+
++ Received:
+ForbiddenException {
+  "message": "Forbidden",
+  "response": {
+    "message": "Forbidden",
+    "statusCode": 403,
+  },
+  "status": 403,
+  "options": {},
+  "errorCode": undefined,
+  "name": "ForbiddenException",
+}
+
+ ❯ src/db/mcp-write.spec.ts:180:47
+    178|   it('requires a request ID for granular food logs while legacy keys c…
+    179|     for (const actor of [oauth, key])
+    180|       await expect(foods.append(actor, apple)).rejects.toThrow(BadRequ…
+       |                                               ^
+    181|     expect(await sizes.list(userId)).toEqual([])
+    182|     const legacy: ApiKeyActor = {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  src/mcp/architecture.spec.ts > only authorization code throws ForbiddenException, which MCP clients read as a scope problem
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/food-entries/food-entries.service.ts",
++ ]
+
+ ❯ src/mcp/architecture.spec.ts:21:89
+     19|
+     20| it('only authorization code throws ForbiddenException, which MCP clien…
+     21|   expect(filesWith(/new ForbiddenException\(/, (file) => file.startsWi…
+       |                                                                                         ^
+     22| })
+     23|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  src/mcp/architecture.spec.ts > only authorization and the MCP client contracts read the legacy meals scopes
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/food-entries/food-entries.service.ts",
++ ]
+
+ ❯ src/mcp/architecture.spec.ts:33:5
+     31|         file === 'src/mcp/legacy.ts',
+     32|     ),
+     33|   ).toEqual([])
+       |     ^
+     34| })
+     35|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  src/mcp/architecture.spec.ts > only the outcome classifier inspects exception classes in MCP code
+AssertionError: expected [ 'src/mcp/mcp.service.ts' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/mcp/mcp.service.ts",
++ ]
+
+ ❯ src/mcp/architecture.spec.ts:42:5
+     40|       (file) => !file.startsWith('src/mcp/') || file === 'src/mcp/outc…
+     41|     ),
+     42|   ).toEqual([])
+       |     ^
+     43| })
+     44|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  4 failed (4)
+      Tests  7 failed | 10 passed (17)
+   Start at  19:17:23
+   Duration  1.03s (tests 53%, import 40%, transform 6%, worker 1%)
+

@@ -1,0 +1,26 @@
+
+ RUN  v5.1.2 <repo>/apps/api
+
+ ✓ src/mcp/architecture.spec.ts > scans the source tree 1ms
+ ✓ src/mcp/architecture.spec.ts > only authorization code throws ForbiddenException, which MCP clients read as a scope problem 0ms
+ ✓ src/mcp/architecture.spec.ts > only authorization and the MCP client contracts read the legacy meals scopes 0ms
+ ✓ src/mcp/architecture.spec.ts > only the outcome classifier inspects exception classes in MCP code 0ms
+ ✓ src/db/mcp-write.spec.ts > MCP write authority at commit > keeps retries and edits atomic for oauth 29ms
+ ✓ src/db/mcp-write.spec.ts > MCP write authority at commit > keeps retries and edits atomic for api-key 17ms
+ ✓ src/db/mcp-write.spec.ts > MCP write authority at commit > rejects a stale oauth permission for each operation, including saved replies 15ms
+ ✓ src/db/mcp-write.spec.ts > MCP write authority at commit > rejects a stale api-key permission for each operation, including saved replies 13ms
+ ✓ src/db/mcp-write.spec.ts > MCP write authority at commit > allows a serving size within a food log without granting separate creation 9ms
+ ✓ src/db/mcp-write.spec.ts > MCP write authority at commit > requires the operation on the token and a live matching key 11ms
+ ✓ src/db/mcp-write.spec.ts > MCP write authority at commit > rolls back an edit if the grant expires while creating a serving size 11ms
+ ✓ src/db/mcp-write.spec.ts > MCP write authority at commit > requires a request ID for granular food logs while legacy keys can omit it 10ms
+ ✓ src/db/mcp-write.spec.ts > MCP write authority at commit > rolls back a deletion and its retry marker if a key expires mid-write 9ms
+ ✓ test/mcp-error-contract.e2e-spec.ts > a legacy meals:append OAuth client keeps the previous error text 254ms
+ ✓ test/mcp-error-contract.e2e-spec.ts > limited keys and granular OAuth are told the entry was deleted 138ms
+ ✓ test/mcp-error-contract.e2e-spec.ts > no client sees the internal message of an unexpected failure 114ms
+ ✓ test/legacy-contract.e2e-spec.ts > meals:* OAuth clients observe the contract of the last release with the meals server 538ms
+
+ Test Files  4 passed (4)
+      Tests  17 passed (17)
+   Start at  19:18:59
+   Duration  1.01s (tests 55%, import 41%, transform 4%, worker 1%)
+
