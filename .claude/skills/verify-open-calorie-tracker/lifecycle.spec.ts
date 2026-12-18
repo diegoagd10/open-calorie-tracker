@@ -47,7 +47,7 @@ await test('an interrupted local run names the correct cleanup even from a diffe
   })
   writeState(state)
   for (const port of [31245, 31255]) {
-    const result = invoke(instanceAt(port).urls.web, 'verify.ts', 'auth')
+    const result = invoke(instanceAt(port).urls.web, 'verify.ts', '--local', 'auth')
     assert.equal(result.status, 1)
     assert.ok(result.stderr.includes(control + ' down --url ' + instance.urls.web), result.stderr)
   }
@@ -111,5 +111,13 @@ await test('each Codex skill exposes a regular entry file shared with Claude', (
     const entry = join(root, '.agents/skills', skill, 'SKILL.md')
     assert.ok(lstatSync(entry).isFile(), entry)
     assert.equal(realpathSync(entry), join(dir, skill, 'SKILL.md'))
+  }
+})
+
+await test('a supplemental local run cannot override Docker or publish', () => {
+  for (const args of [['--docker'], ['--pr', 'invalid']]) {
+    const result = invoke(instanceAt(31245).urls.web, 'verify.ts', '--local', ...args)
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /--local cannot be combined/)
   }
 })
