@@ -1,64 +1,51 @@
 import type { DailyGoals, DailyGoalsUpdate } from '@open-calorie-tracker/shared'
-import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
+import { type SaveDailyGoalsResult, saveDailyGoals } from '@/app/settings/actions'
+import { RequestError, requestJson } from '@/lib/request-json'
 import { logInAgain } from '../requests'
 
-const DAILY_GOALS_URL = '/api/daily-goals'
+const DAILY_GOALS_KEY = ['daily-goals']
 
-type Result = { goals: DailyGoals } | 'unauthorized' | 'failed'
-
-const request = async (init?: RequestInit): Promise<Result> => {
-  try {
-    const response = await fetch(DAILY_GOALS_URL, { cache: 'no-store', ...init })
-    if (response.status === 401) return 'unauthorized'
-    if (!response.ok) return 'failed'
-    return { goals: (await response.json()) as DailyGoals }
-  } catch {
-    return 'failed'
-  }
-}
+const FAILED: SaveDailyGoalsResult = { status: 'failed' }
 
 export const useDailyGoals = () => {
-  const [goals, setGoals] = useState<DailyGoals>()
-  const [failed, setFailed] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: DAILY_GOALS_KEY,
+    queryFn: () => requestJson<DailyGoals>('/api/daily-goals'),
+  })
+  const mutation = useMutation({ mutationFn: saveDailyGoals })
   const running = useRef(false)
 
+  const expired = query.error instanceof RequestError && query.error.status === 401
   useEffect(() => {
-    let current = true
-    void request().then((result) => {
-      if (!current) return
-      if (result === 'unauthorized') logInAgain()
-      else if (result === 'failed') setFailed(true)
-      else setGoals(result.goals)
-    })
-    return () => {
-      current = false
-    }
-  }, [])
+    if (expired) logInAgain()
+  }, [expired])
 
   const save = async (changes: DailyGoalsUpdate): Promise<DailyGoals | undefined> => {
     if (running.current) return undefined
     running.current = true
-    setSaving(true)
-    setFailed(false)
-    const result = await request({
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(changes),
-    })
-    if (result === 'unauthorized') {
+    const result = await mutation.mutateAsync(changes).catch(() => FAILED)
+    if (result.status === 'unauthorized') {
       logInAgain()
       return undefined
     }
     running.current = false
-    setSaving(false)
-    if (result === 'failed') {
-      setFailed(true)
-      return undefined
-    }
-    setGoals(result.goals)
+    if (result.status !== 'saved') return undefined
+    queryClient.setQueryData(DAILY_GOALS_KEY, result.goals)
     return result.goals
   }
 
-  return { goals, failed, saving, save }
+  const outcome = mutation.data?.status
+  return {
+    goals: query.data,
+    failed:
+      (query.isError && !expired) ||
+      mutation.isError ||
+      outcome === 'invalid' ||
+      outcome === 'failed',
+    saving: mutation.isPending || outcome === 'unauthorized',
+    save,
+  }
 }
