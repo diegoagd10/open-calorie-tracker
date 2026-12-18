@@ -54,6 +54,26 @@ WEB_TEST_BASE_PORT=4100 pnpm --filter web exec vp test run
 Lint and format settings live in the root `vite.config.ts`; test settings live in each package's
 `vite.config.ts`.
 
+### Web requests
+
+`pnpm check` runs `scripts/check-web-requests.ts`, which fails on new browser code that sends its
+own HTTP requests. Daily Goals is the reference example:
+
+- Reads use TanStack Query with `requestJson` against a GET Route Handler:
+  `useQuery({ queryKey: ['daily-goals'], queryFn: () => requestJson('/api/daily-goals') })` in
+  `apps/web/src/components/settings/use-daily-goals.ts`, served by
+  `apps/web/src/app/api/daily-goals/route.ts`. A `RequestError` with status 401 sends the user to
+  `/login`.
+- User-initiated writes call an async Server Action through `useMutation`.
+  `apps/web/src/app/settings/actions.ts` parses its input with the shared schema, reads the session
+  cookie, calls the NestJS client and returns a result such as `{ status: 'unauthorized' }`. It
+  never throws or redirects. The hook updates the query cache on success and keeps a ref so a
+  double submit sends one action.
+- `apps/web/src/proxy.ts` lets requests with a `Next-Action` header through, because redirecting
+  them to `/login` would replay the action POST there. The action checks the session itself.
+- `apps/web/test/settings.e2e-spec.ts` asserts the upstream writes through the fault proxy's
+  `receivedBodies`, including zero writes for loads, edits and expired sessions.
+
 ## Deployment
 
 With `DEPLOY_ON_MERGE=true`, a green build of `main` can deploy to svc-master. See
