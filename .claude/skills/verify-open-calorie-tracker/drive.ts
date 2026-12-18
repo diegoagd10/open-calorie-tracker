@@ -205,6 +205,16 @@ export const login = (
     await page.getByLabel('Username').fill(username)
     await page.getByLabel('Password').fill(password)
     const alert = page.getByRole('form', { name: 'Log in' }).getByRole('alert')
+    const diaryStatus: number[] = []
+    page.on('response', (response) => {
+      const url = new URL(response.url())
+      if (
+        url.origin === state.webUrl &&
+        url.pathname === '/api/daily-log' &&
+        response.request().method() === 'GET'
+      )
+        diaryStatus.push(response.status())
+    })
     const ok = await settled(page, () => page.getByRole('button', { name: 'Log in' }).click())
     if (new URL(page.url()).pathname !== '/') {
       const reason =
@@ -214,7 +224,7 @@ export const login = (
         'Run doctor to check the seed user or run up to start over',
       )
     }
-    return { ok: true, username, settled: ok, ...(await where(page)) }
+    return { ok: true, username, diaryStatus, settled: ok, ...(await where(page)) }
   })
 
 export const goto = (instance: Instance, repo: string, path: string) =>

@@ -14,6 +14,7 @@ type Result = {
   selectedDay?: { date: string; description: string }
   aria?: string[]
   entryTexts?: string[]
+  diaryStatus?: number[]
   connectionAccess?: { status: number; disabled: boolean }[]
   settled?: boolean
 }
@@ -98,6 +99,15 @@ const loggedOut = (path: string) => invoke('goto', [path], /redirected to \/logi
 const timeZone = 'America/New_York'
 const today = () => Temporal.Now.plainDateISO(timeZone)
 const daily = (date = today()) => `/v1/daily-log?date=${date.toString()}&timeZone=${timeZone}`
+
+function verifyWater(amounts: number[]) {
+  const log = run('snapshot')
+  const entries = view(log.aria ?? [])
+  const water = amounts.reduce((sum, amount) => sum + amount, 0)
+  entries.waterEntries(amounts, log.entryTexts ?? [])
+  entries.water(water)
+  get(daily(), { entries: amounts.map((amount) => ({ type: 'water', amount })), totals: { water } })
+}
 
 function addFood(name: string, size: string) {
   button('Add food')
@@ -200,8 +210,7 @@ export const features = {
     screenshot('water-out-of-range')
     type('Amount (fl oz)', '12')
     run('press', 'Enter')
-    page().water(20)
-    snapshot('Water, 12 fl oz', 'Water, 8 fl oz')
+    verifyWater([12, 8])
     button('Water, 12 fl oz')
     button('Bottle 16')
     page().water(24)
@@ -212,11 +221,7 @@ export const features = {
     snapshot('dialog "Edit water"')
     button('Delete')
     button('Delete 8 fl oz')
-    const log = run('snapshot')
-    const entries = view(log.aria ?? [])
-    entries.onlyWater(16, log.entryTexts ?? [])
-    entries.water(16)
-    get(daily(), { entries: [{ type: 'water', amount: 16 }], totals: { water: 16 } })
+    verifyWater([16])
     screenshot('daily-log-water')
   },
   'daily-log-food'() {
@@ -439,8 +444,14 @@ export const features = {
     screenshot('weight-goal-reached', '/weight')
   },
   oauth() {
-    run('login')
-    heading('Food Log', '/')
+    const { diaryStatus } = run('login')
+    assert.ok(
+      diaryStatus?.length && diaryStatus.every((status) => status === 200),
+      'GET /api/daily-log ' + JSON.stringify(diaryStatus),
+    )
+    const diary = page('/')
+    diary.exact('heading "Food Log" [level=1]')
+    diary.emptyDiary()
     screenshot('oauth-diary')
     for (const path of [
       '/.well-known/oauth-protected-resource',

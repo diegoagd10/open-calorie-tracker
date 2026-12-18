@@ -70,6 +70,17 @@ for (const [client, name, food, calories] of [
 await test('OAuth off needs a successful browser tools read and no connected apps UI', (t) => {
   let access: unknown
   let extra = ''
+  let diaryStatus = 200
+  const empty = [
+    '- region "Daily log":',
+    '  - paragraph: No entries for this day',
+    '- group "Calories":',
+    '  - paragraph: 0 / 1,600 kcal',
+    '  - paragraph: No Food Entries',
+    '- group "Water":',
+    '  - paragraph: 0 fl oz / 64 fl oz',
+  ]
+  let diary = empty
   t.mock.method(childProcess, 'spawnSync', (_file: string, args: string[]) => {
     const command = args.join(' ')
     const settings =
@@ -83,8 +94,9 @@ await test('OAuth off needs a successful browser tools read and no connected app
         url: settings ? 'http://localhost/settings' : 'http://localhost/',
         aria: [
           settings ? '- heading "Settings" [level=1]' : '- heading "Food Log" [level=1]',
-          extra,
+          ...(settings ? [extra] : diary),
         ],
+        diaryStatus: [diaryStatus],
         status: command.includes('/v1/settings/connections') ? 200 : 404,
         body: { enabled: false, connections: [] },
         connectionAccess: access ? [access] : [],
@@ -103,6 +115,17 @@ await test('OAuth off needs a successful browser tools read and no connected app
   assert.throws(verify, /connections\/tools/)
   access = { status: 200, disabled: true }
   verify()
+  diaryStatus = 503
+  assert.throws(verify, /daily-log/)
+  diaryStatus = 200
+  for (diary of [
+    empty.slice(2),
+    [...empty, '- alert: Something went wrong. Please try again later.'],
+    empty.map((line) => line.replace('0 /', '1 /')),
+    empty.map((line) => line.replace('0 fl', '1 fl')),
+  ])
+    assert.throws(verify, assert.AssertionError)
+  diary = empty
   for (extra of ['- region "Connected apps":', '- alert: Couldn’t load connected apps.'])
     assert.throws(verify, /connected apps/i)
 })

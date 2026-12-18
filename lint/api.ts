@@ -100,10 +100,21 @@ const boundary = defineRule({
             return resolveValue(decl.initializer, seen)
           return node
         }
+        function nestFactory(call: ts.CallExpression) {
+          const signature = checker.getResolvedSignature(call)?.declaration
+          if (
+            signature &&
+            ts.isFunctionTypeNode(signature) &&
+            ts.isVariableDeclaration(signature.parent)
+          )
+            return nest(symbol(signature.parent.name))
+          return undefined
+        }
         function decorator(
           node: ts.Expression,
           seen = new Set<ts.Node>(),
-        ): { name: string; call: ts.CallExpression }[] {
+          bindings = new Map<ts.Declaration, ts.Expression>(),
+        ): { name: string; call: ts.CallExpression; args: ts.Expression[] }[] {
           const call = resolveValue(node)
           if (!ts.isCallExpression(call) || seen.has(call)) return []
           seen.add(call)
@@ -111,12 +122,17 @@ const boundary = defineRule({
           const binding = symbol(target)
           const name =
             nest(binding) ??
+            nestFactory(call) ??
             (ts.isIdentifier(target)
               ? nest(checker.getTypeAtLocation(target).getSymbol())
               : undefined)
+          const args = call.arguments.map((arg) => {
+            const parameter = symbol(arg)?.valueDeclaration
+            return (parameter && bindings.get(parameter)) ?? arg
+          })
           if (name === 'applyDecorators')
-            return call.arguments.flatMap((arg) => decorator(arg, seen))
-          if (name) return [{ name, call }]
+            return args.flatMap((arg) => decorator(arg, seen, bindings))
+          if (name) return [{ name, call, args }]
           const decl = binding?.valueDeclaration
           if (
             ts.isCallExpression(target) &&
@@ -133,19 +149,28 @@ const boundary = defineRule({
               }
               return Boolean(ts.forEachChild(n, readsInput))
             }
-            if (readsInput(target)) return [{ name: 'Body', call }]
+            if (readsInput(target)) return [{ name: 'Body', call, args }]
           }
           const fn = ts.isArrowFunction(target) || ts.isFunctionExpression(target) ? target : decl
           if (
             fn &&
             (ts.isFunctionDeclaration(fn) ||
+              ts.isMethodDeclaration(fn) ||
               ts.isArrowFunction(fn) ||
               ts.isFunctionExpression(fn)) &&
             fn.body
           ) {
-            if (!ts.isBlock(fn.body)) return decorator(fn.body, seen)
+            const forwarded = new Map(bindings)
+            fn.parameters.forEach((param, i) => {
+              const arg = args[i]
+              if (arg && ts.isIdentifier(param.name) && !param.dotDotDotToken)
+                forwarded.set(param, arg)
+            })
+            if (!ts.isBlock(fn.body)) return decorator(fn.body, seen, forwarded)
             return fn.body.statements.flatMap((stmt) =>
-              ts.isReturnStatement(stmt) && stmt.expression ? decorator(stmt.expression, seen) : [],
+              ts.isReturnStatement(stmt) && stmt.expression
+                ? decorator(stmt.expression, seen, forwarded)
+                : [],
             )
           }
           return []
@@ -190,7 +215,7 @@ const boundary = defineRule({
         }
         const hasPipe = (node: ts.HasDecorators, param: boolean) =>
           decorators(node).some(
-            (d) => d.name === 'UsePipes' && d.call.arguments.some((arg) => valid(arg, param)),
+            (d) => d.name === 'UsePipes' && d.args.some((arg) => valid(arg, param)),
           )
         function isError(type: ts.Type, seen = new Set<ts.Type>()): boolean {
           if (seen.has(type)) return false
@@ -345,11 +370,11 @@ const boundary = defineRule({
             return
           }
           if (controller && ts.isParameter(node)) {
-            for (const { name, call } of decorators(node)) {
+            for (const { name, args } of decorators(node)) {
               if (name === 'Headers' || name === 'HostParam') report(node, 'unpipeable')
               if (
                 ['Body', 'Query', 'Param', 'RawBody'].includes(name) &&
-                !call.arguments.some((arg) => valid(arg, name === 'Param')) &&
+                !args.some((arg) => valid(arg, name === 'Param')) &&
                 !(
                   ts.isMethodDeclaration(node.parent) &&
                   (hasPipe(node.parent, name === 'Param') ||

@@ -93,6 +93,7 @@ export type State = {
 
 export type Entry = Pick<State, 'source' | 'app' | 'startedAt'> & {
   at: string
+  run?: string
   command: RecordedCommand
   argv: string[]
   ok: boolean
@@ -183,7 +184,7 @@ export const COMMANDS: Record<CommandName, Command> = {
   publish: {
     usage: 'control-oct.ts publish --pr N [--url URL]',
     summary:
-      'Pushes the screenshots and the transcript of the runs on HEAD from the evidence dir to the branch evidence/pr-N and links them in the Verification section of the PR. Needs no running instance.',
+      'Publishes completed verification on HEAD and supplemental captures to evidence/pr-N and links them on the PR. Run pnpm verify first, using the same URL.',
     flags: ['pr'],
   },
 }
@@ -364,6 +365,7 @@ export const parseEntry = (text: string): Entry | undefined => {
   try {
     const {
       at,
+      run,
       source: from,
       app: kind,
       startedAt,
@@ -374,6 +376,7 @@ export const parseEntry = (text: string): Entry | undefined => {
     } = object(JSON.parse(text))
     return {
       at: string(at),
+      ...(typeof run === 'string' && /^[0-9a-f-]{36}$/.test(run) ? { run } : {}),
       source: source(from),
       app: app(kind),
       startedAt: string(startedAt),

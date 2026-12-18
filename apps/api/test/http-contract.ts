@@ -1,5 +1,6 @@
 import { METHODS, type Server } from 'node:http'
 import type { NestExpressApplication } from '@nestjs/platform-express'
+import { totalOf } from '@open-calorie-tracker/shared'
 import type { Request } from 'express'
 import type request from 'supertest'
 import { expect } from 'vite-plus/test'
@@ -46,9 +47,11 @@ export function httpContract(app: NestExpressApplication, covered = new Set<stri
   expect(endpoints.length).toBeGreaterThan(0)
   expect(new Set(endpoints).size, 'duplicate routes').toBe(endpoints.length)
 
-  const entries = new Map<string, { loggedAt: string; auth: string }>()
+  type Saved = { loggedAt: string; auth: string; response: object; persisted: object }
+  const entries = new Map<string, Saved>()
+  const requests = new Map<string, string>()
   async function exchange(test: request.Test, status: number, expected: object | null) {
-    let incoming: Request | undefined
+    let incoming: (Request & { auth?: { actor: { userId: number } } }) | undefined
     const capture = (req: Request) => {
       incoming = req
     }
@@ -74,6 +77,7 @@ export function httpContract(app: NestExpressApplication, covered = new Set<stri
         body: response.body as Record<string, unknown>,
         id: incoming.params['id'],
         auth: incoming.headers.authorization,
+        owner: incoming.auth?.actor.userId,
         query: incoming.query,
         input: incoming.body as Record<string, unknown>,
       }
@@ -88,7 +92,7 @@ export function httpContract(app: NestExpressApplication, covered = new Set<stri
     expected: object | null,
     readBack?: (body: Record<string, unknown>) => Read,
   ) {
-    const { route, body, id, input, auth } = await exchange(test, status, expected)
+    const { route, body, id, input, auth, owner } = await exchange(test, status, expected)
     if (!route.startsWith('GET ') && route !== 'ALL /v1/mcp' && route !== 'POST /v1/mcp') {
       if (!readBack) throw new Error('Missing HTTP readback for ' + route)
       const [read, value] = readBack(body)
@@ -139,24 +143,62 @@ export function httpContract(app: NestExpressApplication, covered = new Set<stri
       if (next.route.endsWith('/:id')) {
         expect(next.body['id']).toBe(Number(next.id))
         expect(next.id, 'read back the written entry').toBe(String(id ?? body['id']))
+        expect(body['id']).toBe(Number(next.id))
         const key = next.route.slice(4).replace(':id', String(next.id))
         const returned = body['loggedAt']
         const persisted = next.body['loggedAt']
         expect(returned, 'response loggedAt').toBeTypeOf('string')
         expect(persisted, 'persisted loggedAt').toBeTypeOf('string')
-        const original = route.startsWith('POST ') ? input['loggedAt'] : entries.get(key)?.loggedAt
-        if (route.startsWith('PATCH '))
-          expect(original, 'verify loggedAt before editing').toBeDefined()
+        if (!auth || owner === undefined) throw new Error('Missing authenticated entry owner')
+        const create = route.startsWith('POST ')
+        const requestId = input['requestId']
+        const intent =
+          create && typeof requestId === 'string'
+            ? JSON.stringify([owner, route, requestId])
+            : undefined
+        const priorKey = intent && requests.get(intent)
+        if (priorKey) expect(key, 'retry must return the saved entry').toBe(priorKey)
+        const previous = entries.get(key)
+        if (create && !priorKey)
+          expect(previous, 'new intent must create a new entry').toBeUndefined()
+        else expect(previous, 'verify loggedAt before editing or retrying').toBeDefined()
         const instant = (value: unknown) => Temporal.Instant.from(String(value)).epochMilliseconds
-        const expectedTime = instant(original ?? returned)
+        const expectedTime = instant(previous?.loggedAt ?? input['loggedAt'] ?? returned)
         expect(instant(returned), 'response loggedAt').toBe(expectedTime)
         expect(instant(persisted), 'persisted loggedAt').toBe(expectedTime)
-        if (auth) entries.set(key, { loggedAt: String(persisted), auth })
-        expect(next.body).toMatchObject(
-          Object.fromEntries(
-            Object.entries(input).filter(([key]) => !['requestId', 'loggedAt'].includes(key)),
-          ),
-        )
+        const saved = {
+          loggedAt: String(persisted),
+          auth,
+          response: { ...body, loggedAt: expectedTime },
+          persisted: { ...next.body, loggedAt: expectedTime },
+        }
+        if (priorKey) {
+          expect(saved.response, 'retry must return the saved response').toEqual(previous?.response)
+          expect(saved.persisted, 'retry must preserve the saved entry').toEqual(
+            previous?.persisted,
+          )
+        } else {
+          expect(next.body).toMatchObject(
+            Object.fromEntries(
+              Object.entries(input).filter(([key]) => !['requestId', 'loggedAt'].includes(key)),
+            ),
+          )
+        }
+        if (body['type'] === 'water') expect(body['amount']).toBe(next.body['amount'])
+        else {
+          expect(body).toMatchObject({
+            type: 'food',
+            name: next.body['name'],
+            quantity: next.body['quantity'],
+            servingSize: next.body['servingSize'],
+          })
+          const label = body['perServing'] as Record<string, number | null>
+          expect(next.body).toMatchObject(label)
+          for (const [key, value] of Object.entries(label))
+            expect(body[key], key).toBe(totalOf(value, Number(next.body['quantity'])))
+        }
+        entries.set(key, saved)
+        if (intent) requests.set(intent, key)
       }
       if (route === 'PATCH /v1/settings/daily-goals') expect(next.body).toMatchObject(input)
       if (route === 'PATCH /v1/settings/connections/:id')

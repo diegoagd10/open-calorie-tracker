@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
 
 const imageInputs = new Set([
@@ -6,13 +7,20 @@ const imageInputs = new Set([
   'packages/shared/vite.config.ts',
   'apps/api/nest-cli.json',
   'apps/api/drizzle.config.ts',
-  'apps/api/src/main.ts',
-  'apps/api/src/app.ts',
-  'apps/api/src/db/database.ts',
-  'apps/api/src/db/schema.ts',
-  'apps/api/src/db/web-cutover.ts',
-  'apps/api/src/db/backfill-serving-size-keys.ts',
 ])
+
+const startupDirectories = [
+  'apps/api/src/config/',
+  'apps/api/src/db/',
+  'apps/api/src/health/',
+  'apps/api/src/auth/web/better-auth/',
+  'apps/web/src/clients/',
+  'apps/web/src/config/',
+]
+const startupInput = (file: string) =>
+  !file.endsWith('.spec.ts') &&
+  (/^apps\/api\/src\/[^/]+\.ts$/.test(file) ||
+    startupDirectories.some((dir) => file.startsWith(dir)))
 
 const packageFields = new Set([
   'name',
@@ -58,6 +66,7 @@ export function needsDocker(changed: string[], versions: (path: string) => [stri
   return changed.some((file) => {
     if (
       imageInputs.has(file) ||
+      startupInput(file) ||
       file.startsWith('apps/api/drizzle/') ||
       file.startsWith('patches/') ||
       file.endsWith('.dockerignore') ||
@@ -72,4 +81,14 @@ export function needsDocker(changed: string[], versions: (path: string) => [stri
     const [before, after] = versions(file)
     return !isDeepStrictEqual(imageManifest(before), imageManifest(after))
   })
+}
+
+export function requiresDocker(repo: string) {
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim()
+  const base = git('merge-base', 'origin/main', 'HEAD')
+  const changed = git('diff', '--name-only', '--no-renames', base, 'HEAD').split('\n')
+  const manifest = (ref: string, path: string) =>
+    git('ls-tree', '--name-only', ref, '--', path) ? git('show', ref + ':' + path) : '{}'
+  return needsDocker(changed, (path) => [manifest(base, path), manifest('HEAD', path)])
 }

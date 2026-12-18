@@ -4,7 +4,7 @@ import ts from '../apps/api/node_modules/typescript/lib/typescript.js'
 function suppressesBoundary(comment: string) {
   const directive = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\b([\s\S]*)$/.exec(comment)
   if (!directive) return false
-  const rules = directive[1]?.split(/\s+--(?:\s|$)/)[0]?.trim()
+  const rules = directive[1]?.split('--', 1)[0]?.trim()
   return !rules || rules.split(/[\s,]+/).includes('api/boundary')
 }
 

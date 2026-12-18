@@ -23,7 +23,7 @@ import {
   writeState,
 } from './model.ts'
 import { alternative, cleanup } from './recovery.ts'
-import { publish, readSource, record } from './proof.ts'
+import { completeRun, publish, readSource, record } from './proof.ts'
 import type {
   App,
   Check,
@@ -654,7 +654,10 @@ const down = async (instance: Instance, dryRun: boolean) => {
     await composeDown(instance, join(tmpdir(), `${project}-down.log`))
   }
   const removed = state && existsSync(dataDir) ? [dataDir] : []
-  if (!dryRun && state) await rm(dataDir, { recursive: true, force: true })
+  if (!dryRun && state) {
+    await rm(dataDir, { recursive: true, force: true })
+    if (!process.env['OCT_VERIFY_RUN']) await completeRun(evidenceDir, state.startedAt, 'custom')
+  }
   return {
     ok: true,
     dryRun,

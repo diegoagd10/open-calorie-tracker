@@ -1,9 +1,12 @@
+import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Server } from 'node:http'
 import { oauthHttpEndpoints } from '../src/auth/oauth/http/router.js'
 import { HealthController } from '../src/health/health.controller.js'
+import { Database } from '../src/db/database.js'
+import { seedUser } from '../src/db/seed.js'
 import { WaterEntriesService } from '../src/water-entries/water-entries.service.js'
 import { FoodEntriesService } from '../src/food-entries/food-entries.service.js'
 import request from 'supertest'
@@ -301,6 +304,46 @@ it('audits successful discovery, approval, token use and revocation through regi
   expect([...served].sort()).toEqual([...oauthHttpEndpoints(), 'POST /mcp'].sort())
 }, 30000)
 
+it('scopes request ids to the actor across sessions and to the entry type', async () => {
+  const app = await createTestApp()
+  onTestFinished(() => app.close())
+  const http = request(app.getHttpServer())
+  const { check } = httpContract(app)
+  const password = 'correct-horse-battery-staple'
+  for (const username of ['ana', 'ben']) await seedUser(app.get(Database), { username, password })
+  const requestId = randomUUID()
+  const water = (token: string, amount: number, saved: number) =>
+    check(
+      withBearer(http.post('/v1/water-entries'), token).send({ requestId, amount }),
+      201,
+      { amount: saved },
+      (b) => [
+        withBearer(http.get('/v1/water-entries/' + String(b['id'])), token),
+        { amount: saved },
+      ],
+    )
+  const ana = await accessTokenFor(app, 'ana', password)
+  const first = await water(ana, 16, 16)
+  const ben = await water(await accessTokenFor(app, 'ben', password), 12, 12)
+  expect(ben['id']).not.toBe(first['id'])
+  const cup = await withBearer(http.post('/v1/serving-sizes'), ana)
+    .send({ name: 'cup' })
+    .expect(201)
+  const food = {
+    name: 'Yogurt',
+    servingSizeId: (cup.body as { id: number }).id,
+    quantity: 2,
+    calories: 55,
+  }
+  await check(
+    withBearer(http.post('/v1/food-entries'), ana).send({ ...food, requestId }),
+    201,
+    { calories: 110 },
+    (b) => [withBearer(http.get('/v1/food-entries/' + String(b['id'])), ana), food],
+  )
+  expect(await water(await accessTokenFor(app, 'ana', password), 8, 16)).toEqual(first)
+})
+
 it.each(['water', 'food'])('rejects a same-day shift of the requested %s instant', async (kind) => {
   const app = await createTestApp()
   onTestFinished(() => app.close())
@@ -328,6 +371,27 @@ it.each(['water', 'food'])('rejects a same-day shift of the requested %s instant
           ).id,
         }
       : { amount: 16 }
+  const requestId = randomUUID()
+  const post = (id: string, data: object, time: string, saved: object) =>
+    check(
+      owner(http.post(path)).send({ ...data, requestId: id, loggedAt: time }),
+      201,
+      { type: kind },
+      (b) => [owner(http.get(path + '/' + String(b['id']))), saved],
+    )
+  const correction = kind === 'food' ? { ...input, calories: 66, quantity: 2 } : { amount: 12 }
+  const first = await post(requestId, input, loggedAt, input)
+  expect(await post(requestId, correction, shifted, input)).toEqual(first)
+  const fresh = await post(randomUUID(), correction, shifted, correction)
+  expect(fresh['id']).not.toBe(first['id'])
+  expect(fresh['loggedAt']).toBe(shifted)
+  const service = kind === 'food' ? app.get(FoodEntriesService) : app.get(WaterEntriesService)
+  const wrong = kind === 'food' ? { ...first, calories: 66 } : { ...first, amount: 12 }
+  const fault = vi
+    .spyOn(service, 'create')
+    .mockResolvedValueOnce(wrong as Awaited<ReturnType<typeof service.create>>)
+  await expect(post(requestId, correction, shifted, input)).rejects.toThrow('saved response')
+  fault.mockRestore()
   const create = () =>
     check(owner(http.post(path)).send({ ...input, loggedAt }), 201, { type: kind }, (b) => [
       owner(http.get(path + '/' + String(b['id']))),

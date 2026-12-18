@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 import { DEFAULT_URL, parseInstance, readState } from './model.ts'
-import { needsDocker } from './plan.ts'
+import { requiresDocker } from './plan.ts'
+import { randomUUID } from 'node:crypto'
+import { completeRun } from './proof.ts'
 import { alternative, cleanup, control } from './recovery.ts'
 import { features, run } from './features.ts'
 
@@ -17,7 +19,7 @@ const { values, positionals } = parseArgs({
 const names = [...Object.keys(features), 'connections']
 if (values.help) {
   console.log(
-    'pnpm verify [--docker | --local] [--pr N] [feature ...]\nImage changes or --docker run all features on Docker. --local is for supplemental checks only. --pr verifies and publishes.\n' +
+    'pnpm verify [--docker | --local] [--pr N] [feature ...]\nImage changes or --docker run all features on Docker. --local is for supplemental checks only. --pr verifies all features and publishes.\n' +
       names.join(' ') +
       '\nSettings includes connections. Populated grants use separate local web and API tests, never hosted clients.' +
       '\nFormal only: .claude/formal-verification/check-all.ts (also run by --pr)' +
@@ -31,13 +33,9 @@ if (values.help) {
   process.exit(0)
 }
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
-const base = git('merge-base', 'origin/main', 'HEAD')
-const changed = git('diff', '--name-only', '--no-renames', base, 'HEAD').split('\n')
-const manifest = (ref: string, path: string) =>
-  git('ls-tree', '--name-only', ref, '--', path) ? git('show', ref + ':' + path) : '{}'
 if (values.local && (values.docker || values.pr !== undefined))
   throw new Error('--local cannot be combined with --docker or --pr')
-const required = needsDocker(changed, (path) => [manifest(base, path), manifest('HEAD', path)])
+const required = requiresDocker(process.cwd())
 if (values.local && required)
   console.log('Supplemental local run. Docker verification is still required.')
 const docker = values.docker || (required && !values.local)
@@ -63,11 +61,14 @@ if (values.pr !== undefined) {
 }
 if (positionals.includes('connections') && !positionals.includes('settings'))
   positionals.push('oauth')
+const runId = randomUUID()
+process.env['OCT_VERIFY_RUN'] = runId
+const full = docker || values.pr !== undefined || !positionals.length
 const scenarios = Object.entries(features)
-if (docker && positionals.length)
+if (full && positionals.length)
   scenarios.sort(([a], [b]) => Number(positionals.includes(b)) - Number(positionals.includes(a)))
 for (const [name, drive] of scenarios) {
-  if (!docker && positionals.length && !positionals.includes(name)) continue
+  if (!full && !positionals.includes(name)) continue
   console.log('Running ' + name)
   if (run('up', ...(docker ? ['--docker'] : [])).status !== 'started')
     throw new Error(cleanup(instance.urls.web))
@@ -79,12 +80,7 @@ for (const [name, drive] of scenarios) {
     run('down')
   }
 }
-if (
-  docker ||
-  !positionals.length ||
-  positionals.includes('settings') ||
-  positionals.includes('connections')
-) {
+if (full || positionals.includes('settings') || positionals.includes('connections')) {
   console.log('Running connections with local synthetic approvals')
   const test = (name: string, ...specs: string[]) =>
     execFileSync(
@@ -101,4 +97,5 @@ if (
   test('web', 'test/connections.e2e-spec.ts')
   console.log('Passed connections')
 }
+await completeRun(instance.evidenceDir, runId, full && !values.local ? 'full' : 'supplemental')
 if (values.pr) run('publish', '--pr', values.pr)

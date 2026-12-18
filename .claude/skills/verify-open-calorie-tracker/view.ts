@@ -37,25 +37,35 @@ export function view(aria: string[]) {
     noConnectedApps() {
       assert.doesNotMatch(aria.join('\n'), /connected apps/i)
     },
-    onlyWater(amount: number, rows: string[]) {
+    waterEntries(amounts: number[], rows: string[]) {
       const entries = within('list "Entries"')
-      assert.equal(rows.length, 1, 'expected one water entry')
-      assert.equal(
-        entries.filter((line) => line === '- listitem:').length,
-        1,
-        'expected one water entry',
-      )
+      const count = amounts.length
+      const message =
+        count === 1 ? 'expected one water entry' : 'expected ' + count + ' water entries'
+      assert.equal(rows.length, count, message)
+      assert.equal(entries.filter((line) => line === '- listitem:').length, count, message)
       const buttons = entries.filter((line) => line.startsWith('- button "'))
-      assert.equal(buttons.length, 1, 'expected one water entry button')
-      const text = rows[0]?.replace(/\s+/g, ' ').trim()
-      const time = /^(\d{1,2}:\d{2} [AP]M) Water /.exec(text ?? '')?.[1]
-      assert.ok(time, 'visible water row')
-      assert.equal(text, time + ' Water ' + amount + ' fl oz', 'visible water amount')
-      assert.equal(
-        buttons[0]?.replace(/:$/, ''),
-        '- button "Water, ' + amount + ' fl oz, ' + time + '"',
-        'water label',
+      assert.equal(buttons.length, count, message)
+      amounts.forEach((amount, index) => {
+        const text = rows[index]?.replace(/\s+/g, ' ').trim()
+        const time = /^(\d{1,2}:\d{2} [AP]M) Water /.exec(text ?? '')?.[1]
+        assert.ok(time, 'visible water row')
+        assert.equal(text, time + ' Water ' + amount + ' fl oz', 'visible water amount')
+        assert.equal(
+          buttons[index]?.replace(/:$/, ''),
+          '- button "Water, ' + amount + ' fl oz, ' + time + '"',
+          'water label',
+        )
+      })
+    },
+    emptyDiary() {
+      assert.doesNotMatch(
+        aria.join('\n'),
+        /something went wrong|couldn.t load|failed to load|loading/i,
       )
+      within('region "Daily log"', 'paragraph: No entries for this day')
+      within('group "Calories"', 'paragraph: 0 / 1,600 kcal', 'paragraph: No Food Entries')
+      tile('Water', '0 fl oz / 64 fl oz')
     },
     onlyFood(name: string, calories: number, size: string, quantity: number) {
       const entries = within(

@@ -115,7 +115,7 @@ await test('the final food row owns the displayed quantity and no stale entry re
 await test('the surviving water entry must agree with its rendered text and accessible name', () => {
   const aria = ['- list "Entries":', '  - listitem:', '    - button "Water, 16 fl oz, 9:50 PM":']
   const row = '9:50 PM\nWater\n16 fl oz'
-  const check = (rows: string[], lines = aria) => view(lines).onlyWater(16, rows)
+  const check = (rows: string[], lines = aria) => view(lines).waterEntries([16], rows)
   check([row])
   assert.throws(() => check([row.replace('16', '32')]), /visible water/)
   assert.throws(() => check([row, row]), /one water entry/)
@@ -127,4 +127,23 @@ await test('the surviving water entry must agree with its rendered text and acce
       ),
     /water label/,
   )
+})
+
+await test('the two water rows must agree with the newest-first order in both representations', () => {
+  const amounts = [12, 8]
+  const rows = amounts.map((amount) => '9:50 PM Water ' + amount + ' fl oz')
+  const check = (labels: number[], text: string[]) =>
+    view([
+      '- list "Entries":',
+      ...labels.flatMap((amount) => [
+        '  - listitem:',
+        '    - button "Water, ' + amount + ' fl oz, 9:50 PM":',
+      ]),
+    ]).waterEntries(amounts, text)
+  check(amounts, rows)
+  assert.throws(() => check(amounts, rows.toReversed()), /visible water amount/)
+  assert.throws(() => check([8, 12], rows), /water label/)
+  assert.throws(() => check([8, 12], rows.toReversed()), /visible water amount/)
+  assert.throws(() => check([12], rows), /water entries/)
+  assert.throws(() => check(amounts, [...rows, ...rows]), /water entries/)
 })

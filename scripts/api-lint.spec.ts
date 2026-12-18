@@ -270,12 +270,14 @@ await test('lint and check inspect comments between tokens without treating stri
 export function save(
   // eslint-disable-next-line api/boundary
   // oxlint-disable-next-line
+  // oxlint-disable-next-line --why
+  /* eslint-disable local/no-comments, api/boundary--why */
 ) { return settings }`
     writeFileSync(file, source)
     for (const command of ['lint', 'check']) {
       const run = spawnSync('pnpm', [command], { encoding: 'utf8' })
       assert.equal(run.status, 1, command)
-      assert.equal(run.stderr.match(/Do not disable api\/boundary/g)?.length, 4, run.stderr)
+      assert.equal(run.stderr.match(/Do not disable api\/boundary/g)?.length, 6, run.stderr)
     }
     writeFileSync(
       file,
@@ -300,6 +302,11 @@ import {z} from 'zod'
 export const pipe = new ZodValidationPipe(z.string())
 export const Validated = () => applyDecorators(Post(), UsePipes(pipe))
 export const Bare = () => applyDecorators(Post())
+export const routes = {
+ validated(schema: z.ZodString) { return applyDecorators(Post(), UsePipes(new ZodValidationPipe(schema))) },
+ bare() { return applyDecorators(Post()) }
+}
+export const Using = (p: import('@nestjs/common').PipeTransform) => applyDecorators(Post(), UsePipes(p))
 export const [Input] = [Payload] as const
 `,
     )
@@ -318,6 +325,37 @@ export class Example {
  const {...rest} = req
  return [a,b,c,d,rest.body]
  }
+}`,
+      ],
+      [
+        'static-bindings',
+        7,
+        `
+const {Headers, Req} = nest
+let Label = nest.Headers
+const [Field] = [nest.Headers]
+const {Request: Incoming, Response: Outgoing} = nest
+const [Reply] = [nest.Res]
+type Raw = {body:string}
+@nest.Controller()
+export class Example {
+ @nest.Post()
+ save(@Headers() h:unknown,@Label() l:unknown,@Field() f:unknown,@Req() a:Raw,@Incoming() b:Raw,@Outgoing() c:{req:Raw},@Reply() d:{req:Raw}){
+ return [h,l,f,a.body,b.body,c.req.body,d.req.body]
+ }
+}`,
+      ],
+      [
+        'unvalidated-composition',
+        2,
+        `
+import {routes,Using} from './bindings.js'
+@nest.Controller()
+export class Example {
+ @Using({transform: (value: unknown) => value})
+ save(@nest.Body() input:unknown){return input}
+ @routes.bare()
+ other(@nest.Body() input:unknown){return input}
 }`,
       ],
       [
@@ -372,13 +410,18 @@ export class Example {
         'validated',
         0,
         `
-import {Input,Validated,pipe} from './bindings.js'
+import {Input,Validated,pipe,routes,Using} from './bindings.js'
+import {z} from 'zod'
 @nest.Controller()
 export class Example {
  @Validated()
  save(@nest.Body() a:string){return a}
  @nest.Post('other')
  other(@Input(pipe) a:string){return a}
+ @routes.validated(z.string())
+ object(@nest.Body() a:string){return a}
+ @Using(pipe)
+ parameter(@nest.Body() a:string){return a}
 }`,
       ],
     ] as const
