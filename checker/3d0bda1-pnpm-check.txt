@@ -1,0 +1,8 @@
+$ git log --oneline -1
+3d0bda1 refactor(weight): read the weight history with TanStack Query
+$ pnpm check
+$ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+apps/web/src/components/weight/use-weight-history.ts:24:46 unmanaged-http Raw HTTP request in mutation function useWeightHistory > mutationFn: apps/web/src/components/weight/use-weight-history.ts#useWeightHistory > mutationFn -> apps/web/src/components/weight/use-weight-history.ts#postWeight -> apps/web/src/components/requests.ts#sendRequest -> fetch. Browser code must not send its own HTTP requests. Read with useQuery and requestJson from @/lib/request-json, and write through a Server Action called from a user event or useMutation.
+check-web-requests: 1 new unmanaged web requests (66 browser modules, 45 base findings, 41 head findings, base 45f1914e69df).
+[ELIFECYCLE] Command failed with exit code 1.
+exit code: 1

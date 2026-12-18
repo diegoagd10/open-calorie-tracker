@@ -1,0 +1,8 @@
+$ git log --oneline -1
+3a5cd6e docs: point the Web requests example at the shared save action and Weight History
+$ pnpm check
+$ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+check-web-requests: ok (66 browser modules, 45 base findings, 40 head findings, base 45f1914e69df).
+pass: All 488 files are correctly formatted (87ms, 24 threads)
+pass: Found no warnings, lint errors, or type errors in 409 files (732ms, 24 threads)
+exit code: 0
