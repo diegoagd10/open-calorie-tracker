@@ -1,8 +1,8 @@
-# Protect a water entry and add API key access
+# Protect a page and its API with AuthModule
 
 Build a page that shows the amount of water you logged. Start with a route that only accepts a web session. Then let a script read the same amount with an API key. You will see the same request change from `403` to `200` after you add one permission.
 
-For browser sign-in methods such as OpenID Connect, see [how sign-in differs from OAuth](auth.md).
+Read [Using AuthModule in a feature](auth.md) for the sign-in contract. You can complete this exercise with the existing login method.
 
 ## 1. Create a water entry
 
@@ -17,11 +17,12 @@ api=http://localhost:3001/v1
 web=http://localhost:3000
 owner=$(curl -fsS "$api/login" --json '{"username":"demo","password":"demo-password"}' | jq -er .accessToken)
 auth="Authorization: Bearer $owner"
+curl -fsS "$api/session" -H "$auth" | jq
 id=$(curl -fsS "$api/water-entries" -H "$auth" --json '{"amount":8}' | jq -er .id)
 curl -fsS "$api/water-entries/$id" -H "$auth" | jq
 ```
 
-Expect an entry with an `id`, a `loggedAt` timestamp, and `"amount": 8`. The shell holds a web session. Your browser is still signed out.
+Expect `{"state":"authenticated"}` first. Then look for an entry with an `id`, a `loggedAt` timestamp, and `"amount": 8`. The shell holds a web session. Your browser is still signed out.
 
 ## 2. Protect the Nest endpoint
 
@@ -45,7 +46,7 @@ export class WaterAmountController {
 }
 ```
 
-In [water-entries.module.ts](../apps/api/src/water-entries/water-entries.module.ts), import `WaterAmountController` from `./water-amount.controller.js`. Change the controller list to `controllers: [WaterEntriesController, WaterAmountController]`. The module already imports `AuthModule`.
+In [water-entries.module.ts](../apps/api/src/water-entries/water-entries.module.ts), import `WaterAmountController` from `./water-amount.controller.js`. Change the controller list to `controllers: [WaterEntriesController, WaterAmountController]`. The module already imports `AuthModule`. In a new feature module, import `AuthModule` from `../auth/auth.module.js` and include it in the `imports` array.
 
 Wait for Nest to restart. Call the API directly so the page cannot hide a missing guard.
 
@@ -137,17 +138,18 @@ echo "$web/water-amount/$id"
 
 The last check exercises the API after the page has loaded. [sendRequest](../apps/web/src/components/requests.ts) redirects on `401`.
 
-## 5. Let a script read the amount
+## 5. Allow a second authentication method for the API
 
-Create a development key without an MCP operation list. Exchange the key for a short-lived REST token.
+The page is complete. For this step, let a script read the same amount without signing in as a browser user. Create a full development key. Exchange the key for a short-lived REST token.
 
 ```bash
 key=$(curl -fsS "$api/settings/api-keys" -H "$auth" --json '{"name":"Water lesson","expiresIn":"30d"}')
 token=$(jq -c '{apiKey:.key}' <<<"$key" | curl -fsS "$api/token" --json @- | jq -er .accessToken)
+curl -fsS "$api/session" -H "Authorization: Bearer $token" | jq
 curl -i "$url" -H "Authorization: Bearer $token"
 ```
 
-Expect `403`. Nest recognizes the token, but the new controller has no scope. A scope names a permission that the token must include.
+Expect `anonymous` from the session check and `403` from the water endpoint. A REST token does not sign you into the website. Nest recognizes the token, but the new controller has no scope. A scope names a permission that the token must include.
 
 Add `RequiresScope` to the import from `../auth/access-token.guard.js`. Put this decorator immediately below `@Get(':id')` in `WaterAmountController`.
 
@@ -177,15 +179,5 @@ unset key token auth owner
 Expect two `204` responses and a `401`. Deleting the key prevents another exchange. An issued REST token can still work until it expires. Stop both servers.
 
 For a feature you plan to ship, copy the ownership tests in [water entries](../apps/api/test/water-entries.e2e-spec.ts), the scope tests in [API tokens](../apps/api/test/api-tokens.e2e-spec.ts), and the navigation tests in [web sessions](../apps/web/test/logout.e2e-spec.ts).
-
-## 7. Trace a connected app's permission
-
-Run the [OAuth flow tests](../apps/api/test/oauth-flow.e2e-spec.ts) from the repository root. The tests start their own API with a temporary database. Leave `OCT_MCP_OAUTH` off in your development environment.
-
-```bash
-pnpm --filter api exec vp test run test/oauth-flow.e2e-spec.ts
-```
-
-Expect the suite to pass. Find `mcp:log_water` in the test file. Follow the selected permissions through connection and renewal. The client keeps permission to log water through MCP. It never receives the `water-entries:read` REST scope you added to the route.
 
 Discard the disposable checkout when you finish the exercise.
