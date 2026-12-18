@@ -5,7 +5,11 @@ import { SESSION_UNAVAILABLE } from '@/lib/session-unavailable'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 
+const isServerAction = (request: NextRequest) =>
+  request.method === 'POST' && request.headers.has('next-action')
+
 export async function proxy(request: NextRequest) {
+  if (isServerAction(request)) return NextResponse.next({ headers })
   const { pathname } = request.nextUrl
   const session = await fetchSession(request.cookies.get(ACCESS_TOKEN_COOKIE)?.value)
 
