@@ -14,7 +14,9 @@ import {
   toTwoDecimals,
   totalOf,
 } from '@open-calorie-tracker/shared'
-import { useEffect, useId, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useId, useState } from 'react'
+import { requestJson } from '@/lib/request-json'
 import { Alert } from '@/components/alert'
 import { BUTTON, DialogHeader, GoalBar, SECONDARY_BUTTON } from '@/components/dialog-parts'
 import { formatNumber } from '@/components/food-log/format'
@@ -23,7 +25,7 @@ import { ForkKnifeIcon, MinusIcon, PlusIcon, TrashIcon } from '@/components/icon
 import { Modal } from '@/components/modal'
 import type { Outcome } from '@/components/requests'
 import { useRequestId } from '@/components/use-request-id'
-import { addFood, loadServingSizes, saveServingSize, updateFood } from './food-requests'
+import { addFood, saveServingSize, updateFood } from './food-requests'
 import {
   NO_NUTRIENTS,
   NUTRIENT_FIELDS,
@@ -62,6 +64,8 @@ const submitLabel = (adding: boolean, complete: boolean, calories: number) => {
   return `${adding ? 'Add' : 'Save'} ${formatNumber(calories)} kcal`
 }
 
+const SERVING_SIZES_KEY = ['serving-sizes']
+
 const fieldText = (value: number | null) => (value === null ? '' : String(value))
 
 export function FoodDialog({
@@ -93,8 +97,6 @@ export function FoodDialog({
   )
   const [name, setName] = useState(initial.name)
   const [servingSize, setServingSize] = useState(initial.servingSize)
-  const [servingSizes, setServingSizes] = useState<ServingSize[]>([])
-  const [servingSizesLoaded, setServingSizesLoaded] = useState(false)
   const [listOpen, setListOpen] = useState(false)
   const [quantity, setQuantity] = useState(initial.quantity)
   const [calories, setCalories] = useState(initial.calories)
@@ -102,17 +104,13 @@ export function FoodDialog({
   const { pending, failed, add, prompt, notice, submit } = useEntrySubmission(day, isToday, onSaved)
   const requestId = useRequestId()
 
-  useEffect(() => {
-    let current = true
-    void loadServingSizes().then((loaded) => {
-      if (!current) return
-      setServingSizes(loaded)
-      setServingSizesLoaded(true)
-    })
-    return () => {
-      current = false
-    }
-  }, [])
+  const queryClient = useQueryClient()
+  const servingSizesQuery = useQuery({
+    queryKey: SERVING_SIZES_KEY,
+    queryFn: () => requestJson<ServingSize[]>('/api/serving-sizes'),
+    refetchOnMount: 'always',
+  })
+  const servingSizes = servingSizesQuery.data ?? []
 
   const perServing = perServingInputSchema.safeParse(calories).data
   const invalidCalories = calories !== '' && perServing === undefined
@@ -141,13 +139,19 @@ export function FoodDialog({
 
   const save = async (loggedAt: string): Promise<Outcome> => {
     if (!complete) return 'failed'
-    const known = servingSizesLoaded ? servingSizes : await loadServingSizes()
+    const known = servingSizesQuery.isFetched
+      ? servingSizes
+      : ((await servingSizesQuery.refetch()).data ?? [])
     let chosen = findServingSize(known, servingSize)
     if (chosen === undefined) {
       const saved = await saveServingSize(normalizeServingSize(servingSize))
       if (saved.servingSize === undefined) return saved.outcome
       chosen = saved.servingSize
-      setServingSizes((current) => [...current, saved.servingSize as ServingSize])
+      const added = saved.servingSize
+      queryClient.setQueryData<ServingSize[]>(SERVING_SIZES_KEY, (current = []) => [
+        ...current,
+        added,
+      ])
     }
     const input: FoodEntryInput = {
       name: name.trim(),
