@@ -1,25 +1,13 @@
 import type { WeightGoal, WeightGoalUpdate } from '@open-calorie-tracker/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
+import { type SaveResult, saveWeightGoal } from '@/app/settings/actions'
 import { requestJson } from '@/lib/request-json'
 import { logInAgain, useLogInWhenExpired } from '../requests'
 
 const WEIGHT_GOAL_KEY = ['weight-goal']
 
-type Result = { status: 'saved'; goal: WeightGoal } | { status: 'unauthorized' | 'failed' }
-
-const putWeightGoal = async (update: WeightGoalUpdate): Promise<Result> => {
-  const response = await fetch('/api/weight-goal', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(update),
-  })
-  if (response.status === 401) return { status: 'unauthorized' }
-  if (!response.ok) return { status: 'failed' }
-  return { status: 'saved', goal: (await response.json()) as WeightGoal }
-}
-
-const FAILED: Result = { status: 'failed' }
+const FAILED: SaveResult<WeightGoal> = { status: 'failed' }
 
 export const useWeightGoal = () => {
   const queryClient = useQueryClient()
@@ -27,7 +15,7 @@ export const useWeightGoal = () => {
     queryKey: WEIGHT_GOAL_KEY,
     queryFn: () => requestJson<WeightGoal | null>('/api/weight-goal'),
   })
-  const mutation = useMutation({ mutationFn: putWeightGoal })
+  const mutation = useMutation({ mutationFn: saveWeightGoal })
   const running = useRef(false)
   const expired = useLogInWhenExpired(query.error)
 
@@ -41,14 +29,18 @@ export const useWeightGoal = () => {
     }
     running.current = false
     if (result.status !== 'saved') return undefined
-    queryClient.setQueryData(WEIGHT_GOAL_KEY, result.goal)
-    return result.goal
+    queryClient.setQueryData(WEIGHT_GOAL_KEY, result.value)
+    return result.value
   }
 
   const outcome = mutation.data?.status
   return {
     goal: query.data,
-    failed: (query.isError && !expired) || mutation.isError || outcome === 'failed',
+    failed:
+      (query.isError && !expired) ||
+      mutation.isError ||
+      outcome === 'invalid' ||
+      outcome === 'failed',
     saving: mutation.isPending || outcome === 'unauthorized',
     save,
   }
