@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { type SaveResult, saveWeightGoal } from '@/app/settings/actions'
 import { requestJson } from '@/lib/request-json'
-import { logInAgain, useLogInWhenExpired } from '../requests'
+import { logInAgain } from '../requests'
+import { useLogInWhenExpired } from '../use-log-in-when-expired'
 
 const WEIGHT_GOAL_KEY = ['weight-goal']
 

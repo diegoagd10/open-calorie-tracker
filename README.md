@@ -63,7 +63,7 @@ own HTTP requests. Daily Goals is the reference example:
   `useQuery({ queryKey: ['daily-goals'], queryFn: () => requestJson('/api/daily-goals') })` in
   `apps/web/src/components/settings/use-daily-goals.ts`, served by
   `apps/web/src/app/api/daily-goals/route.ts`. `useLogInWhenExpired(query.error)` from
-  `apps/web/src/components/requests.ts` sends the user to `/login` on a 401.
+  `apps/web/src/components/use-log-in-when-expired.ts` sends the user to `/login` on a 401.
 - User-initiated writes call an async Server Action through `useMutation`.
   `apps/web/src/app/settings/actions.ts` parses its input with the shared schema, reads the session
   cookie, calls the NestJS client and returns a `SaveResult<T>`: `saved` with the value, `invalid`,

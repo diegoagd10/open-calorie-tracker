@@ -1,15 +1,4 @@
-import { useEffect } from 'react'
-import { RequestError } from '@/lib/request-json'
-
 export const logInAgain = () => window.location.assign('/login')
-
-export const useLogInWhenExpired = (error: unknown) => {
-  const expired = error instanceof RequestError && error.status === 401
-  useEffect(() => {
-    if (expired) logInAgain()
-  }, [expired])
-  return expired
-}
 
 export type Outcome = 'saved' | 'deleted' | 'gone' | 'failed' | 'unauthorized'
 
