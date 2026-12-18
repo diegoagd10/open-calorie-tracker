@@ -1,26 +1,25 @@
 import type { DailyLog, WaterLogEntry } from '@open-calorie-tracker/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
+import { requestJson } from '@/lib/request-json'
 import { useLogInWhenExpired } from '../use-log-in-when-expired'
 import { addAmounts } from '../water/water-amount'
 import type { Today } from './use-today'
 
-const requestDailyLog = async ({ date, timeZone }: Today): Promise<DailyLog> => {
-  const response = await fetch(`/api/daily-log?${new URLSearchParams({ date, timeZone })}`, {
-    cache: 'no-store',
-  })
-  if (!response.ok) throw new Error(`daily log answered ${response.status}`)
-  return (await response.json()) as DailyLog
-}
+const requestDailyLog = ({ date, timeZone }: Today) =>
+  requestJson<DailyLog>(`/api/daily-log?${new URLSearchParams({ date, timeZone })}`)
 
-const dailyLogKey = (date?: string, timeZone?: string) => ['daily-log', date, timeZone]
+let dayVisits = 0
+const nextVisit = () => ++dayVisits
 
 export const useDailyLog = (today: Today | null) => {
   const date = today?.date
   const timeZone = today?.timeZone
   const queryClient = useQueryClient()
+  const [visit] = useState(nextVisit)
+  const queryKey = ['daily-log', date, timeZone, visit]
   const query = useQuery({
-    queryKey: dailyLogKey(date, timeZone),
+    queryKey,
     queryFn: () => requestDailyLog({ date: date ?? '', timeZone: timeZone ?? '' }),
     enabled: date !== undefined && timeZone !== undefined,
   })
@@ -33,7 +32,7 @@ export const useDailyLog = (today: Today | null) => {
     const day = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(entry.loggedAt))
     if (day !== date) return
     setConfirmedWater(entry)
-    queryClient.setQueryData<DailyLog>(dailyLogKey(date, timeZone), (current) => {
+    queryClient.setQueryData<DailyLog>(queryKey, (current) => {
       if (current === undefined) return current
       if (current.entries.some(({ type, id }) => type === entry.type && id === entry.id)) {
         return current

@@ -16,7 +16,7 @@
   "apps/web/src/app/api/food-entries/route.ts": "9ff37ff76ed89bed62e73758c17a145991aeba96",
   "apps/web/src/app/api/water-entries/route.ts": "5886c2fe61ee108167029d26ae0e6fcfdf4662be",
   "apps/web/src/components/food-log/food-log.tsx": "69932c2ceaf4b576fbf10f14eec6f2d65f2fe85f",
-  "apps/web/src/components/food-log/use-daily-log.ts": "89791e461027c5345706df17b63a8298a28fd281",
+  "apps/web/src/components/food-log/use-daily-log.ts": "ffb160470d5ab3b237e18efd7102e81cda4528db",
   "apps/web/src/components/food-log/use-entry-submission.tsx": "faaae4c614d40542ca825216e858e20a38ff5231",
   "apps/web/src/components/food/food-dialog.tsx": "9b0dffecb1752f8ab61d096bab9587ede7680362",
   "apps/web/src/components/food/food-requests.ts": "e8184843efdfa2bb68fbcec7df8dc709a9a0ef49",

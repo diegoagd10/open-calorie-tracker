@@ -6,6 +6,7 @@ import {
   homePage,
   newYorkTime,
   openHome,
+  pullToRefresh,
   seedDailyGoals,
   seedFoodEntry,
   seedWaterEntry,
@@ -147,6 +148,56 @@ describe('Week strip (e2e)', () => {
       await footerDate('2026-10-24')
       expect(await weekLabel()).toBe('Oct 19 – Oct 25 · This week')
       await expect.poll(() => todayButton().count(), eventually).toBe(0)
+    })
+
+    it('ignores week progress answered for an earlier visit to the week', async () => {
+      await openHome(page)
+      await expect.poll(descriptions, eventually).toContain('Today, Nothing logged')
+      let arrived = () => {}
+      const ready = new Promise<void>((resolve) => {
+        arrived = resolve
+      })
+      let release = () => {}
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      let finished = () => {}
+      const done = new Promise<void>((resolve) => {
+        finished = resolve
+      })
+      await page.route(
+        '**/api/daily-summaries?**',
+        async (route) => {
+          const response = await route.fetch()
+          arrived()
+          await gate
+          await route.fulfill({ response })
+          finished()
+        },
+        { times: 1 },
+      )
+      await pullToRefresh(page)
+      await ready
+
+      await page.getByRole('button', { name: 'Next week', exact: true }).click()
+      await expect.poll(weekLabel, eventually).toBe('Oct 26 – Nov 1 · Next week')
+      await logFood('2026-10-24T10:00:00', 100)
+      await page.getByRole('button', { name: 'Previous week', exact: true }).click()
+      await expect
+        .poll(() => home.day('2026-10-24').getAttribute('aria-description'), eventually)
+        .toBe('Today, 100 of 2,000 kcal')
+
+      release()
+      await done
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          }),
+      )
+      expect(await home.day('2026-10-24').getAttribute('aria-description')).toBe(
+        'Today, 100 of 2,000 kcal',
+      )
     })
 
     it("updates the day's progress after logging food on it", async () => {

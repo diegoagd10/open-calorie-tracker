@@ -17,7 +17,10 @@ const MODULES: Record<string, string> = {
     import { createElement } from 'react'
     import { createRoot } from 'react-dom/client'
     import { FoodLog } from '@/components/food-log/food-log'
-    createRoot(document.getElementById('root')).render(createElement(FoodLog))
+    import { QueryProvider } from '@/components/query-provider'
+    createRoot(document.getElementById('root')).render(
+      createElement(QueryProvider, null, createElement(FoodLog)),
+    )
   `,
   [LINK]: `
     import { createElement } from 'react'
