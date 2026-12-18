@@ -1,0 +1,5 @@
+2026-12-18T22:41:58.4547965Z $ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+2026-12-18T22:42:02.8532846Z apps/web/src/components/food-log/use-daily-log.ts:24:20 unmanaged-http Raw HTTP request in query function useDailyLog > queryFn: apps/web/src/components/food-log/use-daily-log.ts#useDailyLog > queryFn -> apps/web/src/components/food-log/use-daily-log.ts#requestDailyLog -> fetch. Browser code must not send its own HTTP requests. Read with useQuery and requestJson from @/lib/request-json, and write through a Server Action called from a user event or useMutation.
+2026-12-18T22:42:02.8536797Z check-web-requests: 1 new unmanaged web requests (67 browser modules, 34 base findings, 25 head findings, base 348fcec98e8a).
+2026-12-18T22:42:02.9237505Z [ELIFECYCLE] Command failed with exit code 1.
+2026-12-18T22:42:02.9273220Z ##[error]Process completed with exit code 1.

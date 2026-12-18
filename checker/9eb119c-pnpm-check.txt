@@ -1,0 +1,7 @@
+$ git log --oneline -1
+9eb119c Read the daily log through requestJson and key each visit
+$ pnpm check
+$ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+check-web-requests: ok (67 browser modules, 34 base findings, 24 head findings, base 348fcec98e8a).
+pass: All 487 files are correctly formatted (120ms, 24 threads)
+pass: Found no warnings, lint errors, or type errors in 408 files (788ms, 24 threads)
