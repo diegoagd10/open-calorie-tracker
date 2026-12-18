@@ -161,7 +161,9 @@ export async function prepareTempsDatabase(data: string, backups: string, migrat
       const checksum = await digest(snapshot)
       const latest = previous[0]
       const duplicate = latest?.endsWith('-' + checksum + '.db')
-      const published = duplicate && latest ? latest : 'oct-' + Date.now() + '-' + checksum + '.db'
+      const lastStamp = Number(latest?.split('-')[1] ?? 0)
+      const stamp = Math.max(Date.now(), lastStamp + 1)
+      const published = duplicate && latest ? latest : 'oct-' + stamp + '-' + checksum + '.db'
       renameSync(snapshot, join(backups, published))
       syncPath(backups)
       if (!duplicate) {

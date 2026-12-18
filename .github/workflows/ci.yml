@@ -125,4 +125,10 @@ jobs:
         target: [api, web]
     steps:
       - uses: actions/checkout@v7
-      - run: docker build --target ${{ matrix.target }} .
+      - name: Reproduce the private source permissions used by Temps
+        if: matrix.target == 'api'
+        run: chmod 0600 scripts/temps-start.ts
+      - run: docker build --target ${{ matrix.target }} --tag oct-${{ matrix.target }}:ci .
+      - name: Load the Temps startup script as the API user
+        if: matrix.target == 'api'
+        run: docker run --rm --network none oct-api:ci node --input-type=module -e "await import('./temps-start.ts')"
