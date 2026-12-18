@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -27,7 +29,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Next.js generates the route types the web app's type check needs.
       - run: pnpm --filter web exec next typegen
-      - run: pnpm check
+      - name: pnpm check, comparing web requests with the PR base or the previous main
+        env:
+          WEB_REQUESTS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$WEB_REQUESTS_BASE" = 0000000000000000000000000000000000000000 ]; then
+            WEB_REQUESTS_BASE=$(git rev-parse HEAD^)
+          fi
+          WEB_REQUESTS_BASE=$WEB_REQUESTS_BASE pnpm check
+      - run: node --test scripts/check-web-requests.spec.ts
 
   schema:
     name: Database schema matches migrations
