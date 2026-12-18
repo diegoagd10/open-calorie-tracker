@@ -1,0 +1,3 @@
+$ WEB_REQUESTS_BASE=HEAD node scripts/check-web-requests.ts
+check-web-requests: ok (65 browser modules, 50 base findings, 50 head findings, base ab0bc976fa5d).
+[exit 0]

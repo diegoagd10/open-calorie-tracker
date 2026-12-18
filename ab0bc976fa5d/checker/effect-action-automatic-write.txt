@@ -1,0 +1,4 @@
+$ WEB_REQUESTS_BASE=HEAD node scripts/check-web-requests.ts
+apps/web/src/components/settings/auto-save-goals.tsx:8:10 automatic-write Server Action call in effect AutoSaveGoals > useEffect: apps/web/src/components/settings/auto-save-goals.tsx#AutoSaveGoals > useEffect -> saveDailyGoals. Writes run only after a user acts. Call the Server Action or mutate from an event handler, or from useMutation triggered by one, never from a query, an effect or render.
+check-web-requests: 1 new unmanaged web requests (66 browser modules, 50 base findings, 51 head findings, base ab0bc976fa5d).
+[exit 1]
