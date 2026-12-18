@@ -1,48 +1,39 @@
 import type { DailySummaries, DaySummary } from '@open-calorie-tracker/shared'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useCallback } from 'react'
+import { requestJson } from '@/lib/request-json'
 import { parseDay, weekOf } from './format'
 import { shiftDay } from './selected-day'
 import type { Today } from './use-today'
 
 export type WeekSummaries = { calorieGoal: number; days: Record<string, DaySummary> }
 
-const requestSummaries = async (range: { from: string; to: string; timeZone: string }) => {
-  try {
-    const response = await fetch(`/api/daily-summaries?${new URLSearchParams(range)}`, {
-      cache: 'no-store',
-    })
-    return response.ok ? ((await response.json()) as DailySummaries) : undefined
-  } catch {
-    return undefined
-  }
-}
+const toWeek = (loaded: DailySummaries): WeekSummaries => ({
+  calorieGoal: loaded.goals.calories,
+  days: Object.fromEntries(loaded.days.map((summary) => [summary.date, summary])),
+})
 
 export const useDailySummaries = (day: Today | null) => {
-  const [summaries, setSummaries] = useState<WeekSummaries>()
-  const generation = useRef(0)
-
   const monday = day === null ? undefined : weekOf(parseDay(day.date))[0]?.toISOString()
   const from = monday === undefined ? undefined : shiftDay(monday.slice(0, 10), -7)
   const to = from === undefined ? undefined : shiftDay(from, 20)
   const timeZone = day?.timeZone
 
-  const load = useCallback(async () => {
-    if (from === undefined || to === undefined || timeZone === undefined) return
-    const request = ++generation.current
-    const loaded = await requestSummaries({ from, to, timeZone })
-    if (request !== generation.current || loaded === undefined) return
-    setSummaries((previous) => ({
-      calorieGoal: loaded.goals.calories,
-      days: {
-        ...previous?.days,
-        ...Object.fromEntries(loaded.days.map((summary) => [summary.date, summary])),
-      },
-    }))
-  }, [from, to, timeZone])
+  const query = useQuery({
+    queryKey: ['daily-summaries', from, to, timeZone],
+    queryFn: () =>
+      requestJson<DailySummaries>(
+        `/api/daily-summaries?${new URLSearchParams({ from: from ?? '', to: to ?? '', timeZone: timeZone ?? '' })}`,
+      ),
+    enabled: from !== undefined && to !== undefined && timeZone !== undefined,
+    placeholderData: keepPreviousData,
+    select: toWeek,
+  })
+  const { refetch } = query
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const reload = useCallback(async () => {
+    await refetch()
+  }, [refetch])
 
-  return { summaries, reload: load }
+  return { summaries: query.data, reload }
 }
