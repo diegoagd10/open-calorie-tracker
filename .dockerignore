@@ -9,6 +9,16 @@
 **/.env.*
 !**/.env.example
 **/*.db
-**/*.db-journal
+**/*.db-*
 **/*.sqlite*
 **/*.tsbuildinfo
+**/docker-compose.temps-*.yml
+**/docker-compose.yml
+**/compose.temps.yml
+**/docker-compose.override.yml
+**/*.pem
+**/*.key
+.github
+deploy
+**/secrets
+**/backups

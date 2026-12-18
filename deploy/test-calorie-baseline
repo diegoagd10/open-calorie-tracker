@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script=${1:-$(dirname "$0")/calorie-baseline}
+deployer=$(dirname "$0")/calorie-deploy
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+grep -qx 'main "\$@"' "$script"
+sha256sum "$script"
+
+readonly REVISION=054405a6b8d8ace44c3fd32bd6c26ed647a44836
+readonly SECRET=synthetic-secret-that-must-never-be-printed
+
+baseline() (
+  local scenario=$1 reference=${2-}
+  local stack=$root/$scenario/stack
+  export CALORIE_STATE=$root/$scenario/deploy CALORIE_DEPLOYER=$deployer
+  if [[ ! -d $stack ]]; then
+    mkdir -p "$stack/data" "$CALORIE_STATE"
+    chmod 700 "$stack/data"
+    printf 'services: {}\n' >"$stack/docker-compose.yml"
+    printf 'JWT_SECRET=%s\n' "$SECRET" >"$stack/.env"
+    chmod 600 "$stack/.env"
+    printf '%s\n' "$REVISION" >"$CALORIE_STATE/deployed"
+    sqlite3 "$stack/data/sqlite.db" "
+      create table __drizzle_migrations (id integer primary key, hash text);
+      insert into __drizzle_migrations values (1, 'first');
+      create table owners (id integer primary key);
+      create table entries (owner integer references owners(id));
+      insert into owners values (1);
+      insert into entries values (1);"
+  fi
+  case $scenario in
+    data-mode) chmod 755 "$stack/data" ;;
+    sqlite-inconsistent) sqlite3 "$stack/data/sqlite.db" 'insert into entries values (9)' ;;
+    env-mode) chmod 644 "$stack/.env" ;;
+    deploy-interrupted) touch "$CALORIE_STATE/in-progress" ;;
+    maintenance) mkdir -p "$CALORIE_STATE/maintenance" ;;
+    deploy-record) printf 'ffffffffffffffffffffffffffffffffffffffff\n' >>"$CALORIE_STATE/deployed" ;;
+  esac
+
+  set +e
+  source <(sed '/^main "\$@"$/d' "$script")
+  running() {
+    case $1:$scenario in
+      api:api-not-single) printf 'api1\napi2\n' ;;
+      web:web-not-single) ;;
+      *) echo "$1" ;;
+    esac
+  }
+  # Docker ends every template with a newline, so println leaves an empty last line.
+  inspect() {
+    case $2 in
+      *Config.Env*) environment "$1"; echo ;;
+      *image.revision*) label "$1" ;;
+      '{{.Image}}') echo "sha256:image-$1" ;;
+      *Destination*) echo "$stack/data" ;;
+      *config_files*) echo "$stack/docker-compose.yml" ;;
+    esac
+  }
+  docker() {
+    local service=${!#}
+    service=${service#sha256:image-}
+    [[ $1 == image && $2 == inspect ]] || return 1
+    [[ $scenario == api-no-digest && $service == api ]] ||
+      echo "ghcr.io/diegoagd10/open-calorie-tracker-$service@sha256:digest"
+    echo
+  }
+  environment() {
+    printf '%s\n' NODE_ENV=production PORT=3001
+    if [[ $1 == api || $scenario == web-has-JWT_SECRET ]]; then echo "JWT_SECRET=$SECRET"; fi
+    case $1:$scenario in
+      api:api-database-url) echo DATABASE_URL=file:/tmp/other.db ;;
+      api:*) echo DATABASE_URL=file:/app/data/sqlite.db ;;
+      web:*) echo API_URL=http://api:3001 ;;
+    esac
+    case $1:$scenario in
+      api:mcp-off) echo OCT_MCP_OAUTH=off ;;
+      api:*) echo OCT_MCP_OAUTH=granular ;;
+    esac
+    [[ $1 != api ]] || echo OCT_PUBLIC_API_ORIGIN=https://calorie-mcp.example.com
+  }
+  label() {
+    case $1:$scenario in
+      web:images-unpaired) echo 1111111111111111111111111111111111111111 ;;
+      *:images-unlabelled) ;;
+      *) echo "$REVISION" ;;
+    esac
+  }
+  data_users() { echo api; [[ $scenario != data-shared ]] || echo calorie-copy; }
+  status_and_challenge() {
+    case $3:$scenario in
+      /v1/health:api-health) echo 502 ;;
+      /login:web-login) echo 000 ;;
+      /mcp:mcp-off) echo 404 ;;
+      /mcp:mcp-challenge) echo 200 ;;
+      /mcp:mcp-moved)
+        echo 401
+        echo 'Bearer resource_metadata="https://other.example.com/.well-known/oauth-protected-resource/mcp"'
+        ;;
+      /mcp:*)
+        echo 401
+        echo 'Bearer resource_metadata="https://calorie-mcp.example.com/.well-known/oauth-protected-resource/mcp", scope="meals:read"'
+        ;;
+      *) echo 200 ;;
+    esac
+  }
+  web_reaches_api() { [[ $scenario != web-to-api ]]; }
+  main ${reference:+"$reference"}
+)
+
+expect() {
+  local scenario=$1 code=$2 line=$3 output status=0
+  output=$(baseline "$scenario" "${@:4}") || status=$?
+  if grep -qF "$SECRET" <<<"$output"; then echo "FAIL $scenario printed a secret"; exit 1; fi
+  [[ $status == "$code" ]] || { echo "FAIL $scenario exited $status, not $code"; echo "$output"; exit 1; }
+  grep -qxF "$line" <<<"$output" || { echo "FAIL $scenario did not print '$line'"; echo "$output"; exit 1; }
+  echo "PASS $scenario"
+}
+
+expect ok 0 'RESULT ok'
+baseline ok >"$root/reference" || true
+grep -qx "api.revision=$REVISION" "$root/reference"
+grep -qx "web.revision=$REVISION" "$root/reference"
+grep -qx 'api.digest=ghcr.io/diegoagd10/open-calorie-tracker-api@sha256:digest' "$root/reference"
+grep -qx 'mcp.oauth=granular' "$root/reference"
+grep -qx 'web.env=API_URL,NODE_ENV,PORT' "$root/reference"
+grep -qx "data.owner=$(id -u):$(id -g) 700" "$root/reference"
+grep -qx 'sqlite.migrations=1' "$root/reference"
+grep -qx "deploy.script=$(sha256sum "$deployer" | cut -d ' ' -f 1)" "$root/reference"
+
+fingerprint=$(
+  source <(sed '/^main "\$@"$/d' "$deployer")
+  schema_fingerprint "$root/ok/stack/data/sqlite.db"
+)
+grep -qx "sqlite.fingerprint=$fingerprint" "$root/reference"
+echo "PASS fingerprint matches calorie-deploy"
+
+expect ok 0 'RESULT ok' "$root/reference"
+sqlite3 "$root/ok/stack/data/sqlite.db" "insert into __drizzle_migrations values (2, 'second')"
+expect ok 5 'CHANGED > sqlite.migrations=2' "$root/reference"
+expect missing-reference 2 'RESULT rejected' "$root/absent"
+expect mcp-off 0 'mcp.oauth=off'
+
+for failure in images-unpaired api-no-digest api-not-single web-not-single web-has-JWT_SECRET \
+  api-database-url data-mode data-shared sqlite-inconsistent api-health web-login web-to-api \
+  mcp-challenge env-mode deploy-interrupted deploy-record; do
+  expect "$failure" 1 "FAIL $failure"
+done
+expect images-unlabelled 1 'FAIL images-unpaired'
+expect maintenance 1 'FAIL deploy-interrupted'
+expect mcp-moved 1 'FAIL mcp-challenge'

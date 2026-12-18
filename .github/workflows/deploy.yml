@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: check only tests the connection; deploy ships the tip of main
+        description: Legacy only. Check the connection or deploy the tip of main
         type: choice
         options: [check, deploy]
         default: check
@@ -25,8 +25,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-      (vars.DEPLOY_ON_MERGE == 'true' &&
-      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository))
@@ -37,30 +36,47 @@ jobs:
     outputs:
       request: ${{ steps.plan.outputs.request }}
       sha: ${{ steps.plan.outputs.sha }}
+      temps_sha: ${{ steps.plan.outputs.temps_sha }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - id: plan
+        run: deploy/production-gate plan
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          ACTION: ${{ inputs.action || 'deploy' }}
+          DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
+          DEPLOY_ON_MERGE: ${{ vars.DEPLOY_ON_MERGE }}
+          ACTION: ${{ inputs.action }}
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-        run: |
-          if [[ $ACTION == check ]]; then
-            echo "request=check" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          tip=$(gh api "repos/$REPO/commits/main" --jq .sha)
-          if [[ $SHA != "$tip" ]]; then
-            echo "::notice::$SHA is no longer the tip of main, so it is not deployed"
-            exit 0
-          fi
-          passed=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$SHA" --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
-          if [[ $passed == 0 ]]; then
-            echo "::error::CI has not passed on main for $SHA"
-            exit 1
-          fi
-          echo "request=deploy $SHA" >> "$GITHUB_OUTPUT"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          CI_EVENT: ${{ github.event.workflow_run.event }}
+          CI_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CI_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+
+  release:
+    name: Advance Temps release branch
+    needs: plan
+    if: needs.plan.outputs.temps_sha != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.temps_sha }}
+          persist-credentials: false
+      - run: deploy/production-gate release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
+          DEPLOY_ON_MERGE: ${{ vars.DEPLOY_ON_MERGE }}
+          SHA: ${{ needs.plan.outputs.temps_sha }}
+          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          CI_EVENT: ${{ github.event.workflow_run.event }}
+          CI_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CI_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
 
   images:
     name: Publish ${{ matrix.target }} image
