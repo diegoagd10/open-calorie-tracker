@@ -16,6 +16,7 @@ import { Modal } from '@/components/modal'
 import { DialogHeader } from '@/components/dialog-parts'
 import { type FieldErrors, fieldErrorsFrom, passwordInput } from '@/lib/form'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './section'
+import { updatePassword } from '@/app/settings/actions'
 import { logInAgain } from '../requests'
 
 type FieldName = keyof ChangePasswordInput
@@ -23,24 +24,6 @@ type FieldName = keyof ChangePasswordInput
 const FIELDS: readonly FieldName[] = ['currentPassword', 'newPassword', 'confirmPassword']
 
 const EMPTY: ChangePasswordInput = { currentPassword: '', newPassword: '', confirmPassword: '' }
-
-type Outcome = 'changed' | 'incorrect' | 'unauthorized' | 'failed'
-
-const sendChange = async (input: ChangePasswordInput): Promise<Outcome> => {
-  try {
-    const response = await fetch('/api/password', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    })
-    if (response.ok) return 'changed'
-    if (response.status === 401) return 'unauthorized'
-    if (response.status === 403) return 'incorrect'
-    return 'failed'
-  } catch {
-    return 'failed'
-  }
-}
 
 type ChangePasswordDialogProps = {
   onClose: () => void
@@ -82,18 +65,18 @@ export function ChangePasswordDialog({ onClose, onChanged }: ChangePasswordDialo
 
     running.current = true
     setPending(true)
-    const outcome = await sendChange(input.data)
-    if (outcome === 'changed') {
+    const { status } = await updatePassword(input.data).catch(() => ({ status: 'failed' as const }))
+    if (status === 'saved') {
       onChanged()
       return
     }
-    if (outcome === 'unauthorized') {
+    if (status === 'unauthorized') {
       logInAgain()
       return
     }
     running.current = false
     setPending(false)
-    if (outcome === 'incorrect') {
+    if (status === 'incorrect') {
       setFieldErrors({ currentPassword: INCORRECT_CURRENT_PASSWORD_MESSAGE })
     } else {
       setFailed(true)

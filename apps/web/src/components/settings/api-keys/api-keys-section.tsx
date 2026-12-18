@@ -4,14 +4,14 @@ import { type ApiKey, GENERIC_ERROR_MESSAGE } from '@open-calorie-tracker/shared
 import { useState } from 'react'
 import { Alert } from '@/components/alert'
 import { ClockIcon, KeyIcon, PlusIcon } from '@/components/icons'
-import { sendRequest } from '@/components/requests'
 import { PRIMARY_BUTTON, Section } from '../section'
 import { CopyButton, SMALL_BUTTON } from './copy-button'
 import { CreateApiKeyDialog } from './create-api-key-dialog'
 import { accessLabel, createdLabel, expiryLabel, isExpired, lastUsedLabel } from './format'
 import { KeyCreatedDialog } from './key-created-dialog'
 import { RevokeApiKeyDialog } from './revoke-api-key-dialog'
-import { API_KEYS_URL, useApiKeys } from './use-api-keys'
+import { revoke } from './revoke'
+import { useApiKeys } from './use-api-keys'
 import { useCopy } from './use-copy'
 import { useWideScreen } from './use-wide-screen'
 
@@ -135,7 +135,7 @@ export function ApiKeysSection() {
     if (deleting !== undefined) return
     setDeleting(apiKey.id)
     setDeleteFailed(false)
-    const { outcome } = await sendRequest('DELETE', `${API_KEYS_URL}/${apiKey.id}`)
+    const outcome = await revoke(apiKey.id)
     setDeleting(undefined)
     if (outcome === 'saved' || outcome === 'gone') drop(apiKey.id)
     else if (outcome === 'failed') setDeleteFailed(true)

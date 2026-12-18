@@ -1095,16 +1095,7 @@ describe('Settings page (e2e)', () => {
     const CURRENT = SEED_USER.password
     const NEW = 'new-password-1'
 
-    let passwordRequests: string[]
-
-    beforeEach(() => {
-      passwordRequests = []
-      page.on('request', (request) => {
-        if (request.url() === PASSWORD_URL && request.method() === 'PUT') {
-          passwordRequests.push(request.postData() ?? '')
-        }
-      })
-    })
+    const passwordWrites = () => receivedBodies(PROXY_URL, username, 'PUT /v1/settings/password')
 
     const profile = () => settings.section('Profile')
     const openButton = () => profile().getByRole('button', { name: 'Change password' })
@@ -1142,8 +1133,8 @@ describe('Settings page (e2e)', () => {
       const released = new Promise<void>((resolve) => {
         release = resolve
       })
-      await page.route(PASSWORD_URL, async (route) => {
-        await released
+      await page.route(SETTINGS_URL, async (route) => {
+        if (route.request().method() === 'POST') await released
         await route.continue()
       })
       return release
@@ -1203,7 +1194,7 @@ describe('Settings page (e2e)', () => {
         await closeDialog()
 
         await expect.poll(() => dialog().isVisible(), eventually).toBe(false)
-        expect(passwordRequests).toEqual([])
+        expect(await passwordWrites()).toEqual([])
       })
 
       it('opens empty and without errors again after Cancel', async () => {
@@ -1267,7 +1258,7 @@ describe('Settings page (e2e)', () => {
 
         expect(await next().getAttribute('aria-invalid')).toBe('true')
         expect(await descriptionOf(next())).toContain(SHORT_PASSWORD_ERROR)
-        expect(passwordRequests).toEqual([])
+        expect(await passwordWrites()).toEqual([])
       })
 
       it.each([
@@ -1301,7 +1292,7 @@ describe('Settings page (e2e)', () => {
         await confirmation().press('Enter')
 
         expect(await dialog().isVisible()).toBe(true)
-        expect(passwordRequests).toEqual([])
+        expect(await passwordWrites()).toEqual([])
       })
 
       it('rejects a new password equal to the current one on submit', async () => {
@@ -1312,7 +1303,7 @@ describe('Settings page (e2e)', () => {
 
         expect(await next().getAttribute('aria-invalid')).toBe('true')
         expect(await descriptionOf(next())).toContain(SAME_PASSWORD_ERROR)
-        expect(passwordRequests).toEqual([])
+        expect(await passwordWrites()).toEqual([])
       })
 
       it('clears the error of the field being edited', async () => {
@@ -1334,10 +1325,9 @@ describe('Settings page (e2e)', () => {
 
         await changePassword()
 
-        expect(passwordRequests.map((body) => JSON.parse(body) as unknown)).toEqual([
+        expect(await passwordWrites()).toEqual([
           { currentPassword: CURRENT, newPassword: NEW, confirmPassword: NEW },
         ])
-        expect(await receivedRequests(PROXY_URL, username)).toContain('PUT /v1/settings/password')
         expect(await textOf(changed())).toBe('Password changed.')
         expect(await changed().getAttribute('aria-live')).toBe('polite')
         expect(await usedToLogIn().isVisible()).toBe(false)
@@ -1388,6 +1378,23 @@ describe('Settings page (e2e)', () => {
         await expect.poll(() => dialog().isVisible(), eventually).toBe(false)
       })
 
+      it('changes the password once when Enter and a click submit in the same moment', async () => {
+        await openDialog()
+        await fillPasswords(CURRENT, NEW, NEW)
+        const release = await holdSaving()
+
+        await dialog()
+          .locator('form')
+          .evaluate((form: HTMLFormElement) => {
+            form.requestSubmit()
+            form.requestSubmit()
+          })
+        release()
+
+        await expect.poll(() => dialog().isVisible(), eventually).toBe(false)
+        expect(await passwordWrites()).toHaveLength(1)
+      })
+
       it.each(API_FAILURES)(
         'shows the generic error and keeps what was typed when the API %s',
         async (_case, fault) => {
@@ -1408,14 +1415,46 @@ describe('Settings page (e2e)', () => {
         },
       )
 
-      it('goes to the login page when the session expired before saving', async () => {
+      it.each([
+        ['ended', () => context.clearCookies({ name: 'access_token' })],
+        ['expired', async () => setSessionCookie(context, await expiredToken())],
+      ])(
+        'goes to the login page without saving when the session %s before saving',
+        async (_case, endSession) => {
+          const posts = loginPosts()
+          await openDialog()
+          await fillPasswords(CURRENT, NEW, NEW)
+          await endSession()
+
+          await submit().click()
+
+          await page.waitForURL(`${WEB_URL}/login`)
+          expect(posts).toEqual([])
+          expect(await passwordWrites()).toEqual([])
+        },
+      )
+
+      it('rejects passwords the form would block without calling the API', async () => {
         await openDialog()
         await fillPasswords(CURRENT, NEW, NEW)
-        await setSessionCookie(context, await expiredToken())
+        await page.route(SETTINGS_URL, (route) =>
+          route.request().method() === 'POST'
+            ? route.continue({
+                postData: JSON.stringify([
+                  { currentPassword: CURRENT, newPassword: 'short', confirmPassword: 'short' },
+                ]),
+              })
+            : route.continue(),
+        )
+        const action = page.waitForResponse(
+          (response) => response.url() === SETTINGS_URL && response.request().method() === 'POST',
+        )
 
         await submit().click()
 
-        await page.waitForURL(`${WEB_URL}/login`)
+        expect(await (await action).text()).toContain('{"status":"invalid"}')
+        await expect.poll(() => dialogAlert().textContent(), eventually).toBe(GENERIC_ERROR_MESSAGE)
+        expect(await passwordWrites()).toEqual([])
       })
 
       it('shows the dialog as a bottom sheet and changes the password on a phone', async () => {
@@ -1431,51 +1470,15 @@ describe('Settings page (e2e)', () => {
       })
     })
 
-    describe('the /api/password route', () => {
-      const send = (body: object, cookie: string | null = token) => {
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-        if (cookie !== null) headers['Cookie'] = `access_token=${cookie}`
-        return fetch(PASSWORD_URL, {
-          method: 'PUT',
-          headers,
-          body: JSON.stringify(body),
-          redirect: 'manual',
-        })
-      }
-
-      const CHANGE = { currentPassword: CURRENT, newPassword: NEW, confirmPassword: NEW }
-
-      it('forwards PUT to the API with the session token', async () => {
-        const response = await send(CHANGE)
-
-        expect(response.status).toBe(204)
-        expect(await receivedRequests(PROXY_URL, username)).toContain('PUT /v1/settings/password')
+    it('no longer serves /api/password', async () => {
+      const response = await sendToRoute(PASSWORD_URL, 'PUT', token, {
+        currentPassword: CURRENT,
+        newPassword: NEW,
+        confirmPassword: NEW,
       })
 
-      it('answers 401 without a session cookie and does not call the API', async () => {
-        const response = await send(CHANGE, null)
-
-        expect(response.status).toBe(401)
-        expect(await receivedRequests(PROXY_URL, username)).not.toContain(
-          'PUT /v1/settings/password',
-        )
-      })
-
-      it('forwards 400, 401 and 403 as they are', async () => {
-        const statuses = [
-          (await send({ ...CHANGE, confirmPassword: 'new-password-2' })).status,
-          (await send(CHANGE, await expiredToken())).status,
-          (await send({ ...CHANGE, currentPassword: 'wrong-password' })).status,
-        ]
-
-        expect(statuses).toEqual([400, 401, 403])
-      })
-
-      it.each(API_FAILURES)('answers 502 when the API %s', async (_case, fault) => {
-        await injectFault(PROXY_URL, fault, username)
-
-        expect((await send(CHANGE)).status).toBe(502)
-      })
+      expect(response.status).toBe(404)
+      expect(await passwordWrites()).toEqual([])
     })
   })
 
