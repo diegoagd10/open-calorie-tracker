@@ -1,53 +1,42 @@
 import type { WeightEntry, WeightHistory } from '@open-calorie-tracker/shared'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 import { logInAgain, sendRequest } from '@/components/requests'
+import { useLogInWhenExpired } from '@/components/use-log-in-when-expired'
+import { requestJson } from '@/lib/request-json'
 
-type LoadResult = { history: WeightHistory } | 'unauthorized' | 'failed'
+type LogResult = { status: 'saved'; value: WeightEntry } | { status: 'unauthorized' | 'failed' }
 
-const requestHistory = async (): Promise<LoadResult> => {
-  try {
-    const response = await fetch('/api/weight-history', { cache: 'no-store' })
-    if (response.status === 401) return 'unauthorized'
-    if (!response.ok) return 'failed'
-    return { history: (await response.json()) as WeightHistory }
-  } catch {
-    return 'failed'
-  }
+const postWeight = async (input: { weight: number; timeZone: string }): Promise<LogResult> => {
+  const { outcome, response } = await sendRequest('POST', '/api/weight-entries', input)
+  if (response === undefined)
+    return { status: outcome === 'unauthorized' ? 'unauthorized' : 'failed' }
+  return { status: 'saved', value: (await response.json()) as WeightEntry }
 }
 
+const FAILED: LogResult = { status: 'failed' }
+
 export const useWeightHistory = () => {
-  const [history, setHistory] = useState<WeightHistory>()
+  const query = useQuery({
+    queryKey: ['weight-history'],
+    queryFn: () => requestJson<WeightHistory>('/api/weight-history'),
+  })
+  const mutation = useMutation({ mutationFn: postWeight })
   const [confirmed, setConfirmed] = useState<WeightEntry>()
-  const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const running = useRef(false)
+  const expired = useLogInWhenExpired(query.error)
 
-  const apply = useCallback((result: LoadResult, saved?: WeightEntry) => {
-    if (result === 'unauthorized') logInAgain()
-    else if (result === 'failed') {
-      if (saved === undefined) setFailed(true)
-    } else {
-      setHistory(result.history)
-      setConfirmed(undefined)
-    }
-  }, [])
-
-  useEffect(() => {
-    let current = true
-    void requestHistory().then((result) => {
-      if (current) apply(result)
-    })
-    return () => {
-      current = false
-    }
-  }, [apply])
+  const reload = async () => {
+    if ((await query.refetch()).isSuccess) setConfirmed(undefined)
+  }
 
   const refresh = async () => {
     if (running.current) return
     running.current = true
     setRefreshing(true)
-    apply(await requestHistory(), confirmed)
+    await reload()
     setRefreshing(false)
     running.current = false
   }
@@ -56,20 +45,31 @@ export const useWeightHistory = () => {
     if (running.current) return false
     running.current = true
     setSaving(true)
-    setFailed(false)
-    const { outcome, response } = await sendRequest('POST', '/api/weight-entries', {
-      weight,
-      timeZone,
-    })
-    if (response !== undefined) {
-      const saved = (await response.json().catch(() => undefined)) as WeightEntry | undefined
-      setConfirmed(saved)
-      apply(await requestHistory(), saved)
-    } else if (outcome !== 'unauthorized') setFailed(true)
+    const result = await mutation.mutateAsync({ weight, timeZone }).catch(() => FAILED)
+    if (result.status === 'unauthorized') {
+      logInAgain()
+      return false
+    }
+    if (result.status === 'saved') {
+      setConfirmed(result.value)
+      await reload()
+    }
     running.current = false
     setSaving(false)
-    return outcome === 'saved'
+    return result.status === 'saved'
   }
 
-  return { history, confirmed, failed, saving, refreshing, log, refresh }
+  const outcome = mutation.data?.status
+  return {
+    history: query.data,
+    confirmed,
+    failed:
+      (query.isError && !expired && confirmed === undefined) ||
+      mutation.isError ||
+      outcome === 'failed',
+    saving,
+    refreshing,
+    log,
+    refresh,
+  }
 }
