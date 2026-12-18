@@ -1,0 +1,8 @@
+$ git log --oneline -1
+f279f4f feat(settings): save the weight goal through a Server Action
+$ pnpm check
+$ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+check-web-requests: ok (65 browser modules, 50 base findings, 45 head findings, base ec92dd5211cd).
+pass: All 486 files are correctly formatted (98ms, 24 threads)
+pass: Found no warnings, lint errors, or type errors in 407 files (739ms, 24 threads)
+exit code: 0

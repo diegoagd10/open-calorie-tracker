@@ -1,0 +1,5 @@
+2026-12-18T21:02:39.2902217Z $ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+2026-12-18T21:02:43.6861579Z apps/web/src/components/settings/use-weight-goal.ts:30:46 unmanaged-http Raw HTTP request in mutation function useWeightGoal > mutationFn: apps/web/src/components/settings/use-weight-goal.ts#useWeightGoal > mutationFn -> apps/web/src/components/settings/use-weight-goal.ts#putWeightGoal -> fetch. Browser code must not send its own HTTP requests. Read with useQuery and requestJson from @/lib/request-json, and write through a Server Action called from a user event or useMutation.
+2026-12-18T21:02:43.6863861Z check-web-requests: 1 new unmanaged web requests (65 browser modules, 50 base findings, 46 head findings, base ec92dd5211cd).
+2026-12-18T21:02:43.7532747Z [ELIFECYCLE] Command failed with exit code 1.
+2026-12-18T21:02:43.7560339Z ##[error]Process completed with exit code 1.
