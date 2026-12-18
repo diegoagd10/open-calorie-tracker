@@ -3,8 +3,8 @@
 import {
   type ServingSize,
   type WaterLogEntry,
-  createFoodEntrySchema,
-  createWaterEntrySchema,
+  foodEntryOnceSchema,
+  waterEntryOnceSchema,
   servingSizeSchema,
   updateFoodEntrySchema,
   waterEntrySchema,
@@ -29,7 +29,7 @@ export async function addServingSize(input: unknown): Promise<SaveResult<Serving
 }
 
 export async function logFood(entry: unknown): Promise<SaveResult<unknown, 'gone' | 'deleted'>> {
-  return saveAction(createFoodEntrySchema.safeParse(entry), createFoodEntry, CREATE_REFUSALS)
+  return saveAction(foodEntryOnceSchema.safeParse(entry), createFoodEntry, CREATE_REFUSALS)
 }
 
 export async function changeFood(
@@ -50,7 +50,7 @@ export async function removeFood(id: unknown): Promise<SaveResult<undefined, 'go
 export async function logWater(
   entry: unknown,
 ): Promise<SaveResult<WaterLogEntry, 'gone' | 'deleted'>> {
-  return saveAction(createWaterEntrySchema.safeParse(entry), createWaterEntry, CREATE_REFUSALS)
+  return saveAction(waterEntryOnceSchema.safeParse(entry), createWaterEntry, CREATE_REFUSALS)
 }
 
 export async function changeWater(

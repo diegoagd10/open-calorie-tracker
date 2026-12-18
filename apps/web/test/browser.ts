@@ -1,4 +1,4 @@
-import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright'
+import type { Browser, BrowserContextOptions, Locator, Page, Request, Route } from 'playwright'
 
 export const TIME_ZONE = 'America/New_York'
 
@@ -58,5 +58,46 @@ export const holdRequests = async (page: Page, pattern: string, method?: string)
     if (method === undefined || route.request().method() === method) await released
     await route.continue()
   })
+  return release
+}
+
+export const isServerAction = (request: Request) =>
+  request.method() === 'POST' && request.headers()['next-action'] !== undefined
+
+export const actionArguments = (request: Request) =>
+  JSON.parse(request.postData() ?? '[]') as unknown[]
+
+type ActionFilter = (args: unknown[]) => boolean
+
+export const routeActions = async (
+  page: Page,
+  handle: (route: Route, args: unknown[]) => Promise<unknown>,
+  { times = Infinity, only = () => true }: { times?: number; only?: ActionFilter } = {},
+) => {
+  let left = times
+  const handler = async (route: Route) => {
+    if (left <= 0 || !isServerAction(route.request())) return route.fallback()
+    const args = actionArguments(route.request())
+    if (!only(args)) return route.fallback()
+    left -= 1
+    return handle(route, args)
+  }
+  await page.route('**/*', handler)
+  return () => page.unroute('**/*', handler)
+}
+
+export const holdActions = async (page: Page, only?: ActionFilter) => {
+  let release = () => {}
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await routeActions(
+    page,
+    async (route) => {
+      await released
+      await route.continue()
+    },
+    only === undefined ? {} : { only },
+  )
   return release
 }

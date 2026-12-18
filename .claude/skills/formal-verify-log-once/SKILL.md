@@ -1,6 +1,6 @@
 ---
 name: formal-verify-log-once
-description: Verify that the Food Log and delegated MCP save each request once. Replay a bounded TLA+ model against the real API and SQLite, and drive the Food Log in Chromium. Use before and after any change to the Add food or Add water dialog, useSubmission, sendRequest, useRequestId, requestId, insertOnce, POST /v1/food-entries, POST /v1/water-entries, the MCP tools log_food and log_water, or the food_entries and water_entries tables.
+description: Verify that the Food Log and delegated MCP save each request once. Replay a bounded TLA+ model against the real API and SQLite, and drive the Food Log in Chromium. Use before and after any change to the Add food or Add water dialog, useSubmission, the `logFood` and `logWater` Server Actions, saveAction, useRequestId, requestId, insertOnce, POST /v1/food-entries, POST /v1/water-entries, the MCP tools log_food and log_water, or the food_entries and water_entries tables.
 ---
 
 # Formally verify that an entry is logged once
@@ -68,7 +68,7 @@ Read every result with the pstack `/statechart` skill, on `LogOnce.tla`, `LogOnc
 | `PressAdd`                                 | `submit` of `useSubmission`, with the `requestId` of `useRequestId`                                   |
 | `Arrive1`, `Arrive2`, `Arrive3`, `Save`    | `insertOnce`, which `create` of `FoodEntriesService` and `WaterEntriesService` call                   |
 | `AnswerArrives`                            | `onDone` of `useSubmission`, which closes the dialog and reloads the Food Log                         |
-| `AnswerLost`, `RequestLost`, `RequestLate` | `sendRequest` answers `failed`                                                                        |
+| `AnswerLost`, `RequestLost`, `RequestLate` | `outcomeOf` answers `failed`, when the action call or the action's API request fails                  |
 | `Cancel`, `Reloads`                        | `close` of `AddWaterDialog` and `FoodDialog`                                                          |
 | `rows`                                     | `food_entries` or `water_entries`                                                                     |
 | `list`                                     | The Entries list, from `useDailyLog`                                                                  |
@@ -84,6 +84,6 @@ Read every result with the pstack `/statechart` skill, on `LogOnce.tla`, `LogOnc
 - A retry keeps the values of the first request that reaches the API, even when the user corrected them before pressing Add again. The page then shows the saved values, and the user edits the entry. `docs/adr/0002-log-an-entry-once.md` explains why.
 - A request that arrives after the dialog closes is in the model for `OneEntry` and `ShownStays`. `ListIsTrue` looks only at the moment of closing, so such an entry shows after the next reload.
 - Left out: deleting or editing the entry while a request of its dialog still travels, reloading the page with the dialog open, a reload that fails, and the Edit and Delete dialogs.
-- The replay checks both a fresh installation and a converted database using Better Auth. Each worker closes its session, and the replay checks for leftover sessions. It sends the requests of the page to the API without the Next.js routes, which pass the body on unread. It stubs `next/link`.
+- The replay checks both a fresh installation and a converted database using Better Auth. Each worker closes its session, and the replay checks for leftover sessions. It runs the Server Actions in `apps/web/src/app/entries.ts` in the page, with a stub session token, and holds their API requests, so the actions and `saveAction` are replayed as they are. It does not replay the Next.js action transport, which delivers the arguments and the result unchanged or fails the call. It stubs `next/link` and `@/lib/session`.
 - The legacy MCP tools call the same `create` methods. The replay does not call them, and `apps/api/test/mcp.e2e-spec.ts` covers their `requestId`. A client that sends none gets an entry for each call.
 - Delegated `log_food` always requires a UUID. The replay runs each path with a 30-day grant and again with a grant that never expires. It keeps the actor to simulate requests already dispatched. Each retry proposes a different serving size. The replay checks the saved response, entry, catalog, normalized key, tombstone and connection. The HTTP tests in `apps/api/test/delegated-mcp.e2e-spec.ts` cover tool discovery and dispatch. The model stays inside the 30-day protection period.
