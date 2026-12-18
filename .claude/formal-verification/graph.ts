@@ -48,6 +48,27 @@ export const replayPlan = (dot: string): { paths: Step[][]; steps: number } => {
       const first = !pathTo.has(to)
       if (first) pathTo.set(to, next)
       walks.push({ path: next, end: to, first })
+      if (action === 'Restart') {
+        for (const edge of edges.get(to) ?? []) {
+          if (['Change', 'Disconnect', 'Exchange', 'RepeatRefresh'].includes(edge.action)) {
+            for (const reply of edges.get(edge.to) ?? []) {
+              if (reply.action !== 'Deliver') continue
+              walks.push({
+                path: [
+                  ...next,
+                  { action: edge.action, state: states.get(edge.to) ?? {} },
+                  { action: reply.action, state: states.get(reply.to) ?? {} },
+                ],
+                end: reply.to,
+                first: false,
+              })
+            }
+          }
+          if (edge.action !== 'Deliver') continue
+          const delivery = { action: edge.action, state: states.get(edge.to) ?? {} }
+          walks.push({ path: [...next, delivery], end: edge.to, first: false })
+        }
+      }
     }
   }
   return {

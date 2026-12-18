@@ -1,42 +1,17 @@
 ---
 name: formal-verify-oauth
-description: Check OAuth approval, exchange, renewal, disconnection and late replies against SQLite and Better Auth.
+description: Review consent, exchange, refresh, delayed delivery, tool changes and disconnection.
 ---
 
 # OAuth grant lifecycle
 
-Run `.claude/skills/formal-verify-oauth/check.ts` from the repository root after installing dependencies. The shared runner needs Java 11 or later or mise, and checks the pinned TLC download. It returns 0 on success, 1 for a failed check and 2 for a tool error. The full `.claude/formal-verification/check-all.ts` also discovers this skill.
+OAuthGrant uses one owner and client, two approvals, one rotation each and one delayed reply. This allows a replacement to race an earlier exchange and reuse of a rotated credential. Subjects identify approvals without retaining secrets.
 
-| Rule             | Required behavior                                                                         | Mutation that must fail                            |
-| ---------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| CodeOnce         | A single authorization code cannot activate twice.                                        | ReplayCode                                         |
-| RevisionMatches  | Activation must compare the owner and client revision with the one stored at approval.    | IgnoreRevision                                     |
-| RetiredStaysOut  | Disconnect, replacement and reuse of a rotated refresh token exclude the retired grant.   | KeepReusedFamily                                   |
-| NoLateDelivery   | A response waiting for a final check must be discarded after revocation or replacement.   | SkipRecheck                                        |
-| ToolsFollowGrant | A reply carries the grant's tools at delivery, and a change never rewrites issued tokens. | KeepIssuedTools, RejectChangedTools, RewriteTokens |
+- Approve stores an expected revision. ExpireCode, RejectCode and RepeatCode test expired, stale and spent codes. Exchange uses S256 and conditional SQLite activation. CodeOnce and RevisionMatches must reject code replay and ignoring the revision.
+- Rotate issues a pair. RepeatRefresh within grace reuses the pair with current permissions. ExpireGrace then reuse must retire the family. Disconnect and replacement also retire grants. RetiredStaysOut rejects keeping a reused family.
+- Change maps to OAuthAccess.change. The grant determines access while issued scopes remain intact. ToolsFollowGrant rejects retaining stale permissions, rejecting legitimate changes or rewriting issued tokens. Refresh ignores requested client scope.
+- Restart reopens the file database while an in-flight request can survive. Deliver releases paused introspection immediately or after a disconnect, tool change, replacement exchange or repeated refresh. A pre-restart service must see post-restart writes. NoLateDelivery requires checking authority again before returning tokens, even after a successful issuer response.
 
-## Bound and mapping
+Compare the first divergent reply with live grants, revisions, approval count, tools and token scopes. Removing the revision advance must fail replay. Revisit delivery boundaries, new grant states and mode transitions. The Claude fixture uses local metadata. HTTP tests cover routing, ChatGPT signatures, audience, clients, concurrency and downgrade cleanup. Hosted networks and multiple instances remain outside replay.
 
-The model considers one owner and one client, two approvals and one rotation per approval. A single reply may be delayed. A second approval can be exchanged during that delay. The file database survives a restart. The model tracks subjects by approval sequence, without credentials.
-
-- **Approve** uses OCT consent and stores the expected revision. **ExpireCode** advances a pending approval to its deadline in the fixture. **RejectCode** and **RepeatCode** present an expired, stale or spent code.
-- **Exchange** redeems an S256 code with the private issuer. The SQLite write advances the revision only when it matches. **Rotate** asks for a fresh pair and opens a short replay window. **RepeatRefresh** submits the original token again. Inside that window the issuer returns the stored pair and the grant stays. **ExpireGrace** ends the window; a later **RepeatRefresh** retires the grant.
-- **Change** turns tools on or off in Settings (`OAuthAccess.change`). Only the grant changes. Tokens keep the scope they were approved with, and the grant alone decides their tools. A refresh never forwards the client's scope, so a later **RepeatRefresh** inside the window returns the same pair with the grant's current scope. **Deliver** then reports the grant's scope and checks the new pair's permissions against it.
-- **Disconnect** uses the authenticated owner and grant ID. **Restart** reopens the same database. If a reply is in flight, the original request stays alive until its answer is checked.
-- **Deliver** releases a paused introspection result. The caller must check current authorization between receiving that result and returning tokens. Every state compares the pending reply, active grant, approval count, revision, granted tools and the live tokens' scope.
-
-The replay uses the Claude client profile and local metadata fixtures. The API tests cover ChatGPT signatures, both clients, scope and audience checks, concurrent renewals, interrupted cleanup and cross-client revocation. Read-mode startup closes higher grants through the same disconnect transition. The mode tests cover removal of pending write approvals and signed requests across a restart. This model excludes public HTTP routing, client networks, and multiple application instances.
-
-## Diagnose and update
-
-1. Inspect the model and trace. Render a copy of `OAuthGrant.tla` with `OAuthGrant.cfg` and `view.ts` using pstack statechart outside the repository.
-2. If the model breaks a rule, reproduce the failing actions on the implementation. If the replay diverges, compare the first failing action with the live SQLite state. Correct the code or the stale model while preserving the rules and bounds. A missing mutation failure means the verifier needs repair.
-3. If covered files changed, review the diff from their last confirmation. Run from the repository root.
-
-   ```bash
-   skill=.claude/skills/formal-verify-oauth
-   sync=$(git log -1 --format=%H -- "$skill/coverage.json")
-   jq -r 'keys[]' "$skill/coverage.json" | xargs git diff "$sync" --
-   ```
-
-4. Add newly relevant files to coverage. Confirm that a temporary implementation fault, such as omitting the revision advance, fails replay. Restore that change before running `check.ts --confirm`. Commit the refreshed hashes with the reviewed changes.
+Run `.claude/skills/formal-verify-oauth/check.ts` at the root. Follow [diagnosis and confirmation](../../formal-verification/README.md) before refreshing hashes.

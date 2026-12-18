@@ -10,6 +10,7 @@ export default defineConfig({
       './lint/no-cached-read.ts',
       './lint/no-page-alert.ts',
       './lint/glossary.ts',
+      './lint/api.ts',
     ],
     options: {
       typeAware: true,
@@ -32,6 +33,7 @@ export default defineConfig({
       'glossary/no-avoided-terms': 'error',
     },
     overrides: [
+      { files: ['apps/api/src/**/*.ts'], rules: { 'api/boundary': 'error' } },
       {
         files: ['apps/api/**'],
         env: { node: true },

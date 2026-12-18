@@ -4,10 +4,12 @@ import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/pro
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { requiresDocker } from './plan.ts'
 import { Failure, METHODS, field, parseEntry } from './model.ts'
 import type { Entry, RecordedCommand, Source, State } from './model.ts'
 
 const TRANSCRIPT = 'transcript.jsonl'
+const COMPLETIONS = 'completed.txt'
 const BLOCK_START = '<!-- oct-verify:start -->'
 const BLOCK_END = '<!-- oct-verify:end -->'
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024
@@ -133,30 +135,45 @@ const latestCaptures = (entries: Entry[]): Capture[] => [
   ).values(),
 ]
 
-const provingEntries = (entries: Entry[], commit: string): Entry[] => {
-  const next =
-    'Commit every change, run up, then run the feature file of each feature you touched, with a screenshot and an api GET'
-  const atCommit = entries.filter((entry) => entry.source.commit === commit)
-  const kept = atCommit.filter((entry) => entry.source.clean)
-  if (atCommit.length === 0) {
-    throw new Failure(`the transcript has no commands for this commit, ${commit}`, next)
+const batch = (entry: Entry) => entry.run ?? entry.startedAt
+const digest = (entries: Entry[]) =>
+  createHash('sha256').update(entries.map(toLine).join('')).digest('hex')
+type Scope = 'full' | 'supplemental' | 'custom'
+export async function completeRun(dir: string, run: string, scope: Scope) {
+  const commands = (await readEntries(dir)).commands.filter((entry) => batch(entry) === run)
+  if (!commands.length || commands.some((entry) => !entry.source.clean)) return
+  if (
+    scope === 'custom' &&
+    (commands.some((entry) => !entry.ok) || !commands.some(isApiRead) || !commands.some(captureOf))
+  )
+    return
+  await appendFile(join(dir, COMPLETIONS), scope + ' ' + digest(commands) + '\n')
+}
+
+const provingEntries = (
+  { commands, completed }: Awaited<ReturnType<typeof readEntries>>,
+  commit: string,
+  repo = process.cwd(),
+): Entry[] => {
+  const kept: Entry[] = []
+  const full = new Set<string>()
+  for (const group of Map.groupBy(commands, batch).values()) {
+    const app = group[0]?.app
+    if (!app || !group.every((e) => e.app === app && e.source.commit === commit && e.source.clean))
+      continue
+    const hash = digest(group)
+    if (completed.has('full ' + hash)) {
+      if (!group.some(isApiRead) || !group.some((e) => captureOf(e))) continue
+      full.add(app)
+    } else if (!completed.has('supplemental ' + hash) && !completed.has('custom ' + hash)) continue
+    kept.push(...group)
   }
-  if (kept.length === 0) {
+  if (!full.has('docker') && (!full.has('local') || requiresDocker(repo))) {
     throw new Failure(
-      `all ${atCommit.length} commands on ${commit} ran from uncommitted changes`,
-      next,
-    )
-  }
-  const missing = [
-    ...(kept.some((entry) => captureOf(entry) !== undefined)
-      ? []
-      : ['screenshot in the evidence dir']),
-    ...(kept.some(isApiRead) ? [] : ['api GET with a 2xx status']),
-  ]
-  if (missing.length > 0) {
-    throw new Failure(
-      `the ${kept.length} commands on ${commit} from a clean checkout have no ${missing.join(' and no ')}`,
-      next,
+      'No complete verification for ' +
+        commit +
+        ' in the required mode. Supplemental runs cannot replace Docker proof.',
+      'From a clean checkout of the PR head run pnpm verify with this OCT_URL, then retry publish. Use --docker to force Docker.',
     )
   }
   return kept
@@ -314,7 +331,18 @@ export const record = async (
 ): Promise<void> => {
   const { source, app, startedAt, evidenceDir } = state
   const at = new Date().toISOString()
-  const entry: Entry = { at, source, app, startedAt, command, argv, ok: result.ok, result }
+  const run = process.env['OCT_VERIFY_RUN']?.match(/^[0-9a-f-]{36}$/)?.[0]
+  const entry: Entry = {
+    at,
+    ...(run ? { run } : {}),
+    source,
+    app,
+    startedAt,
+    command,
+    argv,
+    ok: result.ok,
+    result,
+  }
   await mkdir(evidenceDir, { recursive: true })
   await appendFile(join(evidenceDir, TRANSCRIPT), toLine(entry))
 }
@@ -343,12 +371,14 @@ const readPullRequest = async (exec: Exec, pr: number, head: string): Promise<Pu
   return pullRequest
 }
 
-const readEntries = async (evidenceDir: string): Promise<Entry[]> => {
+const readEntries = async (evidenceDir: string) => {
   const text = await readFile(join(evidenceDir, TRANSCRIPT), 'utf8').catch(() => '')
-  return text.split('\n').flatMap((line) => {
+  const commands = text.split('\n').flatMap((line) => {
     const entry = parseEntry(line)
     return entry && toLine(entry).trim() === line ? [entry] : []
   })
+  const receipts = await readFile(join(evidenceDir, COMPLETIONS), 'utf8').catch(() => '')
+  return { commands, completed: new Set(receipts.split('\n')) }
 }
 
 const readCapture = async (evidenceDir: string, { file, sha256 }: Capture): Promise<Buffer> => {
@@ -443,7 +473,7 @@ export const publish = async (repo: string, evidenceDir: string, pr: number) => 
   const commit = await headOf(exec)
   const pullRequest = await readPullRequest(exec, pr, commit)
   const recorded = await readEntries(evidenceDir)
-  const entries = provingEntries(recorded, commit)
+  const entries = provingEntries(recorded, commit, repo)
   const files = new Map<string, string | Buffer>()
   for (const capture of latestCaptures(entries)) {
     files.set(capture.file, await readCapture(evidenceDir, capture))
@@ -465,7 +495,7 @@ export const publish = async (repo: string, evidenceDir: string, pr: number) => 
     transcript: {
       published: entries.length,
       failed: entries.filter((entry) => !entry.ok).length,
-      ignored: recorded.length - entries.length,
+      ignored: recorded.commands.length - entries.length,
     },
     bodyUpdated,
     prUrl: url,

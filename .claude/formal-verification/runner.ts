@@ -178,6 +178,13 @@ const checkCoverage = (skill: string, confirm: boolean, report: Report): void =>
   const coverage = join(skill, 'coverage.json')
   const recorded = JSON.parse(readFileSync(coverage, 'utf8')) as Record<string, string>
   const current = blobsOf(Object.keys(recorded))
+  if (Object.keys(recorded).length === 0) throw new Failure('No covered files in ' + coverage)
+  if (Object.keys(recorded).some((file) => recorded[file] !== current[file])) {
+    const path = relative(REPO, coverage)
+    console.log(
+      `Review covered changes with git diff "$(git log -1 --format=%H -- ${path})" -- ${Object.keys(recorded).join(' ')}`,
+    )
+  }
   if (confirm) {
     writeFileSync(coverage, `${JSON.stringify(current, undefined, 2)}\n`)
     console.log(`Confirmed ${relative(REPO, coverage)}`)

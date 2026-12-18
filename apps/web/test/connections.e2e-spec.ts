@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { type Client, createClient } from '@libsql/client'
 import {
   connectionChangesSchema,
+  connectionAccessSettingsSchema,
   connectionSettingsSchema,
   MCP_OPERATIONS,
   MCP_PERMISSIONS,
@@ -662,4 +663,44 @@ it('second review control: presets from a stale tab set every tool', async () =>
   await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(MCP_OPERATIONS))
   await presetIn(page, 'Read only').click()
   await expect.poll(claude.granted, eventually).toStrictEqual(scopesOf(VIEW_TOOLS))
+})
+
+it('keeps paused approvals read only until an explicit disconnect survives reload', async () => {
+  const { page, section, approve, open, dialog, confirm, matrix } = await fixture(false, false)
+  const active = await approve('Claude')
+  const other = await approve('ChatGPT')
+  await page.goto(url)
+  await matrix.waitFor()
+  const read = async () => {
+    const response = await page.request.get(SEEDED.webUrl + '/api/connections/tools')
+    expect(response.status()).toBe(200)
+    return connectionAccessSettingsSchema.parse(await response.json())
+  }
+  const before = await read()
+  expect(before).toMatchObject({ enabled: false, editable: false })
+  expect(before.connections).toHaveLength(2)
+  const grant = before.connections.find((c) => c.client === 'Claude')
+  if (!grant) throw new Error('Expected a Claude approval')
+  expect(grant.tools).toEqual(FOOD_VIEW)
+  const switches = section.getByRole('checkbox')
+  expect(await switches.count()).toBeGreaterThan(0)
+  for (const input of await switches.all()) expect(await input.isDisabled()).toBe(true)
+  const denied = await page.request.patch(SEEDED.webUrl + '/api/connections/' + grant.grantId, {
+    data: { changes: { get_food_entry: false } },
+  })
+  expect(denied.status()).toBe(409)
+  expect(await read()).toEqual(before)
+  await open()
+  await dialog.getByRole('button', { name: 'Keep connected' }).click()
+  expect(await active()).toBe(true)
+  await open()
+  await confirm()
+  await expect.poll(active, eventually).toBe(false)
+  await page.reload()
+  await section.getByRole('button', { name: 'Disconnect ChatGPT' }).waitFor()
+  expect(await section.getByRole('listitem').count()).toBe(1)
+  expect(await other()).toBe(true)
+  expect((await read()).connections).toMatchObject([
+    { client: 'ChatGPT', tools: [...FOOD_VIEW, 'log_food'], offline: true },
+  ])
 })

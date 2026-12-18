@@ -2,7 +2,7 @@
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, openSync, readFileSync, readdirSync } from 'node:fs'
-import { chmod, mkdir, rm } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, rename, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -22,7 +22,8 @@ import {
   readState,
   writeState,
 } from './model.ts'
-import { publish, readSource, record } from './proof.ts'
+import { alternative, cleanup } from './recovery.ts'
+import { completeRun, publish, readSource, record } from './proof.ts'
 import type {
   App,
   Check,
@@ -211,8 +212,9 @@ const diagnose = async (state: State, instance: Instance): Promise<Check[]> => {
 }
 
 const stop = async (state: State, dryRun: boolean): Promise<Session[]> => {
-  const records = Object.values(state.processes)
-  const sessions = Object.entries(state.processes).map(([name, proc]) => ({
+  const owned = { ...state.processes, ...state.jobs }
+  const records = Object.values(owned)
+  const sessions = Object.entries(owned).map(([name, proc]) => ({
     name,
     sid: proc.sid,
     pids: members(proc),
@@ -243,15 +245,31 @@ const run = async (
   env: Record<string, string>,
   log: string,
   next = BUILD_NEXT,
+  job?: [State, 'build' | 'seed'],
 ): Promise<void> => {
   const [bin, ...args] = command
   const out = openSync(log, 'a')
   const child = spawn(bin, args, {
     cwd,
+    detached: Boolean(job),
     env: childEnv(cwd, env),
     stdio: ['ignore', out, out],
   })
-  const code = await new Promise<number | null>((resolve) => child.on('exit', resolve))
+  if (job && child.pid !== undefined) {
+    const [state, name] = job
+    state.jobs ??= {}
+    state.jobs[name] = { sid: child.pid, startTime: procStat(child.pid)?.startTime }
+    writeState(state)
+  }
+  const code = await new Promise<number | null>((resolve, reject) => {
+    child.once('error', reject)
+    child.once('exit', resolve)
+  })
+  if (job) {
+    const [state, name] = job
+    delete state.jobs?.[name]
+    writeState(state)
+  }
   if (code !== 0) {
     const tail = readFileSync(log, 'utf8').trim().split('\n').slice(-15).join('\n')
     throw new Failure(
@@ -262,13 +280,14 @@ const run = async (
 }
 
 const start = (
+  state: State,
   name: ProcessName,
   command: Argv,
   cwd: string,
   env: Record<string, string>,
   port: number,
   logsDir: string,
-): ProcessRecord => {
+): void => {
   const [bin, ...args] = command
   const log = join(logsDir, `${name}.log`)
   const out = openSync(log, 'a')
@@ -282,7 +301,8 @@ const start = (
   if (child.pid === undefined) {
     throw new Failure(`${command.join(' ')} did not start`, `Read ${log}, then rerun up`)
   }
-  return { sid: child.pid, startTime: procStat(child.pid)?.startTime, port, log }
+  state.processes[name] = { sid: child.pid, startTime: procStat(child.pid)?.startTime, port, log }
+  writeState(state)
 }
 
 const waitUntil = async (url: string, proc: ProcessRecord): Promise<void> => {
@@ -376,19 +396,19 @@ const dockerProjectExists = async (instance: Instance): Promise<boolean> => {
 const composeDown = (instance: Instance, log: string): Promise<void> =>
   run(compose('down', '-v', '--remove-orphans'), repo, composeEnv(instance), log, DOCKER_NEXT)
 
-const dockerAppUp = async (instance: Instance, logsDir: string): Promise<void> => {
+const dockerAppUp = async (state: State, instance: Instance, logsDir: string): Promise<void> => {
   const env = composeEnv(instance)
   const dbDir = env['DATA_PATH'] ?? join(instance.dataDir, 'db')
   await mkdir(dbDir, { recursive: true })
   await chmod(dbDir, 0o777)
   const log = join(logsDir, 'docker.log')
-  await composeDown(instance, log)
   await run(
     compose('up', '-d', '--build', '--wait', '--wait-timeout', String(DOCKER_WAIT_S)),
     repo,
     env,
     log,
     `The build or a healthcheck failed. Run docker compose -p ${instance.project} logs api web, fix the cause, then rerun up --docker --url ${instance.urls.web}`,
+    [state, 'build'],
   )
   await run(
     compose('run', '--rm', '-T', 'seed'),
@@ -396,15 +416,18 @@ const dockerAppUp = async (instance: Instance, logsDir: string): Promise<void> =
     env,
     join(logsDir, 'seed.log'),
     `The seed failed inside the api image. Fix it, then rerun up --docker --url ${instance.urls.web}`,
+    [state, 'seed'],
   )
 }
 
 const startBrowser = (
+  state: State,
   instance: Instance,
   chromium: { executablePath: () => string },
   logsDir: string,
-): ProcessRecord =>
+): void =>
   start(
+    state,
     'browser',
     [
       chromium.executablePath(),
@@ -437,7 +460,7 @@ const up = async (instance: Instance, app: App) => {
   if (previous !== undefined && previous.repo !== repo) {
     throw new Failure(
       `${urls.web} belongs to an instance of ${previous.repo}`,
-      `Pass another --url, or run down from that checkout`,
+      alternative(instance.webPort),
     )
   }
   if (docker) await requireDocker()
@@ -459,7 +482,7 @@ const up = async (instance: Instance, app: App) => {
   if (sibling !== undefined) {
     throw new Failure(
       `this checkout already runs a local instance on ${sibling.webUrl}, and both would share apps/web/.next and apps/api/dist`,
-      `Use that instance, or run down --url ${sibling.webUrl} first, run up --docker, or run up from another worktree`,
+      cleanup(sibling.webUrl),
     )
   }
   if (!existsSync(join(webDir, 'node_modules/next'))) {
@@ -473,44 +496,44 @@ const up = async (instance: Instance, app: App) => {
     )
   }
   if (docker && (await dockerProjectExists(instance))) {
-    await composeDown(instance, join(tmpdir(), `${instance.project}-down.log`))
+    throw new Failure('Existing Compose project ' + instance.project, alternative(instance.webPort))
   }
   const busy = await portsInUse(instance)
   if (busy.length > 0) {
     const held = busy.map((b) => `${b.port} (pid ${b.pids.join(', ') || 'unknown'})`).join(', ')
     throw new Failure(
       `ports ${held} are in use by processes this tool did not start`,
-      `Stop what holds them (pnpm dev:web and dev:api use 3000 and 3001; an instance of an older control-oct.ts holds all three ports), or pass another --url, e.g. --url http://localhost:${instance.webPort + 10}`,
+      alternative(instance.webPort),
     )
   }
 
   const logsDir = join(dataDir, 'logs')
-  await rm(dataDir, { recursive: true, force: true })
-  await mkdir(logsDir, { recursive: true })
+  if (previous) await rm(dataDir, { recursive: true, force: true })
+  if (existsSync(dataDir))
+    throw new Failure('Unclaimed directory ' + dataDir, alternative(instance.webPort))
+  await mkdir(dataDir, { mode: 0o700 })
+  await mkdir(logsDir)
   await mkdir(evidenceDir, { recursive: true })
 
-  let processes: State['processes']
-  try {
-    if (docker) {
-      await dockerAppUp(instance, logsDir)
-      processes = { browser: startBrowser(instance, chromium, logsDir) }
-    } else {
-      processes = await localAppUp(instance, logsDir, chromium)
-    }
-  } catch (error) {
-    if (docker) await composeDown(instance, join(logsDir, 'docker.log')).catch(() => {})
-    throw error
+  const state = newState(instance, {
+    app,
+    repo,
+    source: { ...before, clean: false },
+    seedUser: SEED_USER,
+    processes: {},
+  })
+  writeState(state)
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.once(signal, () => process.kill(process.pid, signal))
   }
-  const after = await readSource(repo)
-  const source = {
-    commit: before.commit,
-    clean: before.clean && after.clean && after.commit === before.commit,
-  }
-  const state = newState(instance, { app, repo, source, seedUser: SEED_USER, processes })
-  await writeState(state)
-
   try {
-    const { api, web, browser } = processes
+    if (docker) await dockerAppUp(state, instance, logsDir)
+    else await localAppUp(state, instance, logsDir)
+    startBrowser(state, instance, chromium, logsDir)
+    const after = await readSource(repo)
+    state.source.clean = before.clean && after.clean && after.commit === before.commit
+    writeState(state)
+    const { api, web, browser } = state.processes
     await Promise.all([
       api ? waitUntil(`${state.apiUrl}/v1/setup`, api) : undefined,
       web ? waitUntil(`${state.webUrl}/login`, web) : undefined,
@@ -521,27 +544,34 @@ const up = async (instance: Instance, app: App) => {
   } catch (error) {
     await stopInstance(state, instance, join(logsDir, 'docker.log'))
     await rm(instance.stateFile, { force: true })
+    const failedDir = await mkdtemp(dataDir + '-failed-')
+    await rename(dataDir, join(failedDir, 'run'))
     throw new Failure(
       `up failed, so it stopped what it started: ${messageOf(error)}`,
-      `Read the logs in ${logsDir}, fix the cause, then rerun up`,
+      (error instanceof Failure
+        ? error.next.replaceAll(dataDir, join(failedDir, 'run')) + '\n'
+        : '') + `Read the logs in ${failedDir}/run/logs, fix the cause, then rerun up`,
     )
   }
   return { ok: true, status: 'started', ...(replaced ? { replaced } : {}), ...state }
 }
 
-const localAppUp = async (
-  instance: Instance,
-  logsDir: string,
-  chromium: { executablePath: () => string },
-): Promise<State['processes']> => {
+const localAppUp = async (state: State, instance: Instance, logsDir: string): Promise<void> => {
   const { ports, urls, dataDir } = instance
   const databaseUrl = `file:${join(dataDir, 'db.sqlite')}`
   const webSecret = process.env['OCT_WEB_SECRET'] ?? randomBytes(32).toString('hex')
   const jwtEnv = { JWT_SECRET: JWT.secret, JWT_ISSUER: JWT.issuer, JWT_AUDIENCE: JWT.audience }
   const buildLog = join(logsDir, 'build.log')
 
-  await run(['pnpm', '--filter', '@open-calorie-tracker/shared', 'build'], repo, {}, buildLog)
-  await Promise.all([
+  await run(
+    ['pnpm', '--filter', '@open-calorie-tracker/shared', 'build'],
+    repo,
+    {},
+    buildLog,
+    BUILD_NEXT,
+    [state, 'build'],
+  )
+  const results = await Promise.allSettled([
     run(
       ['pnpm', 'db:seed'],
       apiDir,
@@ -552,37 +582,39 @@ const localAppUp = async (
         SEED_USER_PASSWORD: SEED_USER.password,
       },
       join(logsDir, 'seed.log'),
+      BUILD_NEXT,
+      [state, 'seed'],
     ),
-    run(['pnpm', 'exec', 'next', 'build'], webDir, {}, buildLog),
+    run(['pnpm', 'exec', 'next', 'build'], webDir, {}, buildLog, BUILD_NEXT, [state, 'build']),
   ])
+  for (const result of results) if (result.status === 'rejected') throw result.reason
 
-  return {
-    api: start(
-      'api',
-      ['pnpm', 'start:prod'],
-      apiDir,
-      {
-        PORT: String(ports.api),
-        DATABASE_URL: databaseUrl,
-        OCT_WEB_SECRET: webSecret,
-        TRUST_PROXY: 'loopback',
-        API_KEY_SECRET,
-        OPEN_FOOD_FACTS_USER_AGENT,
-        ...jwtEnv,
-      },
-      ports.api,
-      logsDir,
-    ),
-    web: start(
-      'web',
-      ['pnpm', 'exec', 'next', 'start', '--port', String(ports.web)],
-      webDir,
-      { API_URL: urls.api },
-      ports.web,
-      logsDir,
-    ),
-    browser: startBrowser(instance, chromium, logsDir),
-  }
+  start(
+    state,
+    'api',
+    ['pnpm', 'start:prod'],
+    apiDir,
+    {
+      PORT: String(ports.api),
+      DATABASE_URL: databaseUrl,
+      OCT_WEB_SECRET: webSecret,
+      TRUST_PROXY: 'loopback',
+      API_KEY_SECRET,
+      OPEN_FOOD_FACTS_USER_AGENT,
+      ...jwtEnv,
+    },
+    ports.api,
+    logsDir,
+  )
+  start(
+    state,
+    'web',
+    ['pnpm', 'exec', 'next', 'start', '--port', String(ports.web)],
+    webDir,
+    { API_URL: urls.api },
+    ports.web,
+    logsDir,
+  )
 }
 
 const doctor = async (instance: Instance) => {
@@ -613,16 +645,19 @@ const doctor = async (instance: Instance) => {
 const down = async (instance: Instance, dryRun: boolean) => {
   const { dataDir, evidenceDir, urls, project } = instance
   const state = await readState(instance)
+  if (state && state.repo !== repo)
+    throw new Failure('Instance belongs to ' + state.repo, 'Run down from its checkout')
   const sessions = state === undefined ? [] : await stop(state, dryRun)
   const containers =
-    state?.app === 'docker' || (await dockerProjectExists(instance))
-      ? (await composeContainers(instance).catch(() => [])).map((c) => c.Service)
-      : []
-  if (!dryRun && containers.length > 0) {
+    state?.app === 'docker' ? (await composeContainers(instance)).map((c) => c.Service) : []
+  if (!dryRun && state?.app === 'docker') {
     await composeDown(instance, join(tmpdir(), `${project}-down.log`))
   }
-  const removed = existsSync(dataDir) ? [dataDir] : []
-  if (!dryRun) await rm(dataDir, { recursive: true, force: true })
+  const removed = state && existsSync(dataDir) ? [dataDir] : []
+  if (!dryRun && state) {
+    await rm(dataDir, { recursive: true, force: true })
+    if (!process.env['OCT_VERIFY_RUN']) await completeRun(evidenceDir, state.startedAt, 'custom')
+  }
   return {
     ok: true,
     dryRun,

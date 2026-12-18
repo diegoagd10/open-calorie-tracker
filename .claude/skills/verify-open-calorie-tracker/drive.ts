@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { isDeepStrictEqual } from 'node:util'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import type * as Playwright from 'playwright'
@@ -204,6 +205,16 @@ export const login = (
     await page.getByLabel('Username').fill(username)
     await page.getByLabel('Password').fill(password)
     const alert = page.getByRole('form', { name: 'Log in' }).getByRole('alert')
+    const diaryStatus: number[] = []
+    page.on('response', (response) => {
+      const url = new URL(response.url())
+      if (
+        url.origin === state.webUrl &&
+        url.pathname === '/api/daily-log' &&
+        response.request().method() === 'GET'
+      )
+        diaryStatus.push(response.status())
+    })
     const ok = await settled(page, () => page.getByRole('button', { name: 'Log in' }).click())
     if (new URL(page.url()).pathname !== '/') {
       const reason =
@@ -213,7 +224,7 @@ export const login = (
         'Run doctor to check the seed user or run up to start over',
       )
     }
-    return { ok: true, username, settled: ok, ...(await where(page)) }
+    return { ok: true, username, diaryStatus, settled: ok, ...(await where(page)) }
   })
 
 export const goto = (instance: Instance, repo: string, path: string) =>
@@ -237,7 +248,22 @@ export const snapshot = (instance: Instance, repo: string) =>
   withPage(instance, repo, async (page) => {
     const { timeZone, locale } = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions())
     const aria = (await page.locator('body').ariaSnapshot()).split('\n')
-    return { ok: true, ...(await where(page)), timeZone, locale, aria }
+    const entryTexts = await page
+      .getByRole('list', { name: 'Entries', exact: true })
+      .getByRole('listitem')
+      .allInnerTexts()
+    const selectedDay = await page
+      .getByRole('list', { name: 'Week', exact: true })
+      .locator('[aria-current="date"]')
+      .evaluateAll((days) =>
+        days.length === 1
+          ? {
+              date: days[0]?.getAttribute('aria-label'),
+              description: days[0]?.getAttribute('aria-description'),
+            }
+          : undefined,
+      )
+    return { ok: true, ...(await where(page)), timeZone, locale, aria, selectedDay, entryTexts }
   })
 
 export const click = (instance: Instance, repo: string, target: Target) =>
@@ -245,8 +271,28 @@ export const click = (instance: Instance, repo: string, target: Target) =>
     try {
       const element = await find(page, target)
       const clicked = await describe(element)
+      const tools: Playwright.Response[] = []
+      page.on('response', (response) => {
+        if (
+          response.url() === state.webUrl + '/api/connections/tools' &&
+          response.request().method() === 'GET'
+        )
+          tools.push(response)
+      })
       const ok = await settled(page, () => element.click())
-      return { ok: true, clicked, settled: ok, ...(await where(page)) }
+      const connectionAccess = await Promise.all(
+        tools.map(async (response) => ({
+          status: response.status(),
+          disabled:
+            response.ok() &&
+            isDeepStrictEqual(await response.json(), {
+              enabled: false,
+              editable: false,
+              connections: [],
+            }),
+        })),
+      )
+      return { ok: true, clicked, settled: ok, connectionAccess, ...(await where(page)) }
     } catch (error) {
       throw actionFailure(error, state)
     }

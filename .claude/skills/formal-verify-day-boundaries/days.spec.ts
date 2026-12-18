@@ -19,6 +19,7 @@ import {
 } from './days.ts'
 
 const ZONES_FOR_BROKEN_DESIGNS = [
+  'America/St_Johns',
   'America/Santiago',
   'America/Havana',
   'America/Nuuk',
@@ -65,11 +66,23 @@ const cached = (range: DayRange, day: Day) => {
 const firstMoment = (range: DayRange, zones = ZONES): Outcome => {
   const violations: string[] = []
   const localDates = new Map(ZONES.map((timeZone) => [timeZone, localDateIn(timeZone)]))
+  const lastInstantBeforeRollback = new Map<string, number>()
+  for (const timeZone of zones) {
+    const local = localDates.get(timeZone) ?? localDateIn(timeZone)
+    for (const change of clockChangesOf(timeZone)) {
+      const date = local(change - 1)
+      if (date > local(change)) lastInstantBeforeRollback.set(text({ timeZone, date }), change - 1)
+    }
+  }
   for (const day of daysIn(zones)) {
     const localDate = localDates.get(day.timeZone) ?? localDateIn(day.timeZone)
     const { start } = cached(range, day)
     const reads = localDate(start)
-    if (reads < day.date || localDate(start - 1) >= day.date) {
+    if (
+      reads < day.date ||
+      localDate(start - 1) >= day.date ||
+      (lastInstantBeforeRollback.get(text(day)) ?? Infinity) < start
+    ) {
       violations.push(`${text(day)} starts at ${new Date(start).toISOString()}, on ${reads}`)
     }
   }
@@ -230,7 +243,15 @@ it('the daily log and the summaries put an entry on its own day', async () => {
   }
 })
 
+const secondMidnight: DayRange = (day) => {
+  const range = dayRange(day)
+  if (day.timeZone === 'America/St_Johns' && day.date === '1988-10-30')
+    return { ...range, start: new Date('1988-10-30T03:30:00Z') }
+  return range
+}
+
 const BROKEN = [
+  { design: 'secondMidnight', range: secondMidnight, breaks: 'firstMoment' },
   { design: 'guessedOffset', range: guessedOffset, breaks: 'firstMoment' },
   { design: 'guessedOffset', range: guessedOffset, breaks: 'ownDay' },
   { design: 'guessedOffset', range: guessedOffset, breaks: 'logsOnItsDay' },

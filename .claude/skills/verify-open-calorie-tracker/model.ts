@@ -1,4 +1,5 @@
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { renameSync, writeFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -86,11 +87,13 @@ export type State = {
   cdpUrl: string
   seedUser: { username: string; password: string }
   startedAt: string
+  jobs?: Partial<Record<'build' | 'seed', ProcessIdentity>>
   processes: Partial<Record<ProcessName, ProcessRecord>>
 }
 
 export type Entry = Pick<State, 'source' | 'app' | 'startedAt'> & {
   at: string
+  run?: string
   command: RecordedCommand
   argv: string[]
   ok: boolean
@@ -181,7 +184,7 @@ export const COMMANDS: Record<CommandName, Command> = {
   publish: {
     usage: 'control-oct.ts publish --pr N [--url URL]',
     summary:
-      'Pushes the screenshots and the transcript of the runs on HEAD from the evidence dir to the branch evidence/pr-N and links them in the Verification section of the PR. Needs no running instance.',
+      'Publishes completed verification on HEAD and supplemental captures to evidence/pr-N and links them on the PR. Run pnpm verify first, using the same URL.',
     flags: ['pr'],
   },
 }
@@ -319,6 +322,7 @@ export const parseState = (text: string): State | undefined => {
       seedUser,
       startedAt,
       processes,
+      jobs,
     } = object(JSON.parse(text))
     const { username, password } = object(seedUser)
     const { api, web, browser } = object(processes)
@@ -338,6 +342,18 @@ export const parseState = (text: string): State | undefined => {
       cdpUrl: string(cdpUrl),
       seedUser: { username: string(username), password: string(password) },
       startedAt: string(startedAt),
+      jobs: Object.fromEntries(
+        Object.entries(object(jobs ?? {})).map(([name, value]) => {
+          const { sid, startTime } = object(value)
+          return [
+            name,
+            {
+              sid: integer(sid),
+              startTime: startTime === undefined ? undefined : string(startTime),
+            },
+          ]
+        }),
+      ),
       processes: Object.fromEntries(Object.entries(records).filter(([, r]) => r !== undefined)),
     }
   } catch {
@@ -349,6 +365,7 @@ export const parseEntry = (text: string): Entry | undefined => {
   try {
     const {
       at,
+      run,
       source: from,
       app: kind,
       startedAt,
@@ -359,6 +376,7 @@ export const parseEntry = (text: string): Entry | undefined => {
     } = object(JSON.parse(text))
     return {
       at: string(at),
+      ...(typeof run === 'string' && /^[0-9a-f-]{36}$/.test(run) ? { run } : {}),
       source: source(from),
       app: app(kind),
       startedAt: string(startedAt),
@@ -375,10 +393,10 @@ export const parseEntry = (text: string): Entry | undefined => {
 export const readState = (instance: Instance): Promise<State | undefined> =>
   readFile(instance.stateFile, 'utf8').then(parseState, () => undefined)
 
-export const writeState = async (state: State): Promise<void> => {
+export const writeState = (state: State): void => {
   const stateFile = join(state.dataDir, 'state.json')
-  await writeFile(`${stateFile}.tmp`, JSON.stringify(state, null, 2))
-  await rename(`${stateFile}.tmp`, stateFile)
+  writeFileSync(`${stateFile}.tmp`, JSON.stringify(state, null, 2), { mode: 0o600 })
+  renameSync(`${stateFile}.tmp`, stateFile)
 }
 
 const usage = (command: CommandName) => `See ${COMMANDS[command].usage}`

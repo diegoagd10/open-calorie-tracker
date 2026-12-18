@@ -505,6 +505,24 @@ describe('food entries (e2e)', () => {
     )
   })
 
+  it('edits a rounded half serving from its label without changing water with the same id', async () => {
+    const loggedAt = '2026-10-24T14:00:00Z'
+    const half = { ...greekYogurt(), loggedAt, quantity: 0.5, calories: 12.01, protein: 12.02 }
+    const created = await create(half).expect(201)
+    const { id } = created.body as FoodLogEntry
+    expect(created.body).toMatchObject({ calories: 6.01, protein: 6.01 })
+    const water = await withToken(
+      request(app.getHttpServer()).post('/v1/water-entries').send({ loggedAt, amount: 8 }),
+      token,
+    ).expect(201)
+    expect(water.body).toMatchObject({ id, type: 'water' })
+    const label = (await get(id).expect(200)).body as Record<string, unknown>
+    await update(id, { ...label, quantity: 1.5 }).expect(200)
+    const log = await dailyLog('2026-10-24')
+    expect(log.entries).toContainEqual(water.body)
+    expect(log.totals).toMatchObject({ calories: 18.02, protein: 18.03, foodEntries: 1, water: 8 })
+  })
+
   describe('null nutrients', () => {
     const NUTRIENTS = ['protein', 'carbohydrate', 'fat', 'fiber', 'sugar', 'sodium'] as const
 
