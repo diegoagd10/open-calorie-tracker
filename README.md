@@ -77,6 +77,10 @@ own HTTP requests. Daily Goals is the reference example:
   (`apps/web/src/components/weight/use-weight-history.ts` with `apps/web/src/app/weight/actions.ts`)
   follow the same pattern. Weight History keeps a saved weigh-in on screen until the history
   refetch succeeds.
+- The Food Log reads the day (`apps/web/src/components/food-log/use-daily-log.ts`) and the week
+  strip (`use-daily-summaries.ts`) the same way. Their query keys carry a visit number, so opening
+  a day or a week again loads it afresh and ignores an answer that an earlier visit still waits
+  for.
 - `apps/web/src/proxy.ts` lets requests with a `Next-Action` header through, because redirecting
   them to `/login` would replay the action POST there. The action checks the session itself.
 - `apps/web/test/settings.e2e-spec.ts`, `apps/web/test/api-keys.e2e-spec.ts` and

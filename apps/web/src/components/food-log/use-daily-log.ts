@@ -1,51 +1,38 @@
 import type { DailyLog, WaterLogEntry } from '@open-calorie-tracker/shared'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useState } from 'react'
+import { requestJson } from '@/lib/request-json'
+import { useLogInWhenExpired } from '../use-log-in-when-expired'
 import { addAmounts } from '../water/water-amount'
 import type { Today } from './use-today'
-import { logInAgain } from '../requests'
 
-type LoadResult = { log: DailyLog } | 'unauthorized' | 'failed'
+const requestDailyLog = ({ date, timeZone }: Today) =>
+  requestJson<DailyLog>(`/api/daily-log?${new URLSearchParams({ date, timeZone })}`)
 
-const requestDailyLog = async ({ date, timeZone }: Today): Promise<LoadResult> => {
-  try {
-    const response = await fetch(`/api/daily-log?${new URLSearchParams({ date, timeZone })}`, {
-      cache: 'no-store',
-    })
-    if (response.status === 401) return 'unauthorized'
-    if (!response.ok) return 'failed'
-    return { log: (await response.json()) as DailyLog }
-  } catch {
-    return 'failed'
-  }
-}
+let dayVisits = 0
+const nextVisit = () => ++dayVisits
 
 export const useDailyLog = (today: Today | null) => {
-  const [log, setLog] = useState<DailyLog>()
-  const [failed, setFailed] = useState(false)
-  const [confirmedWater, setConfirmedWater] = useState<WaterLogEntry>()
-  const generation = useRef(0)
-
   const date = today?.date
   const timeZone = today?.timeZone
-
-  const apply = useCallback((result: LoadResult) => {
-    if (result === 'unauthorized') {
-      logInAgain()
-      return
-    }
-    setFailed(result === 'failed')
-    if (result !== 'failed') {
-      setLog(result.log)
-      setConfirmedWater(undefined)
-    }
-  }, [])
+  const queryClient = useQueryClient()
+  const [visit] = useState(nextVisit)
+  const queryKey = ['daily-log', date, timeZone, visit]
+  const query = useQuery({
+    queryKey,
+    queryFn: () => requestDailyLog({ date: date ?? '', timeZone: timeZone ?? '' }),
+    enabled: date !== undefined && timeZone !== undefined,
+  })
+  const [confirmedWater, setConfirmedWater] = useState<WaterLogEntry>()
+  const expired = useLogInWhenExpired(query.error)
+  const { refetch } = query
 
   const confirmWater = (entry: WaterLogEntry) => {
     if (timeZone === undefined) return
     const day = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(entry.loggedAt))
     if (day !== date) return
     setConfirmedWater(entry)
-    setLog((current) => {
+    queryClient.setQueryData<DailyLog>(queryKey, (current) => {
       if (current === undefined) return current
       if (current.entries.some(({ type, id }) => type === entry.type && id === entry.id)) {
         return current
@@ -57,24 +44,16 @@ export const useDailyLog = (today: Today | null) => {
     })
   }
 
-  useEffect(() => {
-    if (date === undefined || timeZone === undefined) return
-    const requests = generation
-    const request = ++requests.current
-    void requestDailyLog({ date, timeZone }).then((result) => {
-      if (request === requests.current) apply(result)
-    })
-    return () => {
-      requests.current++
-    }
-  }, [date, timeZone, apply])
-
   const reload = useCallback(async () => {
     if (date === undefined || timeZone === undefined) return
-    const request = ++generation.current
-    const result = await requestDailyLog({ date, timeZone })
-    if (request === generation.current) apply(result)
-  }, [date, timeZone, apply])
+    if ((await refetch()).isSuccess) setConfirmedWater(undefined)
+  }, [date, timeZone, refetch])
 
-  return { log, failed, reload, confirmWater, confirmedWater }
+  return {
+    log: query.data,
+    failed: query.isError && !expired,
+    reload,
+    confirmWater,
+    confirmedWater,
+  }
 }
