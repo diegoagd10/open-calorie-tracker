@@ -1,0 +1,8 @@
+$ git log --oneline -1
+309569e refactor(settings): read API keys with TanStack Query
+$ pnpm check
+$ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+apps/web/src/components/settings/api-keys/use-api-keys.ts:20:14 unmanaged-http Raw HTTP request in mutation function useApiKeys > mutationFn: apps/web/src/components/settings/api-keys/use-api-keys.ts#useApiKeys > mutationFn -> apps/web/src/components/requests.ts#sendRequest -> fetch. Browser code must not send its own HTTP requests. Read with useQuery and requestJson from @/lib/request-json, and write through a Server Action called from a user event or useMutation.
+check-web-requests: 1 new unmanaged web requests (66 browser modules, 40 base findings, 38 head findings, base 04daa60a1d9d).
+[ELIFECYCLE] Command failed with exit code 1.
+exit code: 1

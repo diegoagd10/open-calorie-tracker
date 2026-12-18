@@ -1,0 +1,7 @@
+2026-12-18T22:22:44.6092969Z $ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+2026-12-18T22:22:49.3326145Z check-web-requests: ok (67 browser modules, 40 base findings, 34 head findings, base 04daa60a1d9d).
+2026-12-18T22:22:49.7304190Z pass: All 487 files are correctly formatted (230ms, 4 threads)
+2026-12-18T22:22:51.7020431Z pass: Found no warnings, lint errors, or type errors in 408 files (1.9s, 4 threads)
+2026-12-18T22:22:51.7168339Z ##[group]Run node --test scripts/check-web-requests.spec.ts
+2026-12-18T22:22:51.7169130Z node --test scripts/check-web-requests.spec.ts
+2026-12-18T22:22:54.2900453Z ℹ tests 20
