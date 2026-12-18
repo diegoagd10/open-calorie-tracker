@@ -36,6 +36,8 @@ function sourceProgram(file: string) {
 
 const messages = {
   pipe: 'Validate @Body and @Query with ZodValidationPipe. Validate route parameters with a schema or Nest parser.',
+  unpipeable:
+    'Nest skips pipes on @Headers and @HostParam. Use a custom parameter decorator with explicit validation.',
   catch: 'Let Nest handle HTTP exceptions outside controllers.',
   remove: 'Use remove for deletions and disconnect for connection revocation.',
   layer: 'Use Drizzle in services and Nest HTTP exceptions for request failures.',
@@ -107,32 +109,30 @@ const boundary = defineRule({
           seen.add(call)
           const target = resolveValue(call.expression)
           const binding = symbol(target)
-          const name = nest(binding)
+          const name =
+            nest(binding) ??
+            (ts.isIdentifier(target)
+              ? nest(checker.getTypeAtLocation(target).getSymbol())
+              : undefined)
+          if (name === 'applyDecorators')
+            return call.arguments.flatMap((arg) => decorator(arg, seen))
           if (name) return [{ name, call }]
           const decl = binding?.valueDeclaration
-          if (decl && ts.isBindingElement(decl) && ts.isVariableDeclaration(decl.parent.parent)) {
-            const root = decl.parent.parent.initializer
-            const key = decl.propertyName ?? decl.name
-            if (root && ts.isIdentifier(key)) {
-              const imported = checker.getTypeAtLocation(root).getProperty(key.text)
-              const original = nest(
-                imported && imported.flags & ts.SymbolFlags.Alias
-                  ? checker.getAliasedSymbol(imported)
-                  : imported,
-              )
-              if (original) return [{ name: original, call }]
-            }
-          }
           if (
             ts.isCallExpression(target) &&
             nest(symbol(target.expression)) === 'createParamDecorator'
           ) {
-            const readsInput = (n: ts.Node): boolean =>
-              ((ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)) &&
-                rawFields.has(memberName(n) ?? '') &&
-                ts.isCallExpression(n.expression) &&
-                memberName(n.expression.expression) === 'getRequest') ||
-              Boolean(ts.forEachChild(n, readsInput))
+            const readsInput = (n: ts.Node): boolean => {
+              if (
+                (ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)) &&
+                rawFields.has(memberName(n) ?? '')
+              ) {
+                const request = resolveValue(n.expression)
+                if (ts.isCallExpression(request) && memberName(request.expression) === 'getRequest')
+                  return true
+              }
+              return Boolean(ts.forEachChild(n, readsInput))
+            }
             if (readsInput(target)) return [{ name: 'Body', call }]
           }
           const fn = ts.isArrowFunction(target) || ts.isFunctionExpression(target) ? target : decl
@@ -207,8 +207,10 @@ const boundary = defineRule({
         }
         const rawFields = new Set(['body', 'query', 'params'])
         const requestParams = new Set<ts.Node>()
-        function requestReference(node: ts.Expression): boolean {
+        function requestReference(node: ts.Expression, seen = new Set<ts.Node>()): boolean {
           const ref = resolveValue(node)
+          if (seen.has(ref)) return false
+          seen.add(ref)
           if (
             (ts.isPropertyAccessExpression(ref) || ts.isElementAccessExpression(ref)) &&
             memberName(ref) === 'req'
@@ -220,7 +222,12 @@ const boundary = defineRule({
               decorators(param).some((d) => ['Res', 'Response'].includes(d.name)),
             )
           }
-          const param = symbol(ref)?.valueDeclaration
+          let param = symbol(ref)?.valueDeclaration
+          if (param && ts.isBindingElement(param) && param.dotDotDotToken) {
+            param = param.parent.parent
+            if (ts.isVariableDeclaration(param) && param.initializer)
+              return requestReference(param.initializer, seen)
+          }
           return Boolean(
             param &&
             ts.isParameter(param) &&
@@ -339,8 +346,9 @@ const boundary = defineRule({
           }
           if (controller && ts.isParameter(node)) {
             for (const { name, call } of decorators(node)) {
+              if (name === 'Headers' || name === 'HostParam') report(node, 'unpipeable')
               if (
-                ['Body', 'Query', 'Param', 'Headers', 'RawBody', 'HostParam'].includes(name) &&
+                ['Body', 'Query', 'Param', 'RawBody'].includes(name) &&
                 !call.arguments.some((arg) => valid(arg, name === 'Param')) &&
                 !(
                   ts.isMethodDeclaration(node.parent) &&
@@ -349,7 +357,7 @@ const boundary = defineRule({
                       hasPipe(node.parent.parent, name === 'Param')))
                 )
               )
-                report(call, 'pipe')
+                report(node, 'pipe')
             }
           }
           if (

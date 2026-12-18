@@ -34,6 +34,29 @@ export function view(aria: string[]) {
     within,
     exact,
     tile,
+    noConnectedApps() {
+      assert.doesNotMatch(aria.join('\n'), /connected apps/i)
+    },
+    onlyWater(amount: number, rows: string[]) {
+      const entries = within('list "Entries"')
+      assert.equal(rows.length, 1, 'expected one water entry')
+      assert.equal(
+        entries.filter((line) => line === '- listitem:').length,
+        1,
+        'expected one water entry',
+      )
+      const buttons = entries.filter((line) => line.startsWith('- button "'))
+      assert.equal(buttons.length, 1, 'expected one water entry button')
+      const text = rows[0]?.replace(/\s+/g, ' ').trim()
+      const time = /^(\d{1,2}:\d{2} [AP]M) Water /.exec(text ?? '')?.[1]
+      assert.ok(time, 'visible water row')
+      assert.equal(text, time + ' Water ' + amount + ' fl oz', 'visible water amount')
+      assert.equal(
+        buttons[0]?.replace(/:$/, ''),
+        '- button "Water, ' + amount + ' fl oz, ' + time + '"',
+        'water label',
+      )
+    },
     onlyFood(name: string, calories: number, size: string, quantity: number) {
       const entries = within(
         'list "Entries"',

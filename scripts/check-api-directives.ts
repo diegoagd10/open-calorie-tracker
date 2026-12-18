@@ -23,7 +23,7 @@ for (const file of globSync('apps/api/src/**/*.ts')) {
   function visit(node: ts.Node) {
     ts.forEachLeadingCommentRange(text, node.getFullStart(), inspect)
     ts.forEachTrailingCommentRange(text, node.end, inspect)
-    ts.forEachChild(node, visit)
+    for (const child of node.getChildren(source)) visit(child)
   }
   visit(source)
   for (const offset of offsets) {

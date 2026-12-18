@@ -208,7 +208,8 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
     checks('raw.ts', 'Drizzle', 4)
     checks('raw.ts', 'exceptions outside', 2)
     checks('raw.ts', 'remove', 1)
-    checks('raw.ts', 'ZodValidationPipe', 5)
+    checks('raw.ts', 'ZodValidationPipe', 4)
+    checks('raw.ts', 'Nest skips pipes', 1)
     checks('wrappers.ts', 'ZodValidationPipe', 7)
     checks('wrappers.ts', 'exceptions outside', 2)
     checks('wrappers.ts', 'remove', 1)
@@ -253,6 +254,151 @@ await test('directives cannot silence the API boundary or its independent guard'
       assert.equal(run.status, 1)
       assert.match(run.stderr, /Do not disable api\/boundary/)
     }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+await test('lint and check inspect comments between tokens without treating strings as directives', () => {
+  const dir = mkdtempSync('apps/api/src/directive-position-')
+  const file = join(dir, 'example.ts')
+  try {
+    const source = `export const settings = {
+  /* oxlint-disable local/no-comments, api/boundary */
+  /* eslint-disable */
+}
+export function save(
+  // eslint-disable-next-line api/boundary
+  // oxlint-disable-next-line
+) { return settings }`
+    writeFileSync(file, source)
+    for (const command of ['lint', 'check']) {
+      const run = spawnSync('pnpm', [command], { encoding: 'utf8' })
+      assert.equal(run.status, 1, command)
+      assert.equal(run.stderr.match(/Do not disable api\/boundary/g)?.length, 4, run.stderr)
+    }
+    writeFileSync(
+      file,
+      `export const labels = ["/* oxlint-disable */","// eslint-disable-next-line api/boundary"]`,
+    )
+    const run = spawnSync('pnpm', ['lint', file], { encoding: 'utf8' })
+    assert.equal(run.status, 0, run.stdout + run.stderr)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+await test('Nest aliases, request locals and composed validators follow parameter semantics', async (t) => {
+  const dir = mkdtempSync('apps/api/src/parameters-')
+  try {
+    writeFileSync(
+      join(dir, 'bindings.ts'),
+      `
+import {Body as Payload, Post, UsePipes, applyDecorators} from '@nestjs/common'
+import {ZodValidationPipe} from '../common/zod-validation.pipe.js'
+import {z} from 'zod'
+export const pipe = new ZodValidationPipe(z.string())
+export const Validated = () => applyDecorators(Post(), UsePipes(pipe))
+export const Bare = () => applyDecorators(Post())
+export const [Input] = [Payload] as const
+`,
+    )
+    const cases = [
+      [
+        'aliases',
+        5,
+        `
+import {Input} from './bindings.js'
+let Payload = nest.Body
+const [Search,Data] = [nest.Query,nest.Body]
+@nest.Controller()
+export class Example {
+ @nest.Post()
+ save(@Payload() a:string, @Search() b:string, @Input() c:string, @Data() d:string, @nest.Req() req:{body:string}) {
+ const {...rest} = req
+ return [a,b,c,d,rest.body]
+ }
+}`,
+      ],
+      [
+        'locals',
+        3,
+        `
+const input = nest.createParamDecorator((_:unknown, ctx:nest.ExecutionContext)=>{
+ const req=ctx.switchToHttp().getRequest<{body:string}>()
+ return req.body
+})
+const search = nest.createParamDecorator((_:unknown, ctx:nest.ExecutionContext)=>{
+ const req=ctx.switchToHttp().getRequest<{query:string}>()
+ return req.query
+})
+const params = nest.createParamDecorator((_:unknown, ctx:nest.ExecutionContext)=>{
+ const req=ctx.switchToHttp().getRequest<{params:string}>()
+ return req.params
+})
+@nest.Controller()
+export class Example {
+ @nest.Post()
+ save(@input() a:string,@search() b:string,@params() c:string){return [a,b,c]}
+}`,
+      ],
+      [
+        'headers',
+        2,
+        `
+import {Validated,pipe} from './bindings.js'
+@nest.Controller()
+@nest.UsePipes(pipe)
+export class Example {
+ @nest.Get()
+ @nest.UsePipes(pipe)
+ get(@nest.Headers('x-label') label:string){return label}
+ @Validated()
+ save(@nest.Headers() headers:unknown){return headers}
+}`,
+      ],
+      [
+        'bare',
+        1,
+        `
+import {Bare} from './bindings.js'
+@nest.Controller()
+export class Example {
+ @Bare()
+ save(@nest.Body() a:string){return a}
+}`,
+      ],
+      [
+        'validated',
+        0,
+        `
+import {Input,Validated,pipe} from './bindings.js'
+@nest.Controller()
+export class Example {
+ @Validated()
+ save(@nest.Body() a:string){return a}
+ @nest.Post('other')
+ other(@Input(pipe) a:string){return a}
+}`,
+      ],
+    ] as const
+    for (const [name, , code] of cases)
+      writeFileSync(join(dir, name + '.ts'), "import * as nest from '@nestjs/common'\n" + code)
+    const result = spawnSync('pnpm', ['lint', '--format', 'json', dir], { encoding: 'utf8' })
+    const report = JSON.parse(result.stdout) as {
+      diagnostics: { filename: string; code: string; message: string }[]
+    }
+    assert.equal(result.status, 1)
+    for (const [name, count] of cases)
+      await t.test(name, () => {
+        const errors = report.diagnostics.filter((d) => d.filename.endsWith('/' + name + '.ts'))
+        assert.equal(
+          errors.filter((d) => d.code === 'api(boundary)').length,
+          count,
+          JSON.stringify(errors),
+        )
+        if (!count) assert.deepEqual(errors, [])
+      })
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

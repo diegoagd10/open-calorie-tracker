@@ -137,14 +137,21 @@ export function httpContract(app: NestExpressApplication, covered = new Set<stri
         entries.delete(key)
       }
       if (next.route.endsWith('/:id')) {
-        if (auth && typeof next.id === 'string' && typeof body['loggedAt'] === 'string') {
-          entries.set(next.route.slice(4).replace(':id', next.id), {
-            loggedAt: body['loggedAt'],
-            auth,
-          })
-        }
         expect(next.body['id']).toBe(Number(next.id))
         expect(next.id, 'read back the written entry').toBe(String(id ?? body['id']))
+        const key = next.route.slice(4).replace(':id', String(next.id))
+        const returned = body['loggedAt']
+        const persisted = next.body['loggedAt']
+        expect(returned, 'response loggedAt').toBeTypeOf('string')
+        expect(persisted, 'persisted loggedAt').toBeTypeOf('string')
+        const original = route.startsWith('POST ') ? input['loggedAt'] : entries.get(key)?.loggedAt
+        if (route.startsWith('PATCH '))
+          expect(original, 'verify loggedAt before editing').toBeDefined()
+        const instant = (value: unknown) => Temporal.Instant.from(String(value)).epochMilliseconds
+        const expectedTime = instant(original ?? returned)
+        expect(instant(returned), 'response loggedAt').toBe(expectedTime)
+        expect(instant(persisted), 'persisted loggedAt').toBe(expectedTime)
+        if (auth) entries.set(key, { loggedAt: String(persisted), auth })
         expect(next.body).toMatchObject(
           Object.fromEntries(
             Object.entries(input).filter(([key]) => !['requestId', 'loggedAt'].includes(key)),

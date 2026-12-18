@@ -111,3 +111,20 @@ await test('the final food row owns the displayed quantity and no stale entry re
     /expected one entry/,
   )
 })
+
+await test('the surviving water entry must agree with its rendered text and accessible name', () => {
+  const aria = ['- list "Entries":', '  - listitem:', '    - button "Water, 16 fl oz, 9:50 PM":']
+  const row = '9:50 PM\nWater\n16 fl oz'
+  const check = (rows: string[], lines = aria) => view(lines).onlyWater(16, rows)
+  check([row])
+  assert.throws(() => check([row.replace('16', '32')]), /visible water/)
+  assert.throws(() => check([row, row]), /one water entry/)
+  assert.throws(
+    () =>
+      check(
+        [row],
+        aria.map((line) => line.replace('16', '32')),
+      ),
+    /water label/,
+  )
+})

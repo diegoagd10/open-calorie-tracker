@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { isDeepStrictEqual } from 'node:util'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import type * as Playwright from 'playwright'
@@ -237,6 +238,10 @@ export const snapshot = (instance: Instance, repo: string) =>
   withPage(instance, repo, async (page) => {
     const { timeZone, locale } = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions())
     const aria = (await page.locator('body').ariaSnapshot()).split('\n')
+    const entryTexts = await page
+      .getByRole('list', { name: 'Entries', exact: true })
+      .getByRole('listitem')
+      .allInnerTexts()
     const selectedDay = await page
       .getByRole('list', { name: 'Week', exact: true })
       .locator('[aria-current="date"]')
@@ -248,7 +253,7 @@ export const snapshot = (instance: Instance, repo: string) =>
             }
           : undefined,
       )
-    return { ok: true, ...(await where(page)), timeZone, locale, aria, selectedDay }
+    return { ok: true, ...(await where(page)), timeZone, locale, aria, selectedDay, entryTexts }
   })
 
 export const click = (instance: Instance, repo: string, target: Target) =>
@@ -256,8 +261,28 @@ export const click = (instance: Instance, repo: string, target: Target) =>
     try {
       const element = await find(page, target)
       const clicked = await describe(element)
+      const tools: Playwright.Response[] = []
+      page.on('response', (response) => {
+        if (
+          response.url() === state.webUrl + '/api/connections/tools' &&
+          response.request().method() === 'GET'
+        )
+          tools.push(response)
+      })
       const ok = await settled(page, () => element.click())
-      return { ok: true, clicked, settled: ok, ...(await where(page)) }
+      const connectionAccess = await Promise.all(
+        tools.map(async (response) => ({
+          status: response.status(),
+          disabled:
+            response.ok() &&
+            isDeepStrictEqual(await response.json(), {
+              enabled: false,
+              editable: false,
+              connections: [],
+            }),
+        })),
+      )
+      return { ok: true, clicked, settled: ok, connectionAccess, ...(await where(page)) }
     } catch (error) {
       throw actionFailure(error, state)
     }

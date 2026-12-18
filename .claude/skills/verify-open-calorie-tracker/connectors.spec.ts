@@ -66,3 +66,43 @@ for (const [client, name, food, calories] of [
     assert.throws(() => features[client](), /unexpected page/)
   })
 }
+
+await test('OAuth off needs a successful browser tools read and no connected apps UI', (t) => {
+  let access: unknown
+  let extra = ''
+  t.mock.method(childProcess, 'spawnSync', (_file: string, args: string[]) => {
+    const command = args.join(' ')
+    const settings =
+      command === 'click link Settings' ||
+      command.includes('oauth-settings') ||
+      (command === 'snapshot' && visited)
+    if (command === 'click link Settings') visited = true
+    return {
+      status: 0,
+      stdout: JSON.stringify({
+        url: settings ? 'http://localhost/settings' : 'http://localhost/',
+        aria: [
+          settings ? '- heading "Settings" [level=1]' : '- heading "Food Log" [level=1]',
+          extra,
+        ],
+        status: command.includes('/v1/settings/connections') ? 200 : 404,
+        body: { enabled: false, connections: [] },
+        connectionAccess: access ? [access] : [],
+      }),
+    }
+  })
+  let visited = false
+  const verify = () => {
+    visited = false
+    features.oauth()
+  }
+  assert.throws(verify, /connections\/tools/)
+  access = { status: 503 }
+  assert.throws(verify, /connections\/tools/)
+  access = { status: 200, disabled: false }
+  assert.throws(verify, /connections\/tools/)
+  access = { status: 200, disabled: true }
+  verify()
+  for (extra of ['- region "Connected apps":', '- alert: Couldn’t load connected apps.'])
+    assert.throws(verify, /connected apps/i)
+})

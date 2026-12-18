@@ -13,6 +13,8 @@ type Result = {
   url?: string
   selectedDay?: { date: string; description: string }
   aria?: string[]
+  entryTexts?: string[]
+  connectionAccess?: { status: number; disabled: boolean }[]
   settled?: boolean
 }
 
@@ -210,8 +212,10 @@ export const features = {
     snapshot('dialog "Edit water"')
     button('Delete')
     button('Delete 8 fl oz')
-    snapshot('Water, 16 fl oz')
-    page().water(16)
+    const log = run('snapshot')
+    const entries = view(log.aria ?? [])
+    entries.onlyWater(16, log.entryTexts ?? [])
+    entries.water(16)
     get(daily(), { entries: [{ type: 'water', amount: 16 }], totals: { water: 16 } })
     screenshot('daily-log-water')
   },
@@ -448,8 +452,15 @@ export const features = {
       api('GET', path, 404)
     for (const path of ['/api/auth/oauth2/token', '/api/auth/oauth2/revoke', '/mcp'])
       api('POST', path, 404, {})
-    click('link', 'Settings')
-    heading('Settings', '/settings')
+    const { connectionAccess } = click('link', 'Settings')
+    assert.deepEqual(
+      connectionAccess,
+      [{ status: 200, disabled: true }],
+      'GET /api/connections/tools',
+    )
+    const settings = page('/settings')
+    settings.exact('heading "Settings" [level=1]')
+    settings.noConnectedApps()
     screenshot('oauth-settings', '/settings', true)
     noConnections()
   },

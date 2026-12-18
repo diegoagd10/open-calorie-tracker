@@ -33,3 +33,42 @@ await test('image and dependency changes require all features on Docker', () => 
     ]),
   )
 })
+
+await test('image builds track framework outputs, deploy metadata, startup and migrations', () => {
+  const noRead = (): never => assert.fail('unexpected manifest read')
+  for (const file of [
+    'apps/web/next.config.ts',
+    'apps/api/nest-cli.json',
+    'apps/api/tsconfig.build.json',
+    'apps/api/tsconfig.json',
+    'apps/web/tsconfig.json',
+    'tsconfig.base.json',
+    'packages/shared/tsconfig.json',
+    'packages/shared/vite.config.ts',
+    'apps/api/drizzle/0009_new.sql',
+    'apps/api/drizzle/meta/_journal.json',
+    'apps/api/src/db/web-cutover.ts',
+    'apps/api/src/db/database.ts',
+    'apps/api/src/db/schema.ts',
+    'apps/api/src/main.ts',
+    'apps/api/.npmignore',
+    '.npmrc',
+  ]) {
+    assert.ok(needsDocker([file], noRead), file)
+  }
+  for (const file of [
+    'apps/api/src/food-entries/food-entries.service.ts',
+    'apps/web/src/components/food-log/entry-list.tsx',
+    'apps/api/test/migrations.e2e-spec.ts',
+    'docs/decisions.md',
+  ])
+    assert.ok(!needsDocker([file], noRead), file)
+  for (const field of ['files', 'exports', 'main', 'type', 'engines', 'bin'])
+    assert.ok(
+      needsDocker(['packages/shared/package.json'], () => [
+        '{}',
+        JSON.stringify({ [field]: 'changed' }),
+      ]),
+      field,
+    )
+})

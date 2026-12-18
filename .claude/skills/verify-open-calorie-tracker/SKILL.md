@@ -5,10 +5,10 @@ description: Verify OCT features, drive custom behavior, recover a run, check fo
 
 # Verify a change
 
-Use Linux with /proc and ss. From the root after `pnpm install`, use `pnpm verify --help` for the current feature list. Run a focused check such as `pnpm verify daily-log-water` during development. Bare `pnpm verify` runs all local scenarios. Each uses a disposable seed, Chromium in America/New_York and real API reads. `.claude/skills/verify-open-calorie-tracker/features.ts` defines the assertions.
+Use Linux with /proc and ss. From the root after `pnpm install`, use `pnpm verify --help` for the current feature list. Run a focused check such as `pnpm verify daily-log-water` during development. Bare `pnpm verify` runs all scenarios, selecting Docker when required. Each uses a disposable seed, Chromium in America/New_York and real API reads. `.claude/skills/verify-open-calorie-tracker/features.ts` defines the assertions.
 
 - Run [formal checks](../../formal-verification/README.md) independently with `.claude/formal-verification/check-all.ts`. They exercise bounded failure cases. A pass still requires reviewing the assumptions.
-- Dependency, Dockerfile, Compose or image input changes require every scenario on Docker. The planner checks committed changes against origin/main. Force `--docker` for uncommitted changes. Use the verifier's isolated overlay. Plain Compose targets production.
+- Dependency, packaging, Dockerfile, Compose, framework build, migration and image startup changes require every scenario on Docker. [The planner](plan.ts) checks committed changes against origin/main. Use `--docker` for uncommitted or new image inputs. `--local` adds a separate diagnostic run and cannot publish or replace required Docker checks. Use the verifier's isolated overlay. Plain Compose targets production.
 - Settings includes the separate local connections suites. Browser tests simulate editable grants and exercise real paused grants. API tests change live local permissions. The Claude and ChatGPT scenarios rehearse diary examples with OAuth off. [Hosted checks and recovery](../../../docs/rehearsals.md) need separate synthetic installations.
 
 ## New behavior

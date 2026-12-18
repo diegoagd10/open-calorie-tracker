@@ -4,8 +4,10 @@ import { join } from 'node:path'
 import type { Server } from 'node:http'
 import { oauthHttpEndpoints } from '../src/auth/oauth/http/router.js'
 import { HealthController } from '../src/health/health.controller.js'
+import { WaterEntriesService } from '../src/water-entries/water-entries.service.js'
+import { FoodEntriesService } from '../src/food-entries/food-entries.service.js'
 import request from 'supertest'
-import { expect, it, onTestFinished } from 'vite-plus/test'
+import { expect, it, onTestFinished, vi } from 'vite-plus/test'
 import { accessTokenFor, createTestApp, withBearer } from './app.js'
 import { httpContract } from './http-contract.js'
 import { oauthHttpFixture } from './oauth-client-flow.js'
@@ -298,3 +300,63 @@ it('audits successful discovery, approval, token use and revocation through regi
   await tools().expect(401)
   expect([...served].sort()).toEqual([...oauthHttpEndpoints(), 'POST /mcp'].sort())
 }, 30000)
+
+it.each(['water', 'food'])('rejects a same-day shift of the requested %s instant', async (kind) => {
+  const app = await createTestApp()
+  onTestFinished(() => app.close())
+  const http = request(app.getHttpServer())
+  const { check } = httpContract(app)
+  const password = 'correct-horse-battery-staple'
+  const registration = await http
+    .post('/v1/register')
+    .send({ username: 'ana', password, confirmPassword: password })
+    .expect(201)
+  const owner = (test: request.Test) =>
+    withBearer(test, (registration.body as { accessToken: string }).accessToken)
+  const path = '/v1/' + kind + '-entries'
+  const loggedAt = '2026-02-12T09:00:00-05:00'
+  const shifted = '2026-02-12T15:00:00.000Z'
+  const input =
+    kind === 'food'
+      ? {
+          name: 'Yogurt',
+          quantity: 1,
+          calories: 55,
+          servingSizeId: (
+            (await owner(http.post('/v1/serving-sizes')).send({ name: 'cup' }).expect(201))
+              .body as { id: number }
+          ).id,
+        }
+      : { amount: 16 }
+  const create = () =>
+    check(owner(http.post(path)).send({ ...input, loggedAt }), 201, { type: kind }, (b) => [
+      owner(http.get(path + '/' + String(b['id']))),
+      input,
+    ])
+  const created = await create()
+  const item = path + '/' + String(created['id'])
+  const edit = kind === 'food' ? { ...input, quantity: 2 } : { amount: 8 }
+  await check(
+    owner(http.patch(item)).send({ ...edit, loggedAt: shifted }),
+    200,
+    { loggedAt: '2026-02-12T14:00:00.000Z' },
+    () => [owner(http.get(item)), edit],
+  )
+  if (kind === 'food') {
+    const service = app.get(FoodEntriesService)
+    const write = service.create.bind(service)
+    vi.spyOn(service, 'create').mockImplementationOnce(async (user, data) => ({
+      ...(await write(user, { ...data, loggedAt: shifted })),
+      loggedAt,
+    }))
+  } else {
+    const service = app.get(WaterEntriesService)
+    const write = service.create.bind(service)
+    vi.spyOn(service, 'create').mockImplementationOnce((actor, data) =>
+      write(actor, { ...data, loggedAt: shifted }),
+    )
+  }
+  await expect(create()).rejects.toThrow(
+    kind === 'food' ? 'persisted loggedAt' : 'response loggedAt',
+  )
+})
