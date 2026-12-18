@@ -99,6 +99,16 @@ jobs:
       - run: pnpm --filter web exec playwright install --with-deps chromium
       - run: .claude/formal-verification/check-all.ts
 
+  deploy:
+    name: Deploy script drills
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: command -v sqlite3 || (sudo apt-get update && sudo apt-get install -y sqlite3)
+      - run: deploy/test-calorie-deploy
+      - run: deploy/test-calorie-baseline
+
   docker:
     name: Docker build
     runs-on: ubuntu-latest

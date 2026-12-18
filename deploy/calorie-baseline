@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+# Records the running stack without secrets and checks what a new deployer must keep: images
+# paired by revision and digest, one writer on the data folder, SQLite, the MCP challenge and
+# the deploy state. Read-only. With a saved record as its argument it also reports any change.
+set -uo pipefail
+export LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+exec </dev/null
+
+readonly PROJECT=calorie
+readonly REVISION_LABEL=org.opencontainers.image.revision
+readonly STATE=${CALORIE_STATE:-$HOME/calorie/deploy}
+readonly DEPLOYER=${CALORIE_DEPLOYER:-$HOME/bin/calorie-deploy}
+readonly DATABASE_URL=file:/app/data/sqlite.db
+readonly API_ONLY=(JWT_SECRET API_KEY_SECRET OCT_WEB_SECRET OCT_ISSUER_SECRET OCT_TOKEN_HASH_KEY
+  OCT_READER_ID OCT_READER_SECRET DATABASE_URL)
+
+FAILURES=()
+RECORD=''
+
+fail() { FAILURES+=("$1"); }
+record() { RECORD+="$1=$2"$'\n'; }
+
+running() {
+  docker ps -q --filter "label=com.docker.compose.project=$PROJECT" \
+    --filter "label=com.docker.compose.service=$1" --filter label=com.docker.compose.oneoff=False
+}
+inspect() { docker inspect -f "$2" "$1" 2>/dev/null; }
+env_names() { inspect "$1" '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^\([^=]\{1,\}\)=.*/\1/p' | sort -u; }
+env_value() { inspect "$1" '{{range .Config.Env}}{{println .}}{{end}}' | sed -n "s/^$2=//p"; }
+revision() { inspect "$1" "{{index .Config.Labels \"$REVISION_LABEL\"}}"; }
+image() { inspect "$1" '{{.Image}}'; }
+registry_digests() {
+  docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$1" 2>/dev/null | sed '/^$/d' | sort -u
+}
+data_source() { inspect "$1" '{{range .Mounts}}{{if eq .Destination "/app/data"}}{{.Source}}{{end}}{{end}}'; }
+data_users() {
+  local id
+  for id in $(docker ps -q); do
+    inspect "$id" '{{range .Mounts}}{{println .Source}}{{end}}' | grep -qxF "$1" && printf '%s\n' "$id"
+  done
+}
+config_files() { inspect "$1" '{{index .Config.Labels "com.docker.compose.project.config_files"}}'; }
+# Prints the status code, then the WWW-Authenticate value when there is one.
+http() {
+  local address
+  address=$(docker port "$1" "$2/tcp" 2>/dev/null | head -n 1)
+  [[ -n $address ]] || { echo 000; return; }
+  curl -s -m 5 -o /dev/null -D - -X "${4:-GET}" "http://$address$3" 2>/dev/null |
+    tr -d '\r' | awk 'NR == 1 { print $2 } tolower($1) == "www-authenticate:" { sub(/^[^:]*: /, ""); print }'
+}
+web_reaches_api() {
+  docker exec "$1" node -e \
+    'fetch(`${process.env.API_URL}/v1/health`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))' \
+    >/dev/null 2>&1
+}
+
+schema_fingerprint() {
+  local schema
+  schema=$(sqlite3 -readonly -cmd '.timeout 10000' "$1" \
+    'select type, name, sql from sqlite_schema where sql is not null order by type, name;
+     select id, hash from __drizzle_migrations order by id' 2>/dev/null) || return 1
+  [[ -n $schema ]] && printf '%s' "$schema" | sha256sum | cut -d ' ' -f 1
+}
+
+# Sets ID to the one running container of a service, or records why there is not exactly one.
+single() {
+  ID=$(running "$1")
+  [[ -n $ID && $(wc -l <<<"$ID") == 1 ]] || { fail "$1-not-single"; ID=''; return 1; }
+}
+
+check_images() {
+  local service id revisions=()
+  for service in api web; do
+    single "$service" || continue
+    id=$ID
+    revisions+=("$(revision "$id")")
+    record "$service.revision" "${revisions[-1]}"
+    record "$service.image" "$(image "$id")"
+    record "$service.digest" "$(registry_digests "$(image "$id")" | paste -sd ,)"
+    [[ -n $(registry_digests "$(image "$id")") ]] || fail "$service-no-digest"
+    record "$service.env" "$(env_names "$id" | paste -sd ,)"
+  done
+  [[ ${#revisions[@]} == 2 && ${revisions[0]} =~ ^[0-9a-f]{40}$ && ${revisions[0]} == "${revisions[1]}" ]] ||
+    fail images-unpaired
+}
+
+check_secrets_stay_in_api() {
+  local web name
+  web=$(running web | head -n 1)
+  [[ -n $web ]] || return
+  for name in "${API_ONLY[@]}"; do
+    env_names "$web" | grep -qxF "$name" && fail "web-has-$name"
+  done
+  [[ $(env_value "$web" API_URL) == http://api:3001 ]] || fail web-api-url
+}
+
+check_data() {
+  local api source mode database integrity fingerprint
+  api=$(running api | head -n 1)
+  [[ -n $api ]] || return
+  source=$(data_source "$api")
+  record data.source "$source"
+  [[ -n $source && -d $source ]] || { fail data-not-found; return; }
+  mode=$(stat -c '%u:%g %a' "$source")
+  record data.owner "$mode"
+  [[ ${mode##* } == 700 ]] || fail data-mode
+  [[ $(data_users "$source") == "$api" ]] || fail data-shared
+  [[ $(env_value "$api" DATABASE_URL) == "$DATABASE_URL" ]] || fail api-database-url
+  database=$source/sqlite.db
+  integrity=$(sqlite3 -readonly -cmd '.timeout 10000' "$database" \
+    'pragma integrity_check; pragma foreign_key_check;' 2>/dev/null)
+  [[ $integrity == ok ]] || fail sqlite-inconsistent
+  fingerprint=$(schema_fingerprint "$database") || fail sqlite-unreadable
+  record sqlite.fingerprint "$fingerprint"
+  record sqlite.migrations "$(sqlite3 -readonly "$database" 'select count(*) from __drizzle_migrations' 2>/dev/null)"
+}
+
+check_routes() {
+  local api web mode origin expected
+  api=$(running api | head -n 1) web=$(running web | head -n 1)
+  [[ -n $api && -n $web ]] || return
+  [[ $(http "$api" 3001 /v1/health) == 200 ]] || fail api-health
+  [[ $(http "$web" 3000 /login) == 200 ]] || fail web-login
+  web_reaches_api "$web" || fail web-to-api
+  mode=$(env_value "$api" OCT_MCP_OAUTH)
+  origin=$(env_value "$api" OCT_PUBLIC_API_ORIGIN)
+  record mcp.oauth "${mode:-off}"
+  record mcp.origin "$origin"
+  if [[ ${mode:-off} == off ]]; then
+    [[ $(http "$api" 3001 /mcp POST) == 404 ]] || fail mcp-not-closed
+  else
+    expected="401"$'\n'"Bearer resource_metadata=\"$origin/.well-known/oauth-protected-resource/mcp\""
+    [[ $(http "$api" 3001 /mcp POST) == "$expected"* ]] || fail mcp-challenge
+  fi
+}
+
+check_compose() {
+  local api file files
+  api=$(running api | head -n 1)
+  [[ -n $api ]] || return
+  IFS=, read -ra files <<<"$(config_files "$api")"
+  [[ ${#files[@]} -gt 0 ]] || fail compose-unknown
+  for file in "${files[@]}"; do
+    [[ -f $file ]] || { fail compose-missing; continue; }
+    record "compose.$(basename "$file")" "$(sha256sum "$file" | cut -d ' ' -f 1)"
+    if [[ -f $(dirname "$file")/.env ]]; then
+      [[ $(stat -c %a "$(dirname "$file")/.env") == 600 ]] || fail env-mode
+    fi
+  done
+}
+
+check_deploy_state() {
+  local deployed api
+  if [[ -f $DEPLOYER ]]; then
+    record deploy.script "$(sha256sum "$DEPLOYER" | cut -d ' ' -f 1)"
+  else
+    fail deploy-script-missing
+  fi
+  if [[ -e $STATE/lock ]] && ! flock -n "$STATE/lock" true; then fail deploy-busy; fi
+  [[ ! -e $STATE/in-progress && ! -e $STATE/maintenance ]] || fail deploy-interrupted
+  deployed=$(tail -n 1 "$STATE/deployed" 2>/dev/null)
+  record deploy.last "$deployed"
+  api=$(running api | head -n 1)
+  [[ -n $deployed && -n $api && $deployed == "$(revision "$api")" ]] || fail deploy-record
+}
+
+main() {
+  local reference=${1-} changes failure tool
+  [[ -z $reference || -f $reference ]] || { echo "RESULT rejected"; exit 2; }
+  for tool in docker sqlite3 flock curl; do
+    command -v "$tool" >/dev/null || { echo "RESULT missing-$tool"; exit 1; }
+  done
+  check_images
+  check_secrets_stay_in_api
+  check_data
+  check_routes
+  check_compose
+  check_deploy_state
+  printf '%s' "$RECORD"
+  for failure in "${FAILURES[@]}"; do echo "FAIL $failure"; done
+  [[ ${#FAILURES[@]} == 0 ]] || { echo "RESULT failed"; exit 1; }
+  if [[ -n $reference ]]; then
+    changes=$(diff <(grep -v -e '^RESULT ' -e '^FAIL ' "$reference") <(printf '%s' "$RECORD") | grep '^[<>]')
+    if [[ -n $changes ]]; then
+      sed 's/^/CHANGED /' <<<"$changes"
+      echo "RESULT changed"
+      exit 5
+    fi
+  fi
+  echo "RESULT ok"
+}
+
+main "$@"
