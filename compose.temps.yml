@@ -29,6 +29,4 @@ services:
 
 volumes:
   data:
-    name: oct-temps-production-data
   backups:
-    name: oct-temps-production-backups

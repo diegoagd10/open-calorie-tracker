@@ -113,7 +113,17 @@ jobs:
           node-version: 26
       - run: deploy/test-production-gate
       - run: node --test scripts/test-temps-start.ts
-      - run: docker compose -f compose.temps.yml config --quiet
+      - name: Check Temps volume isolation and mounts
+        run: |
+          for project in oct-test-a oct-test-b; do
+            docker compose -p "$project" -f compose.temps.yml config --format json |
+              jq -e --arg project "$project" '
+                .volumes.data.name == ($project + "_data") and
+                .volumes.backups.name == ($project + "_backups") and
+                (.services.api.volumes | map([.source, .target]) | sort) ==
+                  [["backups", "/app/backups"], ["data", "/app/data"]] and
+                (.services.web.volumes // [] | length) == 0'
+          done
 
   docker:
     name: Docker build
