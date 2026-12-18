@@ -1,8 +1,10 @@
 # Deploying Open Calorie Tracker
 
 Production runs on **svc-master**, a UGREEN NAS running UGOS Pro, behind the NAS's Cloudflare
-tunnel. Automatic deployment from `main` requires passing CI and `DEPLOY_ON_MERGE=true`. Images are built on GitHub, never on
-the server.
+tunnel. The legacy deployer builds images on GitHub. Automatic legacy deployment from `main`
+requires passing CI, `DEPLOY_ON_MERGE=true`, and `DEPLOY_TARGET` unset or set to `legacy`.
+
+See [Move production to Temps](temps.md) for the separate cutover and rollback procedure.
 
 ## How a deploy runs
 
