@@ -30,7 +30,7 @@ export default defineConfig({
         'src/reset.ts',
         'src/config/**',
       ],
-      thresholds: { statements: 95 },
+      thresholds: { statements: 95, 'src/**/*.controller.ts': { functions: 100 } },
     },
   },
 })

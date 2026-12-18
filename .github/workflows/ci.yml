@@ -28,6 +28,7 @@ jobs:
       # Next.js generates the route types the web app's type check needs.
       - run: pnpm --filter web exec next typegen
       - run: pnpm check
+      - run: node --test scripts/api-lint.spec.ts
 
   schema:
     name: Database schema matches migrations
@@ -97,6 +98,7 @@ jobs:
           java-version: 25
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: node --test .claude/skills/verify-open-calorie-tracker/*.spec.ts
       - run: .claude/formal-verification/check-all.ts
 
   docker:

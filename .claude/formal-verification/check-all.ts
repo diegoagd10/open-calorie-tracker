@@ -31,6 +31,10 @@ const minutes = (milliseconds: number) => `${(milliseconds / 60_000).toFixed(1)}
 
 const started = Date.now()
 const checks = globSync(join(import.meta.dirname, '../skills/formal-verify-*/check.ts')).sort()
+for (const model of ['day-boundaries', 'log-once', 'login-lock', 'oauth']) {
+  if (!checks.some((check) => basename(dirname(check)) === 'formal-verify-' + model))
+    throw new Error('Missing formal verification for ' + model)
+}
 const results = checks.map((check) => {
   const name = basename(dirname(check))
   console.log(`\n=== ${name}`)
@@ -43,7 +47,7 @@ const failed = results.filter(({ passed }) => !passed)
 
 for (const { check, name } of failed) {
   console.log(
-    `\n${name}: when only its covered code failed, read the diff as its SKILL.md says, then run ${relative(process.cwd(), check)} --confirm`,
+    `\n${name}: if only covered code changed, review the diff against the model and replay before running ${relative(process.cwd(), check)} --confirm`,
   )
 }
 console.log(`\nAll checks took ${minutes(Date.now() - started)}.`)

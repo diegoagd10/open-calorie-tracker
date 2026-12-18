@@ -2,6 +2,7 @@ import type { NextConfig } from 'next'
 import { fileURLToPath } from 'node:url'
 
 const nextConfig: NextConfig = {
+  agentRules: false,
   // oxlint-disable-next-line local/no-comments
   // A self-contained server with only the files it needs, for the Docker image, which sets
   // NEXT_STANDALONE (`next start` refuses it). Traced from the workspace root, so packages/shared

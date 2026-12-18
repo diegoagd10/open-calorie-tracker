@@ -2,6 +2,7 @@
   "name": "open-calorie-tracker",
   "private": true,
   "scripts": {
+    "verify": "node .claude/skills/verify-open-calorie-tracker/verify.ts",
     "dev:web": "pnpm --filter web dev",
     "dev:api": "pnpm --filter api start:dev",
     "build": "pnpm -r build",

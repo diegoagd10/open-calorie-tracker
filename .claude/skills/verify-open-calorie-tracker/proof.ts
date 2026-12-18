@@ -134,8 +134,7 @@ const latestCaptures = (entries: Entry[]): Capture[] => [
 ]
 
 const provingEntries = (entries: Entry[], commit: string): Entry[] => {
-  const next =
-    'Commit every change, run up, then run the feature file of each feature you touched, with a screenshot and an api GET'
+  const next = 'Commit the changes and run pnpm verify for the affected features'
   const atCommit = entries.filter((entry) => entry.source.commit === commit)
   const kept = atCommit.filter((entry) => entry.source.clean)
   if (atCommit.length === 0) {

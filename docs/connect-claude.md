@@ -32,4 +32,4 @@ In `granular` mode you don't need to reconnect. Open **Settings → Connected ap
 
 In OCT, open **Settings → Connected apps** and disconnect Claude. Verify access has stopped, then remove the private test connector from Claude. If the host changed or the installation is stale, revoke the previous approval before adding the replacement.
 
-Use the [verification recipe](../.claude/skills/verify-open-calorie-tracker/features/claude.md) for the two-account test and cleanup. See [Claude’s connector instructions](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) for account permissions and menu changes.
+Run `pnpm verify claude` for the local diary check. For a hosted rehearsal, compare a converted owner and a new owner with distinct synthetic breakfasts. Check that a cancellation leaves no grant, a retry with the same request ID adds nothing, and revocation blocks both access and renewal. Remove test connections and return the host to `off`. See [Claude’s connector instructions](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) for account permissions and menu changes.
