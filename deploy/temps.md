@@ -18,7 +18,9 @@ branch update says nothing about application health.
 
 1. Run `deploy/test-production-gate` and `node --test scripts/test-temps-start.ts` with
    Node 26. Use a separate repository and Docker daemon for the live rehearsal.
-   The two named volumes are shared across projects on the same daemon.
+   Give each rehearsal its own Compose project. Keep all Temps storage checks enabled.
+   Compose scopes both named volumes to the project. A new project or environment
+   can select empty volumes. Keep the original project and environment across releases.
 2. Pre-create `temps-production` at an approved commit on `main` that contains this Compose file.
    Protect it against deletion, force pushes and writes outside the release workflow.
    Verify that the job's `GITHUB_TOKEN` can fast-forward it and that the Temps GitHub App
@@ -60,9 +62,12 @@ removes one trailing line ending. Keep the original issuer, audience and keys.
    database. Require `PRAGMA integrity_check` to return `ok` and `PRAGMA foreign_key_check` to
    return zero rows. Compare migration history and user and diary counts with the source.
    Keep a protected copy off the NAS.
-3. Verify the named volumes before starting the API. Install the verified copy as
-   `sqlite.db` in the empty `oct-temps-production-data` volume mounted at `/app/data`.
-   Mount `oct-temps-production-backups` at `/app/backups`. Use UID and GID 1000, mode 0700
+3. Read the effective Compose project name from Temps. Run
+   `docker compose -p <project> -f compose.temps.yml config --volumes` to check the
+   logical names. Inspect the Docker volumes and match their Compose project and
+   volume labels before importing data. If the names or labels differ, stop. Install the verified copy as
+   `sqlite.db` in the empty `<project>_data` volume mounted at `/app/data`.
+   Mount `<project>_backups` at `/app/backups`. Use UID and GID 1000, mode 0700
    for both directories and 0600 for the database. Keep both volumes private and persistent.
    The API verifies a snapshot before starting migrations. It keeps ten managed snapshots
    and replaces an identical latest copy on retry. These local copies do not replace off-site backups.
