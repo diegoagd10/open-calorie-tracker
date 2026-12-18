@@ -1,27 +1,20 @@
 import type { WeightEntry, WeightHistory } from '@open-calorie-tracker/shared'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { logInAgain, sendRequest } from '@/components/requests'
+import { logWeight } from '@/app/weight/actions'
+import { logInAgain } from '@/components/requests'
 import { useLogInWhenExpired } from '@/components/use-log-in-when-expired'
 import { requestJson } from '@/lib/request-json'
+import type { SaveResult } from '@/lib/save-action'
 
-type LogResult = { status: 'saved'; value: WeightEntry } | { status: 'unauthorized' | 'failed' }
-
-const postWeight = async (input: { weight: number; timeZone: string }): Promise<LogResult> => {
-  const { outcome, response } = await sendRequest('POST', '/api/weight-entries', input)
-  if (response === undefined)
-    return { status: outcome === 'unauthorized' ? 'unauthorized' : 'failed' }
-  return { status: 'saved', value: (await response.json()) as WeightEntry }
-}
-
-const FAILED: LogResult = { status: 'failed' }
+const FAILED: SaveResult<WeightEntry> = { status: 'failed' }
 
 export const useWeightHistory = () => {
   const query = useQuery({
     queryKey: ['weight-history'],
     queryFn: () => requestJson<WeightHistory>('/api/weight-history'),
   })
-  const mutation = useMutation({ mutationFn: postWeight })
+  const mutation = useMutation({ mutationFn: logWeight })
   const [confirmed, setConfirmed] = useState<WeightEntry>()
   const [saving, setSaving] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -66,6 +59,7 @@ export const useWeightHistory = () => {
     failed:
       (query.isError && !expired && confirmed === undefined) ||
       mutation.isError ||
+      outcome === 'invalid' ||
       outcome === 'failed',
     saving,
     refreshing,

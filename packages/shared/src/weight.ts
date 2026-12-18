@@ -23,6 +23,8 @@ export const weightGoalUpdateSchema = z
 
 export type WeightGoalUpdate = z.infer<typeof weightGoalUpdateSchema>
 
+export const weightLogSchema = z.strictObject({ weight: weightSchema, timeZone: z.string().min(1) })
+
 export type WeightGoal = { startWeight: number; goalWeight: number; startDate: string }
 
 export type WeightEntry = { date: string; weight: number }
