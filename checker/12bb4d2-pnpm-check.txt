@@ -1,0 +1,7 @@
+$ git log --oneline -1
+12bb4d2 Write food and water entries through Server Actions only
+$ pnpm check
+$ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+check-web-requests: ok (68 browser modules, 24 base findings, 13 head findings, base 9c7dd98a607e).
+pass: All 485 files are correctly formatted (85ms, 24 threads)
+pass: Found no warnings, lint errors, or type errors in 406 files (749ms, 24 threads)

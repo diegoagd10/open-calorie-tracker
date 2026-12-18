@@ -1,0 +1,5 @@
+2026-12-18T23:37:13.0177846Z $ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+2026-12-18T23:37:15.8498497Z apps/web/src/components/water/delete-water-dialog.tsx:74:44 unmanaged-http Raw HTTP request in event handler DeleteWaterDialog > onClick: apps/web/src/components/water/delete-water-dialog.tsx#DeleteWaterDialog > onClick -> apps/web/src/components/water/water-requests.ts#deleteWater -> fetch. Browser code must not send its own HTTP requests. Read with useQuery and requestJson from @/lib/request-json, and write through a Server Action called from a user event or useMutation.
+2026-12-18T23:37:15.8499689Z check-web-requests: 1 new unmanaged web requests (68 browser modules, 24 base findings, 14 head findings, base 9c7dd98a607e).
+2026-12-18T23:37:15.9081523Z [ELIFECYCLE] Command failed with exit code 1.
+2026-12-18T23:37:15.9105982Z ##[error]Process completed with exit code 1.
