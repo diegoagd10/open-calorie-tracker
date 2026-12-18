@@ -1,37 +1,23 @@
-import { readFileSync } from 'node:fs'
-import { basename, extname, join } from 'node:path'
+import { basename, extname } from 'node:path'
 import { type ESTree, definePlugin, defineRule } from 'vite-plus/lint/plugins'
 
 type AvoidedTerm = { term: string; phrase: string; words: string[] }
 
-const CONTEXT_DEPENDENT = new Set(['unit', 'amount', 'attempt'])
-
 const SPEC_FILE = /(?:\.spec|-spec)\.tsx?$/
 
-const parseGlossary = (): AvoidedTerm[] => {
-  const markdown = readFileSync(join(import.meta.dirname, '../GLOSSARY.md'), 'utf8')
-  const entries: AvoidedTerm[] = []
-  let currentTerm: string | undefined
-  for (const line of markdown.split(/\r?\n/)) {
-    const termMatch = /^\*\*([^*]+)\*\*:\s*$/.exec(line)
-    if (termMatch !== null) {
-      currentTerm = termMatch[1]
-      continue
-    }
-    const avoidMatch = /^_Avoid_:\s*(.+)$/.exec(line)
-    if (avoidMatch === null || currentTerm === undefined) continue
-    for (const raw of (avoidMatch[1] ?? '').split(',')) {
-      const phrase = raw.trim().toLowerCase()
-      const words = phrase.split(/\s+/).filter(Boolean)
-      if (words.length === 0) continue
-      if (words.length === 1 && CONTEXT_DEPENDENT.has(words[0] ?? '')) continue
-      entries.push({ term: currentTerm, phrase, words })
-    }
-  }
-  return entries
-}
+const terms = {
+  'Food entry': ['meal', 'log item'],
+  'Serving size': ['portion'],
+  Quantity: ['servings', 'portions'],
+  Nutrient: ['macro'],
+  'Per-serving value': ['per unit'],
+  'Entry total': ['total calories'],
+  'Request id': ['idempotency key'],
+} satisfies Record<string, string[]>
 
-const AVOIDED = parseGlossary()
+const AVOIDED: AvoidedTerm[] = Object.entries(terms).flatMap(([term, phrases]) =>
+  phrases.map((phrase) => ({ term, phrase, words: phrase.split(' ') })),
+)
 
 const identifierWords = (name: string): string[] =>
   name
@@ -113,7 +99,7 @@ const noAvoidedTerms = defineRule({
   meta: {
     type: 'problem',
     messages: {
-      avoided: 'Avoid "{{phrase}}" — use "{{term}}" (from GLOSSARY.md).',
+      avoided: 'Avoid "{{phrase}}" — use "{{term}}".',
     },
   },
   create(context) {
