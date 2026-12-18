@@ -5,7 +5,7 @@ description: Verify OCT features, drive custom behavior, recover a run, check fo
 
 # Verify a change
 
-From the root after `pnpm install`, use `pnpm verify --help` for the current feature list. Run a focused check such as `pnpm verify daily-log-water` during development. Bare `pnpm verify` runs all local scenarios. Each uses a disposable seed, Chromium in America/New_York and real API reads. [Features](features.ts) defines the assertions.
+From the root after `pnpm install`, use `pnpm verify --help` for the current feature list. Run a focused check such as `pnpm verify daily-log-water` during development. Bare `pnpm verify` runs all local scenarios. Each uses a disposable seed, Chromium in America/New_York and real API reads. `.claude/skills/verify-open-calorie-tracker/features.ts` defines the assertions.
 
 - Run [formal checks](../../formal-verification/README.md) independently with `.claude/formal-verification/check-all.ts`. They exercise bounded failure cases. A pass still requires reviewing the assumptions.
 - Dependency, Dockerfile or Compose changes require every scenario on Docker. The planner checks committed changes against origin/main. Force `--docker` for uncommitted changes. Use the verifier's isolated overlay. Plain Compose targets production.
