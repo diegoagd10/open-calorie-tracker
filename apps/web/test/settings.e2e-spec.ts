@@ -11,7 +11,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { Database } from '../../api/src/db/database'
 import { alertIn, box, descriptionOf, eventually, sameRow, textOf } from './browser'
 import { homePage, openHome, seedDailyGoals } from './daily-log'
-import { type Fault, clearFault, injectFault, receivedRequests } from './fault-proxy'
+import {
+  type Fault,
+  clearFault,
+  injectFault,
+  receivedBodies,
+  receivedRequests,
+} from './fault-proxy'
 import { INVALID_TOKENS, SEEDED, SEED_USER, signAccessToken } from './fixtures'
 import { header } from './header'
 import { dateIn, saveWeightGoal, weightGoal } from './weight'
@@ -328,16 +334,10 @@ describe('Settings page (e2e)', () => {
   })
 
   describe('daily goals', () => {
-    let goalsRequests: string[]
+    const goalWrites = () => receivedBodies(PROXY_URL, username, 'PATCH /v1/settings/daily-goals')
 
-    beforeEach(() => {
-      goalsRequests = []
-      page.on('request', (request) => {
-        if (request.url() === DAILY_GOALS_URL) {
-          goalsRequests.push(`${request.method()} ${request.postData() ?? ''}`.trim())
-        }
-      })
-    })
+    const savedGoals = async () =>
+      (await (await sendToRoute(DAILY_GOALS_URL, 'GET', token)).json()) as unknown
 
     const openGoals = async () => {
       await openSettings()
@@ -368,16 +368,15 @@ describe('Settings page (e2e)', () => {
       await expect.poll(() => settings.goalsSaved().isVisible(), eventually).toBe(true)
     }
 
-    const holdSaving = async () => {
-      let release = () => {}
-      const released = new Promise<void>((resolve) => {
-        release = resolve
+    const holdSaving = () => injectFault(PROXY_URL, { delayMs: 2_000 }, username)
+
+    const loginPosts = () => {
+      const posts: string[] = []
+      page.on('request', (request) => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === '/login')
+          posts.push(request.url())
       })
-      await page.route(DAILY_GOALS_URL, async (route) => {
-        if (route.request().method() === 'PATCH') await released
-        await route.continue()
-      })
-      return release
+      return posts
     }
 
     describe('seeing the goals', () => {
@@ -508,7 +507,20 @@ describe('Settings page (e2e)', () => {
         expect(await descriptionOf(field)).toContain(GOAL_ERROR)
         expect(await settings.save().isDisabled()).toBe(true)
         await field.press('Enter')
-        expect(goalsRequests).toEqual(['GET'])
+        expect(await goalWrites()).toEqual([])
+      })
+
+      it('sends no goals to the API while they load and change', async () => {
+        await openGoals()
+        await settings.goal('Calories').fill('2000')
+        await settings.goal('Protein').fill('0')
+        await settings.goal('Water').fill('80')
+        await page.waitForLoadState('networkidle')
+
+        expect(await goalWrites()).toEqual([])
+        expect(await receivedRequests(PROXY_URL, username)).toContain(
+          'GET /v1/settings/daily-goals',
+        )
       })
 
       it('keeps other edits while the user corrects a fractional goal', async () => {
@@ -526,7 +538,7 @@ describe('Settings page (e2e)', () => {
         await field.fill(String(MAX_DAILY_GOAL))
         await clickSave()
 
-        expect(goalsRequests).toEqual(['GET', `PATCH {"calories":${MAX_DAILY_GOAL},"water":80}`])
+        expect(await goalWrites()).toEqual([{ calories: MAX_DAILY_GOAL, water: 80 }])
       })
 
       it.each(['', '0', '000'])(
@@ -551,7 +563,7 @@ describe('Settings page (e2e)', () => {
 
         await clickSave()
 
-        expect(goalsRequests).toContain('PATCH {"fat":60}')
+        expect(await goalWrites()).toEqual([{ fat: 60 }])
         expect(await settings.goal('Fat').inputValue()).toBe('60')
       })
     })
@@ -564,7 +576,7 @@ describe('Settings page (e2e)', () => {
 
         await clickSave()
 
-        expect(goalsRequests).toEqual(['GET', 'PATCH {"calories":2000,"water":80}'])
+        expect(await goalWrites()).toEqual([{ calories: 2000, water: 80 }])
         const saved = await box(settings.goalsSaved())
         expect(saved.x + saved.width).toBeLessThanOrEqual((await box(settings.save())).x)
         expect(await sameRow(settings.goalsSaved(), settings.save())).toBe(true)
@@ -596,7 +608,7 @@ describe('Settings page (e2e)', () => {
       it('disables the form and shows Saving… while the goals are saved', async () => {
         await openGoals()
         await settings.goal('Calories').fill('2000')
-        const release = await holdSaving()
+        await holdSaving()
 
         await settings.save().click()
 
@@ -605,11 +617,35 @@ describe('Settings page (e2e)', () => {
         for (const field of await settings.goalFields().all()) {
           expect(await field.isDisabled()).toBe(true)
         }
-        release()
         await expect.poll(() => settings.goalsSaved().isVisible(), eventually).toBe(true)
       })
 
-      it.each(API_FAILURES)(
+      it('saves once when Save is double-clicked', async () => {
+        await openGoals()
+        await settings.goal('Calories').fill('2000')
+        await holdSaving()
+
+        await settings.save().dblclick()
+
+        await expect.poll(() => settings.goalsSaved().isVisible(), eventually).toBe(true)
+        expect(await goalWrites()).toEqual([{ calories: 2000 }])
+      })
+
+      it('saves once when Enter and a click submit in the same moment', async () => {
+        await openGoals()
+        await settings.goal('Calories').fill('2000')
+        await holdSaving()
+
+        await settings.goals().evaluate((form: HTMLFormElement) => {
+          form.requestSubmit()
+          form.requestSubmit()
+        })
+
+        await expect.poll(() => settings.goalsSaved().isVisible(), eventually).toBe(true)
+        expect(await goalWrites()).toEqual([{ calories: 2000 }])
+      })
+
+      it.each([...API_FAILURES, ['rejects the goals', { status: 400 }] as [string, Fault]])(
         'shows the generic error and keeps what was typed when the API %s',
         async (_case, fault) => {
           await openGoals()
@@ -625,7 +661,22 @@ describe('Settings page (e2e)', () => {
         },
       )
 
-      it('goes to the login page when the session expired before saving', async () => {
+      it('goes to the login page without saving when the session ended before saving', async () => {
+        const posts = loginPosts()
+        await openGoals()
+        await settings.goal('Calories').fill('2000')
+        await context.clearCookies({ name: 'access_token' })
+
+        await settings.save().click()
+
+        await page.waitForURL(`${WEB_URL}/login`)
+        expect(posts).toEqual([])
+        expect(await goalWrites()).toEqual([])
+        expect(await savedGoals()).toEqual(DEFAULT_DAILY_GOALS)
+      })
+
+      it('goes to the login page without saving when the session expired before saving', async () => {
+        const posts = loginPosts()
         await openGoals()
         await settings.goal('Calories').fill('2000')
         await setSessionCookie(context, await expiredToken())
@@ -633,6 +684,60 @@ describe('Settings page (e2e)', () => {
         await settings.save().click()
 
         await page.waitForURL(`${WEB_URL}/login`)
+        expect(posts).toEqual([])
+        expect(await savedGoals()).toEqual(DEFAULT_DAILY_GOALS)
+      })
+
+      it('keeps the form disabled and shows Saving… while the login page opens', async () => {
+        await openGoals()
+        await settings.goal('Calories').fill('2000')
+        await context.clearCookies({ name: 'access_token' })
+        await page.route(`${WEB_URL}/login`, async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, 500))
+          await route.continue()
+        })
+        await page.evaluate(() =>
+          window.addEventListener('pagehide', () => {
+            const form = document.querySelector('form[aria-label="Daily goals"]')
+            const fields = form?.querySelectorAll('input') ?? []
+            sessionStorage.setItem(
+              'form-at-exit',
+              JSON.stringify({
+                button: form?.querySelector('button')?.textContent,
+                disabled: [...fields].every((field) => field.disabled),
+              }),
+            )
+          }),
+        )
+
+        await settings.save().click()
+
+        await page.waitForURL(`${WEB_URL}/login`)
+        expect(await page.evaluate(() => sessionStorage.getItem('form-at-exit'))).toBe(
+          JSON.stringify({ button: 'Saving…', disabled: true }),
+        )
+      })
+
+      it('rejects goals the form would block without calling the API', async () => {
+        await openGoals()
+        await settings.goal('Calories').fill('2000')
+        await page.route(SETTINGS_URL, (route) =>
+          route.request().method() === 'POST'
+            ? route.continue({ postData: JSON.stringify([{ calories: 0 }]) })
+            : route.continue(),
+        )
+
+        const action = page.waitForResponse(
+          (response) => response.url() === SETTINGS_URL && response.request().method() === 'POST',
+        )
+
+        await settings.save().click()
+
+        expect(await (await action).text()).toContain('{"status":"invalid"}')
+        await showsGenericErrorAboveFields()
+        expect(await settings.goal('Calories').inputValue()).toBe('2000')
+        expect(await goalWrites()).toEqual([])
+        expect(await savedGoals()).toEqual(DEFAULT_DAILY_GOALS)
       })
 
       it('hides the confirmation once a goal changes again', async () => {
@@ -647,19 +752,10 @@ describe('Settings page (e2e)', () => {
     })
 
     describe('the /api/daily-goals route', () => {
-      const send = (method: string, body?: object, cookie: string | null = token) => {
-        const headers: Record<string, string> = {}
-        const init: RequestInit = { method, headers, redirect: 'manual' }
-        if (cookie !== null) headers['Cookie'] = `access_token=${cookie}`
-        if (body !== undefined) {
-          headers['Content-Type'] = 'application/json'
-          init.body = JSON.stringify(body)
-        }
-        return fetch(DAILY_GOALS_URL, init)
-      }
+      const send = (cookie: string | null = token) => sendToRoute(DAILY_GOALS_URL, 'GET', cookie)
 
       it('forwards GET to the API with the session token', async () => {
-        const response = await send('GET')
+        const response = await send()
 
         expect(response.status).toBe(200)
         expect(await response.json()).toEqual(DEFAULT_DAILY_GOALS)
@@ -668,30 +764,10 @@ describe('Settings page (e2e)', () => {
         )
       })
 
-      it('forwards PATCH to the API with the session token', async () => {
-        const response = await send('PATCH', { calories: 2000 })
+      it('answers 401 without a session cookie or with an expired one', async () => {
+        const statuses = [(await send(null)).status, (await send(await expiredToken())).status]
 
-        expect(response.status).toBe(200)
-        expect(await response.json()).toEqual({ ...DEFAULT_DAILY_GOALS, calories: 2000 })
-        expect(await receivedRequests(PROXY_URL, username)).toContain(
-          'PATCH /v1/settings/daily-goals',
-        )
-      })
-
-      it('answers 401 without a session cookie and changes nothing', async () => {
-        const response = await send('PATCH', { calories: 2000 }, null)
-
-        expect(response.status).toBe(401)
-        expect(await (await send('GET')).json()).toEqual(DEFAULT_DAILY_GOALS)
-      })
-
-      it('forwards 400 and 401 as they are', async () => {
-        const statuses = [
-          (await send('PATCH', { calories: 0 })).status,
-          (await send('PATCH', { calories: 2000 }, await expiredToken())).status,
-        ]
-
-        expect(statuses).toEqual([400, 401])
+        expect(statuses).toEqual([401, 401])
       })
 
       it.each([
@@ -700,12 +776,7 @@ describe('Settings page (e2e)', () => {
       ])('answers 502 when the API %s', async (_case, fault) => {
         await injectFault(PROXY_URL, fault, username)
 
-        const statuses = [
-          (await send('GET')).status,
-          (await send('PATCH', { calories: 2000 })).status,
-        ]
-
-        expect(statuses).toEqual([502, 502])
+        expect((await send()).status).toBe(502)
       })
     })
   })

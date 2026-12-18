@@ -30,11 +30,11 @@ const usernameIn = (body: Buffer): string | undefined => {
 export const startFaultProxy = async (port: number, targetUrl: string): Promise<Server> => {
   const target = new URL(targetUrl)
   const faults = new Map<string | typeof EVERYONE, Failure>()
-  const requests = new Map<string, string[]>()
+  const requests = new Map<string, { request: string; body: string }[]>()
   const tokenOwners = new Map<string, string>()
 
   const handleControl = async (req: IncomingMessage, res: ServerResponse) => {
-    const match = /^\/__(faults|requests)(?:\/(.+))?$/.exec(req.url ?? '')
+    const match = /^\/__(faults|requests|bodies)(?:\/(.+))?$/.exec(req.url ?? '')
     if (match === null) return false
     const [, kind, encodedUser] = match
     const user = encodedUser === undefined ? EVERYONE : decodeURIComponent(encodedUser)
@@ -50,8 +50,9 @@ export const startFaultProxy = async (port: number, targetUrl: string): Promise<
         return true
       }
       if (req.method === 'DELETE') requests.delete(user)
+      const received = requests.get(user) ?? []
       res.writeHead(200, { 'Content-Type': 'application/json' })
-      res.end(JSON.stringify(requests.get(user) ?? []))
+      res.end(JSON.stringify(kind === 'bodies' ? received : received.map(({ request }) => request)))
     }
     return true
   }
@@ -68,7 +69,10 @@ export const startFaultProxy = async (port: number, targetUrl: string): Promise<
     const body = await readBody(req)
     const user = ownerOf(req, body)
     if (user !== undefined)
-      requests.set(user, [...(requests.get(user) ?? []), `${req.method} ${req.url}`])
+      requests.set(user, [
+        ...(requests.get(user) ?? []),
+        { request: `${req.method} ${req.url}`, body: body.toString() },
+      ])
     const failure = (user === undefined ? undefined : faults.get(user)) ?? faults.get(EVERYONE)
     const scope = req.url === '/v1/session' ? 'session' : 'resource'
     const fault = failure?.scope === scope ? failure.fault : undefined
@@ -119,7 +123,7 @@ export const startFaultProxy = async (port: number, targetUrl: string): Promise<
   return server
 }
 
-const controlUrl = (proxyUrl: string, kind: 'faults' | 'requests', user?: string) =>
+const controlUrl = (proxyUrl: string, kind: 'faults' | 'requests' | 'bodies', user?: string) =>
   `${proxyUrl}/__${kind}${user === undefined ? '' : `/${encodeURIComponent(user)}`}`
 
 export const injectFault = (
@@ -138,6 +142,16 @@ export const clearFault = (proxyUrl: string, user?: string) =>
 
 export const receivedRequests = async (proxyUrl: string, user: string) =>
   (await (await fetch(controlUrl(proxyUrl, 'requests', user))).json()) as string[]
+
+export const receivedBodies = async (proxyUrl: string, user: string, request: string) =>
+  (
+    (await (await fetch(controlUrl(proxyUrl, 'bodies', user))).json()) as {
+      request: string
+      body: string
+    }[]
+  )
+    .filter((received) => received.request === request)
+    .map(({ body }) => JSON.parse(body) as unknown)
 
 export const clearReceivedRequests = (proxyUrl: string, user: string) =>
   fetch(controlUrl(proxyUrl, 'requests', user), { method: 'DELETE' })
