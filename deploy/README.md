@@ -1,8 +1,10 @@
 # Deploying Open Calorie Tracker
 
 Production runs on **svc-master**, a UGREEN NAS running UGOS Pro, behind the NAS's Cloudflare
-tunnel. Automatic deployment from `main` requires passing CI and `DEPLOY_ON_MERGE=true`. Images are built on GitHub, never on
-the server.
+tunnel. The legacy deployer builds images on GitHub. Automatic legacy deployment from `main`
+requires passing CI, `DEPLOY_ON_MERGE=true`, and `DEPLOY_TARGET` unset or set to `legacy`.
+
+See [Move production to Temps](temps.md) for the separate cutover and rollback procedure.
 
 ## How a deploy runs
 
@@ -148,6 +150,55 @@ SSH_ORIGINAL_COMMAND=check CALORIE_STACK=/volume1/docker/calorie CALORIE_STATE=/
 
 UGOS sets `SSH_ORIGINAL_COMMAND` to the whole command of every SSH session. The script reads that
 variable before its arguments, so pass the request there. An argument alone gets `RESULT rejected`.
+
+## Freeze a reference before changing the deployer
+
+Before another tool takes over deployment, record what runs now and repeat the record on the day of
+the change. [`calorie-baseline`](calorie-baseline) only reads: it changes no container, file or
+database, and prints no secret value. Install it next to the deploy script. The deploy key cannot
+run it, because the gate only starts `calorie-deploy`.
+
+```bash
+ssh svc-master 'cat > ~/bin/calorie-baseline && chmod 755 ~/bin/calorie-baseline' < deploy/calorie-baseline
+ssh svc-master 'umask 077; CALORIE_STATE=/volume1/docker/calorie/deploy ~/bin/calorie-baseline > ~/calorie-reference'
+ssh svc-master 'CALORIE_STATE=/volume1/docker/calorie/deploy ~/bin/calorie-baseline ~/calorie-reference'
+```
+
+The first command freezes the reference and the second repeats every check against it. Keep a copy
+of `~/calorie-reference` with the private migration evidence. The record holds the revision, image ID and
+registry digest of both images, the environment variable names of each container, the data folder
+with its owner and mode, the schema and migration fingerprint (the same one `calorie-deploy`
+journals), the number of migrations, the MCP mode and origin, the Compose file hashes, the
+installed deploy script's hash and the last deployed revision.
+
+It fails, naming each broken contract, unless:
+
+- exactly one `api` and one `web` container run, with the same 40-character revision and a
+  registry digest each,
+- the web container has none of the API's secrets and reaches the API at `http://api:3001`,
+- only the API mounts the data folder, which has mode 700, and `DATABASE_URL` is
+  `file:/app/data/sqlite.db`,
+- `PRAGMA integrity_check` returns `ok` and `PRAGMA foreign_key_check` returns no rows,
+- `/v1/health` and `/login` answer 200, and an anonymous `POST /mcp` gets 401 with the
+  challenge for `OCT_PUBLIC_API_ORIGIN` (or 404 with OAuth `off`),
+- `.env` has mode 600, no deploy holds the lock, no journal or maintenance hold exists, and the
+  last line of `deployed` is the running revision.
+
+| Exit | Result                                                                 |
+| ---- | ---------------------------------------------------------------------- |
+| 0    | `RESULT ok`: every check passed and nothing differs from the reference |
+| 1    | `RESULT failed`: each `FAIL` line names a broken contract              |
+| 2    | `RESULT rejected`: the reference file does not exist                   |
+| 5    | `RESULT changed`: each `CHANGED` line is a field that differs          |
+
+The record does not replace these private copies, taken by the operator on the NAS: both images
+saved by ID (`docker save`), the output of `docker compose config` (it contains secrets, so
+encrypt it), the MCP gate's configuration and the deploy state folder. On GitHub, note
+`gh variable get DEPLOY_ON_MERGE`, the Deploy runs that are queued or in progress and the names
+in `gh secret list --env production`.
+
+`deploy/test-calorie-baseline` runs every check against a synthetic database, with local
+functions in place of Docker and HTTP. CI runs it with the `calorie-deploy` drill.
 
 ## Rehearse recovery before changing the schema
 

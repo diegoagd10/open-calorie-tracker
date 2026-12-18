@@ -23,7 +23,8 @@ COPY --from=build --chown=node:node /deploy/api/package.json ./
 COPY --from=build --chown=node:node /repo/apps/api/dist ./dist
 # Migrations run on startup, from ../../drizzle relative to dist/db.
 COPY --from=build --chown=node:node /repo/apps/api/drizzle ./drizzle
-RUN mkdir /app/data && chown node:node /app/data
+COPY scripts/temps-start.ts ./temps-start.ts
+RUN install -d -m 0700 -o node -g node /app/data /app/backups
 USER node
 VOLUME ["/app/data"]
 EXPOSE 3001

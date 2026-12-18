@@ -1,0 +1,34 @@
+services:
+  api:
+    build:
+      context: .
+      target: api
+    command: [node, temps-start.ts]
+    stop_grace_period: 30s
+    healthcheck:
+      start_period: 300s
+    restart: unless-stopped
+    volumes:
+      - data:/app/data
+      - backups:/app/backups
+    ports:
+      - '127.0.0.1::3001'
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:3001
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1::3000'
+
+volumes:
+  data:
+    name: oct-temps-production-data
+  backups:
+    name: oct-temps-production-backups

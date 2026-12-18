@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+target=${DEPLOY_TARGET:-legacy}
+if [[ ${GITHUB_EVENT_NAME:-} == workflow_dispatch && $target != legacy ]]; then
+  echo "::error::Manual Deploy actions require the legacy target"
+  exit 1
+fi
+case $target in
+  legacy) ;;
+  paused) exit 0 ;;
+  temps)
+    if [[ ${DEPLOY_ON_MERGE:-} != false ]]; then
+      echo "::error::Set DEPLOY_ON_MERGE=false before selecting Temps"
+      exit 1
+    fi
+    ;;
+  *)
+    echo "::error::DEPLOY_TARGET must be legacy, paused or temps"
+    exit 1
+    ;;
+esac
+
+[[ ${GITHUB_REF:-} == refs/heads/main ]] || exit 0
+
+case ${GITHUB_EVENT_NAME:-} in
+  workflow_dispatch)
+    [[ $1 == plan ]] || exit 0
+    case ${ACTION:-} in
+      check) echo 'request=check' >> "$GITHUB_OUTPUT"; exit 0 ;;
+      deploy) ;;
+      *) exit 1 ;;
+    esac
+    ;;
+  workflow_run)
+    [[ ${CI_CONCLUSION:-} == success && ${CI_EVENT:-} == push &&
+       ${CI_BRANCH:-} == main && ${CI_REPOSITORY:-} == "$GITHUB_REPOSITORY" ]] || exit 0
+    [[ $target == temps || ${DEPLOY_ON_MERGE:-} == true ]] || exit 0
+    ;;
+  *) exit 0 ;;
+esac
+
+if [[ ! ${SHA:-} =~ ^[0-9a-f]{40}$ ]]; then
+  echo "::error::Expected a full commit SHA"
+  exit 1
+fi
+repo="repos/$GITHUB_REPOSITORY"
+tip=$(gh api "$repo/commits/main" --jq .sha)
+if [[ $SHA != "$tip" ]]; then
+  echo "::notice::$SHA is no longer the tip of main, so it is not deployed"
+  exit 0
+fi
+
+case $1 in
+  plan)
+    passed=$(gh api "$repo/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$SHA" --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
+    if [[ ! $passed =~ ^[1-9][0-9]*$ ]]; then
+      echo "::error::CI has not passed on main for $SHA"
+      exit 1
+    fi
+    if [[ $target == temps ]]; then
+      echo "temps_sha=$SHA" >> "$GITHUB_OUTPUT"
+    else
+      printf 'request=deploy %s\nsha=%s\n' "$SHA" "$SHA" >> "$GITHUB_OUTPUT"
+    fi
+    ;;
+  release)
+    [[ $target == temps ]] || exit 0
+    current=$(gh api "$repo/git/ref/heads/temps-production" --jq .object.sha) || {
+      echo "::error::Cannot read temps-production. Create and protect it before activation."
+      exit 1
+    }
+    [[ $current =~ ^[0-9a-f]{40}$ ]] || exit 1
+    if [[ $current == "$SHA" ]]; then
+      echo "::notice::Temps release branch already at $SHA"
+      exit 0
+    fi
+    released=$(gh api --method PATCH "$repo/git/refs/heads/temps-production" \
+      -f sha="$SHA" -F force=false --jq .object.sha)
+    [[ $released == "$SHA" ]]
+    echo "Temps release branch at $released" >> "$GITHUB_STEP_SUMMARY"
+    ;;
+  *) exit 1 ;;
+esac
