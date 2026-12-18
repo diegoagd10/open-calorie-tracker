@@ -11,8 +11,16 @@ export function view(aria: string[]) {
       if (line.indexOf('-') <= node.indexOf('-')) break
       children.push(line.trim())
     }
-    for (const child of expected)
+    for (const child of expected) {
       assert.ok(children.includes('- ' + child), parent + ' needs ' + child)
+      const control = /^(button|textbox) "[^"]+"/.exec(child)?.[0]
+      if (control)
+        assert.equal(
+          children.filter((line) => line.startsWith('- ' + control)).length,
+          1,
+          'ambiguous ' + control,
+        )
+    }
   }
   const exact = (text: string) =>
     assert.ok(
@@ -42,11 +50,19 @@ export function view(aria: string[]) {
       ),
     day(date: string, week: 'Last' | 'This' | 'Next') {
       exact('contentinfo: Food Log date ' + date + ' · Time zone America/New_York')
-      const labels = aria.filter((line) =>
-        /^\s*- paragraph: .* · (Last|This|Next) week$/.test(line),
+      const selected = Temporal.PlainDate.from(date)
+      const monday = selected.subtract({ days: selected.dayOfWeek - 1 })
+      const short = (day: Temporal.PlainDate) =>
+        day.toLocaleString('en-US', { month: 'short', day: 'numeric' })
+      exact(
+        'paragraph: ' +
+          short(monday) +
+          ' – ' +
+          short(monday.add({ days: 6 })) +
+          ' · ' +
+          week +
+          ' week',
       )
-      assert.equal(labels.length, 1, 'week label')
-      assert.ok(labels[0]?.endsWith(' · ' + week + ' week'), week + ' week')
     },
     passwordChanged: () => exact('status: Password changed.'),
     weightSaved: () => within('form "Weight goal"', 'paragraph: Weight goal saved.'),

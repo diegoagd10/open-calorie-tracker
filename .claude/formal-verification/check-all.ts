@@ -11,6 +11,8 @@ const missingTool = () => {
   if (spawnSync('pnpm', ['--version']).error !== undefined) {
     return 'pnpm is not on PATH. Run mise install, or npm install -g corepack@0.36.0 && corepack enable (see README.md)'
   }
+  if (!existsSync(join(repo, 'apps/web/node_modules/playwright')))
+    return 'Playwright is missing. Run pnpm install --frozen-lockfile at the repository root.'
   const requireFromWeb: (id: 'playwright') => typeof Playwright = createRequire(
     join(repo, 'apps/web/package.json'),
   )

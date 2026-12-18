@@ -6,22 +6,32 @@ const options: ts.CompilerOptions = {
   target: ts.ScriptTarget.ESNext,
   module: ts.ModuleKind.NodeNext,
   types: [],
-  lib: ['lib.es5.d.ts'],
+  lib: [
+    'lib.es5.d.ts',
+    'lib.es2015.promise.d.ts',
+    'lib.es2015.core.d.ts',
+    'lib.es2021.promise.d.ts',
+    'lib.es2020.promise.d.ts',
+  ],
   experimentalDecorators: true,
 }
+let cached: ts.Program | undefined
 function sourceProgram(file: string) {
+  if (cached?.getSourceFile(file)?.text === ts.sys.readFile(file) && cached) return cached
+  const root = file.slice(0, file.lastIndexOf('/apps/api/src/') + '/apps/api/src/'.length)
   const host = ts.createCompilerHost(options)
   const read = host.getSourceFile.bind(host)
   host.getSourceFile = (path, ...args) => {
     if (
       path.includes('/node_modules/') &&
       !path.includes('/@nestjs/common/') &&
-      !path.endsWith('/lib.es5.d.ts')
+      !path.includes('/typescript/lib/lib.')
     )
       return undefined
     return read(path, ...args)
   }
-  return ts.createProgram([file], options, host)
+  cached = ts.createProgram(ts.sys.readDirectory(root, ['.ts']), options, host)
+  return cached
 }
 
 const messages = {
@@ -84,24 +94,51 @@ const boundary = defineRule({
         }
         const decorators = (node: ts.HasDecorators) =>
           (ts.getDecorators(node) ?? []).flatMap((d) => {
-            const call = d.expression
+            const call = resolveValue(d.expression)
             if (!ts.isCallExpression(call)) return []
             const name = nest(symbol(resolveValue(call.expression)))
             return name ? [{ name, call }] : []
           })
+        const pipeFile =
+          file.slice(0, file.lastIndexOf('/apps/api/src/')) +
+          '/apps/api/src/common/zod-validation.pipe.ts'
+        const realPipe = (s: ts.Symbol | undefined) =>
+          s?.name === 'ZodValidationPipe' && origin(s) === pipeFile
+        function inheritsPipe(type: ts.Type, seen = new Set<ts.Type>()): boolean {
+          if (seen.has(type)) return false
+          seen.add(type)
+          if (realPipe(type.getSymbol())) return true
+          if (type.getSymbol()?.members?.has(ts.escapeLeadingUnderscores('transform'))) return false
+          return type.getBaseTypes()?.some((base) => inheritsPipe(base, seen)) ?? false
+        }
         const valid = (arg: ts.Expression, param: boolean) => {
           const value = resolveValue(arg)
           const ctor = ts.isNewExpression(value)
             ? symbol(resolveValue(value.expression))
             : symbol(value)
           if (param && /^Parse\w+Pipe$/.test(nest(ctor) ?? '')) return true
-          return (
-            ts.isNewExpression(value) &&
-            ctor?.name === 'ZodValidationPipe' &&
-            origin(ctor) === resolve('apps/api/src/common/zod-validation.pipe.ts') &&
-            Boolean(value.arguments?.length)
+          if (realPipe(ctor)) {
+            const schema = ts.isNewExpression(value) ? value.arguments?.[0] : undefined
+            return Boolean(
+              schema &&
+              !(
+                checker.getTypeAtLocation(schema).flags &
+                (ts.TypeFlags.Never | ts.TypeFlags.Undefined | ts.TypeFlags.Null)
+              ),
+            )
+          }
+          if (ts.isCallExpression(value) || ts.isNewExpression(value))
+            return inheritsPipe(checker.getTypeAtLocation(value))
+          return Boolean(
+            ctor &&
+            ctor.flags & ts.SymbolFlags.Class &&
+            inheritsPipe(checker.getDeclaredTypeOfSymbol(ctor)),
           )
         }
+        const hasPipe = (node: ts.HasDecorators, param: boolean) =>
+          decorators(node).some(
+            (d) => d.name === 'UsePipes' && d.call.arguments.some((arg) => valid(arg, param)),
+          )
         function isError(type: ts.Type, seen = new Set<ts.Type>()): boolean {
           if (seen.has(type)) return false
           seen.add(type)
@@ -114,6 +151,33 @@ const boundary = defineRule({
             return true
           if (nest(candidate)?.endsWith('Exception')) return true
           return type.getBaseTypes()?.some((base) => isError(base, seen)) ?? false
+        }
+        const inspected = new Set<ts.Node>()
+        function localHelper(call: ts.CallExpression) {
+          const fn = resolveValue(call.expression)
+          const declaration =
+            ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)
+              ? fn
+              : symbol(fn)?.valueDeclaration
+          if (!declaration || declaration.getSourceFile() !== source || inspected.has(declaration))
+            return
+          if (
+            ts.isFunctionDeclaration(declaration) ||
+            ts.isArrowFunction(declaration) ||
+            ts.isFunctionExpression(declaration)
+          ) {
+            inspected.add(declaration)
+            return declaration.body
+          }
+          return undefined
+        }
+        function memberName(node: ts.Node) {
+          if (ts.isPropertyAccessExpression(node)) return node.name.text
+          if (ts.isElementAccessExpression(node)) {
+            const name = checker.getTypeAtLocation(node.argumentExpression)
+            if (name.isStringLiteral()) return name.value
+          }
+          return undefined
         }
         function visit(
           node: ts.Node,
@@ -149,7 +213,7 @@ const boundary = defineRule({
             ts.forEachChild(node, (n) => visit(n, isController, isService, name))
             return
           }
-          if (ts.isMethodDeclaration(node)) {
+          if (ts.isMethodDeclaration(node) || ts.isPropertyDeclaration(node)) {
             const name = ts.isComputedPropertyName(node.name)
               ? node.name.expression.getText().replace(/['"]/g, '')
               : node.name.getText().replace(/['"]/g, '')
@@ -167,26 +231,50 @@ const boundary = defineRule({
           if (controller && ts.isParameter(node)) {
             for (const { name, call } of decorators(node)) {
               if (
-                ['Body', 'Query', 'Param', 'Headers'].includes(name) &&
-                !call.arguments.some((arg) => valid(arg, name === 'Param'))
+                ['Body', 'Query', 'Param', 'Headers', 'RawBody', 'HostParam'].includes(name) &&
+                !call.arguments.some((arg) => valid(arg, name === 'Param')) &&
+                !(
+                  ts.isMethodDeclaration(node.parent) &&
+                  (hasPipe(node.parent, name === 'Param') ||
+                    (ts.canHaveDecorators(node.parent.parent) &&
+                      hasPipe(node.parent.parent, name === 'Param')))
+                )
               )
                 report(call, 'pipe')
             }
           }
           if (
-            service &&
-            ts.isParameter(node) &&
-            ts.isConstructorDeclaration(node.parent) &&
-            node.type
+            (service || controller) &&
+            (ts.isNewExpression(node) ||
+              (ts.isParameter(node) && ts.isConstructorDeclaration(node.parent) && node.type))
           ) {
-            const dependency = checker.getTypeAtLocation(node.type).getSymbol()
+            const dependency = checker.getTypeAtLocation(node).getSymbol()
             if (
               dependency &&
-              /(Store|Repo|Repository|Mapper)$/.test(dependency.name) &&
+              /(Store|Repo|Repository|Mapper|Dao)$/.test(dependency.name) &&
               origin(dependency)?.includes('/apps/api/src/') &&
               dependency.name !== 'ConnectionStore'
             )
               report(node, 'layer')
+          }
+          if (
+            controller &&
+            (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+            ['body', 'query', 'params'].includes(memberName(node) ?? '')
+          ) {
+            const parameter = symbol(resolveValue(node.expression))?.valueDeclaration
+            if (
+              parameter &&
+              ts.isParameter(parameter) &&
+              decorators(parameter).some((d) => ['Req', 'Request'].includes(d.name)) &&
+              !(
+                owner === 'McpController' &&
+                method === 'handle' &&
+                ts.isCallExpression(node.parent) &&
+                memberName(node.parent.expression) === 'handleRequest'
+              )
+            )
+              report(node, 'pipe')
           }
           if (controller && ts.isCatchClause(node)) {
             const only = node.block.statements[0]
@@ -200,21 +288,43 @@ const boundary = defineRule({
               nest(symbol(only.expression.expression)) === 'ServiceUnavailableException'
             if (!health) report(node, 'catch')
           }
-          if (
-            controller &&
-            ts.isCallExpression(node) &&
-            ts.isPropertyAccessExpression(node.expression) &&
-            node.expression.name.text === 'catch'
-          )
-            report(node, 'catch')
-          if (service && ts.isThrowStatement(node)) {
-            const value = resolveValue(node.expression)
-            if (ts.isNewExpression(value)) {
-              const ctor = symbol(resolveValue(value.expression))
+          if ((controller || service) && ts.isCallExpression(node)) {
+            const issuerTransport =
+              owner === 'OAuthTokens' &&
+              file.endsWith('/apps/api/src/auth/oauth/tokens.ts') &&
+              symbol(node.expression)?.name === 'request'
+            const helper = issuerTransport ? undefined : localHelper(node)
+            if (helper) visit(helper, controller, service, owner, method)
+            const name = memberName(node.expression)
+            if (
+              controller &&
+              (name === 'catch' ||
+                (name === 'then' &&
+                  node.arguments[1] &&
+                  !['null', 'undefined'].includes(node.arguments[1].getText())) ||
+                (name === 'allSettled' &&
+                  ts.isPropertyAccessExpression(node.expression) &&
+                  symbol(node.expression.expression)?.name === 'Promise'))
+            )
+              report(node, 'catch')
+          }
+          if (service) {
+            const failure = ts.isThrowStatement(node)
+              ? node.expression
+              : ts.isCallExpression(node) && memberName(node.expression) === 'reject'
+                ? node.arguments[0]
+                : undefined
+            if (failure) {
+              const value = resolveValue(failure)
+              const type = checker.getTypeAtLocation(value)
+              const candidate = type.getSymbol()
+              const generic = (type.isIntersection() ? type.types : [type]).some(
+                (t) =>
+                  origin(t.getSymbol())?.includes('/typescript/lib/lib.') &&
+                  t.getSymbol()?.name.endsWith('Error'),
+              )
               if (
-                ctor &&
-                origin(ctor)?.endsWith('/lib.es5.d.ts') &&
-                ctor.name.endsWith('Error') &&
+                (generic || (ts.isNewExpression(value) && !nest(candidate) && isError(type))) &&
                 !(
                   owner === 'ServingSizesService' &&
                   method === 'findOrCreate' &&

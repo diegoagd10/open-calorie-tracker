@@ -1,1 +1,0 @@
-../../../.claude/skills/formal-verify-login-lock/SKILL.md

@@ -11,7 +11,7 @@ For authorized HTTPS testing follow the [operator procedure](../deploy/README.md
 
 ## Security assumptions
 
-Mount OAuth and MCP after trust proxy and before Nest body parsing. Restrict methods and paths. Build URLs from configured origins and profiles. Limits on requests and keys are per process. Keep consent on a clean /connect URL. Chromium can send an opaque Origin on native form submission with no-referrer. Same-origin preserves the exact Origin check alongside cookie and CSRF checks. Restrict form action to self. The decision page clears intent, forbids forms and continues via refresh and link without a referrer.
+Mount OAuth and MCP after trust proxy and before Nest body parsing. Restrict methods and paths. Build URLs from configured origins and profiles. Limits on requests and keys are per process. Keep body, query and limiter capacity checks in the OAuth HTTP tests. Reject mixed legacy and granular scope formats. Offline access permits renewal only. Keep consent on a clean /connect URL. Chromium can send an opaque Origin on native form submission with no-referrer. Same-origin preserves the exact Origin check alongside cookie and CSRF checks. Restrict form action to self. The decision page clears intent, forbids forms and continues via refresh and link without a referrer.
 
 Returning to read retires write approvals and pending work. Leaving granular for read or append retires granular authority. Re-enabling writes requires fresh consent. Off hides endpoints but leaves owner controls. Revoke affected grants separately in emergencies.
 

@@ -57,6 +57,16 @@ await test('rejects each wrong value, absent message and enabled invalid submit 
   - paragraph: 11.4 lb
 - group "Progress":
   - paragraph: 24%`
+  assert.throws(
+    () =>
+      check(valid.replace('  - button "Add"', '  - button "Add"\n  - button "Add"').split('\n')),
+    /ambiguous/,
+  )
+  assert.throws(() => check(valid.replace('Mar 9 – Mar 15', 'Jan 1 – Jan 2').split('\n')), /Mar 9/)
+  assert.throws(
+    () => view(['- paragraph: cup × 20']).exact('paragraph: cup × 2'),
+    assert.AssertionError,
+  )
   check(valid.split('\n'))
   for (const token of [
     'Enter 0.1',

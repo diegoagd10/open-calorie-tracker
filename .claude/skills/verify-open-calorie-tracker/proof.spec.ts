@@ -85,7 +85,7 @@ await test('P2 — only a safe app view can write a screenshot', async (t) => {
   })
   t.after(() => context.close())
   const port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]
-  await writeState({ ...state, cdpUrl: 'http://127.0.0.1:' + port })
+  writeState({ ...state, cdpUrl: 'http://127.0.0.1:' + port })
   const page = context.pages()[0] ?? (await context.newPage())
   const marker = randomUUID()
   await page.route('**/*', (route) =>
@@ -131,7 +131,7 @@ await test('P3 — the API driver removes only the browser cookie encoding', asy
   })
   const address = server.address()
   assert(address && typeof address === 'object')
-  await writeState({
+  writeState({
     ...state,
     cdpUrl: 'http://127.0.0.1:' + port,
     apiUrl: 'http://127.0.0.1:' + address.port,

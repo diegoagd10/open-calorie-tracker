@@ -24,6 +24,7 @@ for (const [client, name, food, calories] of [
       token_endpoint_auth_method: profile.method,
     })
     assert.ok(page.includes('pnpm verify ' + client))
+    assert.ok(page.includes('(rehearsals.md)'))
   })
 
   await test(`the ${name} rehearsal stays local and checks owner settings`, (t) => {
@@ -34,11 +35,26 @@ for (const [client, name, food, calories] of [
       const body = command.startsWith('api GET /v1/daily-log')
         ? { entries: [{ name: food, calories }], totals: { foodEntries: 1, calories } }
         : { enabled: false, connections: [] }
-      return { status: 0, stdout: JSON.stringify({ aria: [food, 'ana'], status: 200, body }) }
+      return {
+        status: 0,
+        stdout: JSON.stringify({
+          url: 'http://localhost/settings',
+          aria: [food, '- heading "Settings" [level=1]', '- textbox "Username" [disabled]: ana'],
+          status: 200,
+          body,
+        }),
+      }
     })
     features[client]()
     assert.ok(commands.includes('api GET /v1/settings/connections'))
-    assert.ok(commands.includes('screenshot ' + client + '-settings.png --mobile'))
+    const captured = commands.filter((cmd) => cmd.startsWith('screenshot '))
+    assert.equal(captured.length, 2)
+    const folder = /^screenshot (run-\d+-\d+)\//.exec(captured[0] ?? '')?.[1]
+    assert.ok(folder)
+    assert.deepEqual(captured, [
+      'screenshot ' + folder + '/' + client + '-breakfast.png',
+      'screenshot ' + folder + '/' + client + '-settings.png --mobile',
+    ])
     assert.doesNotMatch(commands.join('\n'), /https?:\/\//)
   })
 }

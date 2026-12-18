@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, existsSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  realpathSync,
+  lstatSync,
+  readdirSync,
+  mkdirSync,
+  mkdtempSync,
+  existsSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 import { test } from 'node:test'
@@ -15,7 +24,7 @@ const invoke = (url: string, command = 'verify.ts', ...args: string[]) =>
     encoding: 'utf8',
   })
 
-await test('an interrupted local run names the correct cleanup even from a different port', async (t) => {
+await test('an interrupted local run names the correct cleanup even from a different port', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'oct-test-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const previous = process.env['TMPDIR']
@@ -36,19 +45,66 @@ await test('an interrupted local run names the correct cleanup even from a diffe
     seedUser: { username: 'sample', password: 'sample' },
     processes: {},
   })
-  await writeState(state)
+  writeState(state)
   for (const port of [31245, 31255]) {
     const result = invoke(instanceAt(port).urls.web, 'verify.ts', 'auth')
     assert.equal(result.status, 1)
     assert.ok(result.stderr.includes(control + ' down --url ' + instance.urls.web), result.stderr)
   }
-  await writeState({ ...state, repo: root + '-other' })
+  writeState({ ...state, repo: root + '-other' })
   assert.equal(invoke(instance.urls.web, 'control-oct.ts', 'down').status, 1)
   assert.ok(existsSync(instance.stateFile))
-  await writeState(state)
+  writeState(state)
   assert.equal(invoke(instance.urls.web, 'control-oct.ts', 'down', '--dry-run').status, 0)
   assert.ok(existsSync(instance.stateFile))
   assert.equal(invoke(instance.urls.web, 'control-oct.ts', 'down').status, 0)
   assert.ok(!existsSync(instance.dataDir))
   assert.ok(existsSync(proof))
+})
+
+await test('SIGINT between detached startup and health checks leaves recoverable sessions', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'oct-signal-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const env = { ...process.env, TMPDIR: dir, OCT_URL: 'http://localhost:31919' }
+  const driver = join(import.meta.dirname, 'control-oct.ts')
+  const intercept = join(dir, 'interrupt.mjs')
+  writeFileSync(
+    intercept,
+    `
+    import cp from 'node:child_process'
+    import {syncBuiltinESMExports} from 'node:module'
+    const spawn=cp.spawn
+    let count=0
+    cp.spawn=(cmd,args,options)=>{
+      if(!options?.detached) return cmd==='pnpm'?spawn('true',[],options):spawn(cmd,args,options)
+      const child=spawn('sleep',['20'],options)
+      if(++count===3)process.kill(process.pid,'SIGINT')
+      return child
+    }
+    syncBuiltinESMExports()
+  `,
+  )
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, args, { cwd: root, env, encoding: 'utf8' })
+  const interrupted = run('--import', intercept, driver, 'up')
+  const dry = run(driver, 'down', '--dry-run')
+  const down = run(driver, 'down')
+  assert.equal(interrupted.signal, 'SIGINT', interrupted.stdout + interrupted.stderr)
+  assert.equal(dry.status, 0, dry.stdout)
+  assert.equal(down.status, 0, down.stdout)
+  const planned = JSON.parse(dry.stdout) as { wouldStop: { name: string; sid: number }[] }
+  assert.deepEqual(planned.wouldStop.map((p) => p.name).sort(), ['api', 'browser', 'web'])
+  assert.deepEqual((JSON.parse(down.stdout) as { stopped: unknown }).stopped, planned.wouldStop)
+  for (const { sid } of planned.wouldStop) assert.ok(!existsSync('/proc/' + sid))
+})
+
+await test('each Codex skill exposes a regular entry file shared with Claude', () => {
+  const dir = join(root, '.claude/skills')
+  const skills = readdirSync(dir).filter((name) => existsSync(join(dir, name, 'SKILL.md')))
+  assert.ok(skills.length >= 5)
+  for (const skill of skills) {
+    const entry = join(root, '.agents/skills', skill, 'SKILL.md')
+    assert.ok(lstatSync(entry).isFile(), entry)
+    assert.equal(realpathSync(entry), join(dir, skill, 'SKILL.md'))
+  }
 })

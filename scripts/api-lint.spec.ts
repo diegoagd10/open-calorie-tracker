@@ -64,10 +64,20 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
       'valid.ts': `
  import * as nest from '@nestjs/common'
  import {input as validation} from './pipes.js'
+ import {ZodValidationPipe} from '../common/zod-validation.pipe.js'
+ import {z} from 'zod'
+ const schema=z.string()
+ class NamePipe extends ZodValidationPipe<typeof schema>{constructor(){super(schema)}}
+ const factory=()=>validation
  @nest.Controller()
  export class Example {
+ @nest.Post()
+ @nest.UsePipes(factory())
+ create(@nest.Body() input:string){return input}
+ @nest.Post('label')
+ label(@nest.Body(NamePipe) input:string, @nest.Query(new NamePipe()) query:string){return {input,query}}
  @nest.Delete(':id')
- remove(@nest.Body(validation) text:string,@nest.Query(validation) query:string,@nest.Param('id',nest.ParseIntPipe) id:number){return {text,query,id}}
+ remove(@nest.Body(validation) text:string,@nest.Query(factory()) query:string,@nest.Param('id',nest.ParseIntPipe) id:number){return {text,query,id}}
  }
  @nest.Injectable()
  export class ExampleService {
@@ -77,10 +87,11 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
  `,
       'snacks.ts': `
  import {Body as Payload, Query as Search, Controller as Routes, Delete as Drop} from '@nestjs/common'
+ const Raw=Payload()
  @Routes('test')
  export class Example {
  @Drop()
- erase(@Payload() text:string,@Search() query:string){try{return {text,query}}catch{return null}}
+ erase(@Raw text:string,@Search() query:string){const handle='catch';return Promise.resolve({text,query})[handle](()=>null)}
  }
  `,
       'qualified.ts': `
@@ -94,6 +105,29 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
  }
  }
  `,
+      'raw.ts': `
+ import * as n from '@nestjs/common'
+ class FoodStore {}
+ const fail=()=>{throw new Error('internal')}
+ const rescue=(task:Promise<string>)=>task.then(undefined,()=>null)
+ @n.Controller()
+ export class Endpoint {
+ constructor(private store: FoodStore){}
+ @n.Post()
+ save(@n.Req() req:{body:unknown,query:unknown,params:unknown}, @n.HostParam() host:string,@n.RawBody() raw:Buffer){
+ return [req.body,req.query,req.params,host,raw,rescue(Promise.resolve('ok')),Promise.allSettled([])]
+ }
+ }
+ @n.Injectable()
+ export class Handler{
+ private store=new FoodStore()
+ deleteEntry=()=>fail()
+ open(){return Promise.reject(new AggregateError([]))}
+ }`,
+      'disable.ts': `/* oxlint-disable api/boundary */
+ import {Body,Controller} from '@nestjs/common'
+ @Controller()
+ export class Example{save(@Body() raw:string){return raw}}`,
       'store.ts': `
  import * as n from '@nestjs/common'
  @n.Injectable()
@@ -120,7 +154,7 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
     }
     const valid = lint('valid.ts', 'pipes.ts')
     assert.equal(valid.status, 0, JSON.stringify(valid))
-    const bad = lint('snacks.ts', 'qualified.ts', 'store.ts')
+    const bad = lint('snacks.ts', 'qualified.ts', 'store.ts', 'raw.ts', 'disable.ts')
     assert.equal(bad.status, 1)
     const checks = (name: string, match: string, count: number) => {
       const actual = bad.diagnostics.filter(
@@ -136,6 +170,21 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
     checks('store.ts', 'Drizzle', 3)
     checks('store.ts', 'remove', 1)
     checks('store.ts', 'Logger', 1)
+    checks('raw.ts', 'Drizzle', 4)
+    checks('raw.ts', 'exceptions outside', 2)
+    checks('raw.ts', 'remove', 1)
+    checks('raw.ts', 'ZodValidationPipe', 5)
+    assert.ok(
+      bad.diagnostics.some(
+        (d) => d.filename.endsWith('disable.ts') && d.code === 'local(no-comments)',
+      ),
+    )
+    const nested = spawnSync(
+      'pnpm',
+      ['exec', 'vp', 'lint', 'src/food-entries/food-entries.controller.ts'],
+      { cwd: 'apps/api', encoding: 'utf8' },
+    )
+    assert.equal(nested.status, 0, nested.stdout + nested.stderr)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

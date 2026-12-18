@@ -1,1 +1,0 @@
-../../../.claude/skills/verify-open-calorie-tracker/SKILL.md

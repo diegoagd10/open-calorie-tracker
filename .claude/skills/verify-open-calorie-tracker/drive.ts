@@ -237,7 +237,18 @@ export const snapshot = (instance: Instance, repo: string) =>
   withPage(instance, repo, async (page) => {
     const { timeZone, locale } = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions())
     const aria = (await page.locator('body').ariaSnapshot()).split('\n')
-    return { ok: true, ...(await where(page)), timeZone, locale, aria }
+    const selectedDay = await page
+      .getByRole('list', { name: 'Week', exact: true })
+      .locator('[aria-current="date"]')
+      .evaluateAll((days) =>
+        days.length === 1
+          ? {
+              date: days[0]?.getAttribute('aria-label'),
+              description: days[0]?.getAttribute('aria-description'),
+            }
+          : undefined,
+      )
+    return { ok: true, ...(await where(page)), timeZone, locale, aria, selectedDay }
   })
 
 export const click = (instance: Instance, repo: string, target: Target) =>

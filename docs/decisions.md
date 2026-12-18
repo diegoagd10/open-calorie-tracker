@@ -2,7 +2,7 @@
 
 ## Food entries and rounding
 
-A serving size names the label basis, such as one cup. Quantity counts servings eaten. Whole quantities (ADR 0001) excluded half a cup. Decimal quantities (0003) also allow API clients to send 2.62 even though the dialog steps by halves. Keep the fraction when stepping.
+A food entry is one food logged for a day. Nutrients are label values besides calories. Keep their units and default goals in packages/shared/src/nutrients.ts. A serving size names the label basis, such as one cup. Quantity counts servings eaten. Whole quantities (ADR 0001) excluded half a cup. Decimal quantities (0003) also allow API clients to send 2.62 even though the dialog steps by halves. Keep the fraction when stepping.
 
 Store one per-serving value for calories and each nutrient (0004). The entry total is `totalOf(value, quantity)`, rounded once to hundredths. Both 12.01 and 12.02 at half a serving display 6.01. Dividing that total cannot recover the original. Two stored values could disagree. Edit, seeds and the single-entry GET use label values. Daily totals and summaries sum rounded entries so the visible rows reconcile. Migration 0008 preserved visible totals but cannot restore precision already lost.
 
@@ -18,7 +18,7 @@ Keep insertOnce and removeEntry paired with schema uniqueness and the insert tri
 
 Follow [water entries](../apps/api/src/water-entries). Keep persistence and atomic writes in services with Drizzle. Avoid repository, mapper and domain error layers. Use remove for deletion and disconnect for grants. Validate external data at the boundary. Services signal request failures with Nest HTTP exceptions. Let Nest handle unexpected errors centrally so Logger sees one failure and clients receive no details. Health translates database unavailability to 503. Protocol adapters have separate error contracts.
 
-Lint checks bindings and common violations. Review raw requests, schema suitability, HTTP status, storage ownership and indirect exceptions. Add feature end-to-end cases plus an asserted request to the [HTTP contract](../apps/api/test/http-contract.e2e-spec.ts). Map mutations to a separate read of the affected resource in [effects](../apps/api/test/http-contract.ts). Check the changed fields, identity and owner. Express route inventory covers Nest handlers. Audit middleware registration separately against OAuth and delegated MCP HTTP tests. For Next changes consult the installed version's docs under apps/web/node_modules/next/dist/docs.
+Lint checks bindings and common violations. Review raw requests, schema suitability, HTTP status, storage ownership and indirect exceptions. Add feature end-to-end cases plus an asserted request to the [HTTP contract](../apps/api/test/http-contract.e2e-spec.ts). Map mutations to a separate read of the affected resource in [effects](../apps/api/test/http-contract.ts). Check the changed fields, identity and owner. Express route inventory covers Nest handlers. The middleware audit records successful requests through discovery, consent, token exchange, delegated use and revocation. Compare its path list with mountOAuthHttp and mountDelegatedMcp on every registration change. Express cannot enumerate paths hidden inside app.use. Check new middleware and transport side effects in separate HTTP tests. For Next changes consult the installed version's docs under apps/web/node_modules/next/dist/docs.
 
 ## Issue work
 

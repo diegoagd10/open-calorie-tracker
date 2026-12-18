@@ -1,4 +1,5 @@
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { renameSync, writeFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -375,10 +376,10 @@ export const parseEntry = (text: string): Entry | undefined => {
 export const readState = (instance: Instance): Promise<State | undefined> =>
   readFile(instance.stateFile, 'utf8').then(parseState, () => undefined)
 
-export const writeState = async (state: State): Promise<void> => {
+export const writeState = (state: State): void => {
   const stateFile = join(state.dataDir, 'state.json')
-  await writeFile(`${stateFile}.tmp`, JSON.stringify(state, null, 2))
-  await rename(`${stateFile}.tmp`, stateFile)
+  writeFileSync(`${stateFile}.tmp`, JSON.stringify(state, null, 2), { mode: 0o600 })
+  renameSync(`${stateFile}.tmp`, stateFile)
 }
 
 const usage = (command: CommandName) => `See ${COMMANDS[command].usage}`

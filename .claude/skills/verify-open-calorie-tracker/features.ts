@@ -3,7 +3,6 @@ import childProcess from 'node:child_process'
 import { join } from 'node:path'
 import type { CommandName, Method } from './model.ts'
 import type { AriaRole } from './roles.ts'
-
 import { view } from './view.ts'
 
 type Result = {
@@ -11,6 +10,8 @@ type Result = {
   body?: unknown
   error?: string
   next?: string
+  url?: string
+  selectedDay?: { date: string; description: string }
   aria?: string[]
   settled?: boolean
 }
@@ -41,7 +42,19 @@ export const run = (command: CommandName, ...args: string[]) => invoke(command, 
 const click = (role: AriaRole, name: string, ...args: string[]) => run('click', role, name, ...args)
 const button = (name: string) => click('button', name)
 const type = (label: string, value: string) => run('type', 'textbox', label, value)
-const page = () => view(run('snapshot').aria ?? [])
+const page = (path?: string) => {
+  const result = run('snapshot')
+  if (path) assert.equal(new URL(result.url ?? '').pathname, path)
+  return view(result.aria ?? [])
+}
+const heading = (name: string, path: string) => page(path).exact('heading "' + name + '" [level=1]')
+const ownerSettings = () => {
+  const aria = run('snapshot').aria ?? []
+  assert.ok(
+    aria.some((line) => /^\s*- textbox "Username(?: Username)?" \[disabled\]: ana$/.test(line)),
+    'disabled owner username',
+  )
+}
 const snapshot = (...texts: string[]) => {
   const { aria } = run('snapshot')
   for (const text of texts)
@@ -50,11 +63,13 @@ const snapshot = (...texts: string[]) => {
       `Missing in snapshot: ${text}`,
     )
 }
+const captureFolder = 'run-' + Date.now() + '-' + process.pid
 const screenshot = (name: string, mobile = false) =>
-  run('screenshot', name + '.png', ...(mobile ? ['--mobile'] : []))
+  run('screenshot', captureFolder + '/' + name + '.png', ...(mobile ? ['--mobile'] : []))
 const api = (method: Method, path: string, status: number, body?: object) => {
   const result = run('api', method, path, ...(body ? ['--body', JSON.stringify(body)] : []))
   assert.equal(result.status, status, method + ' ' + path)
+  if (status === 204) assert.equal(result.body, '')
   return result.body
 }
 function checkResponse(actual: unknown, expected: unknown, path: string) {
@@ -92,7 +107,8 @@ function breakfast(client: 'claude' | 'chatgpt', name: string, size: string, cal
   screenshot(client + '-breakfast')
   get(daily(), { entries: [{ name, calories }], totals: { foodEntries: 1, calories } })
   click('link', 'Settings')
-  snapshot('ana')
+  heading('Settings', '/settings')
+  ownerSettings()
   screenshot(client + '-settings', true)
   noConnections()
 }
@@ -101,6 +117,7 @@ const keyList = '/v1/settings/api-keys'
 const revoke = () => {
   button('Revoke')
   button('Revoke key')
+  page().exact('paragraph: No API keys yet')
   assert.deepEqual(api('GET', keyList, 200), [])
 }
 
@@ -110,31 +127,33 @@ export const features = {
     type('Username', 'ana')
     type('Password', 'wrong-password')
     button('Log in')
-    snapshot('Invalid username or password')
+    page('/login').within('form "Log in"', 'alert: Invalid username or password')
     type('Password', 'correct-horse-battery-staple')
     button('Log in')
+    heading('Food Log', '/')
     profile()
     button('Log out')
     loggedOut('/')
     run('reset')
     run('goto', '/')
+    heading('Create account', '/register')
     type('Username', 'ana')
     type('Password', 'correct-horse-battery-staple')
     type('Confirm password', 'correct-horse-battery-staple')
     button('Create account')
     profile()
-    snapshot('Food Log')
+    heading('Food Log', '/')
     screenshot('auth')
     run('doctor')
   },
   session() {
     run('login')
-    snapshot('Food Log')
+    heading('Food Log', '/')
     get('/v1/session', { state: 'authenticated' })
     profile()
     screenshot('session')
     click('link', 'Settings')
-    snapshot('Settings')
+    heading('Settings', '/settings')
     screenshot('session-settings', true)
     api('POST', '/v1/logout', 204)
     api('POST', '/v1/logout', 204)
@@ -146,14 +165,14 @@ export const features = {
     run('login')
     get('/v1/session', { state: 'authenticated' })
     click('link', 'Settings')
-    snapshot('ana')
+    ownerSettings()
     screenshot('recovery-settings')
     profile()
     noConnections()
     api('POST', '/v1/logout', 204)
     get('/v1/session', { state: 'anonymous' })
     run('login')
-    snapshot('Food Log')
+    heading('Food Log', '/')
     screenshot('recovery-login')
     profile()
   },
@@ -198,27 +217,48 @@ export const features = {
     type('Calories per serving', '33,33')
     button('Nutrients')
     type('Protein g', '12,02')
-    snapshot('99.99 kcal')
+    page().within(
+      'dialog "Add food"',
+      'paragraph: 3 × 33.33 kcal = 99.99 kcal',
+      'paragraph: "With 99.99 kcal: 99.99 / 1,600 kcal"',
+      'button "Add 99.99 kcal"',
+    )
     button('Add 99.99 kcal')
+    page().tile('Calories', '99.99 / 1,600 kcal')
+    page().within('group "Protein"', 'paragraph: "36.06"', 'paragraph: / 120 g')
     button('Add food')
     type('Food', 'Banana')
     run('type', 'combobox', 'Serving size', 'cu')
+    page().exact('paragraph: Matching serving sizes')
     button('cup')
     type('Calories per serving', '105')
     button('Add 105 kcal')
     button('Greek yogurt, 99.99 kcal')
+    page().within('dialog "Edit food"', 'paragraph: 3 × 33.33 kcal = 99.99 kcal')
+    page().within('textbox "Calories per serving"', 'text: "33.33"')
+    button('Nutrients')
+    page().within('textbox "Protein g"', 'text: "12.02"')
     button('Fewer servings')
     button('Fewer servings')
     button('Save 66.66 kcal')
     button('Banana, 105 kcal')
     button('Delete')
+    snapshot('alertdialog "Delete this food?"')
     button('Delete 105 kcal')
-    snapshot('Greek yogurt, 66.66 kcal', 'cup × 2')
+    snapshot('Greek yogurt, 66.66 kcal')
+    page().exact('paragraph: cup × 2')
     page().tile('Calories', '66.66 / 1,600 kcal')
     page().within('group "Protein"', 'paragraph: "24.04"', 'paragraph: / 120 g')
     get(daily(), {
       entries: [
-        { name: 'Greek yogurt', servingSize: 'cup', quantity: 2, calories: 66.66, protein: 24.04 },
+        {
+          name: 'Greek yogurt',
+          servingSize: 'cup',
+          quantity: 2,
+          calories: 66.66,
+          protein: 24.04,
+          perServing: { calories: 33.33, protein: 12.02 },
+        },
       ],
       totals: { foodEntries: 1, calories: 66.66, protein: 24.04 },
     })
@@ -243,6 +283,10 @@ export const features = {
     page().water(16)
     page().tile('Calories', '120 / 1,600 kcal')
     page().day(monday.toString(), 'Last')
+    assert.deepEqual(run('snapshot').selectedDay, {
+      date: monday.toString(),
+      description: '120 of 1,600 kcal',
+    })
     run('press', 'Home')
     screenshot('day-navigation')
     button('Today')
@@ -252,7 +296,14 @@ export const features = {
     page().day(date.add({ days: 7 }).toString(), 'Next')
     button('Today')
     page().day(date.toString(), 'This')
-    get(daily(monday), { totals: { calories: 120, water: 16 } })
+    const logged = api('GET', daily(monday), 200) as { entries: { loggedAt: string }[] }
+    checkResponse(logged, { totals: { calories: 120, water: 16, foodEntries: 1 } }, 'selected day')
+    assert.equal(logged.entries.length, 2)
+    for (const row of logged.entries)
+      assert.equal(
+        Temporal.Instant.from(row.loggedAt).toZonedDateTimeISO(timeZone).toPlainDate().toString(),
+        monday.toString(),
+      )
     get(daily(date), { entries: [], totals: { foodEntries: 0, water: 0 } })
     const days = Array.from({ length: date.dayOfWeek + 7 }, (_, i) => ({
       date: monday.add({ days: i }).toString(),
@@ -267,25 +318,36 @@ export const features = {
     run('login')
     click('link', 'Settings')
     noConnections()
+    ownerSettings()
+    const previous = api('GET', '/v1/settings/daily-goals', 200) as Record<string, number>
     type('Calories', '1850.5')
     page().invalidGoal()
+    type('Water', '80')
+    page().invalidGoal()
+    page().within('form "Daily goals"', 'textbox "Water": "80"')
+    get('/v1/settings/daily-goals', previous)
     screenshot('settings-invalid-goal')
     type('Calories', '1600')
-    type('Water', '80')
     run('press', 'Enter')
-    page().within('form "Daily goals"', 'paragraph: Daily goals saved.')
-    get('/v1/settings/daily-goals', { water: 80 })
+    page().within('form "Daily goals"', 'paragraph: Daily goals saved.', 'textbox "Water": "80"')
+    get('/v1/settings/daily-goals', { ...previous, water: 80 })
     button('Create API key')
     type('Name', 'Shortcuts')
     click('radio', '30 days')
     button('Create key')
+    const created = run('snapshot').aria ?? []
     button('Done')
+    snapshot('Shortcuts New', 'Created today · Never used · Expires ')
     const keys = api('GET', keyList, 200) as { key: string }[]
     const apiKey = keys[0]?.key
     assert.ok(apiKey)
+    assert.ok(
+      created.some((line) => line.includes('textbox "Your API key"') && line.endsWith(apiKey)),
+      'Key created must display the issued key',
+    )
     api('POST', '/v1/token', 200, { apiKey })
     run('goto', '/settings')
-    snapshot('Shortcuts')
+    snapshot('Shortcuts', 'Created today · Last used just now · Expires ')
     revoke()
     api('POST', '/v1/token', 401, { apiKey })
     button('Change password')
@@ -298,7 +360,7 @@ export const features = {
     screenshot('settings')
     invoke('login', [], /Invalid username or password/)
     run('login', '--password', password)
-    snapshot('Food Log')
+    heading('Food Log', '/')
     get(daily(), { goals: { water: 80 } })
     page().water(0, 80)
   },
@@ -309,7 +371,7 @@ export const features = {
     type('Name', 'Water tracker')
     click('radio', 'MCP only')
     click('checkbox', 'Log water')
-    snapshot('Log water')
+    page().exact('checkbox "Log water" [checked]')
     screenshot('mcp-water')
     screenshot('mcp-water-mobile', true)
     button('Create key')
@@ -364,7 +426,7 @@ export const features = {
   },
   oauth() {
     run('login')
-    snapshot('Food Log')
+    heading('Food Log', '/')
     screenshot('oauth-diary')
     for (const path of [
       '/.well-known/oauth-protected-resource',
@@ -377,7 +439,7 @@ export const features = {
     for (const path of ['/api/auth/oauth2/token', '/api/auth/oauth2/revoke', '/mcp'])
       api('POST', path, 404, {})
     click('link', 'Settings')
-    snapshot('Settings')
+    heading('Settings', '/settings')
     screenshot('oauth-settings', true)
     noConnections()
   },

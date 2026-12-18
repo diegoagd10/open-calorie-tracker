@@ -1,1 +1,0 @@
-../../.claude/formal-verification/README.md

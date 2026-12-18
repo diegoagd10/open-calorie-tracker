@@ -1,6 +1,8 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { Server } from 'node:http'
+import { HealthController } from '../src/health/health.controller.js'
 import request from 'supertest'
 import { expect, it, onTestFinished } from 'vite-plus/test'
 import { accessTokenFor, createTestApp, withBearer } from './app.js'
@@ -9,7 +11,7 @@ import { oauthHttpFixture } from './oauth-client-flow.js'
 import { claude } from './oauth-clients.js'
 import { fakeOpenFoodFacts, NUTELLA_BARCODE, NUTELLA_PRODUCT } from './open-food-facts.js'
 
-it('every registered endpoint has an asserted HTTP contract and writes have readbacks', async () => {
+it('every Nest route has an asserted HTTP contract and writes have readbacks', async () => {
   const app = await createTestApp()
   onTestFinished(() => app.close())
   const http = request(app.getHttpServer())
@@ -181,6 +183,19 @@ it('rejects missing, unrelated and incorrect HTTP readbacks even with a successf
     .expect(201)
   const owner = (test: request.Test) =>
     withBearer(test, (registration.body as { accessToken: string }).accessToken)
+  const water = '/v1/water-entries'
+  const add = async (amount: number) => {
+    const response = await owner(http.post(water)).send({ amount }).expect(201)
+    return water + '/' + String((response.body as { id: number }).id)
+  }
+  const first = await add(7)
+  const second = await add(12)
+  await expect(
+    check(owner(http.patch(second)).send({ amount: 8 }), 200, { amount: 8 }, () => [
+      owner(http.get(first)),
+      { amount: 7 },
+    ]),
+  ).rejects.toThrow('read back the written entry')
   const path = '/v1/settings/daily-goals'
   const save = (water: number) => owner(http.patch(path)).send({ water })
   await expect(check(save(77), 200, { water: 77 })).rejects.toThrow('Missing HTTP readback')
@@ -192,3 +207,77 @@ it('rejects missing, unrelated and incorrect HTTP readbacks even with a successf
   ).rejects.toThrow('GET /v1/settings/daily-goals')
   await check(save(80), 200, { water: 80 }, () => [owner(http.get(path)), { water: 80 }])
 })
+
+it('keeps a route missing until an actual HTTP request meets its contract', async () => {
+  const app = await createTestApp()
+  onTestFinished(() => app.close())
+  const audit = httpContract(app)
+  const route = 'GET /v1/health'
+  expect(audit.missing()).toContain(route)
+  expect(await app.get(HealthController).check()).toEqual({ status: 'ok' })
+  expect(audit.missing()).toContain(route)
+  const health = () => request(app.getHttpServer()).get('/v1/health')
+  await expect(audit.check(health(), 200, {})).rejects.toThrow('empty contract')
+  expect(audit.missing()).toContain(route)
+  await audit.check(health(), 200, { status: 'ok' })
+  expect(audit.missing()).not.toContain(route)
+})
+
+it('audits successful discovery, approval, token use and revocation through all nine middleware endpoints', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'oct-http-'))
+  onTestFinished(() => rm(dir, { recursive: true, force: true }))
+  const fixture = await oauthHttpFixture('file:' + join(dir, 'grants.db'))
+  const issuer = await fixture.openHttp()
+  onTestFinished(() => issuer.app.close())
+  const server: Server = issuer.app.getHttpServer()
+  const served = new Set<string>()
+  server.prependListener('request', (req, res) => {
+    const path = req.method + ' ' + req.url?.split('?')[0]
+    res.once('finish', () => {
+      if (res.statusCode >= 200 && res.statusCode < 400) served.add(path)
+    })
+  })
+  const api = request(server)
+  const origin = 'https://oct.invalid'
+  const resource = '/.well-known/oauth-protected-resource'
+  const metadata = '/.well-known/oauth-authorization-server/api/auth'
+  for (const suffix of ['', '/mcp']) {
+    const response = await api.get(resource + suffix).expect(200)
+    expect(response.body).toMatchObject({
+      resource: origin + '/mcp',
+      authorization_servers: [origin + '/api/auth'],
+    })
+  }
+  const discovery = await api.get(metadata).expect(200)
+  expect(discovery.body).toMatchObject({
+    issuer: origin + '/api/auth',
+    code_challenge_methods_supported: ['S256'],
+    token_endpoint: origin + '/api/auth/oauth2/token',
+  })
+  const pair = await issuer.connect(claude)
+  const tools = () =>
+    api
+      .post('/mcp')
+      .set('Authorization', 'Bearer ' + pair.access_token)
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2025-06-18')
+      .send({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
+  expect((await tools().expect(200)).body).toMatchObject({
+    result: { tools: [{ name: 'get_meals' }, { name: 'get_food_entry' }] },
+  })
+  expect((await issuer.revoke(claude, pair.access_token)).status).toBe(200)
+  await tools().expect(401)
+  expect([...served].sort()).toEqual(
+    [
+      'GET ' + resource,
+      'GET ' + resource + '/mcp',
+      'GET ' + metadata,
+      'GET /api/auth/oauth2/authorize',
+      'GET /connect',
+      'POST /connect',
+      'POST /api/auth/oauth2/token',
+      'POST /api/auth/oauth2/revoke',
+      'POST /mcp',
+    ].sort(),
+  )
+}, 30000)

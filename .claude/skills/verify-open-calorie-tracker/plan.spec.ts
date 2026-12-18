@@ -6,6 +6,9 @@ await test('image and dependency changes require all features on Docker', () => 
   const noRead = (): never => assert.fail('unexpected manifest read')
   for (const file of [
     'Dockerfile',
+    '.dockerignore',
+    'scripts/temps-start.ts',
+    'mise.toml',
     'docker-compose.verify.yml',
     'docker-compose.yml',
     'pnpm-lock.yaml',
@@ -14,6 +17,12 @@ await test('image and dependency changes require all features on Docker', () => 
     assert.ok(needsDocker([file], noRead))
   }
   assert.ok(!needsDocker(['apps/web/src/page.tsx'], noRead))
+  assert.ok(
+    needsDocker(['apps/api/package.json'], () => [
+      '{"scripts":{"build":"nest build"}}',
+      '{"scripts":{"build":"true"}}',
+    ]),
+  )
   const before = '{"dependencies":{"zod":"1"}}'
   assert.ok(needsDocker(['apps/api/package.json'], () => [before, '{"dependencies":{"zod":"2"}}']))
   assert.ok(needsDocker(['package.json'], () => [before, '{}']))

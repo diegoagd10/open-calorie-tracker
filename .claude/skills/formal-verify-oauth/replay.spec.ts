@@ -231,6 +231,21 @@ it('replays every transition on SQLite, the private issuer and a delayed reply',
   if (!graph) throw new Error('Missing TLC state graph')
   const plan = replayPlan(readFileSync(graph, 'utf8'))
   expect(plan.steps).toBeGreaterThan(0)
+  const pending = plan.paths.filter(
+    (path) => path.at(-1)?.action === 'Restart' && Number(path.at(-1)?.state['reply']) > 0,
+  )
+  const deliveries = plan.paths.filter(
+    (path) => path.at(-2)?.action === 'Restart' && path.at(-1)?.action === 'Deliver',
+  )
+  expect(deliveries.length).toBeGreaterThan(0)
+  expect(deliveries).toHaveLength(pending.length)
+  for (const live of [true, false])
+    expect(
+      deliveries.some((path) => {
+        const grant = path.at(-2)?.state
+        return (grant?.['active'] === grant?.['reply']) === live
+      }),
+    ).toBe(true)
   for (const path of plan.paths) await replay(path)
   process.stdout.write(
     'Replayed ' +
