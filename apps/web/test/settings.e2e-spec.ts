@@ -37,6 +37,8 @@ const DAILY_GOALS_URL = `${WEB_URL}/api/daily-goals`
 
 const PROFILE_URL = `${WEB_URL}/api/profile`
 
+const WEIGHT_GOAL_URL = `${WEB_URL}/api/weight-goal`
+
 const GOAL_ERROR = `Enter a whole number from 1 to ${MAX_DAILY_GOAL}`
 
 const SHORT_PASSWORD_ERROR = `Password must be at least ${PASSWORD_MIN_LENGTH} characters`
@@ -115,6 +117,17 @@ describe('Settings page (e2e)', () => {
   const openSettings = async () => {
     await page.goto(SETTINGS_URL)
     await expect.poll(() => settings.title().isVisible(), eventually).toBe(true)
+  }
+
+  const holdSaving = () => injectFault(PROXY_URL, { delayMs: 2_000 }, username)
+
+  const loginPosts = () => {
+    const posts: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/login')
+        posts.push(request.url())
+    })
+    return posts
   }
 
   describe('the Food Log header', () => {
@@ -366,17 +379,6 @@ describe('Settings page (e2e)', () => {
     const clickSave = async () => {
       await settings.save().click()
       await expect.poll(() => settings.goalsSaved().isVisible(), eventually).toBe(true)
-    }
-
-    const holdSaving = () => injectFault(PROXY_URL, { delayMs: 2_000 }, username)
-
-    const loginPosts = () => {
-      const posts: string[] = []
-      page.on('request', (request) => {
-        if (request.method() === 'POST' && new URL(request.url()).pathname === '/login')
-          posts.push(request.url())
-      })
-      return posts
     }
 
     describe('seeing the goals', () => {
@@ -791,6 +793,7 @@ describe('Settings page (e2e)', () => {
     const goalWeight = () => form().getByRole('textbox', { name: 'Goal weight', exact: true })
     const save = () => form().getByRole('button', { name: 'Save' })
     const saved = () => region().getByText('Weight goal saved.')
+    const goalWrites = () => receivedBodies(PROXY_URL, username, 'PUT /v1/settings/weight-goal')
 
     const openWeightGoal = async () => {
       await openSettings()
@@ -916,17 +919,174 @@ describe('Settings page (e2e)', () => {
       expect(await region().getByRole('button').allTextContents()).toEqual(['Save'])
     })
 
-    it('U40 — a failed save shows the generic error', async () => {
+    it.each([...API_FAILURES, ['rejects the goal', { status: 400 }] as [string, Fault]])(
+      'U40 — shows the generic error and keeps what was typed when the API %s',
+      async (_case, fault) => {
+        await openWeightGoal()
+        await startWeight().fill('180')
+        await goalWeight().fill('150')
+        await injectFault(PROXY_URL, fault, username)
+
+        await save().click()
+
+        await expect.poll(() => alertIn(region()).isVisible(), eventually).toBe(true)
+        expect(await textOf(alertIn(region()))).toBe(GENERIC_ERROR_MESSAGE)
+        expect([await startWeight().inputValue(), await goalWeight().inputValue()]).toEqual([
+          '180',
+          '150',
+        ])
+        expect(await save().isEnabled()).toBe(true)
+        expect(await saved().isVisible()).toBe(false)
+      },
+    )
+
+    it('sends no weight goal to the API while it loads and changes', async () => {
+      await openWeightGoal()
+      await startWeight().fill('180')
+      await goalWeight().fill('190')
+      await goalWeight().fill('150')
+      await page.waitForLoadState('networkidle')
+
+      expect(await goalWrites()).toEqual([])
+      expect(await receivedRequests(PROXY_URL, username)).toContain('GET /v1/settings/weight-goal')
+    })
+
+    it('sends exactly one write with the typed weights and today', async () => {
       await openWeightGoal()
       await startWeight().fill('180')
       await goalWeight().fill('150')
-      await injectFault(PROXY_URL, { status: 500 }, username)
+
+      await saveGoal()
+
+      expect(await goalWrites()).toEqual([{ startWeight: 180, goalWeight: 150, date: dateIn() }])
+    })
+
+    it('disables the form and shows Saving… while the goal is saved', async () => {
+      await openWeightGoal()
+      await startWeight().fill('180')
+      await goalWeight().fill('150')
+      await holdSaving()
 
       await save().click()
 
+      const button = form().getByRole('button')
+      await expect.poll(() => textOf(button), eventually).toBe('Saving…')
+      expect(await button.isDisabled()).toBe(true)
+      expect(await startWeight().isDisabled()).toBe(true)
+      expect(await goalWeight().isDisabled()).toBe(true)
+      await expect.poll(() => saved().isVisible(), eventually).toBe(true)
+    })
+
+    it('saves once when Save is double-clicked', async () => {
+      await openWeightGoal()
+      await startWeight().fill('180')
+      await goalWeight().fill('150')
+      await holdSaving()
+
+      await save().dblclick()
+
+      await expect.poll(() => saved().isVisible(), eventually).toBe(true)
+      expect(await goalWrites()).toHaveLength(1)
+    })
+
+    it('saves once when Enter and a click submit in the same moment', async () => {
+      await openWeightGoal()
+      await startWeight().fill('180')
+      await goalWeight().fill('150')
+      await holdSaving()
+
+      await form().evaluate((element: HTMLFormElement) => {
+        element.requestSubmit()
+        element.requestSubmit()
+      })
+
+      await expect.poll(() => saved().isVisible(), eventually).toBe(true)
+      expect(await goalWrites()).toHaveLength(1)
+    })
+
+    it.each([
+      ['ended', () => context.clearCookies({ name: 'access_token' })],
+      ['expired', async () => setSessionCookie(context, await expiredToken())],
+    ])(
+      'goes to the login page without saving when the session %s before saving',
+      async (_case, endSession) => {
+        const posts = loginPosts()
+        await openWeightGoal()
+        await startWeight().fill('180')
+        await goalWeight().fill('150')
+        await endSession()
+
+        await save().click()
+
+        await page.waitForURL(`${WEB_URL}/login`)
+        expect(posts).toEqual([])
+        expect(await goalWrites()).toEqual([])
+        expect(await weightGoal(token)).toBeNull()
+      },
+    )
+
+    it('goes to the login page when the session expired before the goal loads', async () => {
+      await page.route(WEIGHT_GOAL_URL, async (route) => {
+        await setSessionCookie(context, await expiredToken())
+        await route.fulfill({ status: 401 })
+      })
+
+      await page.goto(SETTINGS_URL)
+
+      await page.waitForURL(`${WEB_URL}/login`)
+    })
+
+    it('rejects a goal the form would block without calling the API', async () => {
+      await openWeightGoal()
+      await startWeight().fill('180')
+      await goalWeight().fill('150')
+      await page.route(SETTINGS_URL, (route) =>
+        route.request().method() === 'POST'
+          ? route.continue({
+              postData: JSON.stringify([{ startWeight: 150, goalWeight: 180, date: dateIn() }]),
+            })
+          : route.continue(),
+      )
+      const action = page.waitForResponse(
+        (response) => response.url() === SETTINGS_URL && response.request().method() === 'POST',
+      )
+
+      await save().click()
+
+      expect(await (await action).text()).toContain('{"status":"invalid"}')
       await expect.poll(() => alertIn(region()).isVisible(), eventually).toBe(true)
-      expect(await textOf(alertIn(region()))).toBe(GENERIC_ERROR_MESSAGE)
-      expect(await saved().isVisible()).toBe(false)
+      expect(await goalWrites()).toEqual([])
+      expect(await weightGoal(token)).toBeNull()
+    })
+
+    describe('the /api/weight-goal route', () => {
+      it('forwards GET to the API with the session token', async () => {
+        await saveWeightGoal(token, 180, 150)
+
+        const response = await sendToRoute(WEIGHT_GOAL_URL, 'GET', token)
+
+        expect(response.status).toBe(200)
+        expect(await response.json()).toEqual({
+          startWeight: 180,
+          goalWeight: 150,
+          startDate: dateIn(),
+        })
+      })
+
+      it('answers 401 without a session cookie', async () => {
+        expect((await sendToRoute(WEIGHT_GOAL_URL, 'GET', null)).status).toBe(401)
+      })
+
+      it('no longer accepts PUT', async () => {
+        const response = await sendToRoute(WEIGHT_GOAL_URL, 'PUT', token, {
+          startWeight: 180,
+          goalWeight: 150,
+          date: dateIn(),
+        })
+
+        expect(response.status).toBe(405)
+        expect(await goalWrites()).toEqual([])
+      })
     })
   })
 

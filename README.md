@@ -62,12 +62,13 @@ own HTTP requests. Daily Goals is the reference example:
 - Reads use TanStack Query with `requestJson` against a GET Route Handler:
   `useQuery({ queryKey: ['daily-goals'], queryFn: () => requestJson('/api/daily-goals') })` in
   `apps/web/src/components/settings/use-daily-goals.ts`, served by
-  `apps/web/src/app/api/daily-goals/route.ts`. A `RequestError` with status 401 sends the user to
-  `/login`.
+  `apps/web/src/app/api/daily-goals/route.ts`. `useLogInWhenExpired(query.error)` from
+  `apps/web/src/components/use-log-in-when-expired.ts` sends the user to `/login` on a 401.
 - User-initiated writes call an async Server Action through `useMutation`.
   `apps/web/src/app/settings/actions.ts` parses its input with the shared schema, reads the session
-  cookie, calls the NestJS client and returns a result such as `{ status: 'unauthorized' }`. It
-  never throws or redirects. The hook updates the query cache on success and keeps a ref so a
+  cookie, calls the NestJS client and returns a `SaveResult<T>`: `saved` with the value, `invalid`,
+  `unauthorized` or `failed`. It never throws or redirects. The weight goal in
+  `use-weight-goal.ts` and Profile in `use-profile.ts` follow the same pattern. The hook updates the query cache on success and keeps a ref so a
   double submit sends one action.
 - `apps/web/src/proxy.ts` lets requests with a `Next-Action` header through, because redirecting
   them to `/login` would replay the action POST there. The action checks the session itself.
