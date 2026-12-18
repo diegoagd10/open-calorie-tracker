@@ -21,7 +21,7 @@ import { KeyIcon } from '@/components/icons'
 import { Modal } from '@/components/modal'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../section'
 import { formatDate } from './format'
-import { API_KEYS_URL } from './use-api-keys'
+import { addApiKey } from '@/app/settings/actions'
 import { logInAgain } from '../../requests'
 
 const EXPIRY_CHOICES: { value: ApiKeyExpiresIn; label: string }[] = [
@@ -32,24 +32,6 @@ const EXPIRY_CHOICES: { value: ApiKeyExpiresIn; label: string }[] = [
 ]
 
 const DEFAULT_EXPIRY: ApiKeyExpiresIn = '90d'
-
-type Outcome = { created: ApiKey } | 'taken' | 'unauthorized' | 'failed'
-
-const sendCreate = async (body: unknown): Promise<Outcome> => {
-  try {
-    const response = await fetch(API_KEYS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-    if (response.ok) return { created: (await response.json()) as ApiKey }
-    if (response.status === 401) return 'unauthorized'
-    if (response.status === 409) return 'taken'
-    return 'failed'
-  } catch {
-    return 'failed'
-  }
-}
 
 const expiryNote = (expiresIn: ApiKeyExpiresIn, from: Date) => {
   const expiresAt = apiKeyExpiresAt(expiresIn, from)
@@ -168,18 +150,18 @@ export function CreateApiKeyDialog({ keys, onClose, onCreated }: CreateApiKeyDia
     running.current = true
     setPending(true)
     setFailed(false)
-    const outcome = await sendCreate(input.data)
-    if (outcome === 'unauthorized') {
+    const result = await addApiKey(input.data).catch(() => ({ status: 'failed' as const }))
+    if (result.status === 'unauthorized') {
       logInAgain()
       return
     }
-    if (typeof outcome === 'object') {
-      onCreated(outcome.created)
+    if (result.status === 'saved') {
+      onCreated(result.value)
       return
     }
     running.current = false
     setPending(false)
-    if (outcome === 'taken') setTakenElsewhere(true)
+    if (result.status === 'taken') setTakenElsewhere(true)
     else setFailed(true)
   }
 

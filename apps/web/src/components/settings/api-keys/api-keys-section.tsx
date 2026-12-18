@@ -10,6 +10,7 @@ import { CreateApiKeyDialog } from './create-api-key-dialog'
 import { accessLabel, createdLabel, expiryLabel, isExpired, lastUsedLabel } from './format'
 import { KeyCreatedDialog } from './key-created-dialog'
 import { RevokeApiKeyDialog } from './revoke-api-key-dialog'
+import { revoke } from './revoke'
 import { useApiKeys } from './use-api-keys'
 import { useCopy } from './use-copy'
 import { useWideScreen } from './use-wide-screen'
@@ -119,7 +120,7 @@ function KeyItem({
 }
 
 export function ApiKeysSection() {
-  const { keys, loadedAt: now, failed, add, drop, remove } = useApiKeys()
+  const { keys, loadedAt: now, failed, add, drop } = useApiKeys()
   const [dialog, setDialog] = useState<Dialog>()
   const [newIds, setNewIds] = useState<ReadonlySet<number>>(new Set())
   const [deleting, setDeleting] = useState<number>()
@@ -134,7 +135,7 @@ export function ApiKeysSection() {
     if (deleting !== undefined) return
     setDeleting(apiKey.id)
     setDeleteFailed(false)
-    const outcome = await remove(apiKey.id)
+    const outcome = await revoke(apiKey.id)
     setDeleting(undefined)
     if (outcome === 'saved' || outcome === 'gone') drop(apiKey.id)
     else if (outcome === 'failed') setDeleteFailed(true)

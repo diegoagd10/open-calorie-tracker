@@ -18,7 +18,13 @@ import type { Database } from '../../api/src/db/database'
 import { seedApiKey } from '../../api/src/db/seed'
 import { MOBILE, TIME_ZONE, alertIn, box, eventually, sameRow, textOf } from './browser'
 import { deleteApiKey } from './database'
-import { type Fault, clearFault, injectFault, receivedRequests } from './fault-proxy'
+import {
+  type Fault,
+  clearFault,
+  injectFault,
+  receivedBodies,
+  receivedRequests,
+} from './fault-proxy'
 import { API_KEY_SECRET, SEEDED, signAccessToken } from './fixtures'
 import { connectDatabase, createUser, setSessionCookie, signedInPage } from './session'
 
@@ -105,7 +111,6 @@ describe('API keys (e2e)', () => {
   let username: string
   let token: string
   let keys: ReturnType<typeof apiKeysSection>
-  let keyRequests: string[]
 
   beforeAll(async () => {
     browser = await chromium.launch()
@@ -123,11 +128,6 @@ describe('API keys (e2e)', () => {
       ...options,
     }))
     keys = apiKeysSection(page)
-    keyRequests = []
-    page.on('request', (request) => {
-      const { pathname } = new URL(request.url())
-      if (pathname.startsWith('/api/api-keys')) keyRequests.push(`${request.method()} ${pathname}`)
-    })
   }
 
   beforeEach(async () => {
@@ -203,19 +203,30 @@ describe('API keys (e2e)', () => {
     return (await response.json()) as ApiKey[]
   }
 
-  const requestsTo = (method: string) =>
-    keyRequests.filter((request) => request.startsWith(`${method} `))
+  const requestsTo = async (method: string) =>
+    (await receivedRequests(PROXY_URL, username)).filter((request) =>
+      request.startsWith(`${method} /v1/settings/api-keys`),
+    )
 
-  const holdRequests = async (method: string) => {
+  const holdActions = async () => {
     let release = () => {}
     const released = new Promise<void>((resolve) => {
       release = resolve
     })
-    await page.route('**/api/api-keys**', async (route) => {
-      if (route.request().method() === method) await released
+    await page.route(SETTINGS_URL, async (route) => {
+      if (route.request().method() === 'POST') await released
       await route.continue()
     })
     return release
+  }
+
+  const loginPosts = () => {
+    const posts: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/login')
+        posts.push(request.url())
+    })
+    return posts
   }
 
   const isFocused = (locator: Locator) =>
@@ -483,7 +494,7 @@ describe('API keys (e2e)', () => {
       expect(Date.parse(stored?.expiresAt ?? '') - Date.parse(stored?.createdAt ?? '')).toBe(
         90 * DAY,
       )
-      expect(requestsTo('POST')).toHaveLength(1)
+      expect(await requestsTo('POST')).toHaveLength(1)
     })
 
     it.each(['Home Assistant', 'home assistant', '  Home Assistant '])(
@@ -538,7 +549,7 @@ describe('API keys (e2e)', () => {
       await close()
 
       await expect.poll(isHidden(keys.createDialog()), eventually).toBe(true)
-      expect(requestsTo('POST')).toEqual([])
+      expect(await requestsTo('POST')).toEqual([])
       await keys.create().click()
       expect(await keys.nameField().inputValue()).toBe('')
       expect(await keys.expiry('90 days').isChecked()).toBe(true)
@@ -547,7 +558,7 @@ describe('API keys (e2e)', () => {
     it('disables the whole dialog and keeps it open while the key is created', async () => {
       await openCreateDialog({ fixedClock: false })
       await keys.nameField().fill('Shortcuts on iPhone')
-      const release = await holdRequests('POST')
+      const release = await holdActions()
 
       await keys.createKey().dblclick()
 
@@ -563,7 +574,26 @@ describe('API keys (e2e)', () => {
       expect(await keys.createDialog().isVisible()).toBe(true)
       release()
       await expect.poll(() => keys.createdDialog().isVisible(), eventually).toBe(true)
-      expect(requestsTo('POST')).toHaveLength(1)
+      expect(await requestsTo('POST')).toHaveLength(1)
+    })
+
+    it('creates one key when Enter and a click submit in the same moment', async () => {
+      await openCreateDialog({ fixedClock: false })
+      await keys.nameField().fill('Shortcuts on iPhone')
+      const release = await holdActions()
+
+      await keys
+        .createDialog()
+        .locator('form')
+        .evaluate((form: HTMLFormElement) => {
+          form.requestSubmit()
+          form.requestSubmit()
+        })
+      release()
+
+      await expect.poll(() => keys.createdDialog().isVisible(), eventually).toBe(true)
+      expect(await requestsTo('POST')).toHaveLength(1)
+      expect((await storedKeys()).map((key) => key.name)).toEqual(['Shortcuts on iPhone'])
     })
 
     it.each(API_FAILURES)(
@@ -590,14 +620,54 @@ describe('API keys (e2e)', () => {
       },
     )
 
-    it('goes to the login page when the session expired before creating', async () => {
+    it.each([
+      ['ended', () => context.clearCookies({ name: 'access_token' })],
+      ['expired', async () => setSessionCookie(context, await expiredToken())],
+    ])(
+      'goes to the login page without creating when the session %s before creating',
+      async (_case, endSession) => {
+        const posts = loginPosts()
+        await openCreateDialog()
+        await keys.nameField().fill('Shortcuts on iPhone')
+        await endSession()
+
+        await keys.createKey().click()
+
+        await page.waitForURL(`${WEB_URL}/login`)
+        expect(posts).toEqual([])
+        expect(await requestsTo('POST')).toEqual([])
+        expect(await storedKeys()).toEqual([])
+      },
+    )
+
+    it('sends the name, expiry and access to the API exactly once', async () => {
+      await createKey('Shortcuts on iPhone', '1 year')
+
+      expect(await receivedBodies(PROXY_URL, username, 'POST /v1/settings/api-keys')).toEqual([
+        { name: 'Shortcuts on iPhone', expiresIn: '1y' },
+      ])
+    })
+
+    it('rejects a key the form would block without calling the API', async () => {
       await openCreateDialog()
       await keys.nameField().fill('Shortcuts on iPhone')
-      await setSessionCookie(context, await expiredToken())
+      await page.route(SETTINGS_URL, (route) =>
+        route.request().method() === 'POST'
+          ? route.continue({ postData: JSON.stringify([{ name: '', expiresIn: '90d' }]) })
+          : route.continue(),
+      )
+      const action = page.waitForResponse(
+        (response) => response.url() === SETTINGS_URL && response.request().method() === 'POST',
+      )
 
       await keys.createKey().click()
 
-      await page.waitForURL(`${WEB_URL}/login`)
+      expect(await (await action).text()).toContain('{"status":"invalid"}')
+      await expect
+        .poll(() => alertIn(keys.createDialog()).textContent(), eventually)
+        .toBe(GENERIC_ERROR_MESSAGE)
+      expect(await requestsTo('POST')).toEqual([])
+      expect(await storedKeys()).toEqual([])
     })
   })
 
@@ -777,7 +847,7 @@ describe('API keys (e2e)', () => {
       await keep()
 
       await expect.poll(isHidden(keys.revokeDialog()), eventually).toBe(true)
-      expect(requestsTo('DELETE')).toEqual([])
+      expect(await requestsTo('DELETE')).toEqual([])
       expect(await keys.item('Home Assistant').isVisible()).toBe(true)
     })
 
@@ -806,7 +876,7 @@ describe('API keys (e2e)', () => {
 
     it('disables the dialog and keeps it open while the key is revoked', async () => {
       await openRevokeDialog()
-      const release = await holdRequests('DELETE')
+      const release = await holdActions()
 
       await keys.dialogButton(keys.revokeDialog(), 'Revoke key').dblclick()
 
@@ -818,7 +888,7 @@ describe('API keys (e2e)', () => {
       expect(await keys.revokeDialog().isVisible()).toBe(true)
       release()
       await expect.poll(isHidden(keys.revokeDialog()), eventually).toBe(true)
-      expect(requestsTo('DELETE')).toHaveLength(1)
+      expect(await requestsTo('DELETE')).toHaveLength(1)
     })
 
     it.each(API_FAILURES)(
@@ -848,13 +918,44 @@ describe('API keys (e2e)', () => {
       expect(await alertIn(page).filter({ hasText: GENERIC_ERROR_MESSAGE }).count()).toBe(0)
     })
 
-    it('goes to the login page when the session expired before revoking', async () => {
+    it.each([
+      ['ended', () => context.clearCookies({ name: 'access_token' })],
+      ['expired', async () => setSessionCookie(context, await expiredToken())],
+    ])(
+      'goes to the login page without revoking when the session %s before revoking',
+      async (_case, endSession) => {
+        const posts = loginPosts()
+        await openRevokeDialog()
+        await endSession()
+
+        await keys.dialogButton(keys.revokeDialog(), 'Revoke key').click()
+
+        await page.waitForURL(`${WEB_URL}/login`)
+        expect(posts).toEqual([])
+        expect(await requestsTo('DELETE')).toEqual([])
+        expect((await storedKeys()).map((key) => key.name)).toEqual(['Home Assistant'])
+      },
+    )
+
+    it('rejects an id that is not a key id without calling the API', async () => {
       await openRevokeDialog()
-      await setSessionCookie(context, await expiredToken())
+      await page.route(SETTINGS_URL, (route) =>
+        route.request().method() === 'POST'
+          ? route.continue({ postData: JSON.stringify(['1 OR 1=1']) })
+          : route.continue(),
+      )
+      const action = page.waitForResponse(
+        (response) => response.url() === SETTINGS_URL && response.request().method() === 'POST',
+      )
 
       await keys.dialogButton(keys.revokeDialog(), 'Revoke key').click()
 
-      await page.waitForURL(`${WEB_URL}/login`)
+      expect(await (await action).text()).toContain('{"status":"invalid"}')
+      await expect
+        .poll(() => alertIn(keys.revokeDialog()).textContent(), eventually)
+        .toBe(GENERIC_ERROR_MESSAGE)
+      expect(await requestsTo('DELETE')).toEqual([])
+      expect((await storedKeys()).map((key) => key.name)).toEqual(['Home Assistant'])
     })
   })
 
@@ -870,6 +971,7 @@ describe('API keys (e2e)', () => {
       await keys.button('Old import script', 'Delete').click()
 
       await expect.poll(isHidden(keys.item('Old import script')), eventually).toBe(true)
+      expect(await requestsTo('DELETE')).toHaveLength(1)
       expect(await page.getByRole('alertdialog').count()).toBe(0)
       expect((await storedKeys()).map((key) => key.name)).toEqual(['Home Assistant'])
       await openKeys()
@@ -949,19 +1051,13 @@ describe('API keys (e2e)', () => {
     })
   })
 
-  describe('the /api/api-keys routes', () => {
-    const send = (method: string, path = '', body?: object, cookie: string | null = token) => {
-      const headers: Record<string, string> = {}
-      const init: RequestInit = { method, headers, redirect: 'manual' }
-      if (cookie !== null) headers['Cookie'] = `access_token=${cookie}`
-      if (body !== undefined) {
-        headers['Content-Type'] = 'application/json'
-        init.body = JSON.stringify(body)
-      }
-      return fetch(`${API_KEYS_URL}${path}`, init)
-    }
-
-    const NEW_KEY = { name: 'Shortcuts on iPhone', expiresIn: '90d' }
+  describe('the /api/api-keys route', () => {
+    const send = (method: string, path = '', cookie: string | null = token) =>
+      fetch(`${API_KEYS_URL}${path}`, {
+        method,
+        headers: cookie === null ? {} : { Cookie: `access_token=${cookie}` },
+        redirect: 'manual',
+      })
 
     const apiRequests = async () =>
       (await receivedRequests(PROXY_URL, username)).filter((request) =>
@@ -980,70 +1076,32 @@ describe('API keys (e2e)', () => {
       expect(await apiRequests()).toEqual(['GET /v1/settings/api-keys'])
     })
 
-    it('forwards POST to the API with the session token', async () => {
-      const response = await send('POST', '', NEW_KEY)
-
-      expect(response.status).toBe(201)
-      expect(((await response.json()) as ApiKey).name).toBe('Shortcuts on iPhone')
-      expect(await apiRequests()).toEqual(['POST /v1/settings/api-keys'])
-    })
-
-    it('forwards DELETE to the API with the session token', async () => {
-      const { id } = await seedKey(HOME_ASSISTANT)
-
-      const response = await send('DELETE', `/${id}`)
-
-      expect(response.status).toBe(204)
-      expect(await apiRequests()).toEqual([`DELETE /v1/settings/api-keys/${id}`])
-      expect(await storedKeys()).toEqual([])
-    })
-
-    it('answers 401 without a session cookie and does not call the API', async () => {
-      const { id } = await seedKey(HOME_ASSISTANT)
-
+    it('answers 401 without a session cookie or with an expired one', async () => {
       const statuses = [
-        (await send('GET', '', undefined, null)).status,
-        (await send('POST', '', NEW_KEY, null)).status,
-        (await send('DELETE', `/${id}`, undefined, null)).status,
+        (await send('GET', '', null)).status,
+        (await send('GET', '', await expiredToken())).status,
       ]
 
-      expect(statuses).toEqual([401, 401, 401])
-      expect(await apiRequests()).toEqual([])
-      expect((await storedKeys()).map((key) => key.name)).toEqual(['Home Assistant'])
+      expect(statuses).toEqual([401, 401])
     })
 
-    it('forwards 400, 401, 404 and 409 as they are', async () => {
-      await seedKey(HOME_ASSISTANT)
-
-      const statuses = [
-        (await send('POST', '', { name: '', expiresIn: '90d' })).status,
-        (await send('GET', '', undefined, await expiredToken())).status,
-        (await send('DELETE', '/99999')).status,
-        (await send('POST', '', { name: 'home assistant', expiresIn: '90d' })).status,
-      ]
-
-      expect(statuses).toEqual([400, 401, 404, 409])
-    })
-
-    it.each(API_FAILURES)('answers 502 when the API %s', async (_case, fault) => {
-      const { id } = await seedKey(HOME_ASSISTANT)
+    it.each([
+      ...API_FAILURES,
+      ['answers 200 without JSON', { status: 200, body: 'not json' }] as [string, Fault],
+    ])('answers 502 when the API %s', async (_case, fault) => {
       await injectFault(PROXY_URL, fault, username)
 
-      const statuses = [
-        (await send('GET')).status,
-        (await send('POST', '', NEW_KEY)).status,
-        (await send('DELETE', `/${id}`)).status,
-      ]
-
-      expect(statuses).toEqual([502, 502, 502])
+      expect((await send('GET')).status).toBe(502)
     })
 
-    it('answers 502 when the API answers a key or the list without JSON', async () => {
-      await injectFault(PROXY_URL, { status: 200, body: 'not json' }, username)
+    it('no longer creates or deletes keys', async () => {
+      const { id } = await seedKey(HOME_ASSISTANT)
 
-      const statuses = [(await send('GET')).status, (await send('POST', '', NEW_KEY)).status]
+      const statuses = [(await send('POST')).status, (await send('DELETE', `/${id}`)).status]
 
-      expect(statuses).toEqual([502, 502])
+      expect(statuses).toEqual([405, 404])
+      expect(await apiRequests()).toEqual([])
+      expect((await storedKeys()).map((key) => key.name)).toEqual(['Home Assistant'])
     })
   })
 })

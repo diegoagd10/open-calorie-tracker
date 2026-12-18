@@ -6,10 +6,9 @@ import { Alert } from '@/components/alert'
 import { DANGER_BUTTON, DialogHeader, SECONDARY_BUTTON } from '@/components/dialog-parts'
 import { TrashIcon } from '@/components/icons'
 import { Modal } from '@/components/modal'
-import { sendRequest } from '@/components/requests'
 import { useSubmission } from '@/components/use-submission'
 import { lastUsedLabel } from './format'
-import { API_KEYS_URL } from './use-api-keys'
+import { revoke } from './revoke'
 
 type RevokeApiKeyDialogProps = {
   apiKey: ApiKey
@@ -21,8 +20,6 @@ type RevokeApiKeyDialogProps = {
 export function RevokeApiKeyDialog({ apiKey, now, onKeep, onRevoked }: RevokeApiKeyDialogProps) {
   const titleId = useId()
   const { pending, failed, submit } = useSubmission(onRevoked)
-
-  const revoke = async () => (await sendRequest('DELETE', `${API_KEYS_URL}/${apiKey.id}`)).outcome
 
   return (
     <Modal labelledBy={titleId} role="alertdialog" onDismiss={() => !pending && onKeep()}>
@@ -49,7 +46,7 @@ export function RevokeApiKeyDialog({ apiKey, now, onKeep, onRevoked }: RevokeApi
         <button
           type="button"
           disabled={pending}
-          onClick={() => void submit(revoke)}
+          onClick={() => void submit(() => revoke(apiKey.id))}
           className={DANGER_BUTTON}
         >
           Revoke key
