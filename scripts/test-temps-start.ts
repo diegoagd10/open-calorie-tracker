@@ -231,3 +231,28 @@ await test('retains earlier snapshots on identical retries and refuses an empty 
   await assert.rejects(prepare(), /existing user/)
   assert.equal(readdirSync(backups).length, 2)
 })
+
+await test('keeps snapshots in write order when the clock stalls or moves back', async (t) => {
+  const { db, backups, prepare } = fixture(t)
+  let now = 1_800_000_000_000
+  t.mock.method(Date, 'now', () => now)
+  for (let count = 1; count <= 12; count++) {
+    const writer = await prepare()
+    writer.close()
+    if (count === 6) now -= 1000
+    const retry = await prepare()
+    retry.close()
+    db.exec('INSERT INTO diary VALUES (1)')
+  }
+  const counts = readdirSync(backups)
+    .sort()
+    .map((name) => {
+      const copy = new DatabaseSync(join(backups, name), { readOnly: true })
+      try {
+        return copy.prepare('SELECT count(*) AS n FROM diary').get()?.['n']
+      } finally {
+        copy.close()
+      }
+    })
+  assert.deepEqual(counts, [3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+})
