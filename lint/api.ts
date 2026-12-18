@@ -85,6 +85,12 @@ const boundary = defineRule({
           const decl = symbol(node)?.valueDeclaration
           if (
             decl &&
+            (ts.isPropertyAssignment(decl) || ts.isPropertyDeclaration(decl)) &&
+            decl.initializer
+          )
+            return resolveValue(decl.initializer, seen)
+          if (
+            decl &&
             ts.isVariableDeclaration(decl) &&
             decl.initializer &&
             decl.parent.flags & ts.NodeFlags.Const
@@ -92,13 +98,60 @@ const boundary = defineRule({
             return resolveValue(decl.initializer, seen)
           return node
         }
+        function decorator(
+          node: ts.Expression,
+          seen = new Set<ts.Node>(),
+        ): { name: string; call: ts.CallExpression }[] {
+          const call = resolveValue(node)
+          if (!ts.isCallExpression(call) || seen.has(call)) return []
+          seen.add(call)
+          const target = resolveValue(call.expression)
+          const binding = symbol(target)
+          const name = nest(binding)
+          if (name) return [{ name, call }]
+          const decl = binding?.valueDeclaration
+          if (decl && ts.isBindingElement(decl) && ts.isVariableDeclaration(decl.parent.parent)) {
+            const root = decl.parent.parent.initializer
+            const key = decl.propertyName ?? decl.name
+            if (root && ts.isIdentifier(key)) {
+              const imported = checker.getTypeAtLocation(root).getProperty(key.text)
+              const original = nest(
+                imported && imported.flags & ts.SymbolFlags.Alias
+                  ? checker.getAliasedSymbol(imported)
+                  : imported,
+              )
+              if (original) return [{ name: original, call }]
+            }
+          }
+          if (
+            ts.isCallExpression(target) &&
+            nest(symbol(target.expression)) === 'createParamDecorator'
+          ) {
+            const readsInput = (n: ts.Node): boolean =>
+              ((ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)) &&
+                rawFields.has(memberName(n) ?? '') &&
+                ts.isCallExpression(n.expression) &&
+                memberName(n.expression.expression) === 'getRequest') ||
+              Boolean(ts.forEachChild(n, readsInput))
+            if (readsInput(target)) return [{ name: 'Body', call }]
+          }
+          const fn = ts.isArrowFunction(target) || ts.isFunctionExpression(target) ? target : decl
+          if (
+            fn &&
+            (ts.isFunctionDeclaration(fn) ||
+              ts.isArrowFunction(fn) ||
+              ts.isFunctionExpression(fn)) &&
+            fn.body
+          ) {
+            if (!ts.isBlock(fn.body)) return decorator(fn.body, seen)
+            return fn.body.statements.flatMap((stmt) =>
+              ts.isReturnStatement(stmt) && stmt.expression ? decorator(stmt.expression, seen) : [],
+            )
+          }
+          return []
+        }
         const decorators = (node: ts.HasDecorators) =>
-          (ts.getDecorators(node) ?? []).flatMap((d) => {
-            const call = resolveValue(d.expression)
-            if (!ts.isCallExpression(call)) return []
-            const name = nest(symbol(resolveValue(call.expression)))
-            return name ? [{ name, call }] : []
-          })
+          (ts.getDecorators(node) ?? []).flatMap((d) => decorator(d.expression))
         const pipeFile =
           file.slice(0, file.lastIndexOf('/apps/api/src/')) +
           '/apps/api/src/common/zod-validation.pipe.ts'
@@ -152,6 +205,29 @@ const boundary = defineRule({
           if (nest(candidate)?.endsWith('Exception')) return true
           return type.getBaseTypes()?.some((base) => isError(base, seen)) ?? false
         }
+        const rawFields = new Set(['body', 'query', 'params'])
+        const requestParams = new Set<ts.Node>()
+        function requestReference(node: ts.Expression): boolean {
+          const ref = resolveValue(node)
+          if (
+            (ts.isPropertyAccessExpression(ref) || ts.isElementAccessExpression(ref)) &&
+            memberName(ref) === 'req'
+          ) {
+            const param = symbol(ref.expression)?.valueDeclaration
+            return Boolean(
+              param &&
+              ts.isParameter(param) &&
+              decorators(param).some((d) => ['Res', 'Response'].includes(d.name)),
+            )
+          }
+          const param = symbol(ref)?.valueDeclaration
+          return Boolean(
+            param &&
+            ts.isParameter(param) &&
+            (requestParams.has(param) ||
+              decorators(param).some((d) => ['Req', 'Request'].includes(d.name))),
+          )
+        }
         const inspected = new Set<ts.Node>()
         function localHelper(call: ts.CallExpression) {
           const fn = resolveValue(call.expression)
@@ -166,8 +242,7 @@ const boundary = defineRule({
             ts.isArrowFunction(declaration) ||
             ts.isFunctionExpression(declaration)
           ) {
-            inspected.add(declaration)
-            return declaration.body
+            return declaration
           }
           return undefined
         }
@@ -202,7 +277,13 @@ const boundary = defineRule({
               )
             const isService =
               !isController && (ds.some((d) => d.name === 'Injectable') || name.endsWith('Service'))
-            if (ds.some((d) => d.name === 'Catch')) report(node.name ?? node, 'filter')
+            if (
+              ds.some((d) => d.name === 'Catch') ||
+              node.heritageClauses?.some((h) =>
+                h.types.some((t) => nest(symbol(t.expression)) === 'ExceptionFilter'),
+              )
+            )
+              report(node.name ?? node, 'filter')
             const base = node.heritageClauses?.find((h) => h.token === ts.SyntaxKind.ExtendsKeyword)
               ?.types[0]
             if (
@@ -212,6 +293,34 @@ const boundary = defineRule({
               report(node.name ?? node, 'layer')
             ts.forEachChild(node, (n) => visit(n, isController, isService, name))
             return
+          }
+          if ((controller || service) && (ts.isPropertyDeclaration(node) || ts.isParameter(node))) {
+            for (const { name, call } of decorators(node)) {
+              if (name !== 'Inject' || !call.arguments[0]) continue
+              const injected = symbol(resolveValue(call.arguments[0]))
+              if (
+                injected &&
+                /(Store|Repo|Repository|Mapper|Dao)$/.test(injected.name) &&
+                origin(injected)?.includes('/apps/api/src/') &&
+                injected.name !== 'ConnectionStore'
+              )
+                report(call, 'layer')
+            }
+          }
+          if (
+            controller &&
+            (ts.isParameter(node) || ts.isVariableDeclaration(node)) &&
+            ts.isObjectBindingPattern(node.name)
+          ) {
+            const req = ts.isParameter(node)
+              ? decorators(node).some((d) => ['Req', 'Request'].includes(d.name))
+              : node.initializer && requestReference(node.initializer)
+            if (req)
+              for (const property of node.name.elements) {
+                const key = property.propertyName ?? property.name
+                if ((ts.isIdentifier(key) || ts.isStringLiteral(key)) && rawFields.has(key.text))
+                  report(property, 'pipe')
+              }
           }
           if (ts.isMethodDeclaration(node) || ts.isPropertyDeclaration(node)) {
             const name = ts.isComputedPropertyName(node.name)
@@ -260,13 +369,10 @@ const boundary = defineRule({
           if (
             controller &&
             (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
-            ['body', 'query', 'params'].includes(memberName(node) ?? '')
+            rawFields.has(memberName(node) ?? '')
           ) {
-            const parameter = symbol(resolveValue(node.expression))?.valueDeclaration
             if (
-              parameter &&
-              ts.isParameter(parameter) &&
-              decorators(parameter).some((d) => ['Req', 'Request'].includes(d.name)) &&
+              requestReference(node.expression) &&
               !(
                 owner === 'McpController' &&
                 method === 'handle' &&
@@ -294,7 +400,17 @@ const boundary = defineRule({
               file.endsWith('/apps/api/src/auth/oauth/tokens.ts') &&
               symbol(node.expression)?.name === 'request'
             const helper = issuerTransport ? undefined : localHelper(node)
-            if (helper) visit(helper, controller, service, owner, method)
+            if (helper?.body) {
+              inspected.add(helper)
+              const inputs = helper.parameters.filter((_, i) => {
+                const arg = node.arguments[i]
+                return arg && requestReference(arg)
+              })
+              for (const input of inputs) requestParams.add(input)
+              visit(helper.body, controller, service, owner, method)
+              for (const input of inputs) requestParams.delete(input)
+              inspected.delete(helper)
+            }
             const name = memberName(node.expression)
             if (
               controller &&
@@ -303,15 +419,25 @@ const boundary = defineRule({
                   node.arguments[1] &&
                   !['null', 'undefined'].includes(node.arguments[1].getText())) ||
                 (name === 'allSettled' &&
-                  ts.isPropertyAccessExpression(node.expression) &&
-                  symbol(node.expression.expression)?.name === 'Promise'))
+                  (ts.isPropertyAccessExpression(node.expression) ||
+                    ts.isElementAccessExpression(node.expression)) &&
+                  symbol(resolveValue(node.expression.expression))?.name === 'Promise'))
             )
               report(node, 'catch')
           }
           if (service) {
+            const param = ts.isCallExpression(node)
+              ? symbol(node.expression)?.valueDeclaration
+              : undefined
+            const executor =
+              param &&
+              ts.isParameter(param) &&
+              param.parent.parameters[1] === param &&
+              ts.isNewExpression(param.parent.parent) &&
+              symbol(param.parent.parent.expression)?.name === 'Promise'
             const failure = ts.isThrowStatement(node)
               ? node.expression
-              : ts.isCallExpression(node) && memberName(node.expression) === 'reject'
+              : ts.isCallExpression(node) && (executor || memberName(node.expression) === 'reject')
                 ? node.arguments[0]
                 : undefined
             if (failure) {
@@ -324,7 +450,10 @@ const boundary = defineRule({
                   t.getSymbol()?.name.endsWith('Error'),
               )
               if (
-                (generic || (ts.isNewExpression(value) && !nest(candidate) && isError(type))) &&
+                (generic ||
+                  ts.isStringLiteralLike(value) ||
+                  ts.isObjectLiteralExpression(value) ||
+                  (ts.isNewExpression(value) && !nest(candidate) && isError(type))) &&
                 !(
                   owner === 'ServingSizesService' &&
                   method === 'findOrCreate' &&

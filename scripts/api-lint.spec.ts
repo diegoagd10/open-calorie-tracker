@@ -69,11 +69,15 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
  const schema=z.string()
  class NamePipe extends ZodValidationPipe<typeof schema>{constructor(){super(schema)}}
  const factory=()=>validation
+ const pipes={body:validation}
+ class Schemas{static readonly query=new ZodValidationPipe(schema)}
  @nest.Controller()
  export class Example {
  @nest.Post()
  @nest.UsePipes(factory())
  create(@nest.Body() input:string){return input}
+ @nest.Post('members')
+ members(@nest.Body(pipes.body) input:string,@nest.Query(Schemas.query) query:string){return {input,query}}
  @nest.Post('label')
  label(@nest.Body(NamePipe) input:string, @nest.Query(new NamePipe()) query:string){return {input,query}}
  @nest.Delete(':id')
@@ -124,10 +128,41 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
  deleteEntry=()=>fail()
  open(){return Promise.reject(new AggregateError([]))}
  }`,
-      'disable.ts': `/* oxlint-disable api/boundary */
- import {Body,Controller} from '@nestjs/common'
- @Controller()
- export class Example{save(@Body() raw:string){return raw}}`,
+      'wrappers.ts': `
+ import * as n from '@nestjs/common'
+ const {Body:Payload}=n
+ const Input=()=>n.Body()
+ const Drop=()=>n.Delete()
+ const raw=n.createParamDecorator((_:unknown,ctx:n.ExecutionContext)=>ctx.switchToHttp().getRequest<{body:string}>().body)
+ const read=(request:{body:string})=>request.body
+ const rescue=(task:Promise<string>)=>task.then(undefined,()=>null)
+ const fail=()=>{throw new Error('bad')}
+ @n.Injectable()
+ export class Worker {
+  safe(){return rescue(Promise.resolve('ok'))}
+  reject(){return new Promise((_,reject)=>reject(new Error('broken')))}
+  missing(){throw 'missing'}
+  issue(){throw {code:1}}
+ }
+ @n.Controller()
+ export class Endpoint {
+  @Drop()
+  destroy(@Payload() value:string,@Input() input:string,@raw() text:string,@n.Req() req:{body:string,query:string}){
+   const {query}=req
+   const all=Promise
+   return [value,input,text,query,read(req),rescue(Promise.resolve('ok')),all['allSettled']([]),fail()]
+  }
+  @n.Post()
+  save(@n.Req() {body}:{body:string},@n.Res() res:{req:{body:unknown}}){return [body,res.req.body]}
+ }
+ class EntryStore {}
+ @n.Injectable()
+ export class Other {
+  @n.Inject(EntryStore) private readonly store!:EntryStore
+  run(){return fail()}
+ }
+ export class Quiet implements n.ExceptionFilter {catch(){return null}}
+ `,
       'store.ts': `
  import * as n from '@nestjs/common'
  @n.Injectable()
@@ -154,7 +189,7 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
     }
     const valid = lint('valid.ts', 'pipes.ts')
     assert.equal(valid.status, 0, JSON.stringify(valid))
-    const bad = lint('snacks.ts', 'qualified.ts', 'store.ts', 'raw.ts', 'disable.ts')
+    const bad = lint('snacks.ts', 'qualified.ts', 'store.ts', 'raw.ts', 'wrappers.ts')
     assert.equal(bad.status, 1)
     const checks = (name: string, match: string, count: number) => {
       const actual = bad.diagnostics.filter(
@@ -174,17 +209,50 @@ await test('pnpm lint follows Nest bindings and imported pipes independent of fi
     checks('raw.ts', 'exceptions outside', 2)
     checks('raw.ts', 'remove', 1)
     checks('raw.ts', 'ZodValidationPipe', 5)
-    assert.ok(
-      bad.diagnostics.some(
-        (d) => d.filename.endsWith('disable.ts') && d.code === 'local(no-comments)',
-      ),
-    )
+    checks('wrappers.ts', 'ZodValidationPipe', 7)
+    checks('wrappers.ts', 'exceptions outside', 2)
+    checks('wrappers.ts', 'remove', 1)
+    checks('wrappers.ts', 'Logger', 1)
+    checks('wrappers.ts', 'Drizzle', 5)
     const nested = spawnSync(
       'pnpm',
       ['exec', 'vp', 'lint', 'src/food-entries/food-entries.controller.ts'],
       { cwd: 'apps/api', encoding: 'utf8' },
     )
     assert.equal(nested.status, 0, nested.stdout + nested.stderr)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+await test('directives cannot silence the API boundary or its independent guard', () => {
+  const dir = mkdtempSync('apps/api/src/directives-')
+  const path = join(dir, 'controller.ts')
+  try {
+    const example = `import {Body,Controller,Post} from '@nestjs/common'
+     @Controller()
+     export class Example{
+     @Post()
+     save(@Body() raw:string){return raw}
+     }`
+    writeFileSync(path, '/* oxlint-disable api/boundary */\n' + example)
+    const raw = spawnSync('pnpm', ['exec', 'vp', 'lint', '--format', 'json', path], {
+      encoding: 'utf8',
+    })
+    assert.equal(raw.status, 1)
+    assert.match(raw.stdout, /local\(no-comments\)/)
+    for (const directive of [
+      '/* oxlint-disable */',
+      '/* oxlint-disable api/boundary */',
+      '/* oxlint-disable local/no-comments, api/boundary */',
+      '/* oxlint-disable local/no-comments,\napi/boundary */',
+      '// oxlint-disable-next-line',
+    ]) {
+      writeFileSync(path, example.replace('save(', directive + '\nsave('))
+      const run = spawnSync('pnpm', ['lint', path], { encoding: 'utf8' })
+      assert.equal(run.status, 1)
+      assert.match(run.stderr, /Do not disable api\/boundary/)
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

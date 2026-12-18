@@ -212,8 +212,9 @@ const diagnose = async (state: State, instance: Instance): Promise<Check[]> => {
 }
 
 const stop = async (state: State, dryRun: boolean): Promise<Session[]> => {
-  const records = Object.values(state.processes)
-  const sessions = Object.entries(state.processes).map(([name, proc]) => ({
+  const owned = { ...state.processes, ...state.jobs }
+  const records = Object.values(owned)
+  const sessions = Object.entries(owned).map(([name, proc]) => ({
     name,
     sid: proc.sid,
     pids: members(proc),
@@ -244,15 +245,31 @@ const run = async (
   env: Record<string, string>,
   log: string,
   next = BUILD_NEXT,
+  job?: [State, 'build' | 'seed'],
 ): Promise<void> => {
   const [bin, ...args] = command
   const out = openSync(log, 'a')
   const child = spawn(bin, args, {
     cwd,
+    detached: Boolean(job),
     env: childEnv(cwd, env),
     stdio: ['ignore', out, out],
   })
-  const code = await new Promise<number | null>((resolve) => child.on('exit', resolve))
+  if (job && child.pid !== undefined) {
+    const [state, name] = job
+    state.jobs ??= {}
+    state.jobs[name] = { sid: child.pid, startTime: procStat(child.pid)?.startTime }
+    writeState(state)
+  }
+  const code = await new Promise<number | null>((resolve, reject) => {
+    child.once('error', reject)
+    child.once('exit', resolve)
+  })
+  if (job) {
+    const [state, name] = job
+    delete state.jobs?.[name]
+    writeState(state)
+  }
   if (code !== 0) {
     const tail = readFileSync(log, 'utf8').trim().split('\n').slice(-15).join('\n')
     throw new Failure(
@@ -379,7 +396,7 @@ const dockerProjectExists = async (instance: Instance): Promise<boolean> => {
 const composeDown = (instance: Instance, log: string): Promise<void> =>
   run(compose('down', '-v', '--remove-orphans'), repo, composeEnv(instance), log, DOCKER_NEXT)
 
-const dockerAppUp = async (instance: Instance, logsDir: string): Promise<void> => {
+const dockerAppUp = async (state: State, instance: Instance, logsDir: string): Promise<void> => {
   const env = composeEnv(instance)
   const dbDir = env['DATA_PATH'] ?? join(instance.dataDir, 'db')
   await mkdir(dbDir, { recursive: true })
@@ -391,6 +408,7 @@ const dockerAppUp = async (instance: Instance, logsDir: string): Promise<void> =
     env,
     log,
     `The build or a healthcheck failed. Run docker compose -p ${instance.project} logs api web, fix the cause, then rerun up --docker --url ${instance.urls.web}`,
+    [state, 'build'],
   )
   await run(
     compose('run', '--rm', '-T', 'seed'),
@@ -398,6 +416,7 @@ const dockerAppUp = async (instance: Instance, logsDir: string): Promise<void> =
     env,
     join(logsDir, 'seed.log'),
     `The seed failed inside the api image. Fix it, then rerun up --docker --url ${instance.urls.web}`,
+    [state, 'seed'],
   )
 }
 
@@ -508,7 +527,7 @@ const up = async (instance: Instance, app: App) => {
     process.once(signal, () => process.kill(process.pid, signal))
   }
   try {
-    if (docker) await dockerAppUp(instance, logsDir)
+    if (docker) await dockerAppUp(state, instance, logsDir)
     else await localAppUp(state, instance, logsDir)
     startBrowser(state, instance, chromium, logsDir)
     const after = await readSource(repo)
@@ -544,8 +563,15 @@ const localAppUp = async (state: State, instance: Instance, logsDir: string): Pr
   const jwtEnv = { JWT_SECRET: JWT.secret, JWT_ISSUER: JWT.issuer, JWT_AUDIENCE: JWT.audience }
   const buildLog = join(logsDir, 'build.log')
 
-  await run(['pnpm', '--filter', '@open-calorie-tracker/shared', 'build'], repo, {}, buildLog)
-  await Promise.all([
+  await run(
+    ['pnpm', '--filter', '@open-calorie-tracker/shared', 'build'],
+    repo,
+    {},
+    buildLog,
+    BUILD_NEXT,
+    [state, 'build'],
+  )
+  const results = await Promise.allSettled([
     run(
       ['pnpm', 'db:seed'],
       apiDir,
@@ -556,9 +582,12 @@ const localAppUp = async (state: State, instance: Instance, logsDir: string): Pr
         SEED_USER_PASSWORD: SEED_USER.password,
       },
       join(logsDir, 'seed.log'),
+      BUILD_NEXT,
+      [state, 'seed'],
     ),
-    run(['pnpm', 'exec', 'next', 'build'], webDir, {}, buildLog),
+    run(['pnpm', 'exec', 'next', 'build'], webDir, {}, buildLog, BUILD_NEXT, [state, 'build']),
   ])
+  for (const result of results) if (result.status === 'rejected') throw result.reason
 
   start(
     state,

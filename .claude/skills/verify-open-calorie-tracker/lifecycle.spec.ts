@@ -62,41 +62,46 @@ await test('an interrupted local run names the correct cleanup even from a diffe
   assert.ok(existsSync(proof))
 })
 
-await test('SIGINT between detached startup and health checks leaves recoverable sessions', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'oct-signal-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
-  const env = { ...process.env, TMPDIR: dir, OCT_URL: 'http://localhost:31919' }
-  const driver = join(import.meta.dirname, 'control-oct.ts')
-  const intercept = join(dir, 'interrupt.mjs')
-  writeFileSync(
-    intercept,
-    `
+for (const phase of ['build', 'servers'])
+  await test('SIGINT during ' + phase + ' leaves recoverable sessions', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'oct-signal-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const env = { ...process.env, TMPDIR: dir, OCT_URL: 'http://localhost:31919' }
+    const driver = join(import.meta.dirname, 'control-oct.ts')
+    const intercept = join(dir, 'interrupt.mjs')
+    writeFileSync(
+      intercept,
+      `
     import cp from 'node:child_process'
     import {syncBuiltinESMExports} from 'node:module'
     const spawn=cp.spawn
     let count=0
     cp.spawn=(cmd,args,options)=>{
-      if(!options?.detached) return cmd==='pnpm'?spawn('true',[],options):spawn(cmd,args,options)
+      if(!options?.detached) return spawn(cmd,args,options)
+      if(cmd==='pnpm'&&args.at(-1)==='build'&&'${phase}'==='servers'||args[0]==='db:seed') return spawn('true',[],options)
       const child=spawn('sleep',['20'],options)
-      if(++count===3)process.kill(process.pid,'SIGINT')
+      if(++count===('${phase}'==='servers'?3:1))process.kill(process.pid,'SIGINT')
       return child
     }
     syncBuiltinESMExports()
   `,
-  )
-  const run = (...args: string[]) =>
-    spawnSync(process.execPath, args, { cwd: root, env, encoding: 'utf8' })
-  const interrupted = run('--import', intercept, driver, 'up')
-  const dry = run(driver, 'down', '--dry-run')
-  const down = run(driver, 'down')
-  assert.equal(interrupted.signal, 'SIGINT', interrupted.stdout + interrupted.stderr)
-  assert.equal(dry.status, 0, dry.stdout)
-  assert.equal(down.status, 0, down.stdout)
-  const planned = JSON.parse(dry.stdout) as { wouldStop: { name: string; sid: number }[] }
-  assert.deepEqual(planned.wouldStop.map((p) => p.name).sort(), ['api', 'browser', 'web'])
-  assert.deepEqual((JSON.parse(down.stdout) as { stopped: unknown }).stopped, planned.wouldStop)
-  for (const { sid } of planned.wouldStop) assert.ok(!existsSync('/proc/' + sid))
-})
+    )
+    const run = (...args: string[]) =>
+      spawnSync(process.execPath, args, { cwd: root, env, encoding: 'utf8' })
+    const interrupted = run('--import', intercept, driver, 'up')
+    const dry = run(driver, 'down', '--dry-run')
+    const down = run(driver, 'down')
+    assert.equal(interrupted.signal, 'SIGINT', interrupted.stdout + interrupted.stderr)
+    assert.equal(dry.status, 0, dry.stdout)
+    assert.equal(down.status, 0, down.stdout)
+    const planned = JSON.parse(dry.stdout) as { wouldStop: { name: string; sid: number }[] }
+    assert.deepEqual(
+      planned.wouldStop.map((p) => p.name).sort(),
+      phase === 'servers' ? ['api', 'browser', 'web'] : ['build'],
+    )
+    assert.deepEqual((JSON.parse(down.stdout) as { stopped: unknown }).stopped, planned.wouldStop)
+    for (const { sid } of planned.wouldStop) assert.ok(!existsSync('/proc/' + sid))
+  })
 
 await test('each Codex skill exposes a regular entry file shared with Claude', () => {
   const dir = join(root, '.claude/skills')

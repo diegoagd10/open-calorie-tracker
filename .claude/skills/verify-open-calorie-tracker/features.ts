@@ -64,8 +64,14 @@ const snapshot = (...texts: string[]) => {
     )
 }
 const captureFolder = 'run-' + Date.now() + '-' + process.pid
-const screenshot = (name: string, mobile = false) =>
-  run('screenshot', captureFolder + '/' + name + '.png', ...(mobile ? ['--mobile'] : []))
+const screenshot = (name: string, path: '/' | '/settings' | '/weight' = '/', mobile = false) => {
+  const capture = run(
+    'screenshot',
+    captureFolder + '/' + name + '.png',
+    ...(mobile ? ['--mobile'] : []),
+  )
+  assert.equal(new URL(capture.url ?? '').pathname, path, 'unexpected page in ' + name)
+}
 const api = (method: Method, path: string, status: number, body?: object) => {
   const result = run('api', method, path, ...(body ? ['--body', JSON.stringify(body)] : []))
   assert.equal(result.status, status, method + ' ' + path)
@@ -109,7 +115,7 @@ function breakfast(client: 'claude' | 'chatgpt', name: string, size: string, cal
   click('link', 'Settings')
   heading('Settings', '/settings')
   ownerSettings()
-  screenshot(client + '-settings', true)
+  screenshot(client + '-settings', '/settings', true)
   noConnections()
 }
 
@@ -154,7 +160,7 @@ export const features = {
     screenshot('session')
     click('link', 'Settings')
     heading('Settings', '/settings')
-    screenshot('session-settings', true)
+    screenshot('session-settings', '/settings', true)
     api('POST', '/v1/logout', 204)
     api('POST', '/v1/logout', 204)
     button('Log out')
@@ -166,7 +172,7 @@ export const features = {
     get('/v1/session', { state: 'authenticated' })
     click('link', 'Settings')
     ownerSettings()
-    screenshot('recovery-settings')
+    screenshot('recovery-settings', '/settings')
     profile()
     noConnections()
     api('POST', '/v1/logout', 204)
@@ -240,13 +246,17 @@ export const features = {
     page().within('textbox "Protein g"', 'text: "12.02"')
     button('Fewer servings')
     button('Fewer servings')
+    page().within(
+      'dialog "Edit food"',
+      'paragraph: "With 66.66 kcal: 171.66 / 1,600 kcal"',
+      'button "Save 66.66 kcal"',
+    )
     button('Save 66.66 kcal')
     button('Banana, 105 kcal')
     button('Delete')
     snapshot('alertdialog "Delete this food?"')
     button('Delete 105 kcal')
-    snapshot('Greek yogurt, 66.66 kcal')
-    page().exact('paragraph: cup × 2')
+    page().onlyFood('Greek yogurt', 66.66, 'cup', 2)
     page().tile('Calories', '66.66 / 1,600 kcal')
     page().within('group "Protein"', 'paragraph: "24.04"', 'paragraph: / 120 g')
     get(daily(), {
@@ -326,7 +336,7 @@ export const features = {
     page().invalidGoal()
     page().within('form "Daily goals"', 'textbox "Water": "80"')
     get('/v1/settings/daily-goals', previous)
-    screenshot('settings-invalid-goal')
+    screenshot('settings-invalid-goal', '/settings')
     type('Calories', '1600')
     run('press', 'Enter')
     page().within('form "Daily goals"', 'paragraph: Daily goals saved.', 'textbox "Water": "80"')
@@ -357,7 +367,7 @@ export const features = {
     type('Confirm new password', password)
     button('Change password')
     page().passwordChanged()
-    screenshot('settings')
+    screenshot('settings', '/settings')
     invoke('login', [], /Invalid username or password/)
     run('login', '--password', password)
     heading('Food Log', '/')
@@ -372,8 +382,8 @@ export const features = {
     click('radio', 'MCP only')
     click('checkbox', 'Log water')
     page().exact('checkbox "Log water" [checked]')
-    screenshot('mcp-water')
-    screenshot('mcp-water-mobile', true)
+    screenshot('mcp-water', '/settings')
+    screenshot('mcp-water-mobile', '/settings', true)
     button('Create key')
     button('Done')
     run('goto', '/settings')
@@ -388,7 +398,7 @@ export const features = {
     run('login')
     click('link', 'Weight')
     snapshot('No weigh-ins yet')
-    screenshot('weight-goal-before')
+    screenshot('weight-goal-before', '/weight')
     click('link', 'Settings', '--nth', '1')
     type('Starting weight', '180')
     type('Goal weight', '165')
@@ -401,8 +411,8 @@ export const features = {
     page().exact('paragraph: Saved today')
     page().weight(176.4, 3.6, 11.4, 24)
     get('/v1/weight-history', { stats: { current: 176.4, lost: 3.6, toGo: 11.4, progress: 24 } })
-    screenshot('weight-goal-after')
-    screenshot('weight-goal-after-mobile', true)
+    screenshot('weight-goal-after', '/weight')
+    screenshot('weight-goal-after-mobile', '/weight', true)
     type("Today's weight", '175.2')
     button('Save')
     page().weight(175.2, 4.8, 10.2, 32)
@@ -422,7 +432,7 @@ export const features = {
         { date, weight: 164 },
       ],
     })
-    screenshot('weight-goal-reached')
+    screenshot('weight-goal-reached', '/weight')
   },
   oauth() {
     run('login')
@@ -440,7 +450,7 @@ export const features = {
       api('POST', path, 404, {})
     click('link', 'Settings')
     heading('Settings', '/settings')
-    screenshot('oauth-settings', true)
+    screenshot('oauth-settings', '/settings', true)
     noConnections()
   },
   claude: () => breakfast('claude', 'Oatmeal', 'bowl', 150),

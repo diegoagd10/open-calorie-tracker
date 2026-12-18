@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Server } from 'node:http'
+import { oauthHttpEndpoints } from '../src/auth/oauth/http/router.js'
 import { HealthController } from '../src/health/health.controller.js'
 import request from 'supertest'
 import { expect, it, onTestFinished } from 'vite-plus/test'
@@ -196,6 +197,28 @@ it('rejects missing, unrelated and incorrect HTTP readbacks even with a successf
       { amount: 7 },
     ]),
   ).rejects.toThrow('read back the written entry')
+  const timeZone = 'America/New_York'
+  const date = Temporal.Now.plainDateISO(timeZone).toString()
+  const created = await check(
+    owner(http.post(water)).send({ amount: 11 }),
+    201,
+    { amount: 11 },
+    (b) => [owner(http.get(water + '/' + String(b['id']))), { amount: 11 }],
+  )
+  await expect(
+    check(owner(http.delete(water + '/' + String(created['id']))), 204, null, () => [
+      owner(http.get('/v1/daily-log')).query({ date: '2001-01-01', timeZone }),
+      { entries: [] },
+    ]),
+  ).rejects.toThrow('read the affected day')
+  await expect(
+    check(
+      owner(http.post('/v1/weight-entries')).send({ weight: 179.4, date, timeZone }),
+      200,
+      { date },
+      () => [owner(http.get('/v1/weight-history')), { entries: expect.any(Array) as unknown }],
+    ),
+  ).rejects.toThrow('assert date and weight')
   const path = '/v1/settings/daily-goals'
   const save = (water: number) => owner(http.patch(path)).send({ water })
   await expect(check(save(77), 200, { water: 77 })).rejects.toThrow('Missing HTTP readback')
@@ -206,6 +229,12 @@ it('rejects missing, unrelated and incorrect HTTP readbacks even with a successf
     check(save(79), 200, { water: 79 }, () => [owner(http.get(path)), { water: 78 }]),
   ).rejects.toThrow('GET /v1/settings/daily-goals')
   await check(save(80), 200, { water: 80 }, () => [owner(http.get(path)), { water: 80 }])
+  await expect(
+    check(owner(http.post('/v1/logout')), 204, null, () => [
+      http.get('/v1/session'),
+      { state: 'anonymous' },
+    ]),
+  ).rejects.toThrow('same session')
 })
 
 it('keeps a route missing until an actual HTTP request meets its contract', async () => {
@@ -223,7 +252,7 @@ it('keeps a route missing until an actual HTTP request meets its contract', asyn
   expect(audit.missing()).not.toContain(route)
 })
 
-it('audits successful discovery, approval, token use and revocation through all nine middleware endpoints', async () => {
+it('audits successful discovery, approval, token use and revocation through registered OAuth endpoints and delegated MCP', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'oct-http-'))
   onTestFinished(() => rm(dir, { recursive: true, force: true }))
   const fixture = await oauthHttpFixture('file:' + join(dir, 'grants.db'))
@@ -267,17 +296,5 @@ it('audits successful discovery, approval, token use and revocation through all 
   })
   expect((await issuer.revoke(claude, pair.access_token)).status).toBe(200)
   await tools().expect(401)
-  expect([...served].sort()).toEqual(
-    [
-      'GET ' + resource,
-      'GET ' + resource + '/mcp',
-      'GET ' + metadata,
-      'GET /api/auth/oauth2/authorize',
-      'GET /connect',
-      'POST /connect',
-      'POST /api/auth/oauth2/token',
-      'POST /api/auth/oauth2/revoke',
-      'POST /mcp',
-    ].sort(),
-  )
+  expect([...served].sort()).toEqual([...oauthHttpEndpoints(), 'POST /mcp'].sort())
 }, 30000)

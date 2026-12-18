@@ -31,6 +31,9 @@ const methods = new Map([
   [token, ['POST']],
   [revoke, ['POST']],
 ])
+export const oauthHttpEndpoints = () =>
+  [...methods].flatMap(([path, verbs]) => verbs.map((verb) => verb + ' ' + path))
+
 const bad = (): never => {
   throw new BadRequestException()
 }

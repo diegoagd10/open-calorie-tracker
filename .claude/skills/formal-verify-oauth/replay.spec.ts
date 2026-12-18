@@ -246,6 +246,21 @@ it('replays every transition on SQLite, the private issuer and a delayed reply',
         return (grant?.['active'] === grant?.['reply']) === live
       }),
     ).toBe(true)
+  for (const [action, count] of [
+    ['Disconnect', 16],
+    ['Change', 16],
+    ['Exchange', 12],
+  ] as const) {
+    const interrupted = plan.paths.filter(
+      (path) =>
+        path.at(-3)?.action === 'Restart' &&
+        path.at(-2)?.action === action &&
+        path.at(-1)?.action === 'Deliver',
+    )
+    expect(interrupted.length, action + ' between restart and delivery').toBeGreaterThanOrEqual(
+      count,
+    )
+  }
   for (const path of plan.paths) await replay(path)
   process.stdout.write(
     'Replayed ' +

@@ -87,3 +87,27 @@ await test('rejects each wrong value, absent message and enabled invalid submit 
     )
   }
 })
+
+await test('the final food row owns the displayed quantity and no stale entry remains', () => {
+  const log = [
+    '- list "Entries":',
+    '  - listitem:',
+    '    - button "Greek yogurt, 66.66 kcal, 9:50 PM":',
+    '      - paragraph: Greek yogurt',
+    '      - paragraph: cup × 2',
+  ]
+  const verify = (lines: string[]) => view(lines).onlyFood('Greek yogurt', 66.66, 'cup', 2)
+  verify(log)
+  const wrong = log.map((line) => line.replace('cup × 2', 'cup × 20'))
+  assert.throws(() => verify(wrong), /cup × 2/)
+  assert.throws(
+    () =>
+      verify([
+        ...wrong,
+        '  - listitem:',
+        '    - button "Banana, 105 kcal":',
+        '      - paragraph: cup × 2',
+      ]),
+    /expected one entry/,
+  )
+})

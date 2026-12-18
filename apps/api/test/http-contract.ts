@@ -46,6 +46,7 @@ export function httpContract(app: NestExpressApplication, covered = new Set<stri
   expect(endpoints.length).toBeGreaterThan(0)
   expect(new Set(endpoints).size, 'duplicate routes').toBe(endpoints.length)
 
+  const entries = new Map<string, { loggedAt: string; auth: string }>()
   async function exchange(test: request.Test, status: number, expected: object | null) {
     let incoming: Request | undefined
     const capture = (req: Request) => {
@@ -72,6 +73,8 @@ export function httpContract(app: NestExpressApplication, covered = new Set<stri
         route,
         body: response.body as Record<string, unknown>,
         id: incoming.params['id'],
+        auth: incoming.headers.authorization,
+        query: incoming.query,
         input: incoming.body as Record<string, unknown>,
       }
     } finally {
@@ -85,13 +88,62 @@ export function httpContract(app: NestExpressApplication, covered = new Set<stri
     expected: object | null,
     readBack?: (body: Record<string, unknown>) => Read,
   ) {
-    const { route, body, id, input } = await exchange(test, status, expected)
+    const { route, body, id, input, auth } = await exchange(test, status, expected)
     if (!route.startsWith('GET ') && route !== 'ALL /v1/mcp' && route !== 'POST /v1/mcp') {
       if (!readBack) throw new Error('Missing HTTP readback for ' + route)
       const [read, value] = readBack(body)
       const next = await exchange(read, 200, value)
       expect(next.route, 'wrong readback for ' + route).toBe(effects.get(route))
+      if (auth && next.route.startsWith('GET '))
+        expect(next.auth === auth, 'read with the same session').toBe(true)
+      if (route === 'POST /v1/logout')
+        expect(Boolean(auth) && next.auth === auth, 'verify the revoked session').toBe(true)
+      if (route === 'POST /v1/login' || route === 'POST /v1/register')
+        expect(
+          next.auth === 'Bearer ' + String(body['accessToken']),
+          'read using the newly issued session',
+        ).toBe(true)
+      if (route === 'POST /v1/weight-entries') {
+        const entry = { date: input['date'], weight: input['weight'] }
+        const expectedEntries = (value as { entries?: unknown }).entries
+        expect(Array.isArray(expectedEntries), 'assert date and weight').toBe(true)
+        expect(expectedEntries, 'assert date and weight').toContainEqual(entry)
+        expect(next.body['entries']).toContainEqual(expect.objectContaining(entry))
+      }
+      if (route === 'PUT /v1/settings/weight-goal')
+        expect(next.body).toMatchObject({
+          startWeight: input['startWeight'],
+          goalWeight: input['goalWeight'],
+          startDate: input['date'],
+        })
+      if (next.route === 'GET /v1/daily-log') {
+        const key = route.split(' ')[1]?.replace(':id', String(id)) ?? ''
+        const previous = entries.get(key)
+        if (!previous || previous.auth !== auth)
+          throw new Error('Verify the entry before deleting it')
+        const timeZone = next.query['timeZone']
+        if (typeof timeZone !== 'string') throw new Error('Supply the log time zone')
+        const date = Temporal.Instant.from(previous.loggedAt)
+          .toZonedDateTimeISO(timeZone)
+          .toPlainDate()
+          .toString()
+        expect(next.query['date'], 'read the affected day').toBe(date)
+        expect(next.body['entries']).not.toContainEqual(
+          expect.objectContaining({
+            id: Number(id),
+            type: key.includes('/water-') ? 'water' : 'food',
+          }),
+        )
+        entries.delete(key)
+      }
       if (next.route.endsWith('/:id')) {
+        if (auth && typeof next.id === 'string' && typeof body['loggedAt'] === 'string') {
+          entries.set(next.route.slice(4).replace(':id', next.id), {
+            loggedAt: body['loggedAt'],
+            auth,
+          })
+        }
+        expect(next.body['id']).toBe(Number(next.id))
         expect(next.id, 'read back the written entry').toBe(String(id ?? body['id']))
         expect(next.body).toMatchObject(
           Object.fromEntries(

@@ -21,6 +21,7 @@ export function view(aria: string[]) {
           'ambiguous ' + control,
         )
     }
+    return children
   }
   const exact = (text: string) =>
     assert.ok(
@@ -33,6 +34,20 @@ export function view(aria: string[]) {
     within,
     exact,
     tile,
+    onlyFood(name: string, calories: number, size: string, quantity: number) {
+      const entries = within(
+        'list "Entries"',
+        'paragraph: ' + name,
+        'paragraph: ' + size + ' × ' + quantity,
+      )
+      assert.equal(entries.filter((line) => line === '- listitem:').length, 1, 'expected one entry')
+      const buttons = entries.filter((line) => line.startsWith('- button "'))
+      assert.equal(buttons.length, 1, 'expected one entry button')
+      assert.ok(
+        buttons[0]?.startsWith('- button "' + name + ', ' + calories + ' kcal, '),
+        'wrong entry',
+      )
+    },
     water: (amount: number, goal = 64) => tile('Water', amount + ' fl oz / ' + goal + ' fl oz'),
     invalidWater: () =>
       within(

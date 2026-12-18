@@ -87,6 +87,7 @@ export type State = {
   cdpUrl: string
   seedUser: { username: string; password: string }
   startedAt: string
+  jobs?: Partial<Record<'build' | 'seed', ProcessIdentity>>
   processes: Partial<Record<ProcessName, ProcessRecord>>
 }
 
@@ -320,6 +321,7 @@ export const parseState = (text: string): State | undefined => {
       seedUser,
       startedAt,
       processes,
+      jobs,
     } = object(JSON.parse(text))
     const { username, password } = object(seedUser)
     const { api, web, browser } = object(processes)
@@ -339,6 +341,18 @@ export const parseState = (text: string): State | undefined => {
       cdpUrl: string(cdpUrl),
       seedUser: { username: string(username), password: string(password) },
       startedAt: string(startedAt),
+      jobs: Object.fromEntries(
+        Object.entries(object(jobs ?? {})).map(([name, value]) => {
+          const { sid, startTime } = object(value)
+          return [
+            name,
+            {
+              sid: integer(sid),
+              startTime: startTime === undefined ? undefined : string(startTime),
+            },
+          ]
+        }),
+      ),
       processes: Object.fromEntries(Object.entries(records).filter(([, r]) => r !== undefined)),
     }
   } catch {

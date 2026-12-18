@@ -28,6 +28,7 @@ for (const [client, name, food, calories] of [
   })
 
   await test(`the ${name} rehearsal stays local and checks owner settings`, (t) => {
+    let redirect = false
     const commands: string[] = []
     t.mock.method(childProcess, 'spawnSync', (_file: string, args: string[]) => {
       const command = args.join(' ')
@@ -38,7 +39,12 @@ for (const [client, name, food, calories] of [
       return {
         status: 0,
         stdout: JSON.stringify({
-          url: 'http://localhost/settings',
+          url:
+            redirect && command.endsWith('--mobile')
+              ? 'http://localhost/weight'
+              : command.includes('-breakfast.png')
+                ? 'http://localhost/'
+                : 'http://localhost/settings',
           aria: [food, '- heading "Settings" [level=1]', '- textbox "Username" [disabled]: ana'],
           status: 200,
           body,
@@ -56,5 +62,7 @@ for (const [client, name, food, calories] of [
       'screenshot ' + folder + '/' + client + '-settings.png --mobile',
     ])
     assert.doesNotMatch(commands.join('\n'), /https?:\/\//)
+    redirect = true
+    assert.throws(() => features[client](), /unexpected page/)
   })
 }
