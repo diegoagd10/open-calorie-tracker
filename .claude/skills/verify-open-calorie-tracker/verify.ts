@@ -2,17 +2,26 @@ import { execFileSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 import { DEFAULT_URL, parseInstance, readState } from './model.ts'
 import { needsDocker } from './plan.ts'
+import { alternative, cleanup, control } from './recovery.ts'
 import { features, run } from './features.ts'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { docker: { type: 'boolean' }, pr: { type: 'string' }, help: { type: 'boolean' } },
 })
-const names = Object.keys(features)
+const names = [...Object.keys(features), 'connections']
 if (values.help) {
   console.log(
     'pnpm verify [--docker] [--pr N] [feature ...]\nDefault: all local features. --docker always runs all. --pr publishes the evidence.\n' +
-      names.join(' '),
+      names.join(' ') +
+      '\nSettings includes connections. Populated grants use separate local web and API tests, never hosted clients.' +
+      '\nFormal only: .claude/formal-verification/check-all.ts (also run by --pr)' +
+      '\nCustom actions and evidence: ' +
+      control +
+      ' --help' +
+      '\nInterrupted? ' +
+      cleanup('http://localhost:<port>') +
+      '\nSee .claude/skills/verify-open-calorie-tracker/SKILL.md',
   )
   process.exit(0)
 }
@@ -26,17 +35,30 @@ const docker =
 for (const name of positionals)
   if (!names.includes(name)) throw new Error('Unknown feature ' + name)
 const instance = parseInstance(process.env['OCT_URL'] ?? DEFAULT_URL)
-if (await readState(instance)) throw new Error('Choose an unused OCT_URL for fresh data')
+const previous = await readState(instance)
+if (previous)
+  throw new Error(
+    instance.urls.web +
+      ' in use by ' +
+      previous.repo +
+      '\n' +
+      (previous.repo === git('rev-parse', '--show-toplevel')
+        ? cleanup(instance.urls.web)
+        : alternative(instance.webPort)),
+  )
+console.log('Evidence directory ' + instance.evidenceDir)
 if (values.pr !== undefined) {
   if (!/^[1-9]\d*$/.test(values.pr)) throw new Error('Expected a PR number')
   if (git('status', '--porcelain')) throw new Error('Commit all changes before collecting evidence')
   execFileSync('.claude/formal-verification/check-all.ts', { stdio: 'inherit' })
 }
+if (positionals.includes('connections') && !positionals.includes('settings'))
+  positionals.push('oauth')
 for (const [name, drive] of Object.entries(features)) {
   if (!docker && positionals.length && !positionals.includes(name)) continue
   console.log('Running ' + name)
   if (run('up', ...(docker ? ['--docker'] : [])).status !== 'started')
-    throw new Error('Choose an unused OCT_URL for fresh data')
+    throw new Error(cleanup(instance.urls.web))
   try {
     run('doctor')
     drive()
@@ -44,5 +66,27 @@ for (const [name, drive] of Object.entries(features)) {
   } finally {
     run('down')
   }
+}
+if (
+  docker ||
+  !positionals.length ||
+  positionals.includes('settings') ||
+  positionals.includes('connections')
+) {
+  console.log('Running connections with local synthetic approvals')
+  const test = (name: string, ...specs: string[]) =>
+    execFileSync(
+      'pnpm',
+      ['--filter', name, 'exec', 'vp', 'test', 'run', '--passWithNoTests=false', ...specs],
+      { stdio: 'inherit' },
+    )
+  test(
+    'api',
+    'test/connection-tools.e2e-spec.ts',
+    'test/connections.e2e-spec.ts',
+    'test/connection-regressions.e2e-spec.ts',
+  )
+  test('web', 'test/connections.e2e-spec.ts')
+  console.log('Passed connections')
 }
 if (values.pr) run('publish', '--pr', values.pr)

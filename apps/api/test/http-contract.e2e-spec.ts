@@ -1,0 +1,194 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import request from 'supertest'
+import { expect, it, onTestFinished } from 'vite-plus/test'
+import { accessTokenFor, createTestApp, withBearer } from './app.js'
+import { httpContract } from './http-contract.js'
+import { oauthHttpFixture } from './oauth-client-flow.js'
+import { claude } from './oauth-clients.js'
+import { fakeOpenFoodFacts, NUTELLA_BARCODE, NUTELLA_PRODUCT } from './open-food-facts.js'
+
+it('every registered endpoint has an asserted HTTP contract and writes have readbacks', async () => {
+  const app = await createTestApp()
+  onTestFinished(() => app.close())
+  const http = request(app.getHttpServer())
+  const covered = new Set<string>()
+  const { check, complete } = httpContract(app, covered)
+  const username = 'ana'
+  const password = 'correct-horse-battery-staple'
+  const session = (body: Record<string, unknown>) =>
+    withBearer(http.get('/v1/session'), String(body['accessToken']))
+  const authenticated = { state: 'authenticated' }
+  const login = { accessToken: expect.any(String) as unknown }
+  await check(http.get('/v1/health'), 200, { status: 'ok' })
+  await check(http.get('/v1/setup'), 200, { needsSetup: true })
+  await check(
+    http.post('/v1/register').send({ username, password, confirmPassword: password }),
+    201,
+    login,
+    (b) => [session(b), authenticated],
+  )
+  const auth = await check(http.post('/v1/login').send({ username, password }), 200, login, (b) => [
+    session(b),
+    authenticated,
+  ])
+  const owner = (req: request.Test) => withBearer(req, String(auth['accessToken']))
+  const get = (path: string) => owner(http.get('/v1/' + path))
+  const post = (path: string, body: object) => owner(http.post('/v1/' + path)).send(body)
+  const patch = (path: string, body: object) => owner(http.patch('/v1/' + path)).send(body)
+  const remove = (path: string) => owner(http.delete('/v1/' + path))
+  await check(get('settings/profile'), 200, { username })
+  const goals = { water: 89 }
+  await check(patch('settings/daily-goals', goals), 200, goals, () => [
+    get('settings/daily-goals'),
+    goals,
+  ])
+  const timeZone = 'America/New_York'
+  const date = Temporal.Now.plainDateISO(timeZone).toString()
+  const goal = { startWeight: 185, goalWeight: 163 }
+  const saved = { ...goal, startDate: date }
+  await check(
+    owner(http.put('/v1/settings/weight-goal')).send({ ...goal, date }),
+    200,
+    saved,
+    () => [get('settings/weight-goal'), saved],
+  )
+  const entry = { date, weight: 179.4 }
+  await check(post('weight-entries', { ...entry, timeZone }), 200, entry, () => [
+    get('weight-history'),
+    { entries: [entry] },
+  ])
+  const size = await check(post('serving-sizes', { name: 'cup' }), 201, { name: 'cup' }, (b) => [
+    get('serving-sizes'),
+    [{ id: b['id'], name: 'cup' }],
+  ])
+  const food = { name: 'Yogurt', quantity: 1.5, servingSizeId: size['id'], calories: 33.33 }
+  const water = { amount: 12 }
+  const loggedAt = date + 'T14:00:00Z'
+  const daily = () => get('daily-log').query({ date, timeZone })
+  for (const [path, input, first, edit, updated] of [
+    ['water-entries', water, water, { amount: 7 }, { amount: 7 }],
+    ['food-entries', food, { calories: 50 }, { ...food, quantity: 2 }, { calories: 66.66 }],
+  ] as const) {
+    const created = await check(post(path, { ...input, loggedAt }), 201, first, (b) => [
+      get(path + '/' + String(b['id'])),
+      input,
+    ])
+    const item = path + '/' + String(created['id'])
+    await check(patch(item, edit), 200, updated, () => [get(item), edit])
+    if (path === 'food-entries')
+      await check(get('daily-summaries').query({ from: date, to: date, timeZone }), 200, {
+        days: [{ date, calories: 66.66 }],
+      })
+    await check(remove(item), 204, null, () => [daily(), { entries: [] }])
+  }
+  const external = fakeOpenFoodFacts()
+  try {
+    await check(get('products/' + NUTELLA_BARCODE), 200, NUTELLA_PRODUCT)
+  } finally {
+    external.mockRestore()
+  }
+  const keys = 'settings/api-keys'
+  const name = 'Automation'
+  const key = await check(
+    post(keys, { name, expiresIn: 'never' }),
+    201,
+    { name, lastUsedAt: null },
+    (b) => [get(keys), [{ id: b['id'], name, lastUsedAt: null }]],
+  )
+  await check(
+    http.post('/v1/token').send({ apiKey: key['key'] }),
+    200,
+    { tokenType: 'Bearer' },
+    () => [get(keys), [{ name, lastUsedAt: expect.any(String) as unknown }]],
+  )
+  await check(
+    withBearer(http.post('/v1/mcp'), String(key['key']))
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2025-06-18')
+      .send({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+    200,
+    {
+      id: 1,
+      result: {
+        tools: expect.arrayContaining([expect.objectContaining({ name: 'log_water' })]) as unknown,
+      },
+    },
+  )
+  await check(http.get('/v1/mcp'), 405, { message: 'Method Not Allowed' })
+  await check(remove(keys + '/' + String(key['id'])), 204, null, () => [get(keys), []])
+  const newPassword = 'changed-password-123'
+  await check(
+    owner(http.put('/v1/settings/password')).send({
+      currentPassword: password,
+      newPassword,
+      confirmPassword: newPassword,
+    }),
+    204,
+    null,
+    () => [http.post('/v1/login').send({ username, password: newPassword }), login],
+  )
+  await check(owner(http.post('/v1/logout')), 204, null, () => [
+    get('session'),
+    { state: 'anonymous' },
+  ])
+  const dir = await mkdtemp(join(tmpdir(), 'oct-contract-'))
+  onTestFinished(() => rm(dir, { recursive: true, force: true }))
+  const fixture = await oauthHttpFixture('file:' + join(dir, 'issuer.db'), 'granular')
+  const issuer = await fixture.openHttp()
+  onTestFinished(() => issuer.app.close())
+  const token = await accessTokenFor(
+    issuer.app,
+    fixture.credentials.username,
+    fixture.credentials.password,
+  )
+  await issuer.connect(claude, fixture.credentials, ['mcp:get_meals', 'mcp:log_water'])
+  const api = request(issuer.app.getHttpServer())
+  const url = '/v1/settings/connections'
+  const list = () => withBearer(api.get(url + '/tools'), token)
+  const settings = httpContract(issuer.app, covered)
+  const result = await settings.check(list(), 200, {
+    editable: true,
+    connections: [{ client: 'Claude', tools: ['get_meals', 'log_water'] }],
+  })
+  const id = (result['connections'] as [{ grantId: string }])[0].grantId
+  const resource = url + '/' + id
+  const tools = ['log_water']
+  await settings.check(
+    withBearer(api.patch(resource), token).send({ changes: { get_meals: false } }),
+    200,
+    { tools },
+    () => [list(), { connections: [{ grantId: id, tools }] }],
+  )
+  await settings.check(withBearer(api.delete(resource), token), 204, null, () => [
+    withBearer(api.get(url), token),
+    { enabled: true, connections: [] },
+  ])
+  complete()
+  settings.complete()
+}, 30000)
+
+it('rejects missing, unrelated and incorrect HTTP readbacks even with a successful write', async () => {
+  const app = await createTestApp()
+  onTestFinished(() => app.close())
+  const http = request(app.getHttpServer())
+  const { check } = httpContract(app)
+  const password = 'correct-horse-battery-staple'
+  const registration = await http
+    .post('/v1/register')
+    .send({ username: 'ana', password, confirmPassword: password })
+    .expect(201)
+  const owner = (test: request.Test) =>
+    withBearer(test, (registration.body as { accessToken: string }).accessToken)
+  const path = '/v1/settings/daily-goals'
+  const save = (water: number) => owner(http.patch(path)).send({ water })
+  await expect(check(save(77), 200, { water: 77 })).rejects.toThrow('Missing HTTP readback')
+  await expect(
+    check(save(78), 200, { water: 78 }, () => [http.get('/v1/health'), { status: 'ok' }]),
+  ).rejects.toThrow('wrong readback')
+  await expect(
+    check(save(79), 200, { water: 79 }, () => [owner(http.get(path)), { water: 78 }]),
+  ).rejects.toThrow('GET /v1/settings/daily-goals')
+  await check(save(80), 200, { water: 80 }, () => [owner(http.get(path)), { water: 80 }])
+})

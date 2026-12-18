@@ -1,0 +1,103 @@
+import { METHODS, type Server } from 'node:http'
+import type { NestExpressApplication } from '@nestjs/platform-express'
+import type { Request } from 'express'
+import type request from 'supertest'
+import { expect } from 'vite-plus/test'
+
+type Route = { path: string; methods: Record<string, boolean> }
+type Read = [request.Test, object]
+
+const effects = new Map([
+  ['POST /v1/login', 'GET /v1/session'],
+  ['POST /v1/register', 'GET /v1/session'],
+  ['POST /v1/logout', 'GET /v1/session'],
+  ['POST /v1/token', 'GET /v1/settings/api-keys'],
+  ['PATCH /v1/settings/daily-goals', 'GET /v1/settings/daily-goals'],
+  ['PUT /v1/settings/weight-goal', 'GET /v1/settings/weight-goal'],
+  ['PUT /v1/settings/password', 'POST /v1/login'],
+  ['POST /v1/settings/api-keys', 'GET /v1/settings/api-keys'],
+  ['DELETE /v1/settings/api-keys/:id', 'GET /v1/settings/api-keys'],
+  ['POST /v1/serving-sizes', 'GET /v1/serving-sizes'],
+  ['POST /v1/weight-entries', 'GET /v1/weight-history'],
+  ['PATCH /v1/settings/connections/:id', 'GET /v1/settings/connections/tools'],
+  ['DELETE /v1/settings/connections/:id', 'GET /v1/settings/connections'],
+])
+for (const path of ['/v1/water-entries', '/v1/food-entries']) {
+  effects.set('POST ' + path, 'GET ' + path + '/:id')
+  effects.set('PATCH ' + path + '/:id', 'GET ' + path + '/:id')
+  effects.set('DELETE ' + path + '/:id', 'GET /v1/daily-log')
+}
+
+const endpoint = (route: Route, method: string) =>
+  (route.methods['_all'] || METHODS.every((verb) => route.methods[verb.toLowerCase()])
+    ? 'ALL'
+    : method.toUpperCase()) +
+  ' ' +
+  route.path
+
+export function httpContract(app: NestExpressApplication, covered = new Set<string>()) {
+  const server: Server = app.getHttpServer()
+  const { router } = app.getHttpAdapter().getInstance() as unknown as {
+    router: { stack: { route?: Route }[] }
+  }
+  const endpoints = router.stack.flatMap(({ route }) =>
+    route ? [...new Set(Object.keys(route.methods).map((method) => endpoint(route, method)))] : [],
+  )
+  expect(endpoints.length).toBeGreaterThan(0)
+  expect(new Set(endpoints).size, 'duplicate routes').toBe(endpoints.length)
+
+  async function exchange(test: request.Test, status: number, expected: object | null) {
+    let incoming: Request | undefined
+    const capture = (req: Request) => {
+      incoming = req
+    }
+    server.prependOnceListener('request', capture)
+    try {
+      const response = await test.expect(status)
+      if (!incoming?.route) throw new Error('No matched HTTP route')
+      const route = endpoint(incoming.route as Route, incoming.method)
+      expect(endpoints).toContain(route)
+      if (route === 'ALL /v1/mcp') expect(status).toBe(405)
+      else expect(status, 'expected a successful response for ' + route).toBeGreaterThanOrEqual(200)
+      if (route !== 'ALL /v1/mcp') expect(status).toBeLessThan(300)
+      if (expected === null) {
+        expect(status).toBe(204)
+        expect(response.text).toBe('')
+      } else {
+        if (!Array.isArray(expected))
+          expect(Object.keys(expected).length, 'empty contract for ' + route).toBeGreaterThan(0)
+        expect(response.body, route).toMatchObject(expected)
+      }
+      return { route, body: response.body as Record<string, unknown> }
+    } finally {
+      server.removeListener('request', capture)
+    }
+  }
+
+  async function check(
+    test: request.Test,
+    status: number,
+    expected: object | null,
+    readBack?: (body: Record<string, unknown>) => Read,
+  ) {
+    const { route, body } = await exchange(test, status, expected)
+    if (!route.startsWith('GET ') && route !== 'ALL /v1/mcp' && route !== 'POST /v1/mcp') {
+      if (!readBack) throw new Error('Missing HTTP readback for ' + route)
+      const [read, value] = readBack(body)
+      const next = await exchange(read, 200, value)
+      expect(next.route, 'wrong readback for ' + route).toBe(effects.get(route))
+      if (next.route.startsWith('GET ')) covered.add(next.route)
+    }
+    covered.add(route)
+    return body
+  }
+  return {
+    check,
+    complete: () => {
+      expect(
+        endpoints.filter((route) => !covered.has(route)),
+        'Missing HTTP contracts',
+      ).toEqual([])
+    },
+  }
+}

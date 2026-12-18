@@ -4,10 +4,13 @@ import { join } from 'node:path'
 import type { CommandName, Method } from './model.ts'
 import type { AriaRole } from './roles.ts'
 
+import { view } from './view.ts'
+
 type Result = {
   status?: number | string
   body?: unknown
   error?: string
+  next?: string
   aria?: string[]
   settled?: boolean
 }
@@ -21,12 +24,14 @@ function invoke(command: CommandName, args: string[], failure?: RegExp) {
     },
   )
   if (child.error) throw child.error
+  if (!child.stdout.trim()) throw new Error(command + ' interrupted. ' + child.stderr)
   const result = JSON.parse(child.stdout) as Result
   if (failure) {
     assert.equal(child.status, 1)
     assert.match(result.error ?? '', failure)
   } else {
-    assert.equal(child.status, 0, result.error ?? command)
+    if (child.status !== 0)
+      throw new Error([result.error ?? command, result.next].filter(Boolean).join('\n'))
     assert.notEqual(result.settled, false, command)
   }
   return result
@@ -36,6 +41,7 @@ export const run = (command: CommandName, ...args: string[]) => invoke(command, 
 const click = (role: AriaRole, name: string, ...args: string[]) => run('click', role, name, ...args)
 const button = (name: string) => click('button', name)
 const type = (label: string, value: string) => run('type', 'textbox', label, value)
+const page = () => view(run('snapshot').aria ?? [])
 const snapshot = (...texts: string[]) => {
   const { aria } = run('snapshot')
   for (const text of texts)
@@ -154,22 +160,33 @@ export const features = {
   'daily-log-water'() {
     run('login')
     button('Add water')
-    snapshot('0 of 64')
+    page().within(
+      'dialog "Add water"',
+      'paragraph: 0 of 64 fl oz today · 64 to go',
+      'button "Glass 8 fl oz → 8 today"',
+    )
     button('Glass')
+    page().water(8)
     button('Add water')
     type('Amount (fl oz)', '129')
-    snapshot('129')
+    page().invalidWater()
     screenshot('water-out-of-range')
     type('Amount (fl oz)', '12')
     run('press', 'Enter')
+    page().water(20)
+    snapshot('Water, 12 fl oz', 'Water, 8 fl oz')
     button('Water, 12 fl oz')
     button('Bottle 16')
+    page().water(24)
     button('Water, 8 fl oz')
     button('Delete')
+    snapshot('alertdialog "Delete this glass?"')
     button('Keep it')
+    snapshot('dialog "Edit water"')
     button('Delete')
     button('Delete 8 fl oz')
     snapshot('Water, 16 fl oz')
+    page().water(16)
     get(daily(), { entries: [{ type: 'water', amount: 16 }], totals: { water: 16 } })
     screenshot('daily-log-water')
   },
@@ -196,12 +213,14 @@ export const features = {
     button('Banana, 105 kcal')
     button('Delete')
     button('Delete 105 kcal')
-    snapshot('Greek yogurt, 66.66 kcal', '24.04')
+    snapshot('Greek yogurt, 66.66 kcal', 'cup × 2')
+    page().tile('Calories', '66.66 / 1,600 kcal')
+    page().within('group "Protein"', 'paragraph: "24.04"', 'paragraph: / 120 g')
     get(daily(), {
       entries: [
         { name: 'Greek yogurt', servingSize: 'cup', quantity: 2, calories: 66.66, protein: 24.04 },
       ],
-      totals: { foodEntries: 1 },
+      totals: { foodEntries: 1, calories: 66.66, protein: 24.04 },
     })
     get('/v1/serving-sizes', [{ name: 'cup' }])
     screenshot('daily-log-food')
@@ -210,20 +229,29 @@ export const features = {
     const date = today()
     const monday = date.subtract({ days: date.dayOfWeek + 6 })
     run('login')
+    page().day(date.toString(), 'This')
     button('Previous week')
+    page().day(date.subtract({ days: 7 }).toString(), 'Last')
     button(monday.toString())
+    page().day(monday.toString(), 'Last')
     button('Add water')
     button('Bottle')
     addFood('Toast', 'slice')
     type('Calories per serving', '120')
     button('Add 120 kcal')
-    snapshot('Toast', '16 fl oz')
+    snapshot('Toast, 120 kcal', 'Water, 16 fl oz')
+    page().water(16)
+    page().tile('Calories', '120 / 1,600 kcal')
+    page().day(monday.toString(), 'Last')
     run('press', 'Home')
     screenshot('day-navigation')
     button('Today')
     snapshot('No entries for this day')
+    page().day(date.toString(), 'This')
     button('Next week')
+    page().day(date.add({ days: 7 }).toString(), 'Next')
     button('Today')
+    page().day(date.toString(), 'This')
     get(daily(monday), { totals: { calories: 120, water: 16 } })
     get(daily(date), { entries: [], totals: { foodEntries: 0, water: 0 } })
     const days = Array.from({ length: date.dayOfWeek + 7 }, (_, i) => ({
@@ -240,12 +268,12 @@ export const features = {
     click('link', 'Settings')
     noConnections()
     type('Calories', '1850.5')
-    snapshot('1850.5')
+    page().invalidGoal()
     screenshot('settings-invalid-goal')
     type('Calories', '1600')
     type('Water', '80')
     run('press', 'Enter')
-    snapshot('Daily goals saved')
+    page().within('form "Daily goals"', 'paragraph: Daily goals saved.')
     get('/v1/settings/daily-goals', { water: 80 })
     button('Create API key')
     type('Name', 'Shortcuts')
@@ -266,11 +294,13 @@ export const features = {
     type('New password', password)
     type('Confirm new password', password)
     button('Change password')
+    page().passwordChanged()
     screenshot('settings')
     invoke('login', [], /Invalid username or password/)
     run('login', '--password', password)
     snapshot('Food Log')
     get(daily(), { goals: { water: 80 } })
+    page().water(0, 80)
   },
   'settings-keys'() {
     run('login')
@@ -301,24 +331,30 @@ export const features = {
     type('Starting weight', '180')
     type('Goal weight', '165')
     run('press', 'Enter')
+    page().weightSaved()
     get('/v1/settings/weight-goal', { startWeight: 180, goalWeight: 165, startDate: date })
     click('link', 'Weight')
     type("Today's weight", '176,4')
     button('Save')
-    snapshot('Saved today', '24%')
+    page().exact('paragraph: Saved today')
+    page().weight(176.4, 3.6, 11.4, 24)
+    get('/v1/weight-history', { stats: { current: 176.4, lost: 3.6, toGo: 11.4, progress: 24 } })
     screenshot('weight-goal-after')
     screenshot('weight-goal-after-mobile', true)
     type("Today's weight", '175.2')
     button('Save')
+    page().weight(175.2, 4.8, 10.2, 32)
     get('/v1/weight-history', { entries: [{ date, weight: 175.2 }] })
     api('POST', '/v1/weight-entries', 200, { weight: 181, date: past, timeZone })
     run('goto', '/weight')
+    snapshot('radio "90D" [checked]', 'img "Weight chart"')
     click('radio', 'All')
     type("Today's weight", '164')
     button('Save')
     snapshot('Goal reached', 'Weight chart')
+    page().weight(164, 16, 0, 100)
     get('/v1/weight-history', {
-      stats: { progress: 100 },
+      stats: { current: 164, lost: 16, toGo: 0, progress: 100 },
       entries: [
         { date: past, weight: 181 },
         { date, weight: 164 },

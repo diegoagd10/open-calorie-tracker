@@ -22,6 +22,7 @@ import {
   readState,
   writeState,
 } from './model.ts'
+import { alternative, cleanup } from './recovery.ts'
 import { publish, readSource, record } from './proof.ts'
 import type {
   App,
@@ -437,7 +438,7 @@ const up = async (instance: Instance, app: App) => {
   if (previous !== undefined && previous.repo !== repo) {
     throw new Failure(
       `${urls.web} belongs to an instance of ${previous.repo}`,
-      `Pass another --url, or run down from that checkout`,
+      alternative(instance.webPort),
     )
   }
   if (docker) await requireDocker()
@@ -459,7 +460,7 @@ const up = async (instance: Instance, app: App) => {
   if (sibling !== undefined) {
     throw new Failure(
       `this checkout already runs a local instance on ${sibling.webUrl}, and both would share apps/web/.next and apps/api/dist`,
-      `Use that instance, or run down --url ${sibling.webUrl} first, run up --docker, or run up from another worktree`,
+      cleanup(sibling.webUrl),
     )
   }
   if (!existsSync(join(webDir, 'node_modules/next'))) {
@@ -480,7 +481,7 @@ const up = async (instance: Instance, app: App) => {
     const held = busy.map((b) => `${b.port} (pid ${b.pids.join(', ') || 'unknown'})`).join(', ')
     throw new Failure(
       `ports ${held} are in use by processes this tool did not start`,
-      `Stop what holds them (pnpm dev:web and dev:api use 3000 and 3001; an instance of an older control-oct.ts holds all three ports), or pass another --url, e.g. --url http://localhost:${instance.webPort + 10}`,
+      alternative(instance.webPort),
     )
   }
 
@@ -613,6 +614,8 @@ const doctor = async (instance: Instance) => {
 const down = async (instance: Instance, dryRun: boolean) => {
   const { dataDir, evidenceDir, urls, project } = instance
   const state = await readState(instance)
+  if (state && state.repo !== repo)
+    throw new Failure('Instance belongs to ' + state.repo, 'Run down from its checkout')
   const sessions = state === undefined ? [] : await stop(state, dryRun)
   const containers =
     state?.app === 'docker' || (await dockerProjectExists(instance))

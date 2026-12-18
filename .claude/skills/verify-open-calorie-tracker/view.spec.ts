@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { view } from './view.ts'
+import childProcess from 'node:child_process'
+import { run } from './features.ts'
+
+await test('startup failures preserve control diagnostics and actionable recovery', (t) => {
+  for (const next of [
+    'Run pnpm --filter web exec playwright install chromium',
+    'Read /tmp/build.log',
+    'export OCT_URL=http://localhost:3100',
+  ]) {
+    const mock = t.mock.method(childProcess, 'spawnSync', () => ({
+      status: 1,
+      stdout: JSON.stringify({ error: 'startup failed', next }),
+    }))
+    assert.throws(
+      () => run('up'),
+      (error: Error) => error.message.includes('startup failed') && error.message.includes(next),
+    )
+    mock.mock.restore()
+  }
+})
+
+await test('rejects each wrong value, absent message and enabled invalid submit independently', () => {
+  const check = (aria: string[]) => {
+    const page = view(aria)
+    page.invalidWater()
+    page.water(16)
+    page.day('2026-03-09', 'Last')
+    page.invalidGoal()
+    page.passwordChanged()
+    page.weightSaved()
+    page.weight(176.4, 3.6, 11.4, 24)
+  }
+  const valid = `- dialog "Add water":
+  - textbox "Amount (fl oz)" [invalid]: "129"
+  - paragraph: Enter 0.1 to 128 fl oz with up to one decimal place.
+  - button "Add" [disabled]
+- group "Water":
+  - paragraph: 16 fl oz / 64 fl oz
+- contentinfo: Food Log date 2026-03-09 · Time zone America/New_York
+- paragraph: Mar 9 – Mar 15 · Last week
+- form "Daily goals":
+  - textbox "Calories" [invalid]: "1850.5"
+  - paragraph: Enter a whole number from 1 to 99999
+  - button "Save" [disabled]
+- status: Password changed.
+- form "Weight goal":
+  - button "Save" [disabled]
+  - paragraph: Weight goal saved.
+- group "Current":
+  - paragraph: 176.4 lb
+- group "Lost":
+  - paragraph: 3.6 lb
+- group "To go":
+  - paragraph: 11.4 lb
+- group "Progress":
+  - paragraph: 24%`
+  check(valid.split('\n'))
+  for (const token of [
+    'Enter 0.1',
+    '"Add" [disabled]',
+    '16 fl oz',
+    '2026-03-09',
+    'Last week',
+    '"Save" [disabled]',
+    'Password changed',
+    'Weight goal saved',
+    '11.4 lb',
+    '24%',
+  ]) {
+    assert.throws(
+      () => check(valid.replace(token, 'wrong ' + token).split('\n')),
+      assert.AssertionError,
+      token,
+    )
+  }
+})
