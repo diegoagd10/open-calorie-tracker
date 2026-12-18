@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Runs calorie-baseline against a synthetic stack: a disposable SQLite database and folders,
-# with local functions in place of Docker and HTTP. Each case breaks one contract.
 set -euo pipefail
 
 script=${1:-$(dirname "$0")/calorie-baseline}
@@ -13,7 +11,6 @@ sha256sum "$script"
 readonly REVISION=054405a6b8d8ace44c3fd32bd6c26ed647a44836
 readonly SECRET=synthetic-secret-that-must-never-be-printed
 
-# Prints the script's output for a scenario and returns its exit code.
 baseline() (
   local scenario=$1 reference=${2-}
   local stack=$root/$scenario/stack
@@ -91,7 +88,7 @@ baseline() (
     esac
   }
   data_users() { echo api; [[ $scenario != data-shared ]] || echo calorie-copy; }
-  http() {
+  status_and_challenge() {
     case $3:$scenario in
       /v1/health:api-health) echo 502 ;;
       /login:web-login) echo 000 ;;
@@ -132,7 +129,6 @@ grep -qx "data.owner=$(id -u):$(id -g) 700" "$root/reference"
 grep -qx 'sqlite.migrations=1' "$root/reference"
 grep -qx "deploy.script=$(sha256sum "$deployer" | cut -d ' ' -f 1)" "$root/reference"
 
-# The fingerprint must equal the one calorie-deploy keeps in its journal.
 fingerprint=$(
   source <(sed '/^main "\$@"$/d' "$deployer")
   schema_fingerprint "$root/ok/stack/data/sqlite.db"
