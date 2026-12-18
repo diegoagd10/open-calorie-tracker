@@ -303,6 +303,24 @@ describe('Selected-day log (e2e)', () => {
     },
   )
 
+  it('logs in again when a day answers 401, and ignores a 401 from the week strip', async () => {
+    const logins: string[] = []
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/login') logins.push(request.url())
+    })
+    await openHome(page)
+    await total('Calories', '100')
+    await page.route('**/api/daily-summaries?**', (route) =>
+      route.fulfill({ status: 401, body: '{}' }),
+    )
+    await turnWeek('previous', '2026-10-17')
+    await settle()
+    expect(logins).toEqual([])
+    await page.route('**/api/daily-log?**', (route) => route.fulfill({ status: 401, body: '{}' }))
+    await select('2026-10-16')
+    await expect.poll(() => logins.length, eventually).toBeGreaterThan(0)
+  })
+
   it('keeps water added to a day whose last hour the clocks skip on that day', async () => {
     const nuuk = await signedInPage(browser, database, { timezoneId: 'America/Nuuk' })
     try {
