@@ -65,14 +65,18 @@ own HTTP requests. Daily Goals is the reference example:
   `apps/web/src/app/api/daily-goals/route.ts`. `useLogInWhenExpired(query.error)` from
   `apps/web/src/components/use-log-in-when-expired.ts` sends the user to `/login` on a 401.
 - User-initiated writes call an async Server Action through `useMutation`.
-  `apps/web/src/app/settings/actions.ts` parses its input with the shared schema, reads the session
-  cookie, calls the NestJS client and returns a `SaveResult<T>`: `saved` with the value, `invalid`,
-  `unauthorized` or `failed`. It never throws or redirects. The weight goal in
-  `use-weight-goal.ts` and Profile in `use-profile.ts` follow the same pattern. The hook updates the query cache on success and keeps a ref so a
+  `apps/web/src/app/settings/actions.ts` passes the input parsed with the shared schema and the
+  NestJS client to `saveAction` from `apps/web/src/lib/save-action.ts`. It reads the session cookie
+  and returns a `SaveResult<T>`: `saved` with the value, `invalid`, `unauthorized` or `failed`. It
+  never throws or redirects. The hook updates the query cache on success and keeps a ref so a
   double submit sends one action.
+- The weight goal (`use-weight-goal.ts`), Profile (`use-profile.ts`) and Weight History
+  (`apps/web/src/components/weight/use-weight-history.ts` with `apps/web/src/app/weight/actions.ts`)
+  follow the same pattern. Weight History keeps a saved weigh-in on screen until the history
+  refetch succeeds.
 - `apps/web/src/proxy.ts` lets requests with a `Next-Action` header through, because redirecting
   them to `/login` would replay the action POST there. The action checks the session itself.
-- `apps/web/test/settings.e2e-spec.ts` asserts the upstream writes through the fault proxy's
+- `apps/web/test/settings.e2e-spec.ts` and `apps/web/test/weight.e2e-spec.ts` assert the upstream writes through the fault proxy's
   `receivedBodies`, including zero writes for loads, edits and expired sessions.
 
 ## Deployment
