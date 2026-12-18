@@ -8,12 +8,18 @@ import {
 } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { box, descriptionOf, eventually, textOf } from './browser'
+import { TIME_ZONE, box, descriptionOf, eventually, textOf } from './browser'
 import { openHome } from './daily-log'
-import { clearFault, injectFault } from './fault-proxy'
-import { SEEDED } from './fixtures'
+import {
+  type Fault,
+  clearFault,
+  injectFault,
+  receivedBodies,
+  receivedRequests,
+} from './fault-proxy'
+import { SEEDED, signAccessToken } from './fixtures'
 import { header } from './header'
-import { connectDatabase, signedInPage } from './session'
+import { connectDatabase, sendToRoute, setSessionCookie, signedInPage } from './session'
 import {
   WEIGHT_URL,
   dateIn,
@@ -28,6 +34,8 @@ import {
 const { proxyUrl: PROXY_URL, webUrl: WEB_URL } = SEEDED
 
 const CONFETTI_WAIT_MS = 1_000
+
+const expiredToken = () => signAccessToken(Math.floor(Date.now() / 1000) - 60)
 
 describe('Weight page (e2e)', () => {
   let browser: Browser
@@ -70,6 +78,8 @@ describe('Weight page (e2e)', () => {
   }
 
   const fieldValue = () => weight.field().inputValue()
+
+  const weighIns = () => receivedBodies(PROXY_URL, username, 'POST /v1/weight-entries')
 
   const tileText = (name: Parameters<typeof weight.tile>[0]) => textOf(weight.tile(name))
 
@@ -270,18 +280,26 @@ describe('Weight page (e2e)', () => {
       expect(await weight.save().isDisabled()).toBe(true)
     })
 
-    it('U16 — a failed save shows the generic error and keeps the value', async () => {
-      await openWeight(page)
-      await expect.poll(() => weight.noWeighIns().isVisible(), eventually).toBe(true)
-      await injectFault(PROXY_URL, { status: 500 }, username)
+    it.each([
+      ['answers 500', { status: 500 }],
+      ['is unreachable', 'connection-reset'],
+      ['rejects the weight', { status: 400 }],
+    ] as [string, Fault][])(
+      'U16 — shows the generic error and keeps the value when the API %s',
+      async (_case, fault) => {
+        await openWeight(page)
+        await expect.poll(() => weight.noWeighIns().isVisible(), eventually).toBe(true)
+        await injectFault(PROXY_URL, fault, username)
 
-      await weight.field().fill('179.4')
-      await weight.save().click()
+        await weight.field().fill('179.4')
+        await weight.save().click()
 
-      await expect.poll(() => weight.alert().isVisible(), eventually).toBe(true)
-      expect(await textOf(weight.alert())).toBe(GENERIC_ERROR_MESSAGE)
-      expect(await fieldValue()).toBe('179.4')
-    })
+        await expect.poll(() => weight.alert().isVisible(), eventually).toBe(true)
+        expect(await textOf(weight.alert())).toBe(GENERIC_ERROR_MESSAGE)
+        expect(await fieldValue()).toBe('179.4')
+        expect(await weight.save().isEnabled()).toBe(true)
+      },
+    )
 
     it('U17 — a history that fails to load shows the generic error', async () => {
       await injectFault(PROXY_URL, { status: 500 }, username)
@@ -526,10 +544,145 @@ describe('Weight page (e2e)', () => {
     expect(await weight.save().isEnabled()).toBe(true)
     expect(await weight.savedToday().isVisible()).toBe(false)
     expect(await weight.alert().isVisible()).toBe(false)
-    expect(requests).toEqual([
-      'POST /api/weight-entries',
-      'GET /api/weight-history',
-      'GET /api/weight-history',
-    ])
+    expect(requests).toEqual(['GET /api/weight-history', 'GET /api/weight-history'])
+    expect((await weighIns()).slice(2)).toEqual([{ weight: 170, timeZone: TIME_ZONE }])
+  })
+
+  describe('logging a weigh-in', () => {
+    const form = () => page.getByRole('form', { name: "Today's weight" })
+
+    const holdSaving = () => injectFault(PROXY_URL, { delayMs: 2_000 }, username)
+
+    const loginPosts = () => {
+      const posts: string[] = []
+      page.on('request', (request) => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === '/login')
+          posts.push(request.url())
+      })
+      return posts
+    }
+
+    const openEmpty = async () => {
+      await openWeight(page)
+      await expect.poll(() => weight.noWeighIns().isVisible(), eventually).toBe(true)
+    }
+
+    it('sends no weigh-in to the API while the page loads and the weight changes', async () => {
+      await openEmpty()
+      await weight.field().fill('179.4')
+      await weight.field().fill('40')
+      await weight.field().fill('178')
+      await page.waitForLoadState('networkidle')
+
+      expect(await weighIns()).toEqual([])
+      expect(await receivedRequests(PROXY_URL, username)).toContain('GET /v1/weight-history')
+    })
+
+    it("sends exactly one weigh-in with the weight and the browser's time zone", async () => {
+      await openEmpty()
+
+      await saveWeight('179.4')
+
+      expect(await weighIns()).toEqual([{ weight: 179.4, timeZone: TIME_ZONE }])
+    })
+
+    it('disables Save and shows Saving… while the weigh-in is saved', async () => {
+      await openEmpty()
+      await weight.field().fill('179.4')
+      await holdSaving()
+
+      await weight.save().click()
+
+      const button = form().getByRole('button')
+      await expect.poll(() => textOf(button), eventually).toBe('Saving…')
+      expect(await button.isDisabled()).toBe(true)
+      await expect.poll(() => weight.savedToday().isVisible(), eventually).toBe(true)
+    })
+
+    it('saves once when Save is double-clicked', async () => {
+      await openEmpty()
+      await weight.field().fill('179.4')
+      await holdSaving()
+
+      await weight.save().dblclick()
+
+      await expect.poll(() => weight.savedToday().isVisible(), eventually).toBe(true)
+      expect(await weighIns()).toHaveLength(1)
+    })
+
+    it('saves once when Enter and a click submit in the same moment', async () => {
+      await openEmpty()
+      await weight.field().fill('179.4')
+      await holdSaving()
+
+      await form().evaluate((element: HTMLFormElement) => {
+        element.requestSubmit()
+        element.requestSubmit()
+      })
+
+      await expect.poll(() => weight.savedToday().isVisible(), eventually).toBe(true)
+      expect(await weighIns()).toHaveLength(1)
+    })
+
+    it.each([
+      ['ended', () => context.clearCookies({ name: 'access_token' })],
+      ['expired', async () => setSessionCookie(context, await expiredToken())],
+    ])(
+      'goes to the login page without saving when the session %s before saving',
+      async (_case, endSession) => {
+        const posts = loginPosts()
+        await openEmpty()
+        await weight.field().fill('179.4')
+        await endSession()
+
+        await weight.save().click()
+
+        await page.waitForURL(`${WEB_URL}/login`)
+        expect(posts).toEqual([])
+        expect(await weighIns()).toEqual([])
+        expect((await weightHistory(token)).entries).toEqual([])
+      },
+    )
+
+    it('goes to the login page when the session expired before the history loads', async () => {
+      await page.route('**/api/weight-history', async (route) => {
+        await setSessionCookie(context, await expiredToken())
+        await route.fulfill({ status: 401 })
+      })
+
+      await page.goto(WEIGHT_URL)
+
+      await page.waitForURL(`${WEB_URL}/login`)
+    })
+
+    it('rejects a weight the form would block without calling the API', async () => {
+      await openEmpty()
+      await weight.field().fill('179.4')
+      await page.route(WEIGHT_URL, (route) =>
+        route.request().method() === 'POST'
+          ? route.continue({ postData: JSON.stringify([{ weight: 40, timeZone: TIME_ZONE }]) })
+          : route.continue(),
+      )
+      const action = page.waitForResponse(
+        (response) => response.url() === WEIGHT_URL && response.request().method() === 'POST',
+      )
+
+      await weight.save().click()
+
+      expect(await (await action).text()).toContain('{"status":"invalid"}')
+      await expect.poll(() => weight.alert().isVisible(), eventually).toBe(true)
+      expect(await weighIns()).toEqual([])
+      expect((await weightHistory(token)).entries).toEqual([])
+    })
+
+    it('no longer serves POST /api/weight-entries', async () => {
+      const response = await sendToRoute(`${WEB_URL}/api/weight-entries`, 'POST', token, {
+        weight: 179.4,
+        timeZone: TIME_ZONE,
+      })
+
+      expect(response.status).toBe(404)
+      expect(await weighIns()).toEqual([])
+    })
   })
 })
