@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { type Client, createClient } from '@libsql/client'
 import {
   connectionChangesSchema,
-  connectionSettingsSchema,
   MCP_OPERATIONS,
   MCP_PERMISSIONS,
   type McpOperation,
@@ -302,6 +301,21 @@ it('no longer disconnects through DELETE /api/connections/:id', async () => {
   expect(status).toBe(405)
 })
 
+it('no longer lists connections through GET /api/connections', async () => {
+  const { page, matrix, approve } = await fixture()
+  await approve('Claude')
+  await page.goto(url)
+  await matrix.waitFor()
+  const statuses = await page.evaluate(async () =>
+    Promise.all(
+      ['/api/connections', '/api/connections/tools'].map(
+        async (path) => (await fetch(path, { cache: 'no-store' })).status,
+      ),
+    ),
+  )
+  expect(statuses).toEqual([404, 200])
+})
+
 it('offers a reload after a failed list request', async () => {
   const { page, section, approve } = await fixture()
   await approve('ChatGPT')
@@ -352,6 +366,30 @@ it('sends only what changed and keeps it after reload', async () => {
   await matrix.waitFor()
   expect(await checked(cell('Water: Log'))).toBe('on')
   expect(await checked(cell('Food: View'))).toBe('off')
+})
+
+it('sends an access change with keepalive so it outlives the page', async () => {
+  const { page, matrix, cell, approve } = await fixture()
+  const claude = await approve('Claude')
+  await page.addInitScript(() => {
+    const sent: { method: string; keepalive: boolean }[] = []
+    Object.assign(window, { sentRequests: sent })
+    const original = window.fetch
+    window.fetch = (input, init) => {
+      sent.push({ method: init?.method ?? 'GET', keepalive: init?.keepalive === true })
+      return original(input, init)
+    }
+  })
+  await page.goto(url)
+  await matrix.waitFor()
+  await cell('Water: Log').click()
+  await expect.poll(claude.granted, eventually).toContain('mcp:log_water')
+  const sent = await page.evaluate(
+    () => (window as unknown as { sentRequests: { method: string }[] }).sentRequests,
+  )
+  expect(sent.filter(({ method }) => method === 'PATCH')).toStrictEqual([
+    { method: 'PATCH', keepalive: true },
+  ])
 })
 
 it('applies presets and marks the one that matches', async () => {
@@ -691,21 +729,6 @@ it('second review #7 a tab that regains focus shows current access', async () =>
     document.dispatchEvent(new Event('visibilitychange'))
   })
   await expect.poll(() => checked(cell('Water: Delete')), eventually).toBe('off')
-})
-
-it('second review #9 a tab loaded before the deploy still lists the connections', async () => {
-  const { page, matrix, approve } = await fixture()
-  await approve('Claude')
-  await page.goto(url)
-  await matrix.waitFor()
-  const { status, json } = await page.evaluate(async () => {
-    const response = await fetch('/api/connections', { cache: 'no-store' })
-    return { status: response.status, json: (await response.json().catch(() => null)) as unknown }
-  })
-  expect(status).toBe(200)
-  expect(connectionSettingsSchema.parse(json).connections).toMatchObject([
-    { client: 'Claude', scopes: CLAUDE_SCOPES },
-  ])
 })
 
 it('second review #10 a change refused because the app reconnected says so', async () => {

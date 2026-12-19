@@ -91,8 +91,10 @@ own HTTP requests. Daily Goals is the reference example:
   Connected apps list loads with `useQuery` from `GET /api/connections/tools`.
 - One raw request stays on purpose: a Connected apps access change is a `keepalive` `PATCH
   /api/connections/:id`, so it still reaches the server when the owner leaves Settings or closes
-  the tab right after a switch. Server Actions cannot use `keepalive`. The checker's baseline keeps
-  its 2 findings, and #137 lists them.
+  the tab right after a switch. Server Actions cannot use `keepalive`. `sendRequest` in
+  `apps/web/src/components/requests.ts` sends only this `PATCH`, and nothing else may call it. The
+  checker's baseline keeps its 2 findings, and #137 lists them. The checker identifies them by
+  that file and function name, so moving or renaming the helper counts as 2 new findings.
 - `apps/web/src/proxy.ts` lets requests with a `Next-Action` header through, because redirecting
   them to `/login` would replay the action POST there. The action checks the session itself.
 - `apps/web/test/settings.e2e-spec.ts`, `apps/web/test/api-keys.e2e-spec.ts` and

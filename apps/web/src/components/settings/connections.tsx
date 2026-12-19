@@ -100,7 +100,7 @@ const useConnections = () => {
     if (!queue.current.includes(item)) return
     const url = `${CONNECTIONS}/${item.grantId}`
     const body = { changes: item.changes }
-    const { outcome, response } = await sendRequest('PATCH', url, body, { keepalive: true })
+    const { outcome, response } = await sendRequest(url, body)
     const parsed =
       response && connectionToolsSchema.safeParse(await response.json().catch(() => null))
     const sameGrant = ({ grantId }: Waiting) => grantId === item.grantId
