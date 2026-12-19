@@ -6,10 +6,12 @@ import {
   type WeightGoal,
   apiKeyCreateSchema,
   changePasswordSchema,
+  grantIdSchema,
   dailyGoalsUpdateSchema,
   weightGoalUpdateSchema,
 } from '@open-calorie-tracker/shared'
 import { createApiKey, deleteApiKey } from '@/clients/api-keys'
+import { disconnect } from '@/clients/connections'
 import { updateDailyGoals } from '@/clients/daily-goals'
 import { changePassword } from '@/clients/password'
 import { updateWeightGoal } from '@/clients/weight-goal'
@@ -33,4 +35,10 @@ export async function revokeApiKey(id: unknown): Promise<SaveResult<undefined, '
 
 export async function updatePassword(input: unknown): Promise<SaveResult<undefined, 'incorrect'>> {
   return saveAction(changePasswordSchema.safeParse(input), changePassword, { 403: 'incorrect' })
+}
+
+export async function disconnectApp(id: unknown): Promise<SaveResult<undefined, 'gone'>> {
+  return saveAction(grantIdSchema.safeParse(id), (grant, token) => disconnect(token, grant), {
+    404: 'gone',
+  })
 }

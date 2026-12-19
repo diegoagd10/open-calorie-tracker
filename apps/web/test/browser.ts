@@ -1,4 +1,12 @@
-import type { Browser, BrowserContextOptions, Locator, Page, Request, Route } from 'playwright'
+import type {
+  Browser,
+  BrowserContextOptions,
+  Locator,
+  Page,
+  Request,
+  Response,
+  Route,
+} from 'playwright'
 
 export const TIME_ZONE = 'America/New_York'
 
@@ -101,3 +109,11 @@ export const holdActions = async (page: Page, only?: ActionFilter) => {
   )
   return release
 }
+
+export const parseActionResult = (text: string): unknown => {
+  const row = text.split('\n').find((line) => line.startsWith('1:'))
+  if (row === undefined) throw new Error(`No action result in ${text}`)
+  return JSON.parse(row.slice(2)) as unknown
+}
+
+export const actionResult = async (response: Response) => parseActionResult(await response.text())

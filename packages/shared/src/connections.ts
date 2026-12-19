@@ -2,8 +2,10 @@ import { z } from 'zod'
 import { mcpOperationsSchema } from './api-keys.js'
 import { MCP_OPERATIONS, MCP_SCOPES } from './mcp.js'
 
+export const grantIdSchema = z.uuidv4()
+
 const grant = {
-  grantId: z.uuidv4(),
+  grantId: grantIdSchema,
   client: z.enum(['Claude', 'ChatGPT', 'Grok Bot', 'Grok Bot / Cursor']),
   approvedAt: z.iso.datetime(),
   expiresAt: z.iso.datetime().nullable(),

@@ -85,6 +85,14 @@ own HTTP requests. Daily Goals is the reference example:
   create actions require the dialog's `requestId`, so a retry after a lost answer saves the entry
   once. `apps/web/src/components/entry-outcome.ts` turns their results into the dialogs'
   outcomes. The Add food dialog reads serving sizes with `useQuery` from `GET /api/serving-sizes`.
+- Log in (`apps/web/src/app/login/actions.ts`), create account (`app/register/actions.ts`) and log
+  out (`app/log-out.ts`) are Server Actions that set or clear the session cookie and return a typed
+  result. Disconnecting a connected app is `disconnectApp` in `app/settings/actions.ts`, and the
+  Connected apps list loads with `useQuery` from `GET /api/connections/tools`.
+- One raw request stays on purpose: a Connected apps access change is a `keepalive` `PATCH
+  /api/connections/:id`, so it still reaches the server when the owner leaves Settings or closes
+  the tab right after a switch. Server Actions cannot use `keepalive`. The checker's baseline keeps
+  its 2 findings, and #137 lists them.
 - `apps/web/src/proxy.ts` lets requests with a `Next-Action` header through, because redirecting
   them to `/login` would replay the action POST there. The action checks the session itself.
 - `apps/web/test/settings.e2e-spec.ts`, `apps/web/test/api-keys.e2e-spec.ts` and

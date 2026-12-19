@@ -6,8 +6,8 @@ import {
 } from '@open-calorie-tracker/shared'
 import { type Browser, type Page, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { alertIn } from './browser'
-import { clearFault, injectFault } from './fault-proxy'
+import { actionResult, alertIn, routeActions } from './browser'
+import { clearFault, injectFault, receivedRequests } from './fault-proxy'
 import { SEEDED, SEED_USER } from './fixtures'
 import { sessionCookie } from './session'
 
@@ -56,7 +56,7 @@ describe('Login page (e2e)', () => {
       page.waitForResponse((response) => response.request().method() === 'POST'),
       submitButton().click(),
     ])
-    return response.status()
+    return actionResult(response)
   }
 
   const alertText = () => alertIn(page.getByRole('form', { name: 'Log in' })).textContent()
@@ -132,7 +132,7 @@ describe('Login page (e2e)', () => {
   it('logs in, stores the session in a secure HTTP-only cookie and redirects home', async () => {
     const loggedInAt = Date.now() / 1000
 
-    expect(await submit(SEED_USER.username, SEED_USER.password)).toBe(204)
+    expect(await submit(SEED_USER.username, SEED_USER.password)).toEqual({ ok: true })
     await page.waitForURL(`${WEB_URL}/`)
 
     const cookie = await sessionCookie(page.context())
@@ -146,7 +146,7 @@ describe('Login page (e2e)', () => {
   })
 
   it('shows an error and sets no cookie when the credentials are wrong', async () => {
-    expect(await submit(SEED_USER.username, 'wrong-password')).toBe(401)
+    expect(await submit(SEED_USER.username, 'wrong-password')).toEqual({ ok: false, status: 401 })
 
     expect(await alertText()).toBe('Invalid username or password')
     expect(page.url()).toBe(`${WEB_URL}/login`)
@@ -161,6 +161,23 @@ describe('Login page (e2e)', () => {
     expect(await alertText()).toBe(
       'Your account has been locked after too many failed login attempts. Please try again later.',
     )
+    expect(await sessionCookie(page.context())).toBeUndefined()
+  })
+
+  it('refuses input the form would block without calling the API', async () => {
+    const before = (await receivedRequests(PROXY_URL, SEED_USER.username)).length
+    await routeActions(
+      page,
+      (route) =>
+        route.continue({
+          postData: JSON.stringify([{ username: SEED_USER.username, password: 'x'.repeat(1000) }]),
+        }),
+      { times: 1 },
+    )
+
+    expect(await submit(SEED_USER.username, SEED_USER.password)).toEqual({ ok: false, status: 400 })
+    expect(await alertText()).toBe(GENERIC_ERROR_MESSAGE)
+    expect((await receivedRequests(PROXY_URL, SEED_USER.username)).length).toBe(before)
     expect(await sessionCookie(page.context())).toBeUndefined()
   })
 
