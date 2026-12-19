@@ -31,6 +31,7 @@ const MODULES: Record<string, string> = {
   `,
   [SESSION]: `
     export const sessionToken = async () => 'replay'
+    export const endSession = async () => {}
   `,
 }
 

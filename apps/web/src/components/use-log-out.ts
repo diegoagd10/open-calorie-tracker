@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react'
+import { logOut } from '@/app/log-out'
 import { LOGOUT_WARNING } from '@/lib/logout-warning'
 
-const sendLogOut = async () => {
-  const response = await fetch('/api/logout', { method: 'POST' }).catch(() => undefined)
-  if (response?.ok !== true) return undefined
-  const result = response.status === 204 ? { confirmed: true } : { confirmed: false }
+const requestLogOut = async () => {
+  const result = await logOut().catch(() => undefined)
+  if (result === undefined) return undefined
   return result.confirmed ? '/login' : `/login#${LOGOUT_WARNING.id}`
 }
 
@@ -15,7 +15,7 @@ export const useLogOut = () => {
   const logOut = useCallback(async () => {
     setPending(true)
     setFailed(false)
-    const destination = await sendLogOut()
+    const destination = await requestLogOut()
     if (destination !== undefined) {
       window.location.replace(destination)
       return

@@ -6,7 +6,7 @@ import {
 } from '@open-calorie-tracker/shared'
 import { type Browser, type Page, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { alertIn } from './browser'
+import { actionResult, alertIn, isServerAction, routeActions } from './browser'
 import { deleteAllUsers } from './database'
 import { clearFault, injectFault } from './fault-proxy'
 import { EMPTY } from './fixtures'
@@ -69,7 +69,7 @@ describe('Register page (e2e)', () => {
       page.waitForResponse((response) => response.request().method() === 'POST'),
       submitButton().click(),
     ])
-    return response.status()
+    return actionResult(response)
   }
 
   const alert = () => alertIn(page.getByRole('form', { name: 'Create account' }))
@@ -82,14 +82,9 @@ describe('Register page (e2e)', () => {
     })
 
     it('does not redirect API routes', async () => {
-      const response = await fetch(`${WEB_URL}/api/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-        redirect: 'manual',
-      })
+      const response = await fetch(`${WEB_URL}/api/serving-sizes`, { redirect: 'manual' })
 
-      expect(response.status).toBe(400)
+      expect(response.status).toBe(401)
     })
 
     it('does not redirect static files', async () => {
@@ -207,7 +202,7 @@ describe('Register page (e2e)', () => {
     const released = new Promise<void>((resolve) => {
       release = resolve
     })
-    await page.route('**/api/register', async (route) => {
+    await routeActions(page, async (route) => {
       await released
       await route.continue()
     })
@@ -218,7 +213,7 @@ describe('Register page (e2e)', () => {
 
     expect(await submitButton().isDisabled()).toBe(true)
     expect(postRequests).toHaveLength(1)
-    const response = page.waitForResponse('**/api/register')
+    const response = page.waitForResponse((answer) => isServerAction(answer.request()))
     release()
     await response
   })
@@ -226,7 +221,7 @@ describe('Register page (e2e)', () => {
   it('creates the account, stores the session in a secure HTTP-only cookie and redirects home', async () => {
     const registeredAt = Date.now() / 1000
 
-    expect(await submit(USERNAME, PASSWORD)).toBe(204)
+    expect(await submit(USERNAME, PASSWORD)).toEqual({ ok: true })
     await page.waitForURL(`${WEB_URL}/`)
 
     const cookie = await sessionCookie(page.context())

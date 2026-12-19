@@ -2,12 +2,12 @@ import { GENERIC_ERROR_MESSAGE } from '@open-calorie-tracker/shared'
 import { type Browser, type BrowserContext, type Page, type Route, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { alertIn, box, eventually, sameRow } from './browser'
+import { alertIn, box, eventually, parseActionResult, routeActions, sameRow } from './browser'
 import { homePage, openHome } from './daily-log'
 import { clearFault, injectFault, receivedRequests } from './fault-proxy'
 import { INVALID_TOKENS, SEEDED, SEED_USER } from './fixtures'
 import { header } from './header'
-import { connectDatabase, sessionCookie, signedInPage } from './session'
+import { connectDatabase, sessionCookie, setSessionCookie, signedInPage } from './session'
 
 const { proxyUrl: PROXY_URL, webUrl: WEB_URL } = SEEDED
 
@@ -82,10 +82,8 @@ describe('Log out (e2e)', () => {
 
   const loginForm = () => page.getByRole('form', { name: 'Log in' })
 
-  const sessionSetCookie = (response: Response) => {
-    const header = response.headers
-      .getSetCookie()
-      .find((cookie) => cookie.startsWith('access_token='))
+  const sessionSetCookie = (cookies: readonly string[]) => {
+    const header = cookies.find((cookie) => cookie.startsWith('access_token='))
     if (header === undefined) return undefined
     const [pair, ...attributes] = header.split(';').map((part) => part.trim().toLowerCase())
     return {
@@ -98,12 +96,29 @@ describe('Log out (e2e)', () => {
     }
   }
 
-  const postLogout = (cookie?: string) =>
-    fetch(LOGOUT_URL, {
-      method: 'POST',
-      headers: cookie === undefined ? {} : { Cookie: `access_token=${cookie}` },
-      redirect: 'manual',
+  const logOutAnswer = async () => {
+    let answered = (_answer: { result: unknown; cookies: string[] }) => {}
+    const answer = new Promise<{ result: unknown; cookies: string[] }>((resolve) => {
+      answered = resolve
     })
+    await routeActions(
+      page,
+      async (route) => {
+        const response = await route.fetch()
+        answered({
+          result: parseActionResult(await response.text()),
+          cookies: response
+            .headersArray()
+            .filter(({ name }) => name.toLowerCase() === 'set-cookie')
+            .map(({ value }) => value),
+        })
+        await route.fulfill({ response })
+      },
+      { times: 1 },
+    )
+    await banner.logOut().click()
+    return answer
+  }
 
   describe('the button', () => {
     it('shows Log out on the right of the header, in the same row as the logo', async () => {
@@ -234,7 +249,7 @@ describe('Log out (e2e)', () => {
       const released = new Promise<void>((resolve) => {
         release = resolve
       })
-      await page.route(LOGOUT_URL, async (route) => {
+      await routeActions(page, async (route) => {
         requests += 1
         await released
         await route.continue()
@@ -250,14 +265,15 @@ describe('Log out (e2e)', () => {
     })
   })
 
-  describe('the /api/logout route', () => {
-    it('answers 204 and deletes the session cookie', async () => {
-      const response = await postLogout(token)
+  describe('the log out action', () => {
+    it('ends the session at the API and deletes the session cookie in its answer', async () => {
+      await openLoadedHome()
 
+      const { result, cookies } = await logOutAnswer()
+
+      expect(result).toEqual({ confirmed: true })
       expect(await receivedRequests(PROXY_URL, username)).toContain('POST /v1/logout')
-
-      expect(response.status).toBe(204)
-      expect(sessionSetCookie(response)).toEqual({
+      expect(sessionSetCookie(cookies)).toEqual({
         empty: true,
         expiresImmediately: true,
         root: true,
@@ -265,28 +281,35 @@ describe('Log out (e2e)', () => {
         secure: true,
         strict: true,
       })
+      await page.waitForURL(`${WEB_URL}/login`)
     })
 
-    it('answers 204 without a session cookie', async () => {
-      const response = await postLogout()
+    it('confirms without a session cookie', async () => {
+      await openLoadedHome()
+      await context.clearCookies()
 
-      expect(response.status).toBe(204)
+      expect((await logOutAnswer()).result).toEqual({ confirmed: true })
+      await page.waitForURL(`${WEB_URL}/login`)
     })
 
-    it.each(INVALID_TOKENS)('answers 204 when the session token %s', async (_case, invalid) => {
-      const response = await postLogout(await invalid())
+    it.each(INVALID_TOKENS)('confirms when the session token %s', async (_case, invalid) => {
+      await openLoadedHome()
+      await setSessionCookie(context, await invalid())
 
-      expect(response.status).toBe(204)
+      expect((await logOutAnswer()).result).toEqual({ confirmed: true })
+      await page.waitForURL(`${WEB_URL}/login`)
     })
 
-    it('answers 405 to GET and keeps the session cookie', async () => {
+    it.each(['GET', 'POST'])('no longer serves %s /api/logout', async (method) => {
       const response = await fetch(LOGOUT_URL, {
+        method,
         headers: { Cookie: `access_token=${token}` },
         redirect: 'manual',
       })
 
-      expect(response.status).toBe(405)
-      expect(sessionSetCookie(response)).toBeUndefined()
+      expect(response.status).toBe(404)
+      expect(response.headers.getSetCookie()).toEqual([])
+      expect(await receivedRequests(PROXY_URL, username)).not.toContain('POST /v1/logout')
     })
   })
 
@@ -295,7 +318,7 @@ describe('Log out (e2e)', () => {
       ['fails with a network error', (route: Route) => route.abort()],
       ['answers 500', (route: Route) => route.fulfill({ status: 500 })],
     ])('stays on the Food Log when the request %s', async (_case, fail) => {
-      await page.route(LOGOUT_URL, fail)
+      await routeActions(page, fail)
       await openLoadedHome()
 
       await banner.logOut().click()

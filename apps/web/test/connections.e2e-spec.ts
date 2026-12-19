@@ -14,9 +14,19 @@ import { ConnectionStore } from '../../api/src/auth/oauth/connections/store'
 import { profiles } from '../../api/src/auth/oauth/clients'
 import { type UserId, userIdSchema } from '../../api/src/auth/policy/actors'
 import type { Database } from '../../api/src/db/database'
-import { MOBILE, alertIn, descriptionOf, eventually, textOf } from './browser'
-import { SEEDED } from './fixtures'
-import { connectDatabase, signedInPage } from './session'
+import {
+  MOBILE,
+  actionResult,
+  alertIn,
+  descriptionOf,
+  eventually,
+  isServerAction,
+  routeActions,
+  textOf,
+} from './browser'
+import { receivedRequests } from './fault-proxy'
+import { SEEDED, signAccessToken } from './fixtures'
+import { connectDatabase, setSessionCookie, signedInPage } from './session'
 
 let browser: Browser
 let database: Database
@@ -158,7 +168,7 @@ const fixture = async (mobile = false, editable = true) => {
     return (name: string) => matrix.getByRole('checkbox', { name, exact: true })
   }
   const controls = { section, approve, open, dialog, confirm, matrix, cell, preset, patches }
-  return { page, ownerId, traffic, tab, ...controls }
+  return { page, ownerId, username, traffic, tab, ...controls }
 }
 
 it.each([false, true])(
@@ -215,13 +225,81 @@ it('keeps the confirmation open on failure and allows retry', async () => {
   const active = await approve('Claude')
   await page.goto(url)
   await open()
-  await page.route('**/api/connections/*', (route) => route.fulfill({ status: 502 }), { times: 1 })
+  await routeActions(page, (route) => route.fulfill({ status: 502 }), { times: 1 })
   await confirm()
   await alertIn(dialog).waitFor()
   expect(await active()).toBe(true)
   await confirm()
   await dialog.waitFor({ state: 'hidden' })
   expect(await active()).toBe(false)
+})
+
+it('disconnects with one action call even on a double click', async () => {
+  const { page, approve, open, dialog } = await fixture()
+  const active = await approve('Claude')
+  await page.goto(url)
+  await open()
+  const calls: unknown[][] = []
+  let release = () => {}
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await routeActions(page, async (route, args) => {
+    calls.push(args)
+    await released
+    await route.continue()
+  })
+  await dialog.getByRole('button', { name: 'Disconnect', exact: true }).dblclick()
+  expect(await dialog.getByRole('button', { name: 'Keep connected' }).isDisabled()).toBe(true)
+  release()
+  await dialog.waitFor({ state: 'hidden' })
+  expect(calls).toHaveLength(1)
+  expect(await active()).toBe(false)
+})
+
+it('refuses a tampered grant id without disconnecting anything', async () => {
+  const { page, username, approve, open, dialog, confirm } = await fixture()
+  const active = await approve('Claude')
+  await page.goto(url)
+  await open()
+  await routeActions(page, (route) => route.continue({ postData: JSON.stringify(['../tools']) }), {
+    times: 1,
+  })
+  const answer = page.waitForResponse((response) => isServerAction(response.request()))
+  await confirm()
+  expect(await actionResult(await answer)).toEqual({ status: 'invalid' })
+  await alertIn(dialog).waitFor()
+  expect(await active()).toBe(true)
+  expect(
+    (await receivedRequests(SEEDED.proxyUrl, username)).filter((request) =>
+      request.startsWith('DELETE '),
+    ),
+  ).toEqual([])
+})
+
+it('sends the owner to log in when the session ends before disconnecting', async () => {
+  const { page, approve, open, confirm } = await fixture()
+  const active = await approve('Claude')
+  await page.goto(url)
+  await open()
+  await setSessionCookie(page.context(), await signAccessToken(Math.floor(Date.now() / 1000) - 60))
+  await confirm()
+  await page.waitForURL(`${SEEDED.webUrl}/login`)
+  expect(await active()).toBe(true)
+})
+
+it('no longer disconnects through DELETE /api/connections/:id', async () => {
+  const { page, approve } = await fixture()
+  await approve('Claude')
+  await page.goto(url)
+  const status = await page.evaluate(async () => {
+    const tools = (await (await fetch('/api/connections/tools')).json()) as {
+      connections: { grantId: string }[]
+    }
+    const grantId = tools.connections[0]?.grantId ?? ''
+    return (await fetch(`/api/connections/${grantId}`, { method: 'DELETE' })).status
+  })
+  expect(status).toBe(405)
 })
 
 it('offers a reload after a failed list request', async () => {
