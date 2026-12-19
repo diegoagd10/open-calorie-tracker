@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [ ! -d node_modules ]; then
+  echo "==> pnpm install --frozen-lockfile"
+  pnpm install --frozen-lockfile || { echo "FAILED: pnpm install"; exit 1; }
+fi
+
+failed=()
+
+run() {
+  local name="$1"
+  shift
+  echo "==> $name"
+  if ! "$@"; then
+    failed+=("$name")
+  fi
+}
+
+run "no comments (scripts/no-comments.ts)" node scripts/no-comments.ts
+run "format, lint and types (vp check)" pnpm check
+run "tests (vp test)" pnpm test
+run "production build (next build)" pnpm build
+
+echo
+if [ ${#failed[@]} -eq 0 ]; then
+  echo "All checks passed."
+  exit 0
+fi
+
+echo "Failed checks:"
+printf '  - %s\n' "${failed[@]}"
+exit 1
