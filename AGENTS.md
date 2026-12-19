@@ -23,3 +23,7 @@ Don't write comments in code, scripts, workflows or config. Names and structure 
 ## Skills
 
 Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claude/skills` is a symlink to that folder so Claude reads the same files, which means a skill created or edited through either path is shared automatically. Never replace the symlink with a real folder or keep a second copy, because the two agents would drift apart. `scripts/skills-in-sync.ts` fails `scripts/check.sh` and CI when a skill is visible to only one of them.
+
+## Architecture
+
+Code is organized by feature. Each feature is a route group in `app/`, such as `app/(meals)/`, holding its pages, `api/` route handlers, `_lib/`, `_components/` and colocated tests. A domain such as `app/(auth)/` groups sub-features like `(authentication)` and `(authorization)`, and its `_shared/` holds code only those sub-features use. Code for features with no common domain goes in `app/_shared/`. A feature never imports another feature. Read `ARCHITECTURE.md` before adding or moving files. `scripts/check-architecture.ts` fails `scripts/check.sh` and CI when a file is misplaced or an import crosses a feature boundary.

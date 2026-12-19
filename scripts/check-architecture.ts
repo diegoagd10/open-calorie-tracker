@@ -15,16 +15,14 @@ const appDir = 'app'
 const sharedDir = '_shared'
 const sourceExtensions = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
 const resolvableExtensions = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx']
-const appRootFiles = new Set([
-  'layout.tsx',
-  'not-found.tsx',
-  'global-error.tsx',
-  'globals.css',
-  'favicon.ico',
-])
+const appRootFile =
+  /^(layout|not-found|global-error|global-not-found)\.(tsx?|jsx?)$|^globals\.css$|^favicon\.ico$|^(sitemap|robots|manifest)\.(ts|js|xml|txt|json|webmanifest)$/
+const metadataFile =
+  /^(opengraph-image|twitter-image|icon|apple-icon)\d*(\.alt\.txt|\.(tsx?|jsx?|png|jpe?g|gif|svg|ico))$/
 const routingFile =
   /^(page|route|layout|template|loading|error|not-found|default|forbidden|unauthorized)(\.test)?\.(tsx?|jsx?)$/
-const rootConfigFile = /^[^/]+\.config\.(ts|mts|js|mjs|cjs)$|^next-env\.d\.ts$/
+const rootSourceFile =
+  /^[^/]+\.config\.(ts|mts|js|mjs|cjs)$|^next-env\.d\.ts$|^(proxy|instrumentation|instrumentation-client)\.(ts|js)$/
 
 const isGroup = (segment: string) => /^\([^)]+\)$/.test(segment)
 const isPrivate = (segment: string) => segment.startsWith('_')
@@ -56,7 +54,7 @@ function classify(file: string, files: string[]): Classified {
 
   if (segments[0] !== appDir) {
     const misplaced =
-      sourceExtensions.has(extname(file)) && segments[0] !== 'scripts' && !rootConfigFile.test(file)
+      sourceExtensions.has(extname(file)) && segments[0] !== 'scripts' && !rootSourceFile.test(file)
     return {
       owner: null,
       problem: misplaced
@@ -68,9 +66,10 @@ function classify(file: string, files: string[]): Classified {
   if (segments.length === 2) {
     return {
       owner: { kind: 'app-root' },
-      problem: appRootFiles.has(segments[1])
-        ? null
-        : `app/ may only hold ${[...appRootFiles].join(', ')}, (feature) groups and _shared`,
+      problem:
+        appRootFile.test(segments[1]) || metadataFile.test(segments[1])
+          ? null
+          : 'app/ may only hold Next.js root files (layout, not-found, global-error, globals.css, favicon.ico, metadata files), (feature) groups and _shared',
     }
   }
 
@@ -109,7 +108,7 @@ function featureProblem(insideFeature: string[]): string | null {
   if (nestedGroup) return `a feature may not contain the route group ${nestedGroup}`
   if (privateIndex !== -1) return null
   const name = insideFeature[insideFeature.length - 1]
-  return routingFile.test(name)
+  return routingFile.test(name) || metadataFile.test(name)
     ? null
     : `"${name}" must live in a _private folder; outside one a feature holds only Next.js routing files and their tests`
 }

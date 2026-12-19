@@ -48,10 +48,10 @@ Open its group folder. `ls -R 'app/(auth)/(authentication)'` lists the page, the
 
 Placement:
 
-1. `app/` holds only Next.js root files (`layout.tsx`, `not-found.tsx`, `global-error.tsx`, `globals.css`, `favicon.ico`), `_shared/` and `(groups)`.
+1. `app/` holds only Next.js root files (`layout`, `not-found`, `global-error`, `globals.css`, `favicon.ico`, metadata files such as `sitemap`, `robots`, `manifest`, `icon`, `opengraph-image`), `_shared/` and `(groups)`.
 2. A domain holds only `(groups)` and `_shared/`.
-3. In a feature, outside `_private` folders, only Next.js routing files (`page`, `route`, `layout`, `loading`, `error`, …) and their `.test` files are allowed. A feature may not contain further route groups.
-4. Application source outside `app/` is not allowed; only `scripts/` and root `*.config.*` files.
+3. In a feature, outside `_private` folders, only Next.js routing files (`page`, `route`, `layout`, `loading`, `error`, …), metadata image files (`icon`, `opengraph-image`, …) and their `.test` files are allowed. A feature may not contain further route groups.
+4. Application source outside `app/` is not allowed; only `scripts/`, root `*.config.*` files and the Next.js root files `proxy.ts`, `instrumentation.ts` and `instrumentation-client.ts`.
 
 Imports, checked for every relative `import`, `export … from` and `import()` under `app/`:
 
