@@ -12,6 +12,7 @@ import { type FormEvent, useState } from 'react'
 import { Alert } from '@/components/alert'
 import { AuthForm } from '@/components/auth-form'
 import { Field } from '@/components/field'
+import { logIn } from './actions'
 import { LOGOUT_WARNING } from '@/lib/logout-warning'
 import { type FieldErrors, fieldErrorsFrom, passwordInput, usernameInput } from '@/lib/form'
 
@@ -58,16 +59,12 @@ export function LoginForm() {
 
     setPending(true)
     try {
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input.data),
-      })
-      if (response.ok) {
+      const result = await logIn(input.data)
+      if (result.ok) {
         router.replace('/')
         return
       }
-      setFormError(ERROR_MESSAGES[response.status] ?? GENERIC_ERROR_MESSAGE)
+      setFormError(ERROR_MESSAGES[result.status] ?? GENERIC_ERROR_MESSAGE)
     } catch {
       setFormError(GENERIC_ERROR_MESSAGE)
     } finally {

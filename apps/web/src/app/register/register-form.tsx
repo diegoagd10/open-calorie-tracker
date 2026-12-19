@@ -12,6 +12,7 @@ import {
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { AuthForm } from '@/components/auth-form'
 import { Field } from '@/components/field'
+import { signUp } from './actions'
 import { type FieldErrors, fieldErrorsFrom, passwordInput, usernameInput } from '@/lib/form'
 
 type FieldName = keyof RegisterInput
@@ -70,16 +71,12 @@ export function RegisterForm() {
 
     setPending(true)
     try {
-      const response = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input.data),
-      })
-      if (response.ok) {
+      const result = await signUp(input.data)
+      if (result.ok) {
         router.replace('/')
         return
       }
-      setFormError(ERROR_MESSAGES[response.status] ?? GENERIC_ERROR_MESSAGE)
+      setFormError(ERROR_MESSAGES[result.status] ?? GENERIC_ERROR_MESSAGE)
     } catch {
       setFormError(GENERIC_ERROR_MESSAGE)
     } finally {

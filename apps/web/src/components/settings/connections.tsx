@@ -14,12 +14,15 @@ import {
   type WaitingChange as Waiting,
   waitingChangesSchema,
 } from '@open-calorie-tracker/shared'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
+import { disconnectApp } from '@/app/settings/actions'
 import { Alert } from '@/components/alert'
 import { DANGER_BUTTON, DialogHeader, SECONDARY_BUTTON } from '@/components/dialog-parts'
 import { Modal } from '@/components/modal'
 import { logInAgain, sendRequest } from '@/components/requests'
 import { useSubmission } from '@/components/use-submission'
+import { RequestError, requestJson } from '@/lib/request-json'
 import { formatDate } from './api-keys/format'
 import { Section, SECONDARY_BUTTON as ACTION } from './section'
 
@@ -38,19 +41,8 @@ const stored = (): Waiting[] => {
   }
 }
 
-const fetchList = async (): Promise<ConnectionAccessSettings | 'failed' | 'unauthorized'> => {
-  try {
-    const response = await fetch(`${CONNECTIONS}/tools`, { cache: 'no-store' })
-    if (response.status === 401) {
-      logInAgain()
-      return 'unauthorized'
-    }
-    const parsed = response.ok && connectionAccessSettingsSchema.safeParse(await response.json())
-    return parsed && parsed.success ? parsed.data : 'failed'
-  } catch {
-    return 'failed'
-  }
-}
+const loadAccess = async () =>
+  connectionAccessSettingsSchema.parse(await requestJson<unknown>(`${CONNECTIONS}/tools`))
 
 const withTools = (
   list: ConnectionAccessSettings | 'failed' | undefined,
@@ -67,6 +59,12 @@ const withTools = (
     : list
 
 const useConnections = () => {
+  const { refetch } = useQuery({
+    queryKey: ['connection-access'],
+    queryFn: loadAccess,
+    enabled: false,
+    gcTime: 0,
+  })
   const [list, setList] = useState<ConnectionAccessSettings | 'failed'>()
   const [waiting, setWaiting] = useState<Waiting[]>([])
   const [notice, setNotice] = useState<string>()
@@ -88,8 +86,13 @@ const useConnections = () => {
   const confirm = (done: (item: Waiting) => boolean) =>
     remember(stored().filter((item) => !done(item)))
   const refresh = async () => {
-    const result = await fetchList()
-    if (result !== 'unauthorized') setList(result)
+    const { data, error } = await refetch()
+    if (error instanceof RequestError && error.status === 401) {
+      logInAgain()
+      return 'unauthorized'
+    }
+    const result = data ?? 'failed'
+    setList(result)
     return result
   }
 
@@ -175,8 +178,11 @@ function DisconnectDialog({ connection, onKeep, onDisconnected }: DialogProps) {
   const titleId = useId()
   const { pending, failed, submit } = useSubmission(onDisconnected)
   const disconnect = async () => {
-    const { outcome } = await sendRequest('DELETE', `${CONNECTIONS}/${connection.grantId}`)
-    return outcome === 'saved' || outcome === 'unauthorized' ? outcome : 'failed'
+    const { status } = await disconnectApp(connection.grantId).catch(() => ({
+      status: 'failed' as const,
+    }))
+    if (status === 'unauthorized') logInAgain()
+    return status === 'saved' || status === 'unauthorized' ? status : 'failed'
   }
   return (
     <Modal labelledBy={titleId} role="alertdialog" onDismiss={() => !pending && onKeep()}>
