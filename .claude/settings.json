@@ -18,7 +18,8 @@
       "Edit(/.claude/hooks/**)",
       "Edit(/.claude/settings*.json)",
       "Edit(/scripts/check.sh)",
-      "Edit(/.github/workflows/**)"
+      "Edit(/.github/workflows/**)",
+      "Edit(/scripts/no-comments.ts)"
     ]
   },
   "hooks": {

@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# The checks that have to pass before a PR can merge.
-# Runs locally, in cloud sessions (through the Stop hook) and in CI, from a fresh clone.
-# Every check runs even if an earlier one fails, so one run shows everything that's broken.
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
 
-# Install dependencies only when they're missing (fresh clone, cloud session, CI).
 if [ ! -d node_modules ]; then
   echo "==> pnpm install --frozen-lockfile"
   pnpm install --frozen-lockfile || { echo "FAILED: pnpm install"; exit 1; }
@@ -23,6 +19,7 @@ run() {
   fi
 }
 
+run "no comments (scripts/no-comments.ts)" node scripts/no-comments.ts
 run "format, lint and types (vp check)" pnpm check
 run "tests (vp test)" pnpm test
 run "production build (next build)" pnpm build
