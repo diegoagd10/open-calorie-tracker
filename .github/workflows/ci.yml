@@ -1,0 +1,30 @@
+# Runs the same checks as scripts/check.sh on every PR and on every push to main.
+# Require the "check" job in main's branch rules. Never put it behind an `if:`:
+# a skipped job counts as passed. It gets no secrets on purpose.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Installs node and pnpm at the versions pinned in mise.toml
+      - uses: jdx/mise-action@v5
+
+      - run: bash scripts/check.sh
