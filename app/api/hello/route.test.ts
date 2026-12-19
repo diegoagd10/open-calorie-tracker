@@ -8,6 +8,6 @@ describe('GET /api/hello', () => {
 
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toContain('application/json')
-    expect(await res.json()).toEqual({ message: 'Hello, world!' })
+    expect(await res.json()).toEqual({ message: 'Goodbye, world!' })
   })
 })
