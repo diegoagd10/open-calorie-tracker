@@ -1,0 +1,7 @@
+$ git rev-parse --short HEAD
+d30dc65
+$ pnpm check
+$ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+check-web-requests: ok (68 browser modules, 13 base findings, 2 head findings, base 090a1b56c5d9).
+pass: All 485 files are correctly formatted (117ms, 24 threads)
+pass: Found no warnings, lint errors, or type errors in 406 files (754ms, 24 threads)

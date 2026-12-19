@@ -1,0 +1,485 @@
+﻿2026-12-19T00:11:00.1786510Z Current runner version: '2.338.2'
+2026-12-19T00:11:00.1802967Z ##[group]Runner Image Provisioner
+2026-12-19T00:11:00.1803696Z Hosted Compute Agent
+2026-12-19T00:11:00.1804124Z Version: 20261207.648
+2026-12-19T00:11:00.1804604Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-19T00:11:00.1805142Z Build Date: 2026-12-07T12:11:09Z
+2026-12-19T00:11:00.1805635Z Worker ID: {f9a1b95a-995e-4e8a-aec3-86fc077910c1}
+2026-12-19T00:11:00.1806164Z Region: us-west-2
+2026-12-19T00:11:00.1806583Z Cloud: AWS
+2026-12-19T00:11:00.1806988Z ##[endgroup]
+2026-12-19T00:11:00.1808128Z ##[group]Operating System
+2026-12-19T00:11:00.1808563Z Ubuntu
+2026-12-19T00:11:00.1808956Z 26.04.1
+2026-12-19T00:11:00.1809374Z LTS
+2026-12-19T00:11:00.1809755Z ##[endgroup]
+2026-12-19T00:11:00.1810169Z ##[group]Runner Image
+2026-12-19T00:11:00.1810594Z Image: ubuntu-26.04
+2026-12-19T00:11:00.1811002Z Version: 20261214.36.1
+2026-12-19T00:11:00.1811915Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-19T00:11:00.1813232Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-19T00:11:00.1813919Z ##[endgroup]
+2026-12-19T00:11:00.1814742Z ##[group]GITHUB_TOKEN Permissions
+2026-12-19T00:11:00.1816295Z Contents: read
+2026-12-19T00:11:00.1816747Z Metadata: read
+2026-12-19T00:11:00.1817138Z ##[endgroup]
+2026-12-19T00:11:00.1818549Z Secret source: Actions
+2026-12-19T00:11:00.1819210Z Cache mode: write
+2026-12-19T00:11:00.1819759Z Prepare workflow directory
+2026-12-19T00:11:00.2054831Z Prepare all required actions
+2026-12-19T00:11:00.2104537Z Getting action download info
+2026-12-19T00:11:00.6393129Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-19T00:11:01.8885728Z Download action repository 'pnpm/action-setup@v6' (SHA:73e46992e05b19abd31f2f3c20e0e7370d762115)
+2026-12-19T00:11:02.1672870Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-19T00:11:02.5938833Z Complete job name: Vite+ check
+2026-12-19T00:11:02.6514645Z ##[group]Run actions/checkout@v7
+2026-12-19T00:11:02.6515179Z with:
+2026-12-19T00:11:02.6515477Z   fetch-depth: 0
+2026-12-19T00:11:02.6515788Z   repository: diegoagd10/open-calorie-tracker
+2026-12-19T00:11:02.6517737Z   token: ***
+2026-12-19T00:11:02.6518029Z   ssh-strict: true
+2026-12-19T00:11:02.6518287Z   ssh-user: git
+2026-12-19T00:11:02.6518552Z   persist-credentials: true
+2026-12-19T00:11:02.6518840Z   clean: true
+2026-12-19T00:11:02.6519107Z   sparse-checkout-cone-mode: true
+2026-12-19T00:11:02.6519408Z   fetch-tags: false
+2026-12-19T00:11:02.6519694Z   show-progress: true
+2026-12-19T00:11:02.6519947Z   lfs: false
+2026-12-19T00:11:02.6520237Z   submodules: false
+2026-12-19T00:11:02.6520506Z   set-safe-directory: true
+2026-12-19T00:11:02.6520825Z   allow-unsafe-pr-checkout: false
+2026-12-19T00:11:02.6521211Z ##[endgroup]
+2026-12-19T00:11:02.7274268Z Syncing repository: diegoagd10/open-calorie-tracker
+2026-12-19T00:11:02.7275743Z ##[group]Getting Git version info
+2026-12-19T00:11:02.7276233Z Working directory is '/home/runner/work/open-calorie-tracker/open-calorie-tracker'
+2026-12-19T00:11:02.7276910Z [command]/usr/bin/git version
+2026-12-19T00:11:02.7277229Z git version 2.56.1
+2026-12-19T00:11:02.7278209Z ##[endgroup]
+2026-12-19T00:11:02.7281283Z Temporarily overriding HOME='/home/runner/work/_temp/fd4754d2-8280-411c-86f9-05f415c8425d' before making global git config changes
+2026-12-19T00:11:02.7281982Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T00:11:02.7282967Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/open-calorie-tracker/open-calorie-tracker
+2026-12-19T00:11:02.7619803Z Deleting the contents of '/home/runner/work/open-calorie-tracker/open-calorie-tracker'
+2026-12-19T00:11:02.7623753Z ##[group]Determining repository object format
+2026-12-19T00:11:02.7624528Z ##[endgroup]
+2026-12-19T00:11:02.7625161Z ##[group]Initializing the repository
+2026-12-19T00:11:02.7627193Z [command]/usr/bin/git init /home/runner/work/open-calorie-tracker/open-calorie-tracker
+2026-12-19T00:11:02.8074230Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-19T00:11:02.8074968Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-19T00:11:02.8075455Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-19T00:11:02.8075853Z hint: call:
+2026-12-19T00:11:02.8076122Z hint:
+2026-12-19T00:11:02.8076448Z hint: 	git config --global init.defaultBranch <name>
+2026-12-19T00:11:02.8076759Z hint:
+2026-12-19T00:11:02.8077092Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-19T00:11:02.8077559Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-19T00:11:02.8077937Z hint:
+2026-12-19T00:11:02.8078219Z hint: 	git branch -m <name>
+2026-12-19T00:11:02.8078475Z hint:
+2026-12-19T00:11:02.8078826Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-19T00:11:02.8087261Z Initialized empty Git repository in /home/runner/work/open-calorie-tracker/open-calorie-tracker/.git/
+2026-12-19T00:11:02.8093572Z [command]/usr/bin/git remote add origin https://github.com/diegoagd10/open-calorie-tracker
+2026-12-19T00:11:02.8141121Z ##[endgroup]
+2026-12-19T00:11:02.8141846Z ##[group]Disabling automatic garbage collection
+2026-12-19T00:11:02.8143868Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-19T00:11:02.8164526Z ##[endgroup]
+2026-12-19T00:11:02.8165407Z ##[group]Setting up auth
+2026-12-19T00:11:02.8165878Z Removing SSH command configuration
+2026-12-19T00:11:02.8168796Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T00:11:02.8189612Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T00:11:03.1353478Z Removing HTTP extra header
+2026-12-19T00:11:03.1357599Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T00:11:03.1377796Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T00:11:03.1573527Z Removing includeIf entries pointing to credentials config files
+2026-12-19T00:11:03.1593578Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T00:11:03.1594942Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T00:11:03.1759146Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-19T00:11:03.1779902Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/open-calorie-tracker/open-calorie-tracker/.git.path /home/runner/work/_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config
+2026-12-19T00:11:03.1799660Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/open-calorie-tracker/open-calorie-tracker/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config
+2026-12-19T00:11:03.1822740Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config
+2026-12-19T00:11:03.1843360Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config
+2026-12-19T00:11:03.1861237Z ##[endgroup]
+2026-12-19T00:11:03.1861774Z ##[group]Fetching the repository
+2026-12-19T00:11:03.1865625Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +cf26343851328f39f4f9e32c480a4d6c1a8b76ef:refs/remotes/pull/145/merge
+2026-12-19T00:11:05.5151982Z From https://github.com/diegoagd10/open-calorie-tracker
+2026-12-19T00:11:05.5152769Z  * [new branch]      chore/remove-legacy-import               -> origin/chore/remove-legacy-import
+2026-12-19T00:11:05.5153434Z  * [new branch]      claude/adr-decimal-quantity              -> origin/claude/adr-decimal-quantity
+2026-12-19T00:11:05.5154111Z  * [new branch]      claude/agent-env-improvements            -> origin/claude/agent-env-improvements
+2026-12-19T00:11:05.5154895Z  * [new branch]      claude/app-migration-svc-master-6eaa44   -> origin/claude/app-migration-svc-master-6eaa44
+2026-12-19T00:11:05.5155679Z  * [new branch]      claude/calories-quantity-rounding-cc782c -> origin/claude/calories-quantity-rounding-cc782c
+2026-12-19T00:11:05.5156364Z  * [new branch]      claude/deploy-docs-svc-master            -> origin/claude/deploy-docs-svc-master
+2026-12-19T00:11:05.5157192Z  * [new branch]      claude/idempotencia-duplicada-servicios-bab7a7 -> origin/claude/idempotencia-duplicada-servicios-bab7a7
+2026-12-19T00:11:05.5158024Z  * [new branch]      claude/mattpocock-skills-setup-17b322    -> origin/claude/mattpocock-skills-setup-17b322
+2026-12-19T00:11:05.5158772Z  * [new branch]      codex/auth-architecture-plan             -> origin/codex/auth-architecture-plan
+2026-12-19T00:11:05.5159410Z  * [new branch]      codex/auth-p01-contracts                 -> origin/codex/auth-p01-contracts
+2026-12-19T00:11:05.5160059Z  * [new branch]      codex/auth-p02-evidence                  -> origin/codex/auth-p02-evidence
+2026-12-19T00:11:05.5160700Z  * [new branch]      codex/auth-p03-api-keys                  -> origin/codex/auth-p03-api-keys
+2026-12-19T00:11:05.5161287Z  * [new branch]      codex/auth-p04-actors                    -> origin/codex/auth-p04-actors
+2026-12-19T00:11:05.5161945Z  * [new branch]      codex/auth-p05-policy                    -> origin/codex/auth-p05-policy
+2026-12-19T00:11:05.5163066Z  * [new branch]      codex/auth-p06-web-provider              -> origin/codex/auth-p06-web-provider
+2026-12-19T00:11:05.5163744Z  * [new branch]      codex/auth-p07-session                   -> origin/codex/auth-p07-session
+2026-12-19T00:11:05.5164385Z  * [new branch]      codex/auth-p08-cookie                    -> origin/codex/auth-p08-cookie
+2026-12-19T00:11:05.5165014Z  * [new branch]      codex/auth-p09-recovery                  -> origin/codex/auth-p09-recovery
+2026-12-19T00:11:05.5165672Z  * [new branch]      codex/auth-p10-storage                   -> origin/codex/auth-p10-storage
+2026-12-19T00:11:05.5166295Z  * [new branch]      codex/auth-p11-better-auth               -> origin/codex/auth-p11-better-auth
+2026-12-19T00:11:05.5167002Z  * [new branch]      codex/auth-p12-better-auth-sessions      -> origin/codex/auth-p12-better-auth-sessions
+2026-12-19T00:11:05.5167677Z  * [new branch]      codex/auth-p13-rehearsal                 -> origin/codex/auth-p13-rehearsal
+2026-12-19T00:11:05.5168257Z  * [new branch]      codex/auth-p14-bridge                    -> origin/codex/auth-p14-bridge
+2026-12-19T00:11:05.5168776Z  * [new branch]      codex/auth-p15-cutover                   -> origin/codex/auth-p15-cutover
+2026-12-19T00:11:05.5169370Z  * [new branch]      codex/auth-p16-native-only               -> origin/codex/auth-p16-native-only
+2026-12-19T00:11:05.5170017Z  * [new branch]      codex/auth-p17-issuer-storage            -> origin/codex/auth-p17-issuer-storage
+2026-12-19T00:11:05.5170659Z  * [new branch]      codex/auth-p18-connections               -> origin/codex/auth-p18-connections
+2026-12-19T00:11:05.5171371Z  * [new branch]      codex/auth-p19-reader                    -> origin/codex/auth-p19-reader
+2026-12-19T00:11:05.5172657Z  * [new branch]      codex/auth-p20-cimd                      -> origin/codex/auth-p20-cimd
+2026-12-19T00:11:05.5173366Z  * [new branch]      codex/auth-p21-consent                   -> origin/codex/auth-p21-consent
+2026-12-19T00:11:05.5174202Z  * [new branch]      codex/auth-p22-tokens                    -> origin/codex/auth-p22-tokens
+2026-12-19T00:11:05.5174776Z  * [new branch]      codex/auth-p23-http                      -> origin/codex/auth-p23-http
+2026-12-19T00:11:05.5175431Z  * [new branch]      codex/auth-p24-connections               -> origin/codex/auth-p24-connections
+2026-12-19T00:11:05.5176122Z  * [new branch]      codex/auth-p25-delegated-mcp             -> origin/codex/auth-p25-delegated-mcp
+2026-12-19T00:11:05.5176749Z  * [new branch]      codex/auth-p26-append                    -> origin/codex/auth-p26-append
+2026-12-19T00:11:05.5177583Z  * [new branch]      codex/auth-p27-consent-ui                -> origin/codex/auth-p27-consent-ui
+2026-12-19T00:11:05.5178279Z  * [new branch]      codex/auth-p28-rehearsal                 -> origin/codex/auth-p28-rehearsal
+2026-12-19T00:11:05.5178863Z  * [new branch]      codex/auth-p29-claude                    -> origin/codex/auth-p29-claude
+2026-12-19T00:11:05.5179782Z  * [new branch]      codex/auth-p30-chatgpt                   -> origin/codex/auth-p30-chatgpt
+2026-12-19T00:11:05.5180415Z  * [new branch]      codex/auth-p31-retire-web-jwt            -> origin/codex/auth-p31-retire-web-jwt
+2026-12-19T00:11:05.5181065Z  * [new branch]      codex/auth-p32-retire-plan               -> origin/codex/auth-p32-retire-plan
+2026-12-19T00:11:05.5181708Z  * [new branch]      codex/executable-guidance                -> origin/codex/executable-guidance
+2026-12-19T00:11:05.5182542Z  * [new branch]      codex/mcp-permissions                    -> origin/codex/mcp-permissions
+2026-12-19T00:11:05.5183057Z  * [new branch]      codex/recover-auth-p14                   -> origin/codex/recover-auth-p14
+2026-12-19T00:11:05.5183608Z  * [new branch]      codex/recover-auth-p15                   -> origin/codex/recover-auth-p15
+2026-12-19T00:11:05.5184164Z  * [new branch]      codex/recover-auth-p16                   -> origin/codex/recover-auth-p16
+2026-12-19T00:11:05.5184941Z  * [new branch]      codex/recover-auth-p17                   -> origin/codex/recover-auth-p17
+2026-12-19T00:11:05.5185522Z  * [new branch]      codex/recover-auth-p18                   -> origin/codex/recover-auth-p18
+2026-12-19T00:11:05.5186221Z  * [new branch]      codex/recover-auth-p19                   -> origin/codex/recover-auth-p19
+2026-12-19T00:11:05.5186823Z  * [new branch]      codex/recover-auth-p20                   -> origin/codex/recover-auth-p20
+2026-12-19T00:11:05.5187465Z  * [new branch]      codex/recover-auth-p21                   -> origin/codex/recover-auth-p21
+2026-12-19T00:11:05.5188086Z  * [new branch]      codex/recover-auth-p22                   -> origin/codex/recover-auth-p22
+2026-12-19T00:11:05.5188710Z  * [new branch]      codex/recover-auth-p23                   -> origin/codex/recover-auth-p23
+2026-12-19T00:11:05.5189335Z  * [new branch]      codex/recover-auth-p24                   -> origin/codex/recover-auth-p24
+2026-12-19T00:11:05.5189964Z  * [new branch]      codex/recover-auth-p25                   -> origin/codex/recover-auth-p25
+2026-12-19T00:11:05.5190693Z  * [new branch]      codex/recover-auth-p26                   -> origin/codex/recover-auth-p26
+2026-12-19T00:11:05.5191284Z  * [new branch]      codex/recover-auth-p27                   -> origin/codex/recover-auth-p27
+2026-12-19T00:11:05.5191873Z  * [new branch]      codex/recover-auth-p28                   -> origin/codex/recover-auth-p28
+2026-12-19T00:11:05.5192748Z  * [new branch]      codex/recover-auth-p29                   -> origin/codex/recover-auth-p29
+2026-12-19T00:11:05.5193375Z  * [new branch]      codex/recover-auth-p30                   -> origin/codex/recover-auth-p30
+2026-12-19T00:11:05.5193962Z  * [new branch]      codex/recover-auth-p31                   -> origin/codex/recover-auth-p31
+2026-12-19T00:11:05.5194522Z  * [new branch]      codex/recover-auth-p32                   -> origin/codex/recover-auth-p32
+2026-12-19T00:11:05.5195217Z  * [new branch]      cursor/check-vite-plus-versions-6682     -> origin/cursor/check-vite-plus-versions-6682
+2026-12-19T00:11:05.5196254Z  * [new branch]      cursor/connect-form-action-handoff-cd78  -> origin/cursor/connect-form-action-handoff-cd78
+2026-12-19T00:11:05.5197094Z  * [new branch]      cursor/enforce-glossary-terms-6682       -> origin/cursor/enforce-glossary-terms-6682
+2026-12-19T00:11:05.5197889Z  * [new branch]      cursor/oauth-mcp-clients-2b55            -> origin/cursor/oauth-mcp-clients-2b55
+2026-12-19T00:11:05.5198637Z  * [new branch]      cursor/require-fetch-no-store-6682       -> origin/cursor/require-fetch-no-store-6682
+2026-12-19T00:11:05.5199417Z  * [new branch]      cursor/scope-web-test-alerts-6682        -> origin/cursor/scope-web-test-alerts-6682
+2026-12-19T00:11:05.5200243Z  * [new branch]      cursor/verify-open-calorie-tracker-d124  -> origin/cursor/verify-open-calorie-tracker-d124
+2026-12-19T00:11:05.5201199Z  * [new branch]      dependabot/npm_and_yarn/minor-and-patch-3ac47db32c -> origin/dependabot/npm_and_yarn/minor-and-patch-3ac47db32c
+2026-12-19T00:11:05.5202514Z  * [new branch]      dependabot/npm_and_yarn/minor-and-patch-a9445fe520 -> origin/dependabot/npm_and_yarn/minor-and-patch-a9445fe520
+2026-12-19T00:11:05.5203375Z  * [new branch]      dependabot/npm_and_yarn/semver-6.3.2     -> origin/dependabot/npm_and_yarn/semver-6.3.2
+2026-12-19T00:11:05.5204127Z  * [new branch]      dependabot/npm_and_yarn/types/node-26.6.6 -> origin/dependabot/npm_and_yarn/types/node-26.6.6
+2026-12-19T00:11:05.5204855Z  * [new branch]      deps/minor-and-patch-2026-12-02          -> origin/deps/minor-and-patch-2026-12-02
+2026-12-19T00:11:05.5205518Z  * [new branch]      docs/auth-tutorial                       -> origin/docs/auth-tutorial
+2026-12-19T00:11:05.5206113Z  * [new branch]      docs/cutover-done                        -> origin/docs/cutover-done
+2026-12-19T00:11:05.5206680Z  * [new branch]      evidence/pr-100                          -> origin/evidence/pr-100
+2026-12-19T00:11:05.5207245Z  * [new branch]      evidence/pr-101                          -> origin/evidence/pr-101
+2026-12-19T00:11:05.5208025Z  * [new branch]      evidence/pr-102                          -> origin/evidence/pr-102
+2026-12-19T00:11:05.5208597Z  * [new branch]      evidence/pr-103                          -> origin/evidence/pr-103
+2026-12-19T00:11:05.5209151Z  * [new branch]      evidence/pr-104                          -> origin/evidence/pr-104
+2026-12-19T00:11:05.5209694Z  * [new branch]      evidence/pr-105                          -> origin/evidence/pr-105
+2026-12-19T00:11:05.5210229Z  * [new branch]      evidence/pr-107                          -> origin/evidence/pr-107
+2026-12-19T00:11:05.5210741Z  * [new branch]      evidence/pr-108                          -> origin/evidence/pr-108
+2026-12-19T00:11:05.5211269Z  * [new branch]      evidence/pr-109                          -> origin/evidence/pr-109
+2026-12-19T00:11:05.5211805Z  * [new branch]      evidence/pr-110                          -> origin/evidence/pr-110
+2026-12-19T00:11:05.5212610Z  * [new branch]      evidence/pr-111                          -> origin/evidence/pr-111
+2026-12-19T00:11:05.5213119Z  * [new branch]      evidence/pr-112                          -> origin/evidence/pr-112
+2026-12-19T00:11:05.5213648Z  * [new branch]      evidence/pr-113                          -> origin/evidence/pr-113
+2026-12-19T00:11:05.5214164Z  * [new branch]      evidence/pr-114                          -> origin/evidence/pr-114
+2026-12-19T00:11:05.5214688Z  * [new branch]      evidence/pr-115                          -> origin/evidence/pr-115
+2026-12-19T00:11:05.5215218Z  * [new branch]      evidence/pr-116                          -> origin/evidence/pr-116
+2026-12-19T00:11:05.5215749Z  * [new branch]      evidence/pr-117                          -> origin/evidence/pr-117
+2026-12-19T00:11:05.5216273Z  * [new branch]      evidence/pr-118                          -> origin/evidence/pr-118
+2026-12-19T00:11:05.5216763Z  * [new branch]      evidence/pr-119                          -> origin/evidence/pr-119
+2026-12-19T00:11:05.5217443Z  * [new branch]      evidence/pr-120                          -> origin/evidence/pr-120
+2026-12-19T00:11:05.5217938Z  * [new branch]      evidence/pr-121                          -> origin/evidence/pr-121
+2026-12-19T00:11:05.5218464Z  * [new branch]      evidence/pr-122                          -> origin/evidence/pr-122
+2026-12-19T00:11:05.5218986Z  * [new branch]      evidence/pr-123                          -> origin/evidence/pr-123
+2026-12-19T00:11:05.5219511Z  * [new branch]      evidence/pr-124                          -> origin/evidence/pr-124
+2026-12-19T00:11:05.5220033Z  * [new branch]      evidence/pr-125                          -> origin/evidence/pr-125
+2026-12-19T00:11:05.5220560Z  * [new branch]      evidence/pr-126                          -> origin/evidence/pr-126
+2026-12-19T00:11:05.5221096Z  * [new branch]      evidence/pr-129                          -> origin/evidence/pr-129
+2026-12-19T00:11:05.5221628Z  * [new branch]      evidence/pr-130                          -> origin/evidence/pr-130
+2026-12-19T00:11:05.5222424Z  * [new branch]      evidence/pr-131                          -> origin/evidence/pr-131
+2026-12-19T00:11:05.5222966Z  * [new branch]      evidence/pr-133                          -> origin/evidence/pr-133
+2026-12-19T00:11:05.5223507Z  * [new branch]      evidence/pr-134                          -> origin/evidence/pr-134
+2026-12-19T00:11:05.5224041Z  * [new branch]      evidence/pr-135                          -> origin/evidence/pr-135
+2026-12-19T00:11:05.5224579Z  * [new branch]      evidence/pr-136                          -> origin/evidence/pr-136
+2026-12-19T00:11:05.5225123Z  * [new branch]      evidence/pr-138                          -> origin/evidence/pr-138
+2026-12-19T00:11:05.5225652Z  * [new branch]      evidence/pr-139                          -> origin/evidence/pr-139
+2026-12-19T00:11:05.5226311Z  * [new branch]      evidence/pr-140                          -> origin/evidence/pr-140
+2026-12-19T00:11:05.5226855Z  * [new branch]      evidence/pr-141                          -> origin/evidence/pr-141
+2026-12-19T00:11:05.5227598Z  * [new branch]      evidence/pr-142                          -> origin/evidence/pr-142
+2026-12-19T00:11:05.5228153Z  * [new branch]      evidence/pr-143                          -> origin/evidence/pr-143
+2026-12-19T00:11:05.5228681Z  * [new branch]      evidence/pr-144                          -> origin/evidence/pr-144
+2026-12-19T00:11:05.5229188Z  * [new branch]      evidence/pr-33                           -> origin/evidence/pr-33
+2026-12-19T00:11:05.5229711Z  * [new branch]      evidence/pr-35                           -> origin/evidence/pr-35
+2026-12-19T00:11:05.5230201Z  * [new branch]      evidence/pr-36                           -> origin/evidence/pr-36
+2026-12-19T00:11:05.5230672Z  * [new branch]      evidence/pr-37                           -> origin/evidence/pr-37
+2026-12-19T00:11:05.5231166Z  * [new branch]      evidence/pr-39                           -> origin/evidence/pr-39
+2026-12-19T00:11:05.5231641Z  * [new branch]      evidence/pr-42                           -> origin/evidence/pr-42
+2026-12-19T00:11:05.5232113Z  * [new branch]      evidence/pr-44                           -> origin/evidence/pr-44
+2026-12-19T00:11:05.5232871Z  * [new branch]      evidence/pr-49                           -> origin/evidence/pr-49
+2026-12-19T00:11:05.5233382Z  * [new branch]      evidence/pr-53                           -> origin/evidence/pr-53
+2026-12-19T00:11:05.5233895Z  * [new branch]      evidence/pr-56                           -> origin/evidence/pr-56
+2026-12-19T00:11:05.5234404Z  * [new branch]      evidence/pr-63                           -> origin/evidence/pr-63
+2026-12-19T00:11:05.5234935Z  * [new branch]      evidence/pr-64                           -> origin/evidence/pr-64
+2026-12-19T00:11:05.5235452Z  * [new branch]      evidence/pr-68                           -> origin/evidence/pr-68
+2026-12-19T00:11:05.5235983Z  * [new branch]      evidence/pr-69                           -> origin/evidence/pr-69
+2026-12-19T00:11:05.5236710Z  * [new branch]      evidence/pr-70                           -> origin/evidence/pr-70
+2026-12-19T00:11:05.5237233Z  * [new branch]      evidence/pr-71                           -> origin/evidence/pr-71
+2026-12-19T00:11:05.5237766Z  * [new branch]      evidence/pr-72                           -> origin/evidence/pr-72
+2026-12-19T00:11:05.5238293Z  * [new branch]      evidence/pr-74                           -> origin/evidence/pr-74
+2026-12-19T00:11:05.5238804Z  * [new branch]      evidence/pr-75                           -> origin/evidence/pr-75
+2026-12-19T00:11:05.5239308Z  * [new branch]      evidence/pr-76                           -> origin/evidence/pr-76
+2026-12-19T00:11:05.5239774Z  * [new branch]      evidence/pr-77                           -> origin/evidence/pr-77
+2026-12-19T00:11:05.5240255Z  * [new branch]      evidence/pr-78                           -> origin/evidence/pr-78
+2026-12-19T00:11:05.5240727Z  * [new branch]      evidence/pr-79                           -> origin/evidence/pr-79
+2026-12-19T00:11:05.5241241Z  * [new branch]      evidence/pr-80                           -> origin/evidence/pr-80
+2026-12-19T00:11:05.5241764Z  * [new branch]      evidence/pr-81                           -> origin/evidence/pr-81
+2026-12-19T00:11:05.5242550Z  * [new branch]      evidence/pr-82                           -> origin/evidence/pr-82
+2026-12-19T00:11:05.5243089Z  * [new branch]      evidence/pr-83                           -> origin/evidence/pr-83
+2026-12-19T00:11:05.5243623Z  * [new branch]      evidence/pr-84                           -> origin/evidence/pr-84
+2026-12-19T00:11:05.5244147Z  * [new branch]      evidence/pr-85                           -> origin/evidence/pr-85
+2026-12-19T00:11:05.5244667Z  * [new branch]      evidence/pr-86                           -> origin/evidence/pr-86
+2026-12-19T00:11:05.5245187Z  * [new branch]      evidence/pr-87                           -> origin/evidence/pr-87
+2026-12-19T00:11:05.5245675Z  * [new branch]      evidence/pr-88                           -> origin/evidence/pr-88
+2026-12-19T00:11:05.5246367Z  * [new branch]      evidence/pr-89                           -> origin/evidence/pr-89
+2026-12-19T00:11:05.5246893Z  * [new branch]      evidence/pr-90                           -> origin/evidence/pr-90
+2026-12-19T00:11:05.5247409Z  * [new branch]      evidence/pr-91                           -> origin/evidence/pr-91
+2026-12-19T00:11:05.5247934Z  * [new branch]      evidence/pr-92                           -> origin/evidence/pr-92
+2026-12-19T00:11:05.5248446Z  * [new branch]      evidence/pr-93                           -> origin/evidence/pr-93
+2026-12-19T00:11:05.5248942Z  * [new branch]      evidence/pr-94                           -> origin/evidence/pr-94
+2026-12-19T00:11:05.5249460Z  * [new branch]      evidence/pr-95                           -> origin/evidence/pr-95
+2026-12-19T00:11:05.5249973Z  * [new branch]      evidence/pr-96                           -> origin/evidence/pr-96
+2026-12-19T00:11:05.5250501Z  * [new branch]      evidence/pr-97                           -> origin/evidence/pr-97
+2026-12-19T00:11:05.5251031Z  * [new branch]      evidence/pr-98                           -> origin/evidence/pr-98
+2026-12-19T00:11:05.5251547Z  * [new branch]      evidence/pr-99                           -> origin/evidence/pr-99
+2026-12-19T00:11:05.5252490Z  * [new branch]      feat/api-keys-password-query-actions     -> origin/feat/api-keys-password-query-actions
+2026-12-19T00:11:05.5253266Z  * [new branch]      feat/connection-tool-switches            -> origin/feat/connection-tool-switches
+2026-12-19T00:11:05.5253945Z  * [new branch]      feat/connections-auth-actions            -> origin/feat/connections-auth-actions
+2026-12-19T00:11:05.5254637Z  * [new branch]      feat/daily-goals-query-actions           -> origin/feat/daily-goals-query-actions
+2026-12-19T00:11:05.5255299Z  * [new branch]      feat/daily-log-query                     -> origin/feat/daily-log-query
+2026-12-19T00:11:05.5255874Z  * [new branch]      feat/decimal-quantity                    -> origin/feat/decimal-quantity
+2026-12-19T00:11:05.5256641Z  * [new branch]      feat/docker                              -> origin/feat/docker
+2026-12-19T00:11:05.5257188Z  * [new branch]      feat/food-water-actions                  -> origin/feat/food-water-actions
+2026-12-19T00:11:05.5257794Z  * [new branch]      feat/legacy-import                       -> origin/feat/legacy-import
+2026-12-19T00:11:05.5258370Z  * [new branch]      feat/login-rate-limit                    -> origin/feat/login-rate-limit
+2026-12-19T00:11:05.5258983Z  * [new branch]      feat/longer-sessions                     -> origin/feat/longer-sessions
+2026-12-19T00:11:05.5259708Z  * [new branch]      feat/profile-weight-goals-query-actions  -> origin/feat/profile-weight-goals-query-actions
+2026-12-19T00:11:05.5260459Z  * [new branch]      feat/temps-migration-baseline            -> origin/feat/temps-migration-baseline
+2026-12-19T00:11:05.5261141Z  * [new branch]      feat/web-request-boundaries              -> origin/feat/web-request-boundaries
+2026-12-19T00:11:05.5261830Z  * [new branch]      feat/week-strip-progress                 -> origin/feat/week-strip-progress
+2026-12-19T00:11:05.5262847Z  * [new branch]      feat/weight-history-query-actions        -> origin/feat/weight-history-query-actions
+2026-12-19T00:11:05.5263515Z  * [new branch]      fix/app-favicon                          -> origin/fix/app-favicon
+2026-12-19T00:11:05.5264118Z  * [new branch]      fix/decimal-precision-b                  -> origin/fix/decimal-precision-b
+2026-12-19T00:11:05.5264779Z  * [new branch]      fix/dependabot-43-tooling                -> origin/fix/dependabot-43-tooling
+2026-12-19T00:11:05.5265383Z  * [new branch]      fix/deploy-ci-check                      -> origin/fix/deploy-ci-check
+2026-12-19T00:11:05.5266073Z  * [new branch]      fix/docker-corepack-node26               -> origin/fix/docker-corepack-node26
+2026-12-19T00:11:05.5266712Z  * [new branch]      fix/dockerfile-web-public                -> origin/fix/dockerfile-web-public
+2026-12-19T00:11:05.5267536Z  * [new branch]      fix/flaky-web-tests                      -> origin/fix/flaky-web-tests
+2026-12-19T00:11:05.5268150Z  * [new branch]      fix/pull-to-refresh-freeze               -> origin/fix/pull-to-refresh-freeze
+2026-12-19T00:11:05.5268778Z  * [new branch]      fix/temps-scoped-volumes                 -> origin/fix/temps-scoped-volumes
+2026-12-19T00:11:05.5269440Z  * [new branch]      fix/temps-start-and-snapshots            -> origin/fix/temps-start-and-snapshots
+2026-12-19T00:11:05.5269986Z  * [new branch]      main                                     -> origin/main
+2026-12-19T00:11:05.5270537Z  * [new branch]      proto/ba-mcp-delegate                    -> origin/proto/ba-mcp-delegate
+2026-12-19T00:11:05.5271120Z  * [new branch]      proto/ba-mcp-gateway                     -> origin/proto/ba-mcp-gateway
+2026-12-19T00:11:05.5271704Z  * [new branch]      proto/ba-mcp-nest                        -> origin/proto/ba-mcp-nest
+2026-12-19T00:11:05.5272598Z  * [new branch]      refactor/nutrients-catalog               -> origin/refactor/nutrients-catalog
+2026-12-19T00:11:05.5273240Z  * [new branch]      skill/diego-mode                         -> origin/skill/diego-mode
+2026-12-19T00:11:05.5273790Z  * [new branch]      t3/1576bb54                              -> origin/t3/1576bb54
+2026-12-19T00:11:05.5274310Z  * [new branch]      t3/68a7df7c                              -> origin/t3/68a7df7c
+2026-12-19T00:11:05.5274804Z  * [new branch]      t3/71666494                              -> origin/t3/71666494
+2026-12-19T00:11:05.5275436Z  * [new branch]      t3/add-task-verification-workflow        -> origin/t3/add-task-verification-workflow
+2026-12-19T00:11:05.5276250Z  * [new branch]      t3/convert-pstack-no-comments-lint-rule  -> origin/t3/convert-pstack-no-comments-lint-rule
+2026-12-19T00:11:05.5277001Z  * [new branch]      t3/docker-pr-verification-skill          -> origin/t3/docker-pr-verification-skill
+2026-12-19T00:11:05.5277626Z  * [new branch]      t3/formal-ci-break-do-not-merge          -> origin/t3/formal-ci-break-do-not-merge
+2026-12-19T00:11:05.5278514Z  * [new branch]      t3/formal-verification-ci                -> origin/t3/formal-verification-ci
+2026-12-19T00:11:05.5279142Z  * [new branch]      t3/formal-verification-proposal          -> origin/t3/formal-verification-proposal
+2026-12-19T00:11:05.5279769Z  * [new branch]      t3/formal-verify-day-boundaries          -> origin/t3/formal-verify-day-boundaries
+2026-12-19T00:11:05.5280392Z  * [new branch]      t3/formal-verify-log-once                -> origin/t3/formal-verify-log-once
+2026-12-19T00:11:05.5281032Z  * [new branch]      t3/monitor-repo-vulnerabilities          -> origin/t3/monitor-repo-vulnerabilities
+2026-12-19T00:11:05.5281656Z  * [new branch]      t3/remove-nestjs-mau                     -> origin/t3/remove-nestjs-mau
+2026-12-19T00:11:05.5282540Z  * [new branch]      t3/secure-deploy-pipeline                -> origin/t3/secure-deploy-pipeline
+2026-12-19T00:11:05.5283179Z  * [new branch]      t3/weight-goal-tracking                  -> origin/t3/weight-goal-tracking
+2026-12-19T00:11:05.5283775Z  * [new branch]      temps-production                         -> origin/temps-production
+2026-12-19T00:11:05.5284330Z  * [new branch]      verify-evidence                          -> origin/verify-evidence
+2026-12-19T00:11:05.5284889Z  * [new branch]      verify/1-lifecycle                       -> origin/verify/1-lifecycle
+2026-12-19T00:11:05.5285415Z  * [new branch]      verify/2-drive                           -> origin/verify/2-drive
+2026-12-19T00:11:05.5285948Z  * [new branch]      verify/3-feature-map                     -> origin/verify/3-feature-map
+2026-12-19T00:11:05.5286482Z  * [new ref]         cf26343851328f39f4f9e32c480a4d6c1a8b76ef -> pull/145/merge
+2026-12-19T00:11:05.5287622Z ##[endgroup]
+2026-12-19T00:11:05.5287998Z ##[group]Determining the checkout info
+2026-12-19T00:11:05.5288397Z ##[endgroup]
+2026-12-19T00:11:05.5288636Z [command]/usr/bin/git sparse-checkout disable
+2026-12-19T00:11:05.5289424Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-19T00:11:05.5290519Z ##[group]Checking out the ref
+2026-12-19T00:11:05.5290923Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/145/merge
+2026-12-19T00:11:05.5461474Z Note: switching to 'refs/remotes/pull/145/merge'.
+2026-12-19T00:11:05.5461753Z 
+2026-12-19T00:11:05.5461943Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-19T00:11:05.5462565Z changes and commit them, and you can discard any commits you make in this
+2026-12-19T00:11:05.5462905Z state without impacting any branches by switching back to a branch.
+2026-12-19T00:11:05.5463096Z 
+2026-12-19T00:11:05.5463238Z If you want to create a new branch to retain commits you create, you may
+2026-12-19T00:11:05.5463551Z do so (now or later) by using -c with the switch command. Example:
+2026-12-19T00:11:05.5463732Z 
+2026-12-19T00:11:05.5463817Z   git switch -c <new-branch-name>
+2026-12-19T00:11:05.5463949Z 
+2026-12-19T00:11:05.5464028Z Or undo this operation with:
+2026-12-19T00:11:05.5464166Z 
+2026-12-19T00:11:05.5464236Z   git switch -
+2026-12-19T00:11:05.5464334Z 
+2026-12-19T00:11:05.5464489Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-19T00:11:05.5464716Z 
+2026-12-19T00:11:05.5464957Z HEAD is now at cf26343 Merge e9c399b0df7f64875f25506e13eb26a5a6d8bed9 into 090a1b56c5d959ce5ea5e0e6a265d54deba3a216
+2026-12-19T00:11:05.5470370Z ##[endgroup]
+2026-12-19T00:11:05.5504787Z [command]/usr/bin/git log -1 --format=%H
+2026-12-19T00:11:05.5521395Z cf26343851328f39f4f9e32c480a4d6c1a8b76ef
+2026-12-19T00:11:05.5677343Z ##[group]Run pnpm/action-setup@v6
+2026-12-19T00:11:05.5677557Z with:
+2026-12-19T00:11:05.5677714Z   dest: ~/setup-pnpm
+2026-12-19T00:11:05.5677882Z   run_install: null
+2026-12-19T00:11:05.5678085Z   cache: false
+2026-12-19T00:11:05.5678262Z   cache_dependency_path: pnpm-lock.yaml
+2026-12-19T00:11:05.5678480Z   package_json_file: package.json
+2026-12-19T00:11:05.5678669Z   standalone: false
+2026-12-19T00:11:05.5678967Z ##[endgroup]
+2026-12-19T00:11:05.6753188Z ##[group]Running self-installer...
+2026-12-19T00:11:11.5555779Z 
+2026-12-19T00:11:11.5556439Z added 2 packages, and audited 3 packages in 2s
+2026-12-19T00:11:11.5561275Z 
+2026-12-19T00:11:11.5561505Z found 0 vulnerabilities
+2026-12-19T00:11:11.5837245Z Checking for updates...
+2026-12-19T00:11:11.8228603Z Switching pnpm from v12.17.0 to v12.15.0...
+2026-12-19T00:11:12.3719154Z Downloading @pnpm/exe.linux-x64@12.15.0: 0.00 B/25.05 MB
+2026-12-19T00:11:12.4281575Z Packages are copied from the content-addressable store to the virtual store.
+2026-12-19T00:11:12.4282387Z   Content-addressable store is at: /home/runner/setup-pnpm/node_modules/.bin/store/v11
+2026-12-19T00:11:12.4283074Z   Virtual store is at:             node_modules/.bin/global/v11/90f-18f27f3643682ac9-0/node_modules/.pnpm
+2026-12-19T00:11:12.7418730Z .../global/v11/90f-18f27f3643682ac9-0    | Progress: resolved 2, reused 0, downloaded 2, added 2, done
+2026-12-19T00:11:12.7710419Z Successfully updated pnpm to v12.15.0
+2026-12-19T00:11:12.7744075Z ##[endgroup]
+2026-12-19T00:11:12.7744297Z Installation Completed!
+2026-12-19T00:11:12.7875343Z ##[group]Run actions/setup-node@v7
+2026-12-19T00:11:12.7875549Z with:
+2026-12-19T00:11:12.7875706Z   node-version: 26
+2026-12-19T00:11:12.7875869Z   cache: pnpm
+2026-12-19T00:11:12.7876025Z   check-latest: false
+2026-12-19T00:11:12.7876191Z   allow-alpha: false
+2026-12-19T00:11:12.7877880Z   token: ***
+2026-12-19T00:11:12.7878046Z   package-manager-cache: true
+2026-12-19T00:11:12.7878228Z env:
+2026-12-19T00:11:12.7878420Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-19T00:11:12.7878646Z ##[endgroup]
+2026-12-19T00:11:13.0505096Z Found in cache @ /opt/hostedtoolcache/node/26.15.0/x64
+2026-12-19T00:11:13.6190659Z ##[group]Environment details
+2026-12-19T00:11:15.0838735Z node: v26.15.0
+2026-12-19T00:11:15.0839034Z npm: 11.21.3
+2026-12-19T00:11:15.0839244Z yarn: 1.22.22
+2026-12-19T00:11:15.0839840Z ##[endgroup]
+2026-12-19T00:11:15.0851677Z [command]/home/runner/setup-pnpm/node_modules/.bin/bin/pnpm store path --silent
+2026-12-19T00:11:15.0983478Z /home/runner/setup-pnpm/node_modules/.bin/store/v11
+2026-12-19T00:11:15.3495064Z Cache hit for: node-cache-Linux-x64-pnpm-c7aceef1cd46a9bd6481a23bfd1df4fce4100b5381d073d932167b84c4f20469
+2026-12-19T00:11:16.6906535Z Received 0 of 257420634 (0.0%), 0.0 MBs/sec
+2026-12-19T00:11:17.6914345Z Received 79691776 of 257420634 (31.0%), 38.0 MBs/sec
+2026-12-19T00:11:18.6927906Z Received 180355072 of 257420634 (70.1%), 57.3 MBs/sec
+2026-12-19T00:11:19.2300235Z Received 257420634 of 257420634 (100.0%), 69.4 MBs/sec
+2026-12-19T00:11:19.2300619Z Cache Size: ~245 MB (257420634 B)
+2026-12-19T00:11:19.2391893Z [command]/usr/bin/tar -xf /home/runner/work/_temp/f3c55d53-a18f-431d-9ab1-10151fe07482/cache.tzst -P -C /home/runner/work/open-calorie-tracker/open-calorie-tracker --use-compress-program unzstd
+2026-12-19T00:11:20.2149236Z Cache restored successfully
+2026-12-19T00:11:20.2281320Z Cache restored from key: node-cache-Linux-x64-pnpm-c7aceef1cd46a9bd6481a23bfd1df4fce4100b5381d073d932167b84c4f20469
+2026-12-19T00:11:20.2421633Z ##[group]Run pnpm install --frozen-lockfile
+2026-12-19T00:11:20.2421979Z pnpm install --frozen-lockfile
+2026-12-19T00:11:20.7086503Z shell: /usr/bin/bash -e {0}
+2026-12-19T00:11:20.7086748Z env:
+2026-12-19T00:11:20.7086966Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-19T00:11:20.7087209Z ##[endgroup]
+2026-12-19T00:11:20.7310811Z Scope: all 4 workspace projects
+2026-12-19T00:11:20.7592913Z ? Verifying lockfile against supply-chain policies (722 entries)...
+2026-12-19T00:11:20.8714304Z Packages are hard linked from the content-addressable store to the virtual store.
+2026-12-19T00:11:20.8714889Z   Content-addressable store is at: /home/runner/setup-pnpm/node_modules/.bin/store/v11
+2026-12-19T00:11:20.8715304Z   Virtual store is at:             node_modules/.pnpm
+2026-12-19T00:11:22.1118881Z ✓ Lockfile passes supply-chain policies (722 entries in 1.4s)
+2026-12-19T00:11:22.1119432Z Lockfile is up to date, resolution step is skipped
+2026-12-19T00:11:22.1183112Z Packages: +503
+2026-12-19T00:11:22.1183596Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-19T00:11:22.1667482Z Progress: resolved 503, reused 503, downloaded 0, added 503, done
+2026-12-19T00:11:22.2459214Z packages/shared prepare$ vp pack
+2026-12-19T00:11:22.4905315Z packages/shared prepare: ℹ entry: src/index.ts
+2026-12-19T00:11:22.4906074Z packages/shared prepare: ℹ tsconfig: tsconfig.json
+2026-12-19T00:11:22.4915785Z packages/shared prepare: ℹ Build start
+2026-12-19T00:11:23.2580507Z packages/shared prepare: ℹ dist/index.mjs    15.34 kB │ gzip: 4.54 kB
+2026-12-19T00:11:23.2581046Z packages/shared prepare: ℹ dist/index.d.mts  27.37 kB │ gzip: 4.37 kB
+2026-12-19T00:11:23.2581579Z packages/shared prepare: ℹ 2 files, total: 42.71 kB
+2026-12-19T00:11:23.2585288Z packages/shared prepare: ✔ Build complete in 767ms
+2026-12-19T00:11:23.2800165Z packages/shared prepare: Done
+2026-12-19T00:11:23.2813322Z 
+2026-12-19T00:11:23.2813585Z devDependencies:
+2026-12-19T00:11:23.2813886Z + @vitest/coverage-v8 5.1.2
+2026-12-19T00:11:23.2814152Z + typescript 6.0.3
+2026-12-19T00:11:23.2814368Z + vite-plus 1.10.0
+2026-12-19T00:11:23.2814492Z 
+2026-12-19T00:11:23.2831633Z Done in 2.6s using pnpm v12.15.0
+2026-12-19T00:11:23.2949780Z ##[group]Run pnpm --filter web exec next typegen
+2026-12-19T00:11:23.2950088Z pnpm --filter web exec next typegen
+2026-12-19T00:11:23.2978160Z shell: /usr/bin/bash -e {0}
+2026-12-19T00:11:23.2978377Z env:
+2026-12-19T00:11:23.2978587Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-19T00:11:23.2978825Z ##[endgroup]
+2026-12-19T00:11:23.4799340Z Generating route types...
+2026-12-19T00:11:23.5046236Z ✓ Types generated successfully
+2026-12-19T00:11:23.5177363Z ##[group]Run if [ "$WEB_REQUESTS_BASE" = 0000000000000000000000000000000000000000 ]; then
+2026-12-19T00:11:23.5177794Z if [ "$WEB_REQUESTS_BASE" = 0000000000000000000000000000000000000000 ]; then
+2026-12-19T00:11:23.5178134Z   WEB_REQUESTS_BASE=$(git rev-parse HEAD^)
+2026-12-19T00:11:23.5178355Z fi
+2026-12-19T00:11:23.5178549Z WEB_REQUESTS_BASE=$WEB_REQUESTS_BASE pnpm check
+2026-12-19T00:11:23.5204848Z shell: /usr/bin/bash -e {0}
+2026-12-19T00:11:23.5205056Z env:
+2026-12-19T00:11:23.5205257Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-19T00:11:23.5205549Z   WEB_REQUESTS_BASE: 090a1b56c5d959ce5ea5e0e6a265d54deba3a216
+2026-12-19T00:11:23.5205800Z ##[endgroup]
+2026-12-19T00:11:23.5381979Z $ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+2026-12-19T00:11:26.5235617Z apps/web/src/components/app-header.tsx:55:33 unmanaged-http Raw HTTP request in event handler AppHeader > onClick: apps/web/src/components/app-header.tsx#AppHeader > onClick -> apps/web/src/components/use-log-out.ts#useLogOut > useCallback -> apps/web/src/components/use-log-out.ts#sendLogOut -> fetch. Browser code must not send its own HTTP requests. Read with useQuery and requestJson from @/lib/request-json, and write through a Server Action called from a user event or useMutation.
+2026-12-19T00:11:26.5238159Z check-web-requests: 1 new unmanaged web requests (68 browser modules, 13 base findings, 3 head findings, base 090a1b56c5d9).
+2026-12-19T00:11:26.5534285Z [ELIFECYCLE] Command failed with exit code 1.
+2026-12-19T00:11:26.5557336Z ##[error]Process completed with exit code 1.
+2026-12-19T00:11:26.5807577Z Post job cleanup.
+2026-12-19T00:11:26.6863744Z Pruning is unnecessary.
+2026-12-19T00:11:26.6971062Z Post job cleanup.
+2026-12-19T00:11:26.7610579Z [command]/usr/bin/git version
+2026-12-19T00:11:26.7640040Z git version 2.56.1
+2026-12-19T00:11:26.7664603Z Temporarily overriding HOME='/home/runner/work/_temp/92a9786f-090b-4d98-b177-f533fd14bb6c' before making global git config changes
+2026-12-19T00:11:26.7666110Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T00:11:26.7669019Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/open-calorie-tracker/open-calorie-tracker
+2026-12-19T00:11:26.7719599Z Removing SSH command configuration
+2026-12-19T00:11:26.7725144Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T00:11:26.7752089Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T00:11:26.7953355Z Removing HTTP extra header
+2026-12-19T00:11:26.7956767Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T00:11:26.7979487Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T00:11:26.8158542Z Removing includeIf entries pointing to credentials config files
+2026-12-19T00:11:26.8162630Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T00:11:26.8180374Z includeif.gitdir:/home/runner/work/open-calorie-tracker/open-calorie-tracker/.git.path
+2026-12-19T00:11:26.8181255Z includeif.gitdir:/home/runner/work/open-calorie-tracker/open-calorie-tracker/.git/worktrees/*.path
+2026-12-19T00:11:26.8182049Z includeif.gitdir:/github/workspace/.git.path
+2026-12-19T00:11:26.8182823Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-19T00:11:26.8186746Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/open-calorie-tracker/open-calorie-tracker/.git.path
+2026-12-19T00:11:26.8202817Z /home/runner/work/_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config
+2026-12-19T00:11:26.8209150Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/open-calorie-tracker/open-calorie-tracker/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-59f94676\-92b9\-40ea\-8f81\-8239405a064f\.config
+2026-12-19T00:11:26.8270237Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/open-calorie-tracker/open-calorie-tracker/.git/worktrees/*.path
+2026-12-19T00:11:26.8286739Z /home/runner/work/_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config
+2026-12-19T00:11:26.8293284Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/open-calorie-tracker/open-calorie-tracker/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-59f94676\-92b9\-40ea\-8f81\-8239405a064f\.config
+2026-12-19T00:11:26.8316849Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-19T00:11:26.8332907Z /github/runner_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config
+2026-12-19T00:11:26.8338258Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-59f94676\-92b9\-40ea\-8f81\-8239405a064f\.config
+2026-12-19T00:11:26.8359294Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-19T00:11:26.8375025Z /github/runner_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config
+2026-12-19T00:11:26.8379432Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-59f94676\-92b9\-40ea\-8f81\-8239405a064f\.config
+2026-12-19T00:11:26.8620013Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T00:11:26.8803461Z Removing credentials config '/home/runner/work/_temp/git-credentials-59f94676-92b9-40ea-8f81-8239405a064f.config'
+2026-12-19T00:11:26.8906385Z Cleaning up orphan processes

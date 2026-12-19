@@ -1,0 +1,6 @@
+$ git checkout e9c399b -- apps/web/src/components/use-log-out.ts apps/web/src/app/api/logout/route.ts   # the red commit's log out
+$ pnpm check
+$ node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check
+apps/web/src/components/app-header.tsx:55:33 unmanaged-http Raw HTTP request in event handler AppHeader > onClick: apps/web/src/components/app-header.tsx#AppHeader > onClick -> apps/web/src/components/use-log-out.ts#useLogOut > useCallback -> apps/web/src/components/use-log-out.ts#sendLogOut -> fetch. Browser code must not send its own HTTP requests. Read with useQuery and requestJson from @/lib/request-json, and write through a Server Action called from a user event or useMutation.
+check-web-requests: 1 new unmanaged web requests (68 browser modules, 13 base findings, 3 head findings, base 090a1b56c5d9).
+[ELIFECYCLE] Command failed with exit code 1.
