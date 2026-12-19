@@ -1,21 +1,25 @@
 {
   "name": "open-calorie-tracker",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev:web": "pnpm --filter web dev",
-    "dev:api": "pnpm --filter api start:dev",
-    "build": "pnpm -r build",
-    "check": "node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check",
-    "check:fix": "node scripts/check-typescript-only.ts && node scripts/check-vite-plus-versions.ts && node scripts/check-web-requests.ts && vp check --fix",
-    "lint": "vp lint",
-    "fmt": "vp fmt",
-    "test": "vp run -r test",
-    "test:cov": "vp run -r test:cov"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "check": "vp check",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "catalog:",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
     "typescript": "^6",
-    "vite-plus": "catalog:"
+    "vite-plus": "1.10.0"
   },
   "packageManager": "pnpm@12.15.0"
 }

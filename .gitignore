@@ -1,11 +1,6 @@
 node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
 .env
 .env.*
-!.env.example
-dist
-dist-test
-.next
-coverage
-*.tsbuildinfo
-*.db
-*.db-journal
