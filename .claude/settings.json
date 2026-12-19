@@ -22,7 +22,8 @@
       "Edit(/.claude/settings*.json)",
       "Edit(/scripts/check.sh)",
       "Edit(/.github/workflows/**)",
-      "Edit(/scripts/no-comments.ts)"
+      "Edit(/scripts/no-comments.ts)",
+      "Edit(/scripts/skills-in-sync.ts)"
     ]
   },
   "hooks": {

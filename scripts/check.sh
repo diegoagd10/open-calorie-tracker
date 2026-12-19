@@ -20,6 +20,7 @@ run() {
 }
 
 run "no comments (scripts/no-comments.ts)" node scripts/no-comments.ts
+run "skills shared by Claude and Codex (scripts/skills-in-sync.ts)" node scripts/skills-in-sync.ts
 run "format, lint and types (vp check)" pnpm check
 run "tests (vp test)" pnpm test
 run "production build (next build)" pnpm build
