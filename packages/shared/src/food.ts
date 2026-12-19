@@ -47,6 +47,8 @@ export const createFoodEntrySchema = foodEntrySchema.extend({
 
 export type CreateFoodEntryInput = z.infer<typeof createFoodEntrySchema>
 
+export const foodEntryOnceSchema = createFoodEntrySchema.extend({ requestId: z.uuid() })
+
 export type EditableFoodEntry = {
   id: number
   loggedAt: string

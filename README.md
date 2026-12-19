@@ -81,6 +81,10 @@ own HTTP requests. Daily Goals is the reference example:
   strip (`use-daily-summaries.ts`) the same way. Their query keys carry a visit number, so opening
   a day or a week again loads it afresh and ignores an answer that an earlier visit still waits
   for.
+- Food and water entries are written by the Server Actions in `apps/web/src/app/entries.ts`. The
+  create actions require the dialog's `requestId`, so a retry after a lost answer saves the entry
+  once. `apps/web/src/components/entry-outcome.ts` turns their results into the dialogs'
+  outcomes. The Add food dialog reads serving sizes with `useQuery` from `GET /api/serving-sizes`.
 - `apps/web/src/proxy.ts` lets requests with a `Next-Action` header through, because redirecting
   them to `/login` would replay the action POST there. The action checks the session itself.
 - `apps/web/test/settings.e2e-spec.ts`, `apps/web/test/api-keys.e2e-spec.ts` and

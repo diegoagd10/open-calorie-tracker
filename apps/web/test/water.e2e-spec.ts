@@ -20,7 +20,9 @@ import {
   box,
   descriptionOf,
   eventually,
-  holdRequests,
+  holdActions,
+  isServerAction,
+  routeActions,
   isHidden,
   textOf,
 } from './browser'
@@ -34,7 +36,7 @@ import {
   storedWaterEntries,
   timeLabel,
 } from './daily-log'
-import { clearFault, injectFault, receivedRequests } from './fault-proxy'
+import { clearFault, injectFault, receivedBodies, receivedRequests } from './fault-proxy'
 import { SEEDED, signAccessToken } from './fixtures'
 import { connectDatabase, sendToRoute, setSessionCookie, signedInPage } from './session'
 
@@ -55,7 +57,6 @@ describe('Water (e2e)', () => {
   let username: string
   let token: string
   let home: ReturnType<typeof homePage>
-  let waterRequests: string[]
 
   beforeAll(async () => {
     browser = await chromium.launch()
@@ -70,13 +71,6 @@ describe('Water (e2e)', () => {
   beforeEach(async () => {
     ;({ context, page, username, token } = await signedInPage(browser, database))
     home = homePage(page)
-    waterRequests = []
-    page.on('request', (request) => {
-      const { pathname } = new URL(request.url())
-      if (pathname.startsWith('/api/water-entries')) {
-        waterRequests.push(`${request.method()} ${pathname}`)
-      }
-    })
   })
 
   afterEach(async () => {
@@ -127,10 +121,12 @@ describe('Water (e2e)', () => {
 
   const goal = DEFAULT_DAILY_GOALS.water
 
-  const requestsTo = (method: string) =>
-    waterRequests.filter((request) => request.startsWith(`${method} `))
-
-  const holdWaterRequests = () => holdRequests(page, '**/api/water-entries**')
+  const waterRequests = async () =>
+    (await receivedRequests(PROXY_URL, username)).filter((request) =>
+      / \/v1\/water-entries/.test(request),
+    )
+  const requestsTo = async (method: string) =>
+    (await waterRequests()).filter((request) => request.startsWith(`${method} `))
 
   describe('the water dialog', () => {
     it('opens from "Add water" with the presets and the amount field', async () => {
@@ -158,7 +154,7 @@ describe('Water (e2e)', () => {
       await close()
 
       await expect.poll(isHidden(addDialog()), eventually).toBe(true)
-      expect(waterRequests).toEqual([])
+      expect(await waterRequests()).toEqual([])
     })
 
     it("shows today's water and what each preset would bring it to", async () => {
@@ -333,7 +329,7 @@ describe('Water (e2e)', () => {
       expect(await button(addDialog(), 'Increase amount').isDisabled()).toBe(true)
       expect(await button(addDialog(), 'Decrease amount').isDisabled()).toBe(true)
       await field.press('Enter')
-      expect(requestsTo('POST')).toEqual([])
+      expect(await requestsTo('POST')).toEqual([])
     })
 
     it('shows a disabled Add without a preview while the field is empty, so Enter sends nothing', async () => {
@@ -343,7 +339,7 @@ describe('Water (e2e)', () => {
       expect(await addSubmit().isDisabled()).toBe(true)
       expect(await textOf(addDialog())).not.toContain('With ')
       await amountField(addDialog()).press('Enter')
-      expect(requestsTo('POST')).toEqual([])
+      expect(await requestsTo('POST')).toEqual([])
     })
 
     it('enables Add once an amount is typed and disables it again when cleared', async () => {
@@ -442,7 +438,7 @@ describe('Water (e2e)', () => {
       expect(await amountField(editDialog()).inputValue()).toBe('1a2.55')
       expect(await saveSubmit().isDisabled()).toBe(true)
       await amountField(editDialog()).press('Enter')
-      expect(requestsTo('PATCH')).toEqual([])
+      expect(await requestsTo('PATCH')).toEqual([])
 
       await amountField(editDialog()).fill('12,5')
       expect(await textOf(saveSubmit())).toBe('Save 12.5 fl oz')
@@ -487,7 +483,7 @@ describe('Water (e2e)', () => {
       await saveSubmit().click()
 
       await expect.poll(isHidden(editDialog()), eventually).toBe(true)
-      expect(requestsTo('PATCH')).toEqual([])
+      expect(await requestsTo('PATCH')).toEqual([])
     })
 
     it('keeps the entry as it was when cancelled', async () => {
@@ -498,7 +494,7 @@ describe('Water (e2e)', () => {
 
       await expect.poll(isHidden(editDialog()), eventually).toBe(true)
       expect(await entryTexts()).toEqual([`${timeLabel(FIRST)} Water 16 fl oz`])
-      expect(requestsTo('PATCH')).toEqual([])
+      expect(await requestsTo('PATCH')).toEqual([])
     })
   })
 
@@ -559,7 +555,7 @@ describe('Water (e2e)', () => {
 
       await expect.poll(isHidden(confirmation()), eventually).toBe(true)
       expect(await editDialog().isVisible()).toBe(true)
-      expect(requestsTo('DELETE')).toEqual([])
+      expect(await requestsTo('DELETE')).toEqual([])
     })
 
     it('shows the empty state after deleting the last entry', async () => {
@@ -574,10 +570,7 @@ describe('Water (e2e)', () => {
     })
   })
 
-  describe('the /api/water-entries routes', () => {
-    const send = (method: string, path: string, body?: object, cookie: string | null = token) =>
-      sendToRoute(`${WATER_ENTRIES_URL}${path}`, method, cookie, body)
-
+  describe('the water Server Actions', () => {
     const seededId = async () => {
       await seedWater(16)
       const [entry] = await storedWaterEntries(database, username)
@@ -585,82 +578,93 @@ describe('Water (e2e)', () => {
       return entry.id
     }
 
-    it('forwards POST to the API with the session token', async () => {
-      const response = await send('POST', '', { amount: 16 })
+    const tamper = async (args: unknown[]) => {
+      await routeActions(page, (route) => route.continue({ postData: JSON.stringify(args) }))
+      return { answer: page.waitForResponse((response) => isServerAction(response.request())) }
+    }
 
-      expect(response.status).toBe(201)
-      expect(await response.json()).toEqual({
-        id: expect.any(Number) as unknown,
-        type: 'water',
-        loggedAt: expect.any(String) as unknown,
+    it('sends the amount, the time and the request id of a preset to the API once', async () => {
+      await openAddDialog()
+
+      await preset(addDialog(), 'Bottle').click()
+
+      await expect.poll(waterSummary, eventually).toContain(ofGoal(16))
+      const [body] = await receivedBodies(PROXY_URL, username, 'POST /v1/water-entries')
+      expect(body).toEqual({
         amount: 16,
+        loggedAt: expect.any(String) as unknown,
+        requestId: expect.any(String) as unknown,
       })
-      expect(await receivedRequests(PROXY_URL, username)).toContain('POST /v1/water-entries')
+      expect(await requestsTo('POST')).toHaveLength(1)
     })
 
-    it('forwards PATCH to the API with the session token', async () => {
-      const id = await seededId()
+    it.each([
+      ['adding', [{ amount: 0, requestId: crypto.randomUUID() }]],
+      ['adding without a request id', [{ amount: 16 }]],
+    ])('rejects %s an amount the form would block without calling the API', async (_case, args) => {
+      await openAddDialog()
+      const { answer } = await tamper(args)
 
-      const response = await send('PATCH', `/${id}`, { amount: 20.5 })
+      await preset(addDialog(), 'Bottle').click()
 
-      expect(response.status).toBe(200)
-      expect(await response.json()).toEqual(expect.objectContaining({ id, amount: 20.5 }))
-      expect(await receivedRequests(PROXY_URL, username)).toContain(`PATCH /v1/water-entries/${id}`)
-    })
-
-    it('forwards DELETE to the API with the session token', async () => {
-      const id = await seededId()
-
-      const response = await send('DELETE', `/${id}`)
-
-      expect(response.status).toBe(204)
-      expect(await receivedRequests(PROXY_URL, username)).toContain(
-        `DELETE /v1/water-entries/${id}`,
-      )
+      expect(await (await answer).text()).toContain('{"status":"invalid"}')
+      await expect
+        .poll(() => alertIn(addDialog()).textContent(), eventually)
+        .toBe(GENERIC_ERROR_MESSAGE)
+      expect(await waterRequests()).toEqual([])
       expect(await storedWaterEntries(database, username)).toEqual([])
     })
 
     it.each([
-      ['POST', false],
-      ['PATCH', true],
-      ['DELETE', true],
-    ])('answers %s without a session cookie with 401', async (method, withId) => {
+      [
+        'saving',
+        async () => {
+          await amountField(editDialog()).fill('30')
+          await saveSubmit().click()
+        },
+        (id: number) => [id, 200],
+      ],
+      [
+        'saving another id',
+        async () => {
+          await amountField(editDialog()).fill('30')
+          await saveSubmit().click()
+        },
+        () => ['1 OR 1=1', 30],
+      ],
+      [
+        'deleting another id',
+        async () => {
+          await button(editDialog(), 'Delete').click()
+          await confirmDelete().click()
+        },
+        () => [-1],
+      ],
+    ])('rejects tampered input when %s without calling the API', async (_case, act, args) => {
       const id = await seededId()
+      await openEditDialog()
+      const { answer } = await tamper(args(id))
 
-      const response = await send(method, withId ? `/${id}` : '', { amount: 8 }, null)
+      await act()
 
-      expect(response.status).toBe(401)
+      expect(await (await answer).text()).toContain('{"status":"invalid"}')
+      expect(await waterRequests()).toEqual([])
       expect(await storedWaterEntries(database, username)).toEqual([
         expect.objectContaining({ id, amount: 16 }),
       ])
     })
 
     it.each([
-      ['answers 500', { status: 500 } as const],
-      ['is unreachable', 'connection-reset' as const],
-    ])('answers 502 to every request when the API %s', async (_case, fault) => {
-      const id = await seededId()
-      await injectFault(PROXY_URL, fault, username)
+      ['POST', ''],
+      ['PATCH', '/1'],
+      ['DELETE', '/1'],
+    ])('no longer serves %s /api/water-entries%s', async (method, path) => {
+      const response = await sendToRoute(`${WATER_ENTRIES_URL}${path}`, method, token, {
+        amount: 8,
+      })
 
-      const statuses = [
-        (await send('POST', '', { amount: 8 })).status,
-        (await send('PATCH', `/${id}`, { amount: 8 })).status,
-        (await send('DELETE', `/${id}`)).status,
-      ]
-
-      expect(statuses).toEqual([502, 502, 502])
-    })
-
-    it('forwards 400, 401 and 404 as they are', async () => {
-      const expired = await signAccessToken(Math.floor(Date.now() / 1000) - 60)
-
-      const statuses = [
-        (await send('POST', '', { amount: 0 })).status,
-        (await send('POST', '', { amount: 8 }, expired)).status,
-        (await send('DELETE', '/99999')).status,
-      ]
-
-      expect(statuses).toEqual([400, 401, 404])
+      expect(response.status).toBe(404)
+      expect(await waterRequests()).toEqual([])
     })
   })
 
@@ -669,7 +673,7 @@ describe('Water (e2e)', () => {
     const failNetwork = (route: Route) => route.abort()
 
     it('keeps the Add water dialog open with what was typed when adding fails', async () => {
-      await page.route(WATER_ENTRIES_URL, failWith)
+      await routeActions(page, failWith)
       await openAddDialog()
       await amountField(addDialog()).pressSequentially('12.5')
 
@@ -686,7 +690,7 @@ describe('Water (e2e)', () => {
 
     it('adds the water once when the answer to the first try is lost', async () => {
       let lost = false
-      await page.route(WATER_ENTRIES_URL, async (route) => {
+      await routeActions(page, async (route) => {
         if (lost) return route.continue()
         lost = true
         await route.fetch()
@@ -706,7 +710,7 @@ describe('Water (e2e)', () => {
 
     it('keeps the Edit water dialog open with what was typed when saving fails', async () => {
       await seedWater(16)
-      await page.route(`${WATER_ENTRIES_URL}/*`, failNetwork)
+      await routeActions(page, failNetwork)
       await openEditDialog()
       await amountField(editDialog()).fill('30')
 
@@ -722,7 +726,7 @@ describe('Water (e2e)', () => {
 
     it('keeps the entry when deleting fails', async () => {
       await seedWater(16)
-      await page.route(`${WATER_ENTRIES_URL}/*`, failNetwork)
+      await routeActions(page, failNetwork)
       await openConfirmation()
 
       await confirmDelete().click()
@@ -772,7 +776,7 @@ describe('Water (e2e)', () => {
       ],
     ])('sends a single request when %s is double-clicked', async (_name, method, open) => {
       const { dialog, target } = await open()
-      const release = await holdWaterRequests()
+      const release = await holdActions(page)
 
       await target.dblclick()
 
@@ -781,7 +785,7 @@ describe('Water (e2e)', () => {
       }
       release()
       await expect.poll(isHidden(dialog), eventually).toBe(true)
-      expect(requestsTo(method)).toHaveLength(1)
+      expect(await requestsTo(method)).toHaveLength(1)
     })
 
     it.each([
@@ -903,7 +907,7 @@ describe('Water (e2e)', () => {
     await expect.poll(isHidden(home.alert()), eventually).toBe(true)
     expect(await waterSummary()).toContain(ofGoal(24))
     expect(await home.entries().count()).toBe(2)
-    expect(requestsTo('POST')).toHaveLength(1)
+    expect(await requestsTo('POST')).toHaveLength(1)
     expect(await storedWaterEntries(database, username)).toHaveLength(2)
   })
 
@@ -912,18 +916,20 @@ describe('Water (e2e)', () => {
     const [entry] = await storedWaterEntries(database, username)
     if (entry === undefined) throw new Error('The entry was not seeded')
     await openAddDialog()
-    await page.route(WATER_ENTRIES_URL, (route) =>
-      route.fulfill({
+    await page.route('**/api/daily-log?**', (route) => route.fulfill({ status: 503 }))
+    await injectFault(
+      PROXY_URL,
+      {
         status: 201,
-        json: {
+        body: JSON.stringify({
           id: entry.id,
           type: 'water',
           amount: entry.amount,
           loggedAt: entry.loggedAt.toISOString(),
-        },
-      }),
+        }),
+      },
+      username,
     )
-    await page.route('**/api/daily-log?**', (route) => route.fulfill({ status: 503 }))
 
     await preset(addDialog(), 'Bottle').click()
 
@@ -935,13 +941,16 @@ describe('Water (e2e)', () => {
 
   it('stops retrying an entry deleted after a lost response', async () => {
     await openAddDialog()
-    await page.route(
-      WATER_ENTRIES_URL,
+    await routeActions(
+      page,
       async (route) => {
-        const response = await route.fetch()
-        const { id } = (await response.json()) as { id: number }
-        const removed = await context.request.delete(`${WATER_ENTRIES_URL}/${id}`)
-        expect(removed.status()).toBe(204)
+        await route.fetch()
+        const [saved] = await storedWaterEntries(database, username)
+        const removed = await fetch(`${SEEDED.apiUrl}/v1/water-entries/${saved?.id ?? 0}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        expect(removed.status).toBe(204)
         await route.abort()
       },
       { times: 1 },
@@ -953,6 +962,6 @@ describe('Water (e2e)', () => {
     await deleted.getByRole('button', { name: 'Close' }).click()
     await expect.poll(isHidden(deleted), eventually).toBe(true)
     expect(await storedWaterEntries(database, username)).toHaveLength(0)
-    expect(requestsTo('POST')).toHaveLength(2)
+    expect(await requestsTo('POST')).toHaveLength(2)
   })
 })

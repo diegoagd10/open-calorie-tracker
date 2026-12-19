@@ -7,6 +7,9 @@ const WEB = join(import.meta.dirname, '../../../apps/web')
 const SRC = join(WEB, 'src')
 const ENTRY = '\0food-log'
 const LINK = '\0link'
+const SESSION = '\0session'
+
+export const UPSTREAM = '/upstream'
 
 const requireFromWeb = createRequire(join(WEB, 'package.json'))
 
@@ -26,6 +29,9 @@ const MODULES: Record<string, string> = {
     import { createElement } from 'react'
     export default (props) => createElement('a', props)
   `,
+  [SESSION]: `
+    export const sessionToken = async () => 'replay'
+  `,
 }
 
 export const buildFoodLog = async (): Promise<string> => {
@@ -35,7 +41,9 @@ export const buildFoodLog = async (): Promise<string> => {
     logLevel: 'error',
     oxc: { jsx: { runtime: 'automatic', development: false } },
     resolve: { alias: { '@': SRC } },
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: {
+      'process.env': JSON.stringify({ NODE_ENV: 'production', API_URL: UPSTREAM }),
+    },
     plugins: [
       {
         name: 'food-log',
@@ -43,6 +51,7 @@ export const buildFoodLog = async (): Promise<string> => {
         resolveId(id, importer) {
           if (id === 'food-log') return ENTRY
           if (id === 'next/link') return LINK
+          if (id === '@/lib/session' || id === join(SRC, 'lib/session')) return SESSION
           if (importer === ENTRY || importer === LINK) {
             if (id.startsWith('react')) return requireFromWeb.resolve(id)
           }

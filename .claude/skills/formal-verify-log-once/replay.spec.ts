@@ -8,7 +8,7 @@ import { seedUser } from '../../../apps/api/src/db/seed.js'
 import { accessTokenFor, createTestApp } from '../../../apps/api/test/app.js'
 import { type Step, replayPlan } from '../../formal-verification/graph.ts'
 import { replayDelegated } from './delegated.ts'
-import { buildFoodLog, chromium } from './food-log.ts'
+import { UPSTREAM, buildFoodLog, chromium } from './food-log.ts'
 
 const ORIGIN = 'http://localhost:9'
 const TIME_ZONE = 'America/New_York'
@@ -32,7 +32,7 @@ type Entry = { id: number; type: string; calories: number; amount: number }
 const KINDS: Kind[] = [
   {
     name: 'food',
-    url: '/api/food-entries',
+    url: `${UPSTREAM}/v1/food-entries`,
     addButton: 'Add food',
     fill: async (dialog, press) => {
       if (press === 1) {
@@ -46,7 +46,7 @@ const KINDS: Kind[] = [
   },
   {
     name: 'water',
-    url: '/api/water-entries',
+    url: `${UPSTREAM}/v1/water-entries`,
     addButton: 'Add water',
     fill: (dialog, press) => dialog.getByLabel('Amount (fl oz)').fill(String(press)),
     valueOf: ({ amount }) => amount,
@@ -88,10 +88,11 @@ const openFoodLog = async (kind: Kind, page: Page, token: string) => {
     if (pathname === '/food-log.js') {
       return route.fulfill({ contentType: 'text/javascript', body: script })
     }
-    if (!pathname.startsWith('/api/')) return route.fulfill({ status: 404 })
+    const prefix = [`${UPSTREAM}/v1/`, '/api/'].find((start) => pathname.startsWith(start))
+    if (prefix === undefined) return route.fulfill({ status: 404 })
     const request = {
       method: route.request().method(),
-      path: pathname.slice('/api'.length) + search,
+      path: pathname.slice(prefix.length - 1) + search,
       body: route.request().postData(),
     }
     if (request.method === 'POST' && pathname === kind.url) {

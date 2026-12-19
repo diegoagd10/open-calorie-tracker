@@ -27,6 +27,8 @@ export const createWaterEntrySchema = waterEntrySchema.extend({
 
 export type CreateWaterEntryInput = z.infer<typeof createWaterEntrySchema>
 
+export const waterEntryOnceSchema = createWaterEntrySchema.extend({ requestId: z.uuid() })
+
 export const waterAmountInputSchema = decimalInput(1).pipe(waterEntrySchema.shape.amount)
 
 export const WATER_AMOUNT_INPUT_ERROR = `Enter 0.1 to ${MAX_WATER_AMOUNT} fl oz with up to one decimal place.`

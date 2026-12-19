@@ -12,6 +12,7 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   type Page,
+  type Route,
   chromium,
 } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -22,7 +23,9 @@ import {
   box,
   descriptionOf,
   eventually,
-  holdRequests,
+  holdActions,
+  isServerAction,
+  routeActions,
   isHidden,
   textOf,
 } from './browser'
@@ -37,7 +40,7 @@ import {
   timeLabel,
 } from './daily-log'
 import { deleteFoodEntry } from './database'
-import { clearFault, injectFault, receivedRequests } from './fault-proxy'
+import { clearFault, injectFault, receivedBodies, receivedRequests } from './fault-proxy'
 import { SEEDED, signAccessToken } from './fixtures'
 import { connectDatabase, createUser, sendToRoute, setSessionCookie, signedInPage } from './session'
 
@@ -99,7 +102,6 @@ describe('Food (e2e)', () => {
   let username: string
   let token: string
   let home: ReturnType<typeof homePage>
-  let foodRequests: string[]
 
   beforeAll(async () => {
     browser = await chromium.launch()
@@ -114,13 +116,6 @@ describe('Food (e2e)', () => {
   const openNewPage = async (options: BrowserContextOptions = {}) => {
     ;({ context, page, username, token } = await signedInPage(browser, database, options))
     home = homePage(page)
-    foodRequests = []
-    page.on('request', (request) => {
-      const { pathname } = new URL(request.url())
-      if (pathname.startsWith('/api/food-entries') || pathname.startsWith('/api/serving-sizes')) {
-        foodRequests.push(`${request.method()} ${pathname}`)
-      }
-    })
   }
 
   beforeEach(async () => {
@@ -212,10 +207,23 @@ describe('Food (e2e)', () => {
     (await home.entries().allInnerTexts()).map((text) => text.replaceAll(/\s+/g, ' ').trim())
   const summaryText = (name: string) => textOf(home.summary(name))
 
-  const requestsTo = (method: string, path: string) =>
-    foodRequests.filter((request) => request === `${method} ${path}`)
-  const changes = () => foodRequests.filter((request) => !request.startsWith('GET '))
-  const patches = () => foodRequests.filter((request) => request.startsWith('PATCH '))
+  const foodRequests = async () =>
+    (await receivedRequests(PROXY_URL, username)).filter((request) =>
+      / \/v1\/(food-entries|serving-sizes)/.test(request),
+    )
+  const requestsTo = async (method: string, path: string) =>
+    (await foodRequests()).filter((request) => request === `${method} ${path}`)
+  const changes = async () =>
+    (await foodRequests()).filter((request) => !request.startsWith('GET '))
+  const patches = async () =>
+    (await foodRequests()).filter((request) => request.startsWith('PATCH '))
+  const savesServingSize = (args: unknown[]) =>
+    args.length === 1 &&
+    typeof args[0] === 'object' &&
+    args[0] !== null &&
+    Object.keys(args[0]).join() === 'name'
+  const savesFood = (args: unknown[]) => !savesServingSize(args)
+  const failWith500 = (route: Route) => route.fulfill({ status: 500 })
 
   const openDialog = async () => {
     await openLog(page)
@@ -344,7 +352,7 @@ describe('Food (e2e)', () => {
       await close()
 
       await expect.poll(isHidden(dialog()), eventually).toBe(true)
-      expect(foodRequests.filter((request) => request.startsWith('POST '))).toEqual([])
+      expect((await foodRequests()).filter((request) => request.startsWith('POST '))).toEqual([])
       await addFoodButton().click()
       expect(await foodField().inputValue()).toBe('')
     })
@@ -401,7 +409,7 @@ describe('Food (e2e)', () => {
       )
       expect(await submit().isDisabled()).toBe(true)
       await field.press('Enter')
-      expect(changes()).toEqual([])
+      expect(await changes()).toEqual([])
     })
 
     it.each([
@@ -449,7 +457,7 @@ describe('Food (e2e)', () => {
 
       await caloriesField().press('Enter')
 
-      expect(foodRequests.filter((request) => request.startsWith('POST '))).toEqual([])
+      expect((await foodRequests()).filter((request) => request.startsWith('POST '))).toEqual([])
       expect(await dialog().isVisible()).toBe(true)
     })
 
@@ -601,7 +609,7 @@ describe('Food (e2e)', () => {
       expect(await dialogText()).toContain(
         'New serving size · it will be saved when you add this food',
       )
-      expect(requestsTo('POST', '/api/serving-sizes')).toEqual([])
+      expect(await requestsTo('POST', '/v1/serving-sizes')).toEqual([])
     })
 
     it('says when nothing matches and offers to create it', async () => {
@@ -728,7 +736,7 @@ describe('Food (e2e)', () => {
           `Enter 0 to ${MAX_PER_SERVING} ${unit} with up to two decimal places.`,
         )
         await field.press('Enter')
-        expect(changes()).toEqual([])
+        expect(await changes()).toEqual([])
         await nutrientsToggle().click()
         expect(await submit().isDisabled()).toBe(true)
       }
@@ -754,8 +762,8 @@ describe('Food (e2e)', () => {
 
       await addFood(GREEK_YOGURT)
 
-      expect(foodRequests.filter((request) => request.startsWith('POST '))).toEqual([
-        'POST /api/food-entries',
+      expect((await foodRequests()).filter((request) => request.startsWith('POST '))).toEqual([
+        'POST /v1/food-entries',
       ])
       await expect.poll(entryTexts, eventually).toHaveLength(2)
       expect((await entryTexts())[0]).toContain(
@@ -888,9 +896,9 @@ describe('Food (e2e)', () => {
       await addFood({ name: 'Oatmeal', servingSize: '1 bowl', calories: '150' })
 
       await expect.poll(entryTexts, eventually).toHaveLength(1)
-      expect(foodRequests.filter((request) => request.startsWith('POST '))).toEqual([
-        'POST /api/serving-sizes',
-        'POST /api/food-entries',
+      expect((await foodRequests()).filter((request) => request.startsWith('POST '))).toEqual([
+        'POST /v1/serving-sizes',
+        'POST /v1/food-entries',
       ])
       expect((await entryTexts())[0]).toContain('1 bowl × 1')
     })
@@ -902,7 +910,7 @@ describe('Food (e2e)', () => {
       await addFood({ name: 'Greek yogurt', servingSize: '1 CUP (245 G)', calories: '180' })
 
       await expect.poll(entryTexts, eventually).toHaveLength(1)
-      expect(requestsTo('POST', '/api/serving-sizes')).toEqual([])
+      expect(await requestsTo('POST', '/v1/serving-sizes')).toEqual([])
       expect((await entryTexts())[0]).toContain('1 cup (245 g) × 1')
     })
 
@@ -1054,7 +1062,7 @@ describe('Food (e2e)', () => {
 
       expect(await textOf(submit())).toBe('Save')
       expect(await submit().isDisabled()).toBe(true)
-      expect(changes()).toEqual([])
+      expect(await changes()).toEqual([])
       expect(await editDialog().isVisible()).toBe(true)
     })
 
@@ -1115,7 +1123,7 @@ describe('Food (e2e)', () => {
       expect(await summaryText('Calories')).toContain('700 / 1,600 kcal')
       await openLog(page)
       await expect.poll(entryTexts, eventually).toEqual(expected)
-      expect(changes()).toEqual([`PATCH /api/food-entries/${await yogurtId()}`])
+      expect(await changes()).toEqual([`PATCH /v1/food-entries/${await yogurtId()}`])
     })
 
     it('multiplies the calories and nutrients by the new quantity in the totals', async () => {
@@ -1161,9 +1169,9 @@ describe('Food (e2e)', () => {
       await expect
         .poll(entryTexts, eventually)
         .toContain(`${timeLabel(SECOND)} Greek yogurt with honey Manual 1 bowl × 3 270 kcal`)
-      expect(changes()).toEqual([
-        'POST /api/serving-sizes',
-        `PATCH /api/food-entries/${await yogurtId()}`,
+      expect(await changes()).toEqual([
+        'POST /v1/serving-sizes',
+        `PATCH /v1/food-entries/${await yogurtId()}`,
       ])
       const response = await sendToRoute(SERVING_SIZES_URL, 'GET', token)
       const names = ((await response.json()) as { name: string }[]).map((size) => size.name)
@@ -1180,7 +1188,7 @@ describe('Food (e2e)', () => {
       await expect
         .poll(entryTexts, eventually)
         .toContain(`${timeLabel(SECOND)} Greek yogurt with honey Manual 1 cup (245 g) × 3 450 kcal`)
-      expect(requestsTo('POST', '/api/serving-sizes')).toEqual([])
+      expect(await requestsTo('POST', '/v1/serving-sizes')).toEqual([])
     })
 
     it('sends nothing when nothing changed', async () => {
@@ -1188,7 +1196,7 @@ describe('Food (e2e)', () => {
 
       await save()
 
-      expect(patches()).toEqual([])
+      expect(await patches()).toEqual([])
       expect(await entryTexts()).toEqual([YOGURT_ROW, BREAKFAST_ROW])
     })
 
@@ -1198,7 +1206,7 @@ describe('Food (e2e)', () => {
       await foodField().fill('  Greek yogurt with honey  ')
       await save()
 
-      expect(patches()).toEqual([])
+      expect(await patches()).toEqual([])
     })
 
     it('keeps the entry as it was when cancelled', async () => {
@@ -1209,7 +1217,7 @@ describe('Food (e2e)', () => {
 
       await expect.poll(isHidden(editDialog()), eventually).toBe(true)
       expect(await entryTexts()).toEqual([YOGURT_ROW, BREAKFAST_ROW])
-      expect(patches()).toEqual([])
+      expect(await patches()).toEqual([])
     })
   })
 
@@ -1300,7 +1308,7 @@ describe('Food (e2e)', () => {
       for (const [label, summary] of EMPTY_NUTRIENT_SUMMARIES) {
         expect(await summaryText(label)).toContain(summary)
       }
-      expect(changes()).toEqual([`DELETE /api/food-entries/${id}`])
+      expect(await changes()).toEqual([`DELETE /v1/food-entries/${id}`])
       await openLog(page)
       await expect.poll(entryTexts, eventually).toEqual([BREAKFAST_ROW])
     })
@@ -1316,7 +1324,7 @@ describe('Food (e2e)', () => {
       await expect.poll(isHidden(confirmation()), eventually).toBe(true)
       expect(await editDialog().isVisible()).toBe(true)
       expect(await caloriesField().inputValue()).toBe('200')
-      expect(changes()).toEqual([])
+      expect(await changes()).toEqual([])
     })
 
     it('B3 — keeps the entry on Escape and goes back to Edit food', async () => {
@@ -1326,7 +1334,7 @@ describe('Food (e2e)', () => {
 
       await expect.poll(isHidden(confirmation()), eventually).toBe(true)
       expect(await editDialog().isVisible()).toBe(true)
-      expect(changes()).toEqual([])
+      expect(await changes()).toEqual([])
     })
 
     it('B4 — shows the empty state after deleting the last entry', async () => {
@@ -1355,7 +1363,7 @@ describe('Food (e2e)', () => {
     })
 
     it('E1 — keeps the entry when deleting fails, and lets the user retry', async () => {
-      await page.route(`${FOOD_ENTRIES_URL}/*`, (route) => route.fulfill({ status: 500 }))
+      const recover = await routeActions(page, failWith500, { only: savesFood })
       await openConfirmation()
 
       await confirmDelete().click()
@@ -1367,7 +1375,7 @@ describe('Food (e2e)', () => {
       expect(await confirmDelete().isEnabled()).toBe(true)
       expect(await entryTexts()).toEqual([YOGURT_ROW, BREAKFAST_ROW])
 
-      await page.unroute(`${FOOD_ENTRIES_URL}/*`)
+      await recover()
       await confirmDelete().click()
 
       await expect.poll(isHidden(confirmation()), eventually).toBe(true)
@@ -1377,7 +1385,7 @@ describe('Food (e2e)', () => {
     it('E2 — sends a single request when Delete is double-clicked', async () => {
       const id = await yogurtId()
       await openConfirmation()
-      const release = await holdRequests(page, `${FOOD_ENTRIES_URL}/*`, 'DELETE')
+      const release = await holdActions(page)
 
       await confirmDelete().dblclick()
 
@@ -1386,7 +1394,7 @@ describe('Food (e2e)', () => {
       }
       release()
       await expect.poll(isHidden(confirmation()), eventually).toBe(true)
-      expect(requestsTo('DELETE', `/api/food-entries/${id}`)).toHaveLength(1)
+      expect(await requestsTo('DELETE', `/v1/food-entries/${id}`)).toHaveLength(1)
     })
 
     it('E3 — drops an entry deleted elsewhere without an error', async () => {
@@ -1412,133 +1420,129 @@ describe('Food (e2e)', () => {
     })
   })
 
-  describe('the /api/food-entries and /api/serving-sizes routes', () => {
+  describe('the /api/serving-sizes route', () => {
     const send = (url: string, method: string, body?: object, cookie: string | null = token) =>
       sendToRoute(url, method, cookie, body)
 
-    const createServingSize = async (name: string) => {
-      const response = await send(SERVING_SIZES_URL, 'POST', { name })
-      return (await response.json()) as { id: number; name: string }
-    }
-
-    it('forwards POST /api/serving-sizes to the API with the session token', async () => {
-      const response = await send(SERVING_SIZES_URL, 'POST', { name: '1 bowl' })
-
-      expect(response.status).toBe(201)
-      expect(await response.json()).toEqual({ id: expect.any(Number) as unknown, name: '1 bowl' })
-      expect(await receivedRequests(PROXY_URL, username)).toContain('POST /v1/serving-sizes')
-    })
-
     it('forwards GET /api/serving-sizes to the API with the session token', async () => {
-      const bowl = await createServingSize('1 bowl')
+      await seedServingSizes(['1 bowl'])
 
       const response = await send(SERVING_SIZES_URL, 'GET')
 
       expect(response.status).toBe(200)
-      expect(await response.json()).toEqual([bowl])
+      expect(await response.json()).toEqual([{ id: expect.any(Number) as unknown, name: '1 bowl' }])
       expect(await receivedRequests(PROXY_URL, username)).toContain('GET /v1/serving-sizes')
     })
 
-    it('forwards POST /api/food-entries to the API with the session token', async () => {
-      const { id } = await createServingSize('1 bowl')
-
-      const response = await send(FOOD_ENTRIES_URL, 'POST', {
-        name: 'Oatmeal',
-        servingSizeId: id,
-        quantity: 1,
-        calories: 150,
-      })
-
-      expect(response.status).toBe(201)
-      expect(await response.json()).toEqual(
-        expect.objectContaining({ type: 'food', name: 'Oatmeal', servingSize: '1 bowl' }),
-      )
-      expect(await receivedRequests(PROXY_URL, username)).toContain('POST /v1/food-entries')
-    })
-
-    it('forwards PATCH /api/food-entries/:id to the API with the session token', async () => {
-      await seedYogurt()
-      const id = await yogurtId()
-      const { id: servingSizeId } = await createServingSize('1 cup (245 g)')
-
-      const response = await send(`${FOOD_ENTRIES_URL}/${id}`, 'PATCH', {
-        name: 'Skyr',
-        servingSizeId,
-        quantity: 1,
-        calories: 100,
-      })
-
-      expect(response.status).toBe(200)
-      expect(await response.json()).toEqual(
-        expect.objectContaining({ id, type: 'food', name: 'Skyr', calories: 100 }),
-      )
-      expect(await receivedRequests(PROXY_URL, username)).toContain(`PATCH /v1/food-entries/${id}`)
-    })
-
-    it('D1 — forwards DELETE /api/food-entries/:id to the API with the session token', async () => {
-      await seedYogurt()
-      const id = await yogurtId()
-
-      const response = await send(`${FOOD_ENTRIES_URL}/${id}`, 'DELETE')
-
-      expect(response.status).toBe(204)
-      expect(await storedFoodEntries(database, username)).toEqual([])
-      expect(await receivedRequests(PROXY_URL, username)).toContain(`DELETE /v1/food-entries/${id}`)
-    })
-
-    it('D2 — forwards 401 and 404 on DELETE as they are', async () => {
+    it('answers GET without a session cookie or with an expired one with 401', async () => {
       const expired = await signAccessToken(Math.floor(Date.now() / 1000) - 60)
 
       const statuses = [
-        (await send(`${FOOD_ENTRIES_URL}/1`, 'DELETE', undefined, expired)).status,
-        (await send(`${FOOD_ENTRIES_URL}/99999`, 'DELETE')).status,
-      ]
-
-      expect(statuses).toEqual([401, 404])
-    })
-
-    it('answers every route without a session cookie with 401', async () => {
-      const statuses = [
-        (await send(SERVING_SIZES_URL, 'POST', { name: '1 bowl' }, null)).status,
         (await send(SERVING_SIZES_URL, 'GET', undefined, null)).status,
-        (await send(FOOD_ENTRIES_URL, 'POST', { name: 'Oatmeal' }, null)).status,
-        (await send(`${FOOD_ENTRIES_URL}/1`, 'PATCH', { name: 'Oatmeal' }, null)).status,
+        (await send(SERVING_SIZES_URL, 'GET', undefined, expired)).status,
       ]
 
-      expect(statuses).toEqual([401, 401, 401, 401])
-      expect(await storedFoodEntries(database, username)).toEqual([])
+      expect(statuses).toEqual([401, 401])
     })
 
     it.each([
       ['answers 500', { status: 500 } as const],
       ['is unreachable', 'connection-reset' as const],
-    ])('answers 502 to every request when the API %s', async (_case, fault) => {
+    ])('answers 502 when the API %s', async (_case, fault) => {
       await injectFault(PROXY_URL, fault, username)
 
-      const statuses = [
-        (await send(SERVING_SIZES_URL, 'POST', { name: '1 bowl' })).status,
-        (await send(SERVING_SIZES_URL, 'GET')).status,
-        (await send(FOOD_ENTRIES_URL, 'POST', { name: 'Oatmeal' })).status,
-        (await send(`${FOOD_ENTRIES_URL}/1`, 'PATCH', { name: 'Oatmeal' })).status,
-      ]
-
-      expect(statuses).toEqual([502, 502, 502, 502])
+      expect((await send(SERVING_SIZES_URL, 'GET')).status).toBe(502)
     })
 
-    it('forwards 400, 401 and 404 as they are', async () => {
-      const expired = await signAccessToken(Math.floor(Date.now() / 1000) - 60)
-      const { id: servingSizeId } = await createServingSize('1 bowl')
-      const oatmeal = { name: 'Oatmeal', servingSizeId, quantity: 1, calories: 150 }
+    it.each([
+      ['POST', SERVING_SIZES_URL, 405],
+      ['POST', FOOD_ENTRIES_URL, 404],
+      ['PATCH', `${FOOD_ENTRIES_URL}/1`, 404],
+      ['DELETE', `${FOOD_ENTRIES_URL}/1`, 404],
+    ])('no longer accepts %s %s', async (method, url, status) => {
+      const response = await send(url, method, { name: 'Oatmeal' })
 
-      const statuses = [
-        (await send(SERVING_SIZES_URL, 'POST', { name: '' })).status,
-        (await send(FOOD_ENTRIES_URL, 'POST', { name: '' })).status,
-        (await send(`${FOOD_ENTRIES_URL}/1`, 'PATCH', { name: '' })).status,
-        (await send(SERVING_SIZES_URL, 'GET', undefined, expired)).status,
-        (await send(`${FOOD_ENTRIES_URL}/99999`, 'PATCH', oatmeal)).status,
-      ]
+      expect(response.status).toBe(status)
+      expect(await changes()).toEqual([])
+    })
+  })
 
-      expect(statuses).toEqual([400, 400, 400, 401, 404])
+  describe('the food Server Actions', () => {
+    const tamper = async (change: (args: unknown[]) => unknown[]) => {
+      await routeActions(page, (route, args) =>
+        route.continue({ postData: JSON.stringify(change(args)) }),
+      )
+      return { answer: page.waitForResponse((response) => isServerAction(response.request())) }
+    }
+
+    it('sends the food with its request id and time to the API once', async () => {
+      await seedServingSizes(['1 bowl'])
+      await openDialog()
+
+      await addFood({ name: 'Oatmeal', servingSize: '1 bowl', calories: '150' })
+
+      await expect.poll(entryTexts, eventually).toHaveLength(1)
+      expect(await receivedBodies(PROXY_URL, username, 'POST /v1/food-entries')).toEqual([
+        {
+          name: 'Oatmeal',
+          servingSizeId: expect.any(Number) as unknown,
+          quantity: 1,
+          calories: 150,
+          loggedAt: expect.any(String) as unknown,
+          requestId: expect.any(String) as unknown,
+        },
+      ])
+    })
+
+    it.each([
+      ['an empty name', (entry: object) => ({ ...entry, name: '' })],
+      ['no request id', ({ requestId: _requestId, ...entry }: { requestId?: string }) => entry],
+      ['an unknown field', (entry: object) => ({ ...entry, userId: 1 })],
+    ])('rejects a food with %s without calling the API', async (_case, change) => {
+      await seedServingSizes(['1 bowl'])
+      await openDialog()
+      await fillForm({ name: 'Oatmeal', servingSize: '1 bowl', calories: '150' })
+      const { answer } = await tamper(([entry]) => [change(entry as { requestId?: string })])
+
+      await submit().click()
+
+      expect(await (await answer).text()).toContain('{"status":"invalid"}')
+      await expect
+        .poll(() => alertIn(dialog()).textContent(), eventually)
+        .toBe(GENERIC_ERROR_MESSAGE)
+      expect(await changes()).toEqual([])
+      expect(await storedFoodEntries(database, username)).toHaveLength(1)
+    })
+
+    it('rejects an empty serving size without calling the API', async () => {
+      await openDialog()
+      await fillForm({ name: 'Oatmeal', servingSize: '1 bowl', calories: '150' })
+      const { answer } = await tamper(() => [{ name: '   ' }])
+
+      await submit().click()
+
+      expect(await (await answer).text()).toContain('{"status":"invalid"}')
+      expect(await changes()).toEqual([])
+    })
+
+    it.each([
+      ['editing', 'Save', (args: unknown[]) => ['1 OR 1=1', args[1]]],
+      ['deleting', 'Delete', () => [0]],
+    ])('rejects a tampered id when %s without calling the API', async (_case, action, change) => {
+      await seedYogurt()
+      await openEditDialog()
+      if (action === 'Save') await caloriesField().fill('100')
+      const { answer } = await tamper(change)
+
+      if (action === 'Save') await submit().click()
+      else {
+        await button('Delete').click()
+        await confirmDelete().click()
+      }
+
+      expect(await (await answer).text()).toContain('{"status":"invalid"}')
+      expect(await changes()).toEqual([])
+      expect(await storedFoodEntries(database, username)).toHaveLength(1)
     })
   })
 
@@ -1548,7 +1552,7 @@ describe('Food (e2e)', () => {
     const alertText = () => alertIn(dialog()).textContent()
 
     it('keeps the dialog open with what was typed when saving fails, and lets the user retry', async () => {
-      await page.route(FOOD_ENTRIES_URL, (route) => route.fulfill({ status: 500 }))
+      const recover = await routeActions(page, failWith500, { only: savesFood })
       await openDialog()
       await fillForm(GREEK_YOGURT)
 
@@ -1562,7 +1566,7 @@ describe('Food (e2e)', () => {
       expect(await nutrientField('Sodium').inputValue()).toBe('42.5')
       expect(await home.entries().count()).toBe(0)
 
-      await page.unroute(FOOD_ENTRIES_URL)
+      await recover()
       await submit().click()
 
       await expect.poll(isHidden(dialog()), eventually).toBe(true)
@@ -1590,21 +1594,21 @@ describe('Food (e2e)', () => {
       ],
     ] as const
 
-    const entryRequests = (method: string) =>
-      foodRequests.filter((request) => request.startsWith(`${method} /api/food-entries`))
+    const entryRequests = async (method: string) =>
+      (await foodRequests()).filter((request) => request.startsWith(`${method} /v1/food-entries`))
 
     it.each(SAVES)(
       'sends a single request of each kind when the submit button is double-clicked while %s',
       async (_case, method, prepare) => {
         await prepare()
-        const release = await holdRequests(page, SERVING_SIZES_URL, 'POST')
+        const release = await holdActions(page, savesServingSize)
 
         await submit().dblclick()
         release()
 
         await expect.poll(isHidden(dialog()), eventually).toBe(true)
-        expect(requestsTo('POST', '/api/serving-sizes')).toHaveLength(1)
-        expect(entryRequests(method)).toHaveLength(1)
+        expect(await requestsTo('POST', '/v1/serving-sizes')).toHaveLength(1)
+        expect(await entryRequests(method)).toHaveLength(1)
       },
     )
 
@@ -1612,7 +1616,7 @@ describe('Food (e2e)', () => {
       'disables the buttons and ignores Escape while %s',
       async (_case, _method, prepare) => {
         await prepare()
-        const release = await holdRequests(page, '**/api/**', 'POST')
+        const release = await holdActions(page)
 
         await submit().click()
 
@@ -1642,15 +1646,13 @@ describe('Food (e2e)', () => {
     it.each(SAVES)(
       'does not send the food when saving the new serving size fails while %s',
       async (_case, method, prepare) => {
-        await page.route(SERVING_SIZES_URL, (route) =>
-          route.request().method() === 'POST' ? route.fulfill({ status: 500 }) : route.continue(),
-        )
+        await routeActions(page, failWith500, { only: savesServingSize })
         await prepare()
 
         await submit().click()
 
         await expect.poll(alertText, eventually).toBe(GENERIC_ERROR_MESSAGE)
-        expect(entryRequests(method)).toEqual([])
+        expect(await entryRequests(method)).toEqual([])
       },
     )
 
@@ -1658,14 +1660,18 @@ describe('Food (e2e)', () => {
       'does not save the serving size twice when the food fails and is retried while %s',
       async (_case, _method, prepare) => {
         let failures = 1
-        await page.route(`${FOOD_ENTRIES_URL}**`, async (route) => {
-          if (failures > 0) {
-            failures -= 1
-            await route.fulfill({ status: 500 })
-          } else {
-            await route.continue()
-          }
-        })
+        await routeActions(
+          page,
+          async (route) => {
+            if (failures > 0) {
+              failures -= 1
+              await route.fulfill({ status: 500 })
+            } else {
+              await route.continue()
+            }
+          },
+          { only: savesFood },
+        )
         await prepare()
 
         await submit().click()
@@ -1681,12 +1687,16 @@ describe('Food (e2e)', () => {
 
     it('adds the food once, with what was saved, when the answer to the first try is lost', async () => {
       let lost = false
-      await page.route(FOOD_ENTRIES_URL, async (route) => {
-        if (lost) return route.continue()
-        lost = true
-        await route.fetch()
-        await route.abort()
-      })
+      await routeActions(
+        page,
+        async (route) => {
+          if (lost) return route.continue()
+          lost = true
+          await route.fetch()
+          await route.abort()
+        },
+        { only: savesFood },
+      )
       await openDialog()
       await fillForm(GREEK_YOGURT)
       await submit().click()
@@ -1700,10 +1710,14 @@ describe('Food (e2e)', () => {
     })
 
     it('shows the food when the answer is lost and the user cancels', async () => {
-      await page.route(FOOD_ENTRIES_URL, async (route) => {
-        await route.fetch()
-        await route.abort()
-      })
+      await routeActions(
+        page,
+        async (route) => {
+          await route.fetch()
+          await route.abort()
+        },
+        { only: savesFood },
+      )
       await openDialog()
       await fillForm(GREEK_YOGURT)
       await submit().click()
@@ -1717,7 +1731,7 @@ describe('Food (e2e)', () => {
 
     it('keeps the Edit food dialog open with what was typed when saving fails, and lets the user retry', async () => {
       await seedYogurt()
-      await page.route(`${FOOD_ENTRIES_URL}/*`, (route) => route.fulfill({ status: 500 }))
+      const recover = await routeActions(page, failWith500, { only: savesFood })
       await openEditDialog()
       await caloriesField().fill('100')
 
@@ -1729,7 +1743,7 @@ describe('Food (e2e)', () => {
       expect(await caloriesField().inputValue()).toBe('100')
       expect(await entryTexts()).toEqual([expect.stringContaining('270 kcal')])
 
-      await page.unroute(`${FOOD_ENTRIES_URL}/*`)
+      await recover()
       await submit().click()
 
       await expect.poll(isHidden(editDialog()), eventually).toBe(true)

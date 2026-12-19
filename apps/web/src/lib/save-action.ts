@@ -4,6 +4,11 @@ export type SaveResult<T, R extends string = never> =
   | { status: 'saved'; value: T }
   | { status: 'invalid' | 'unauthorized' | 'failed' | R }
 
+export const positiveId = (id: unknown) =>
+  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+    ? ({ success: true, data: String(id) } as const)
+    : ({ success: false } as const)
+
 export const saveAction = async <I, T, R extends string = never>(
   input: { success: true; data: I } | { success: false },
   send: (update: I, token: string) => Promise<Response>,

@@ -2,7 +2,7 @@ import type { DailyLog } from '@open-calorie-tracker/shared'
 import { type Browser, type BrowserContext, type Page, chromium } from 'playwright'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { Database } from '../../api/src/db/database'
-import { MOBILE, alertIn, eventually, textOf } from './browser'
+import { MOBILE, alertIn, eventually, routeActions, textOf } from './browser'
 import {
   homePage,
   newYorkTime,
@@ -387,8 +387,8 @@ describe('Selected-day log (e2e)', () => {
     await page.getByRole('button', { name: 'Add water' }).click()
     await nextDay()
     const attempts: unknown[] = []
-    await page.route('**/api/water-entries', async (route) => {
-      attempts.push(route.request().postDataJSON())
+    await routeActions(page, async (route, args) => {
+      attempts.push(args)
       if (attempts.length === 1) await route.abort()
       else await route.continue()
     })
