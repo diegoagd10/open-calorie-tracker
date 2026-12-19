@@ -23,7 +23,8 @@
       "Edit(/scripts/check.sh)",
       "Edit(/.github/workflows/**)",
       "Edit(/scripts/no-comments.ts)",
-      "Edit(/scripts/skills-in-sync.ts)"
+      "Edit(/scripts/skills-in-sync.ts)",
+      "Edit(/scripts/check-architecture.ts)"
     ]
   },
   "hooks": {
