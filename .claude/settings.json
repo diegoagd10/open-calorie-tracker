@@ -11,7 +11,10 @@
       "Bash(git clean *)",
       "Bash(git restore *)",
       "Bash(gh pr merge *)",
-      "Bash(gh api *merge*)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *repos/*/merges*)",
+      "Bash(gh api graphql*mergePullRequest*)",
+      "Bash(gh api graphql*enablePullRequestAutoMerge*)",
       "Bash(gh repo delete *)",
       "Bash(npm publish *)",
       "Bash(pnpm publish *)",
@@ -19,7 +22,8 @@
       "Edit(/.claude/settings*.json)",
       "Edit(/scripts/check.sh)",
       "Edit(/.github/workflows/**)",
-      "Edit(/scripts/no-comments.ts)"
+      "Edit(/scripts/no-comments.ts)",
+      "Edit(/scripts/skills-in-sync.ts)"
     ]
   },
   "hooks": {
