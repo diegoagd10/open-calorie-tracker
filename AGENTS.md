@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Comments
+
+Don't write comments in code, scripts, workflows or config. Names and structure should explain the code, and the why belongs in the commit message or PR description, where reviewers read it. Only keep what tools need: shebangs and directives like `@ts-expect-error` or `eslint-disable`. `scripts/no-comments.ts` fails `scripts/check.sh` and CI on any other comment.
