@@ -26,4 +26,8 @@ Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claud
 
 ## Architecture
 
-Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages, `api/` handlers, `_private` folders and tests. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
+Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages, `api/` handlers and `_private` folders. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
+
+## Tests
+
+Every test is an end-to-end Playwright spec in `e2e/`, run by `pnpm test` against the production build from `pnpm build`. There are no unit tests, and the architecture check rejects them. The owner writes `e2e/` and `playwright.config.ts`, and agents can't edit them. When a spec fails, change the app until it passes.

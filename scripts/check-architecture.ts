@@ -11,17 +11,21 @@ const rules = {
   'domain-size':
     'A domain groups two or more features. With only one, drop the outer group and keep a single app/(feature)/.',
   'feature-contents':
-    'Outside _private folders a feature holds only URL folders, Next.js routing files (page, route, layout, template, loading, error, not-found, default, forbidden, unauthorized), metadata images and their .test files. Put logic in _lib/, components in _components/ or any other _folder inside the feature.',
+    'Outside _private folders a feature holds only URL folders, Next.js routing files (page, route, layout, template, loading, error, not-found, default, forbidden, unauthorized) and metadata images. Put logic in _lib/, components in _components/ or any other _folder inside the feature.',
   'feature-nesting':
     'A feature may not contain route groups. To split it, turn it into a domain: app/(domain)/(feature-a)/ and app/(domain)/(feature-b)/.',
   'code-outside-app':
-    'Application code lives under app/. Outside it only scripts/, root *.config.* files, next-env.d.ts, proxy.ts and instrumentation*.ts are allowed.',
+    'Application code lives under app/. Outside it only e2e/, scripts/, root *.config.* files, next-env.d.ts, proxy.ts and instrumentation*.ts are allowed.',
   'feature-imports':
     'A feature imports only its own files, the _shared/ of each domain it sits in and app/_shared/. Never another feature, not even a sibling in the same domain. Move code that two features need to their nearest common _shared/.',
   'shared-imports':
     'A _shared/ folder imports only itself, outer _shared/ folders and app/_shared/, never a feature. app/_shared/ and app/ root files import only app/_shared/.',
   'relative-imports':
     'Import app code with relative paths. Path aliases such as @/ or ~/ would hide the import from this check.',
+  'no-unit-tests':
+    'This repo has no unit tests. Every test is an end-to-end Playwright spec in e2e/ that drives the production build through the browser or HTTP. The owner writes e2e/; make the code pass it instead of adding tests elsewhere.',
+  'e2e-black-box':
+    'An e2e spec tests the app from outside, through pages and HTTP. It imports only @playwright/test, Node built-ins and other files in e2e/, never code from app/ or scripts/.',
 } as const
 
 type Rule = keyof typeof rules
@@ -34,6 +38,7 @@ type Owner =
   | { kind: 'app-root' }
 
 const appDir = 'app'
+const e2eDir = 'e2e'
 const sharedDir = '_shared'
 const sourceExtensions = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
 const resolvableExtensions = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx']
@@ -42,13 +47,15 @@ const appRootFile =
 const metadataFile =
   /^(opengraph-image|twitter-image|icon|apple-icon)\d*(\.alt\.txt|\.(tsx?|jsx?|png|jpe?g|gif|svg|ico))$/
 const routingFile =
-  /^(page|route|layout|template|loading|error|not-found|default|forbidden|unauthorized)(\.test)?\.(tsx?|jsx?)$/
+  /^(page|route|layout|template|loading|error|not-found|default|forbidden|unauthorized)\.(tsx?|jsx?)$/
 const rootSourceFile =
   /^[^/]+\.config\.(ts|mts|js|mjs|cjs)$|^next-env\.d\.ts$|^(proxy|instrumentation|instrumentation-client)\.(ts|js)$/
+const testFile = /\.(test|spec)\.[cm]?[jt]sx?$/
 const pathAlias = /^(@\/|~\/|#|app\/)/
 
 const isGroup = (segment: string) => /^\([^)]+\)$/.test(segment)
 const isPrivate = (segment: string) => segment.startsWith('_')
+const isSource = (file: string) => sourceExtensions.has(extname(file))
 const toPosix = (path: string) => path.split(sep).join('/')
 
 function listFiles(): string[] {
@@ -80,7 +87,10 @@ function classify(file: string, files: string[]): Classified {
 
   if (segments[0] !== appDir) {
     const misplaced =
-      sourceExtensions.has(extname(file)) && segments[0] !== 'scripts' && !rootSourceFile.test(file)
+      isSource(file) &&
+      segments[0] !== 'scripts' &&
+      segments[0] !== e2eDir &&
+      !rootSourceFile.test(file)
     return {
       owner: null,
       problem: misplaced ? { rule: 'code-outside-app', detail: 'outside app/' } : null,
@@ -141,6 +151,9 @@ function featureProblem(insideFeature: string[]): Problem | null {
 
 function placementViolations(files: string[]): Violation[] {
   return files.flatMap((file) => {
+    if (testFile.test(file) && file.split('/')[0] !== e2eDir) {
+      return [{ file, rule: 'no-unit-tests' as const, detail: 'test file outside e2e/' }]
+    }
     const { problem } = classify(file, files)
     return problem ? [{ file, ...problem }] : []
   })
@@ -193,14 +206,16 @@ function importAllowed(from: Owner, to: Owner | null): boolean {
   return from.kind === 'feature' && to.groups.join('/') === from.groups.join('/')
 }
 
+const importsOf = (file: string) =>
+  ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles.map((i) => i.fileName)
+
 function importViolations(files: string[]): Violation[] {
   const violations: Violation[] = []
   for (const file of files) {
-    if (!file.startsWith(appDir + '/') || !sourceExtensions.has(extname(file))) continue
+    if (!file.startsWith(appDir + '/') || !isSource(file)) continue
     const from = classify(file, files).owner
     if (!from) continue
-    const imports = ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles
-    for (const { fileName } of imports) {
+    for (const fileName of importsOf(file)) {
       if (pathAlias.test(fileName)) {
         violations.push({ file, rule: 'relative-imports', detail: `"${fileName}"` })
         continue
@@ -214,6 +229,20 @@ function importViolations(files: string[]): Violation[] {
         rule: from.kind === 'feature' ? 'feature-imports' : 'shared-imports',
         detail: `${describe(from, file)} imports ${describe(to, target)} ("${fileName}")`,
       })
+    }
+  }
+  return violations
+}
+
+function e2eViolations(files: string[]): Violation[] {
+  const violations: Violation[] = []
+  for (const file of files) {
+    if (!file.startsWith(e2eDir + '/') || !isSource(file)) continue
+    for (const fileName of importsOf(file)) {
+      const reachesOut =
+        pathAlias.test(fileName) ||
+        (fileName.startsWith('.') && !resolveImport(file, fileName).startsWith(e2eDir + '/'))
+      if (reachesOut) violations.push({ file, rule: 'e2e-black-box', detail: `"${fileName}"` })
     }
   }
   return violations
@@ -235,6 +264,7 @@ const violations = [
   ...placementViolations(files),
   ...domainSizeViolations(files),
   ...importViolations(files),
+  ...e2eViolations(files),
 ]
 
 if (violations.length > 0) {

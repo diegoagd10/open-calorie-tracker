@@ -25,7 +25,9 @@
       "Edit(/scripts/no-comments.ts)",
       "Edit(/scripts/skills-in-sync.ts)",
       "Edit(/scripts/check-architecture.ts)",
-      "Edit(/scripts/tool-versions.ts)"
+      "Edit(/scripts/tool-versions.ts)",
+      "Edit(/e2e/**)",
+      "Edit(/playwright.config.ts)"
     ]
   },
   "hooks": {
