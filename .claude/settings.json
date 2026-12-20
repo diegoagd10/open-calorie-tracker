@@ -24,10 +24,23 @@
       "Edit(/.github/workflows/**)",
       "Edit(/scripts/no-comments.ts)",
       "Edit(/scripts/skills-in-sync.ts)",
-      "Edit(/scripts/check-architecture.ts)"
+      "Edit(/scripts/check-architecture.ts)",
+      "Edit(/scripts/tool-versions.ts)"
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session-start.sh"],
+            "timeout": 300
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

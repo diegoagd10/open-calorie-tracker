@@ -19,11 +19,13 @@ pnpm build
 ## 2. Start the app
 
 ```sh
-PORT=3100 pnpm start > /tmp/verify-server.log 2>&1 &
+PORT=3100 node_modules/.bin/next start > /tmp/verify-server.log 2>&1 &
 echo $! > /tmp/verify-server.pid
 timeout 60 bash -c 'until curl -sf http://localhost:3100/api/hello > /dev/null; do sleep 1; done' \
   && echo "server is up" || { echo "server did not start"; cat /tmp/verify-server.log; }
 ```
+
+Start `next` directly, not through `pnpm start`. Some pnpm installs, such as the one corepack provides, run the server as a child process, so the saved PID would be pnpm's and step 6 would leave the server running.
 
 ## 3. Find a headless browser
 
@@ -81,7 +83,11 @@ Expect `405` and `404`. Then add the failure cases your change introduces, like 
 
 ```sh
 kill "$(cat /tmp/verify-server.pid)"
+sleep 2
+curl -s -o /dev/null http://localhost:3100/api/hello && echo "server still running" || echo "server stopped"
 ```
+
+Expect `server stopped`.
 
 ## 7. Report
 
