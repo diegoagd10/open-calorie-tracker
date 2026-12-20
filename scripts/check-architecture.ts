@@ -3,7 +3,29 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, extname, join, normalize, sep } from 'node:path'
 import ts from 'typescript'
 
-type Violation = { file: string; rule: string; detail: string }
+const rules = {
+  'app-root':
+    'app/ holds only Next.js root files (layout, not-found, global-error, globals.css, favicon.ico, sitemap, robots, manifest, icon, opengraph-image), _shared/ and (feature) route groups. Move the file into its feature, for example app/(meals)/.',
+  'domain-contents':
+    'A domain is a route group that contains route groups, for example app/(auth)/(login)/ and app/(auth)/(permissions)/. It holds only those (feature) groups and _shared/. Move the file into one of its features, or into its _shared/ when several of its features use it.',
+  'domain-size':
+    'A domain groups two or more features. With only one, drop the outer group and keep a single app/(feature)/.',
+  'feature-contents':
+    'Outside _private folders a feature holds only URL folders, Next.js routing files (page, route, layout, template, loading, error, not-found, default, forbidden, unauthorized), metadata images and their .test files. Put logic in _lib/, components in _components/ or any other _folder inside the feature.',
+  'feature-nesting':
+    'A feature may not contain route groups. To split it, turn it into a domain: app/(domain)/(feature-a)/ and app/(domain)/(feature-b)/.',
+  'code-outside-app':
+    'Application code lives under app/. Outside it only scripts/, root *.config.* files, next-env.d.ts, proxy.ts and instrumentation*.ts are allowed.',
+  'feature-imports':
+    'A feature imports only its own files, the _shared/ of each domain it sits in and app/_shared/. Never another feature, not even a sibling in the same domain. Move code that two features need to their nearest common _shared/.',
+  'shared-imports':
+    'A _shared/ folder imports only itself, outer _shared/ folders and app/_shared/, never a feature. app/_shared/ and app/ root files import only app/_shared/.',
+  'relative-imports':
+    'Import app code with relative paths. Path aliases such as @/ or ~/ would hide the import from this check.',
+} as const
+
+type Rule = keyof typeof rules
+type Violation = { file: string; rule: Rule; detail: string }
 
 type Owner =
   | { kind: 'feature'; groups: string[] }
@@ -23,6 +45,7 @@ const routingFile =
   /^(page|route|layout|template|loading|error|not-found|default|forbidden|unauthorized)(\.test)?\.(tsx?|jsx?)$/
 const rootSourceFile =
   /^[^/]+\.config\.(ts|mts|js|mjs|cjs)$|^next-env\.d\.ts$|^(proxy|instrumentation|instrumentation-client)\.(ts|js)$/
+const pathAlias = /^(@\/|~\/|#|app\/)/
 
 const isGroup = (segment: string) => /^\([^)]+\)$/.test(segment)
 const isPrivate = (segment: string) => segment.startsWith('_')
@@ -38,16 +61,19 @@ function listFiles(): string[] {
     .filter((file) => existsSync(file))
 }
 
-function hasGroupChildren(dirSegments: string[], files: string[]): boolean {
+function childGroups(dirSegments: string[], files: string[]): Set<string> {
   const prefix = dirSegments.join('/') + '/'
-  return files.some((file) => {
-    if (!file.startsWith(prefix)) return false
+  const groups = new Set<string>()
+  for (const file of files) {
+    if (!file.startsWith(prefix)) continue
     const rest = file.slice(prefix.length).split('/')
-    return rest.length > 1 && isGroup(rest[0])
-  })
+    if (rest.length > 1 && isGroup(rest[0])) groups.add(rest[0])
+  }
+  return groups
 }
 
-type Classified = { owner: Owner | null; problem: string | null }
+type Problem = { rule: Rule; detail: string }
+type Classified = { owner: Owner | null; problem: Problem | null }
 
 function classify(file: string, files: string[]): Classified {
   const segments = file.split('/')
@@ -57,26 +83,21 @@ function classify(file: string, files: string[]): Classified {
       sourceExtensions.has(extname(file)) && segments[0] !== 'scripts' && !rootSourceFile.test(file)
     return {
       owner: null,
-      problem: misplaced
-        ? 'application code belongs under app/, in a feature or in a _shared folder'
-        : null,
+      problem: misplaced ? { rule: 'code-outside-app', detail: 'outside app/' } : null,
     }
   }
 
   if (segments.length === 2) {
+    const allowed = appRootFile.test(segments[1]) || metadataFile.test(segments[1])
     return {
       owner: { kind: 'app-root' },
-      problem:
-        appRootFile.test(segments[1]) || metadataFile.test(segments[1])
-          ? null
-          : 'app/ may only hold Next.js root files (layout, not-found, global-error, globals.css, favicon.ico, metadata files), (feature) groups and _shared',
+      problem: allowed ? null : { rule: 'app-root', detail: `"${segments[1]}" at app/` },
     }
   }
 
   const groups: string[] = []
   for (let i = 1; i < segments.length; i++) {
     const segment = segments[i]
-    const container = groups.length === 0 ? 'app/' : `domain ${groups.join('/')}`
     const isLast = i === segments.length - 1
 
     if (segment === sharedDir && !isLast) {
@@ -86,42 +107,64 @@ function classify(file: string, files: string[]): Classified {
       }
     }
     if (isLast || !isGroup(segment)) {
-      return {
-        owner: groups.length === 0 ? null : { kind: 'domain-shared', groups },
-        problem: `${container} may only contain (feature) route groups and _shared, found "${segment}"`,
-      }
+      return groups.length === 0
+        ? { owner: null, problem: { rule: 'app-root', detail: `"${segment}" at app/` } }
+        : {
+            owner: { kind: 'domain-shared', groups },
+            problem: {
+              rule: 'domain-contents',
+              detail: `"${segment}" in domain ${groups.join('/')}`,
+            },
+          }
     }
 
     groups.push(segment)
-    if (!hasGroupChildren(segments.slice(0, i + 1), files)) {
+    if (childGroups(segments.slice(0, i + 1), files).size === 0) {
       return { owner: { kind: 'feature', groups }, problem: featureProblem(segments.slice(i + 1)) }
     }
   }
   return { owner: null, problem: null }
 }
 
-function featureProblem(insideFeature: string[]): string | null {
+function featureProblem(insideFeature: string[]): Problem | null {
   const folders = insideFeature.slice(0, -1)
   const privateIndex = folders.findIndex(isPrivate)
   const routeFolders = privateIndex === -1 ? folders : folders.slice(0, privateIndex)
   const nestedGroup = routeFolders.find(isGroup)
-  if (nestedGroup) return `a feature may not contain the route group ${nestedGroup}`
+  if (nestedGroup) return { rule: 'feature-nesting', detail: `route group ${nestedGroup}` }
   if (privateIndex !== -1) return null
   const name = insideFeature[insideFeature.length - 1]
   return routingFile.test(name) || metadataFile.test(name)
     ? null
-    : `"${name}" must live in a _private folder; outside one a feature holds only Next.js routing files and their tests`
+    : { rule: 'feature-contents', detail: `"${name}" outside a _private folder` }
 }
 
 function placementViolations(files: string[]): Violation[] {
   return files.flatMap((file) => {
     const { problem } = classify(file, files)
-    return problem ? [{ file, rule: 'placement', detail: problem }] : []
+    return problem ? [{ file, ...problem }] : []
   })
 }
 
-function resolveImport(fromFile: string, specifier: string): string | null {
-  if (!specifier.startsWith('.')) return null
+function domainSizeViolations(files: string[]): Violation[] {
+  const domains = new Set<string>()
+  for (const file of files) {
+    const segments = file.split('/')
+    if (segments[0] !== appDir) continue
+    for (let i = 1; i < segments.length - 1 && isGroup(segments[i]); i++) {
+      const dir = segments.slice(0, i + 1)
+      if (childGroups(dir, files).size > 0) domains.add(dir.join('/'))
+    }
+  }
+  return [...domains].flatMap((domain) => {
+    const count = childGroups(domain.split('/'), files).size
+    return count < 2
+      ? [{ file: domain, rule: 'domain-size' as const, detail: `has ${count} feature` }]
+      : []
+  })
+}
+
+function resolveImport(fromFile: string, specifier: string): string {
   const base = normalize(join(dirname(fromFile), specifier))
   for (const suffix of resolvableExtensions) {
     if (existsSync(base + suffix) && extname(base + suffix) !== '') return toPosix(base + suffix)
@@ -158,28 +201,49 @@ function importViolations(files: string[]): Violation[] {
     if (!from) continue
     const imports = ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles
     for (const { fileName } of imports) {
+      if (pathAlias.test(fileName)) {
+        violations.push({ file, rule: 'relative-imports', detail: `"${fileName}"` })
+        continue
+      }
+      if (!fileName.startsWith('.')) continue
       const target = resolveImport(file, fileName)
-      if (!target) continue
       const to = target.startsWith(appDir + '/') ? classify(target, files).owner : null
       if (importAllowed(from, to)) continue
       violations.push({
         file,
-        rule: 'import',
-        detail: `${describe(from, file)} may not import ${describe(to, target)} ("${fileName}")`,
+        rule: from.kind === 'feature' ? 'feature-imports' : 'shared-imports',
+        detail: `${describe(from, file)} imports ${describe(to, target)} ("${fileName}")`,
       })
     }
   }
   return violations
 }
 
+function printRules(only: Set<Rule>) {
+  for (const [rule, text] of Object.entries(rules)) {
+    if (only.has(rule as Rule)) console.error(`\n[${rule}] ${text}`)
+  }
+}
+
+if (process.argv.includes('--rules')) {
+  for (const [rule, text] of Object.entries(rules)) console.log(`[${rule}] ${text}\n`)
+  process.exit(0)
+}
+
 const files = listFiles()
-const violations = [...placementViolations(files), ...importViolations(files)]
+const violations = [
+  ...placementViolations(files),
+  ...domainSizeViolations(files),
+  ...importViolations(files),
+]
 
 if (violations.length > 0) {
   console.error(`Architecture check failed with ${violations.length} violation(s):`)
   for (const v of violations) console.error(`  - [${v.rule}] ${v.file}: ${v.detail}`)
-  console.error('See ARCHITECTURE.md for the folder layout and import rules.')
+  printRules(new Set(violations.map((v) => v.rule)))
   process.exit(1)
 }
 
-console.log(`Architecture check passed: ${files.length} files follow ARCHITECTURE.md.`)
+console.log(
+  `Architecture check passed: ${files.length} files follow its ${Object.keys(rules).length} rules.`,
+)
