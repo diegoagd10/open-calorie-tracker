@@ -1,18 +1,20 @@
-import { expect, test } from '@playwright/test'
 import {
-  GENERIC_ERROR_MESSAGE,
+  LOG_OUT_FAILED_MESSAGE,
   REQUEST_FAILURES,
-  SEED_USER,
+  expect,
+  expectNoSession,
   holdPosts,
   homeTitle,
   logIn,
   logOut,
   logOutButton,
-  loginForm,
+  loginPage,
   openSettings,
   postsFrom,
   routePosts,
+  sessionCookies,
   settingsTitle,
+  test,
 } from './auth'
 
 test.describe('logout', () => {
@@ -24,8 +26,8 @@ test.describe('logout', () => {
   test('deletes the session cookie and shows the login form', async ({ page, context }) => {
     await logOut(page)
 
-    expect(await context.cookies()).toEqual([])
-    await expect(loginForm(page).form).toBeVisible()
+    await expectNoSession(context)
+    await expect(loginPage(page).signIn).toBeVisible()
   })
 
   for (const path of ['/', '/settings']) {
@@ -64,11 +66,8 @@ test.describe('logout', () => {
 
   test('lets the user log in again', async ({ page }) => {
     await logOut(page)
-    const form = loginForm(page)
 
-    await form.username.fill(SEED_USER.username)
-    await form.password.fill(SEED_USER.password)
-    await form.submit.click()
+    await loginPage(page).signIn.click()
 
     await expect(page).toHaveURL('/')
     await expect(homeTitle(page)).toBeVisible()
@@ -99,13 +98,13 @@ test.describe('logout', () => {
 
       await button.click()
 
-      await expect(page.getByRole('alert').filter({ hasText: GENERIC_ERROR_MESSAGE })).toHaveCount(
+      await expect(page.getByRole('alert').filter({ hasText: LOG_OUT_FAILED_MESSAGE })).toHaveCount(
         1,
       )
       await expect(page).toHaveURL('/settings')
       await expect(settingsTitle(page)).toBeVisible()
       await expect(button).toBeEnabled()
-      expect(await context.cookies()).toHaveLength(1)
+      expect(await sessionCookies(context)).toHaveLength(1)
     })
   }
 })

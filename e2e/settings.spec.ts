@@ -1,5 +1,15 @@
-import { expect, test } from '@playwright/test'
-import { header, homeTitle, logIn, logOut, logOutButton, openSettings, settingsTitle } from './auth'
+import {
+  expect,
+  expectNoSession,
+  header,
+  homeTitle,
+  logIn,
+  logOut,
+  logOutButton,
+  openSettings,
+  settingsTitle,
+  test,
+} from './auth'
 
 test.describe('settings', () => {
   test.beforeEach(async ({ page }) => {
@@ -28,6 +38,6 @@ test.describe('settings', () => {
   test('logs out from Settings', async ({ page, context }) => {
     await logOut(page)
 
-    expect(await context.cookies()).toEqual([])
+    await expectNoSession(context)
   })
 })

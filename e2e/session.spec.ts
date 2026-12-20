@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { homeTitle, logIn, loginForm, tamperSession } from './auth'
+import { expect, homeTitle, logIn, loginPage, tamperSession, test } from './auth'
 
 test.describe('session', () => {
   test.describe('without a session', () => {
@@ -8,7 +7,7 @@ test.describe('session', () => {
         await page.goto(path)
 
         await expect(page).toHaveURL('/login')
-        await expect(loginForm(page).form).toBeVisible()
+        await expect(loginPage(page).signIn).toBeVisible()
       })
     }
 
@@ -16,7 +15,7 @@ test.describe('session', () => {
       await page.goto('/login')
 
       await expect(page).toHaveURL('/login')
-      await expect(loginForm(page).form).toBeVisible()
+      await expect(loginPage(page).signIn).toBeVisible()
     })
   })
 
@@ -60,7 +59,7 @@ test.describe('session', () => {
         await page.goto(path)
 
         await expect(page).toHaveURL('/login')
-        await expect(loginForm(page).form).toBeVisible()
+        await expect(loginPage(page).signIn).toBeVisible()
       })
     }
 
@@ -73,7 +72,7 @@ test.describe('session', () => {
       await page.goto('/login')
 
       await expect(page).toHaveURL('/login')
-      await expect(loginForm(page).form).toBeVisible()
+      await expect(loginPage(page).signIn).toBeVisible()
     })
   })
 })

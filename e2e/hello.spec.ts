@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { header, homeTitle, logIn, logOutButton } from './auth'
+import { expect, header, homeTitle, logIn, logOutButton, test } from './auth'
 
 test('the home page shows the message it gets from the API', async ({ page }) => {
   await logIn(page)
