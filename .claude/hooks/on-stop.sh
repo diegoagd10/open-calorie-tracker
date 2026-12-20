@@ -8,6 +8,11 @@ session_id=$(jq -r '.session_id // "unknown"' 2>/dev/null || echo unknown)
 tries_file="${TMPDIR:-/tmp}/claude-stop-tries-${session_id}"
 tries=$(cat "$tries_file" 2>/dev/null || echo 0)
 
+tool_env=$(mktemp)
+CLAUDE_ENV_FILE="$tool_env" bash .claude/hooks/session-start.sh </dev/null >/dev/null 2>&1
+. "$tool_env"
+rm -f "$tool_env"
+
 if bash scripts/check.sh >&2; then
   rm -f "$tries_file"
   exit 0
