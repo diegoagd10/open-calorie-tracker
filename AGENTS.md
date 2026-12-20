@@ -23,3 +23,7 @@ Don't write comments in code, scripts, workflows or config. Names and structure 
 ## Skills
 
 Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claude/skills` is a symlink to that folder so Claude reads the same files, which means a skill created or edited through either path is shared automatically. Never replace the symlink with a real folder or keep a second copy, because the two agents would drift apart. `scripts/skills-in-sync.ts` fails `scripts/check.sh` and CI when a skill is visible to only one of them.
+
+## Architecture
+
+Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages, `api/` handlers, `_private` folders and tests. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
