@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { defineConfig } from '@playwright/test'
 
 const port = 3200
+const database = 'e2e.sqlite'
 const installedBrowsers = ['chromium', 'chromium-browser', 'google-chrome-stable', 'google-chrome']
 
 function findInstalledBrowser(): string | undefined {
@@ -21,6 +22,10 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: 'list',
+  projects: [
+    { name: 'registration', testMatch: 'registration.spec.ts' },
+    { name: 'app', testIgnore: 'registration.spec.ts', dependencies: ['registration'] },
+  ],
   use: {
     baseURL: `http://localhost:${port}`,
     launchOptions: { executablePath: process.env.CHROME_PATH ?? findInstalledBrowser() },
@@ -28,7 +33,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: `node_modules/.bin/next start --port ${port}`,
+    command: `rm -f ${database} && node_modules/.bin/next start --port ${port}`,
+    env: { DATABASE_URL: `file:${database}` },
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 60_000,
