@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Install node and pnpm from mise.toml
         uses: jdx/mise-action@v5

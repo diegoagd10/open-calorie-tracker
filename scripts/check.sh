@@ -19,10 +19,21 @@ run() {
   fi
 }
 
+e2e_guard() {
+  local guard status
+  guard=$(mktemp --suffix=.ts)
+  git show origin/main:scripts/e2e-guard.ts > "$guard" 2>/dev/null || cp scripts/e2e-guard.ts "$guard"
+  node "$guard"
+  status=$?
+  rm -f "$guard"
+  return $status
+}
+
 run "tool versions match mise.toml (scripts/tool-versions.ts)" node scripts/tool-versions.ts
 run "no comments (scripts/no-comments.ts)" node scripts/no-comments.ts
 run "skills shared by Claude and Codex (scripts/skills-in-sync.ts)" node scripts/skills-in-sync.ts
 run "feature architecture (scripts/check-architecture.ts)" node scripts/check-architecture.ts
+run "specs written before the implementation (scripts/e2e-guard.ts from main)" e2e_guard
 run "format, lint and types (vp check)" pnpm check
 run "production build (next build)" pnpm build
 run "end-to-end tests (playwright, e2e/)" pnpm test

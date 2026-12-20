@@ -30,4 +30,6 @@ Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages,
 
 ## Tests
 
-Every test is an end-to-end Playwright spec in `e2e/`, run by `pnpm test` against the production build from `pnpm build`. There are no unit tests, and the architecture check rejects them. The owner writes `e2e/` and `playwright.config.ts`, and agents can't edit them. When a spec fails, change the app until it passes.
+Every test is an end-to-end Playwright spec in `e2e/`, run by `pnpm test` against the production build from `pnpm build`. There are no unit tests, and the architecture check rejects them.
+
+Specs come first. For a new feature, commit its specs before changing any other file, push, open a draft pull request and stop so the owner can review them. A new page or route needs at least one new spec. Once the branch changes anything outside `e2e/`, its specs are locked, and specs already on main are always locked: `.claude/hooks/e2e-lock.sh` blocks the edit, and `scripts/e2e-guard.ts` fails `scripts/check.sh` and CI. When a spec fails, change the app until it passes. If a spec is wrong, stop and explain why to the owner, who is the only one that fixes it. Agents can't edit `playwright.config.ts`.
