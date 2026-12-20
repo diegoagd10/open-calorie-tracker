@@ -66,46 +66,6 @@ curl -si http://localhost:3100/api/hello
 
 Expect `200`, `content-type: application/json` and `{"message":"Hello, world!"}`.
 
-Every page renders on the server:
-
-```sh
-for path in / /login /admin /meals; do
-  curl -s -o /dev/null -w "GET $path -> %{http_code}\n" "http://localhost:3100$path"
-done
-```
-
-Expect `200` for each.
-
-The login API accepts the demo admin:
-
-```sh
-curl -si -X POST http://localhost:3100/api/auth/login \
-  -H 'content-type: application/json' -d '{"email":"admin@example.com","password":"admin123"}'
-```
-
-Expect `200` with the user and `"role":"admin"`.
-
-The admin page and the permissions API answer per role:
-
-```sh
-"$BROWSER" --headless --disable-gpu --no-sandbox --virtual-time-budget=5000 \
-  --dump-dom 'http://localhost:3100/admin?role=user' 2>/dev/null \
-  | grep -o '<p role="status">.\{0,80\}admin area\.' | sed 's/<[^>]*>//g'
-curl -si 'http://localhost:3100/api/auth/permissions?role=admin'
-```
-
-Expect `Role user may not access the admin area.`, and `200` with the admin permissions.
-
-The meals page lists the meals from the API:
-
-```sh
-"$BROWSER" --headless --disable-gpu --no-sandbox --virtual-time-budget=5000 \
-  --dump-dom http://localhost:3100/meals 2>/dev/null | grep -o 'Total</th><td>[0-9]*' | sed 's/<[^>]*>/ /g'
-curl -s http://localhost:3100/api/meals
-```
-
-Expect `Total  1530` in the page and `200` JSON with the same `totalCalories`.
-
 ## 5. Try something that should fail
 
 Every run needs at least one request that should fail, to prove the app rejects it instead of silently accepting it. For what exists today:
@@ -115,15 +75,7 @@ curl -s -o /dev/null -w 'POST /api/hello -> %{http_code}\n' -X POST http://local
 curl -s -o /dev/null -w 'GET /does-not-exist -> %{http_code}\n' http://localhost:3100/does-not-exist
 ```
 
-Login and permissions must reject bad input:
-
-```sh
-curl -s -o /dev/null -w 'POST /api/auth/login wrong password -> %{http_code}\n' -X POST http://localhost:3100/api/auth/login \
-  -H 'content-type: application/json' -d '{"email":"admin@example.com","password":"nope"}'
-curl -s -o /dev/null -w 'GET /api/auth/permissions?role=nope -> %{http_code}\n' 'http://localhost:3100/api/auth/permissions?role=nope'
-```
-
-Expect `405`, `404`, `401` and `400`. Then add the failure cases your change introduces, like invalid input or a missing field.
+Expect `405` and `404`. Then add the failure cases your change introduces, like invalid input or a missing field.
 
 ## 6. Stop the app
 

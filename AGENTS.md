@@ -26,4 +26,4 @@ Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claud
 
 ## Architecture
 
-Code is organized by feature. Each feature is a route group in `app/`, such as `app/(meals)/`, holding its pages, `api/` route handlers, `_lib/`, `_components/` and colocated tests. A domain such as `app/(auth)/` groups sub-features like `(authentication)` and `(authorization)`, and its `_shared/` holds code only those sub-features use. Code for features with no common domain goes in `app/_shared/`. A feature never imports another feature. Read `ARCHITECTURE.md` before adding or moving files. `scripts/check-architecture.ts` fails `scripts/check.sh` and CI when a file is misplaced or an import crosses a feature boundary.
+Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages, `api/` handlers, `_private` folders and tests. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
