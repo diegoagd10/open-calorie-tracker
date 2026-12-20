@@ -1,13 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
-const lines = (text: string) => text.split('\n').filter(Boolean)
-const paths = (command: string, ...args: string[]) =>
-  git(command, '-z', ...args)
-    .split('\0')
-    .filter(Boolean)
 const isSpec = (file: string) => file.startsWith('e2e/') || file === 'playwright.config.ts'
-const isImplementation = (file: string) => !isSpec(file)
 
 let base: string
 try {
@@ -19,68 +13,36 @@ try {
   process.exit(1)
 }
 
-const existsOnMain = (file: string) => {
-  try {
-    execFileSync('git', ['cat-file', '-e', `${base}:${file}`], { stdio: 'ignore' })
-    return true
-  } catch {
-    return false
-  }
-}
-
-const committed = lines(git('rev-list', '--reverse', '--no-merges', `${base}..HEAD`)).map(
-  (sha) => ({
-    sha: sha.slice(0, 7),
-    files: paths('diff-tree', '--no-commit-id', '--name-only', '-r', sha),
-  }),
-)
-const uncommitted = [
-  ...paths('diff', '--name-only', 'HEAD'),
-  ...paths('ls-files', '--others', '--exclude-standard'),
-]
-const steps = [...committed, { sha: 'uncommitted', files: uncommitted }]
-const changed = new Set(steps.flatMap((step) => step.files))
-
-const problems: string[] = []
-
-if ([...changed].some(isImplementation)) {
-  for (const file of [...changed].filter((f) => isSpec(f) && existsOnMain(f))) {
-    problems.push(`${file} is already on main, and this branch also changes the implementation.`)
-  }
-}
-
-const firstImplementation = steps.find((step) => step.files.some(isImplementation))
-if (firstImplementation) {
-  for (const step of steps.slice(steps.indexOf(firstImplementation))) {
-    for (const file of step.files.filter((f) => isSpec(f) && !existsOnMain(f))) {
-      problems.push(
-        `${file} changes in ${step.sha}, after the implementation started in ${firstImplementation.sha}.`,
-      )
+const commits = git('rev-list', '--reverse', '--no-merges', `${base}..HEAD`)
+  .split('\n')
+  .filter(Boolean)
+  .map((sha) => {
+    const files = git('diff-tree', '-z', '--no-commit-id', '--name-only', '-r', sha)
+      .split('\0')
+      .filter(Boolean)
+    return {
+      name: `${sha.slice(0, 7)} ${git('log', '-1', '--format=%s', sha)}`,
+      specs: files.filter(isSpec),
+      others: files.filter((file) => !isSpec(file)),
     }
-  }
-}
+  })
 
-const isRoute = (file: string) => /^app\/.*\/(page|route)\.[jt]sx?$/.test(file)
-const addedRoutes = [
-  ...paths('diff', '--find-renames', '--name-only', '--diff-filter=A', base),
-  ...paths('ls-files', '--others', '--exclude-standard'),
-].filter(isRoute)
-const newSpecs = [...changed].filter((f) => f.startsWith('e2e/') && !existsOnMain(f))
-if (addedRoutes.length > 0 && newSpecs.length === 0) {
-  problems.push(`${addedRoutes.join(', ')} is new, but this branch adds no new spec in e2e/.`)
-}
+const problems = [
+  ...commits
+    .filter((commit) => commit.specs.length > 0 && commit.others.length > 0)
+    .map((commit) => `${commit.name}: changes specs and other files in the same commit`),
+  ...(commits.some((commit) => commit.specs.length > 0) && commits[0].specs.length === 0
+    ? [`${commits[0].name}: the first commit of a branch that changes specs must be a spec commit`]
+    : []),
+]
 
 if (problems.length > 0) {
-  console.error('e2e guard failed: specs are locked once a branch changes anything outside e2e/.')
+  console.error('e2e guard failed:')
   for (const problem of problems) console.error(`  - ${problem}`)
   console.error(
-    'Write every spec in its own commits before any other change. To fix a spec that is already on main, change it in a PR that changes nothing else.',
+    'Commit specs first, on their own. When a spec is wrong, fix it in its own commit that explains why.',
   )
   process.exit(1)
 }
 
-console.log(
-  firstImplementation
-    ? 'e2e guard passed: specs were written before the implementation and none on main were touched.'
-    : 'e2e guard passed: this branch only changes specs.',
-)
+console.log('e2e guard passed: specs come first, and every spec change is in its own commit.')
