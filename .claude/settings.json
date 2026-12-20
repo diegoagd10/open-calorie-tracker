@@ -28,6 +28,7 @@
       "Edit(/scripts/tool-versions.ts)",
       "Edit(/playwright.config.ts)",
       "Edit(/scripts/e2e-guard.ts)",
+      "Edit(/scripts/no-raw-sql.ts)",
       "Bash(git rebase*)",
       "Bash(git commit*--amend*)",
       "Bash(git push*--force*)",
