@@ -24,8 +24,8 @@ run "no comments (scripts/no-comments.ts)" node scripts/no-comments.ts
 run "skills shared by Claude and Codex (scripts/skills-in-sync.ts)" node scripts/skills-in-sync.ts
 run "feature architecture (scripts/check-architecture.ts)" node scripts/check-architecture.ts
 run "format, lint and types (vp check)" pnpm check
-run "tests (vp test)" pnpm test
 run "production build (next build)" pnpm build
+run "end-to-end tests (playwright, e2e/)" pnpm test
 
 echo
 if [ ${#failed[@]} -eq 0 ]; then
