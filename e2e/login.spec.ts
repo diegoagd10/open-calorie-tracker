@@ -6,8 +6,8 @@ import {
   MAX_FAILED_ATTEMPTS,
   PASSWORD_MAX_LENGTH,
   SEED_USER,
-  SESSION_LIFETIME_SECONDS,
   USERNAME_MAX_LENGTH,
+  expectSessionCookie,
   homeTitle,
   loginForm,
   REQUEST_FAILURES,
@@ -102,7 +102,7 @@ test.describe('login', () => {
     })
   }
 
-  test('logs in with the right password and opens the Food Log', async ({ page }) => {
+  test('logs in with the right password and opens the home page', async ({ page }) => {
     const form = loginForm(page)
     await form.username.fill(SEED_USER.username)
     await form.password.fill(SEED_USER.password)
@@ -125,15 +125,7 @@ test.describe('login', () => {
     await form.submit.click()
     await expect(page).toHaveURL('/')
 
-    const cookies = await context.cookies()
-    expect(cookies).toHaveLength(1)
-    const [session] = cookies
-    expect(session.httpOnly).toBe(true)
-    expect(session.secure).toBe(true)
-    expect(session.sameSite).toBe('Strict')
-    expect(session.path).toBe('/')
-    expect(session.expires).toBeCloseTo(loggedInAt + SESSION_LIFETIME_SECONDS, -1)
-    expect(await page.evaluate(() => document.cookie)).toBe('')
+    await expectSessionCookie(page, context, loggedInAt)
   })
 
   test('shows an error, stays on the login page and sets no cookie with a wrong password', async ({

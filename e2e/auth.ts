@@ -1,14 +1,16 @@
-import { type BrowserContext, type Locator, type Page, type Route, expect } from '@playwright/test'
+import { type BrowserContext, type Page, type Route, expect } from '@playwright/test'
 
 export const SEED_USER = { username: 'ana', password: 'correct-horse-battery-staple' }
 
 export const USERNAME_MAX_LENGTH = 32
 export const PASSWORD_MAX_LENGTH = 128
+export const PASSWORD_MIN_LENGTH = 8
 export const MAX_FAILED_ATTEMPTS = 5
 export const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again later.'
 export const INVALID_CREDENTIALS_MESSAGE = 'Invalid username or password'
+export const PASSWORD_MISMATCH_MESSAGE = 'Passwords do not match'
 export const LOCKED_MESSAGE =
   'Your account has been locked after too many failed login attempts. Please try again later.'
 
@@ -23,19 +25,31 @@ export const loginForm = (page: Page) => {
   }
 }
 
-export const header = (page: Page) => {
-  const banner = page.getByRole('banner')
-  const navigation = banner.getByRole('navigation', { name: 'Main' })
+export const registrationForm = (page: Page) => {
+  const form = page.getByRole('form', { name: 'Create account' })
   return {
-    logo: banner.getByText('Open Calorie Tracker'),
-    navigation,
-    foodLog: navigation.getByRole('link', { name: 'Food Log' }),
-    settings: navigation.getByRole('link', { name: 'Settings' }),
-    logOut: navigation.getByRole('button', { name: 'Log out' }),
+    form,
+    username: form.getByLabel('Username'),
+    password: form.getByLabel('Password', { exact: true }),
+    confirmPassword: form.getByLabel('Confirm password'),
+    submit: form.getByRole('button', { name: 'Create account' }),
+    alert: form.getByRole('alert'),
   }
 }
 
-export const homeTitle = (page: Page) => page.getByRole('heading', { level: 1, name: 'Food Log' })
+export const header = (page: Page) => {
+  const banner = page.getByRole('banner')
+  return {
+    banner,
+    logo: banner.getByRole('link', { name: 'Open Calorie Tracker' }),
+    settings: banner.getByRole('link', { name: 'Settings' }),
+  }
+}
+
+export const logOutButton = (page: Page) => page.getByRole('button', { name: 'Log out' })
+
+export const homeTitle = (page: Page) =>
+  page.getByRole('heading', { level: 1, name: 'Hello, world!' })
 
 export const settingsTitle = (page: Page) =>
   page.getByRole('heading', { level: 1, name: 'Settings' })
@@ -50,8 +64,14 @@ export const logIn = async (page: Page, { username, password } = SEED_USER) => {
   await expect(homeTitle(page)).toBeVisible()
 }
 
+export const openSettings = async (page: Page) => {
+  await header(page).settings.click()
+  await expect(page).toHaveURL('/settings')
+  await expect(settingsTitle(page)).toBeVisible()
+}
+
 export const logOut = async (page: Page) => {
-  await header(page).logOut.click()
+  await logOutButton(page).click()
   await expect(page).toHaveURL('/login')
 }
 
@@ -85,21 +105,21 @@ export const holdPosts = async (page: Page) => {
   return release
 }
 
-export const box = async (locator: Locator) => {
-  const bounds = await locator.boundingBox()
-  if (bounds === null) throw new Error('The element is hidden')
-  return bounds
-}
-
-export const sameRow = async (a: Locator, b: Locator) => {
-  const first = await box(a)
-  const second = await box(b)
-  return second.y < first.y + first.height && second.y + second.height > first.y
-}
-
 export const tamperSession = async (context: BrowserContext, value: string) => {
   const cookies = await context.cookies()
   expect(cookies).toHaveLength(1)
   await context.clearCookies()
   await context.addCookies([{ ...cookies[0], value }])
+}
+
+export const expectSessionCookie = async (page: Page, context: BrowserContext, since: number) => {
+  const cookies = await context.cookies()
+  expect(cookies).toHaveLength(1)
+  const [session] = cookies
+  expect(session.httpOnly).toBe(true)
+  expect(session.secure).toBe(true)
+  expect(session.sameSite).toBe('Strict')
+  expect(session.path).toBe('/')
+  expect(session.expires).toBeCloseTo(since + SESSION_LIFETIME_SECONDS, -1)
+  expect(await page.evaluate(() => document.cookie)).toBe('')
 }
