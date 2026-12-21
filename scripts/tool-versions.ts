@@ -22,9 +22,9 @@ if (mismatches.length > 0) {
   console.error('Tool versions differ from mise.toml:')
   for (const [tool, got] of mismatches)
     console.error(`  - ${tool} ${got} is running, mise.toml asks for ${wanted[tool]}`)
-  console.error(
-    'Locally run `mise install`. In a cloud session the SessionStart hook installs them.',
-  )
+  console.error('Locally, run `mise install`.')
+  console.error('In Claude Code Cloud, check the SessionStart hook.')
+  console.error('In Codex Cloud, run `source .codex/activate.sh` in the same shell and retry.')
   process.exit(1)
 }
 
