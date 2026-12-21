@@ -39,7 +39,7 @@ const create = async () => {
   return betterAuth({
     baseURL: publicUrl() ?? LOCAL_BASE_URL,
     secret: await configuredSecret(db),
-    database: drizzleAdapter(db, { provider: 'sqlite', schema }),
+    database: drizzleAdapter(db, { provider: 'sqlite', schema, transaction: true }),
     session: { expiresIn: SESSION_LIFETIME_SECONDS },
     advanced: { defaultCookieAttributes: { secure: true, sameSite: 'strict' } },
     plugins: [
