@@ -7,6 +7,8 @@ description: Check a change by really running the app the way a person would use
 
 `scripts/check.sh` proves the code builds and the tests pass. This skill proves the app works for someone using it: the page loads in a browser, the API answers, and bad requests fail the way they should. Tests can pass while the page is broken. For example, the home page renders `Loading…` on the server and only shows the message after the browser fetches `/api/hello`, so only a browser sees the final page.
 
+Read .agents/references/evidence.md before starting. Preserve any failing screenshots captured during implementation. For a standalone verification, report missing baseline evidence explicitly.
+
 Run it from the repo root. Everything uses the production build on port 3100, so it doesn't clash with a `pnpm dev` you may already have on 3000. Don't use `pnpm dev` here, because `next dev` rewrites `AGENTS.md`.
 
 ## 1. Install and build
@@ -90,6 +92,8 @@ curl -s -o /dev/null http://localhost:3100/api/hello && echo "server still runni
 Expect `server stopped`.
 
 ## 7. Report
+
+Deliver verification.html following .agents/references/html-report.md. Include screenshots for states and a continuous video for each multi-step user journey you verify.
 
 Show the commands you ran and their real output: the `<h1>`, the curl status lines and responses, and the screenshot path. Show the output itself, not a summary of it. If a step didn't match what you expected, say so plainly and show the server log from `/tmp/verify-server.log`. If you couldn't run a step, for example because no browser could be installed, say which one and why. Don't report it as passed.
 

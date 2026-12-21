@@ -1,0 +1,23 @@
+---
+name: lab-implement
+description: Implement an approved change through verification and PR creation, leaving independent review and merge to the owner.
+disable-model-invocation: true
+---
+
+# Implement
+
+Work from the approved requirements and acceptance criteria on a dedicated branch. Preserve unrelated changes. Read AGENTS.md and the relevant installed Next.js guide. Run node scripts/check-architecture.ts --rules before adding or moving files. Read .agents/references/evidence.md before changing behavior.
+
+## Choose the path
+
+- New feature or changed behavior. Write or adjust Playwright E2E specs first. Commit only specs before implementation. Build and run the relevant tests against production. Capture the expected failing assertion now. Resolve setup errors or an unexpectedly passing test before proceeding. Implement in separate commits, rerun the same tests and capture green. Fix the app when tests fail. If a feature spec is genuinely wrong, correct it in a separate spec-only commit explaining why and continue without waiting for review.
+- Bug fix or refactor. Keep specs unchanged. Reproduce the bug or establish baseline behavior, then verify the fix or equivalence. If the expectation itself appears wrong, document the discrepancy for a separate decision. Never change behavior just to satisfy a mistaken assertion.
+- Tooling or documentation. Check the affected workflow directly. Avoid unrelated application specs or staged failures.
+
+## Deliver
+
+Continue through verification without pausing between commits. Run bash scripts/check.sh and follow .agents/skills/verify/SKILL.md on the final change. Keep the original red evidence. Resolve failures in scope and disclose remaining gaps.
+
+Prepare the HTML verification report and a brief handoff with the original requirements, acceptance criteria, base and head for a fresh reviewer. Unless the owner limits publication, push the feature branch and open a PR with the scope, decisions, tests and output, accessible evidence, risks and rollback. Respect repository permissions. If publication is unavailable, give the precise blocker and prepared PR text.
+
+Leave review to a fresh session running lab-review. Never approve or merge your own change. Address confirmed findings in the implementation session and reverify affected behavior.
