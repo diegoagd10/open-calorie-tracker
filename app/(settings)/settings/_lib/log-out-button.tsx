@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react'
 import { Alert } from '../../../_shared/alert'
+import { authClient } from '../../../_shared/auth-client'
 import { GENERIC_ERROR_MESSAGE } from '../../../_shared/messages'
-import { logOut } from './actions'
 
 export function LogOutButton() {
   const [pending, setPending] = useState(false)
@@ -15,8 +15,8 @@ export function LogOutButton() {
     running.current = true
     setPending(true)
     setFailed(false)
-    const result = await logOut().catch(() => undefined)
-    if (result?.ok) {
+    const result = await authClient.signOut().catch((error: unknown) => ({ error }))
+    if (!result.error) {
       window.location.replace('/login')
       return
     }

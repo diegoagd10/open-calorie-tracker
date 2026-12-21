@@ -1,11 +1,11 @@
 import { AppBar } from '../../_shared/app-bar'
-import { requireUser } from '../../_shared/session-cookie'
+import { requireSession } from '../../_shared/current-session'
 import { LogOutButton } from './_lib/log-out-button'
 
 export const metadata = { title: 'Settings · Open Calorie Tracker' }
 
 export default async function SettingsPage() {
-  await requireUser()
+  await requireSession()
   return (
     <>
       <AppBar>

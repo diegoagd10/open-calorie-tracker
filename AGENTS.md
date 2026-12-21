@@ -32,10 +32,19 @@ Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages,
 
 The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/database.ts` opens the driver, the schema lives in `app/_shared/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, `prepare()` and `exec()` calls, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
 
+`DATABASE_URL` is optional. Without it the app uses `file:data/sqlite.db` and creates `data/`, which git ignores, so `pnpm dev`, the verify skill and cloud sessions need no setup. In Docker, mount a volume at `/app/data`. The app applies the migrations in `drizzle/` when it first opens the database.
+
+## Authentication
+
+Better Auth with its passkey plugin handles every part of authentication: challenges, verification, sessions and cookies. The app only wires it up in `app/_shared/auth.ts`: one account, created by the first passkey registered on `/register`, `proxy.ts` sending each request to the page its state allows, and the pages. Don't write authentication logic by hand.
+
+- `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use.
+- `BETTER_AUTH_SECRET` is optional. Without it the app generates a random secret on first start and keeps it in the database.
+
 ## Tests
 
 Every test is an end-to-end Playwright spec in `e2e/`, run by `pnpm test` against the production build from `pnpm build`. There are no unit tests, and the architecture check rejects them.
 
 Specs come first, so the owner can review them at the end and see how each one changed. For a new feature, write its specs, adjusting existing ones if the feature changes what they expect, and commit them on their own. Then implement until they pass, without waiting for a review. When a spec fails, change the app. If the spec itself is wrong, fix it in its own commit whose message explains why, then keep implementing. A commit never mixes specs with other files, and a refactor or bug fix never changes specs. `scripts/e2e-guard.ts` fails `scripts/check.sh` and CI when a commit mixes them or when specs change in a branch that didn't start with them. Agents can't edit `playwright.config.ts`.
 
-Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed as `DATABASE_URL`. `e2e/registration.spec.ts` runs first and registers the user the other specs log in with.
+Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed as `DATABASE_URL`. `e2e/registration.spec.ts` runs first and registers the passkey, in Chromium's virtual authenticator, that the other specs sign in with.

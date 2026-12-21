@@ -1,19 +1,18 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { SESSION_COOKIE, appState } from './app/_shared/sessions'
+import { accountExists, sessionFor } from './app/_shared/auth'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 const publicPages = new Set(['/login', '/register'])
-const homes = { setup: '/register', anonymous: '/login', authenticated: '/' } as const
 
-const isServerAction = (request: NextRequest) =>
-  request.method === 'POST' && request.headers.has('next-action')
+const destination = async (request: NextRequest) => {
+  if (!(await accountExists())) return '/register'
+  return (await sessionFor(request.headers)) === null ? '/login' : '/'
+}
 
-export function proxy(request: NextRequest) {
-  if (isServerAction(request)) return NextResponse.next({ headers })
-  const state = appState(request.cookies.get(SESSION_COOKIE)?.value)
-  const target = homes[state]
+export async function proxy(request: NextRequest) {
+  const target = await destination(request)
   const { pathname } = request.nextUrl
-  if (pathname === target || (state === 'authenticated' && !publicPages.has(pathname))) {
+  if (pathname === target || (target === '/' && !publicPages.has(pathname))) {
     return NextResponse.next({ headers })
   }
   return NextResponse.redirect(new URL(target, request.url), { headers })

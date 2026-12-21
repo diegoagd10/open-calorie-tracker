@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { AppBar } from '../_shared/app-bar'
-import { requireUser } from '../_shared/session-cookie'
+import { requireSession } from '../_shared/current-session'
 import { HelloMessage } from './_components/hello-message'
 
 export default async function Home() {
-  await requireUser()
+  await requireSession()
   return (
     <>
       <AppBar>

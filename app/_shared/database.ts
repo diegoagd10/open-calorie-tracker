@@ -1,41 +1,29 @@
-import { DatabaseSync } from 'node:sqlite'
+import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { createClient } from '@libsql/client'
+import { drizzle } from 'drizzle-orm/libsql'
+import { migrate } from 'drizzle-orm/libsql/migrator'
+import * as schema from './schema'
 
-const SCHEMA = `
-  CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY,
-    username TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    created_at INTEGER NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS sessions (
-    token_hash TEXT PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    expires_at INTEGER NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS login_failures (
-    username TEXT PRIMARY KEY,
-    failures INTEGER NOT NULL,
-    locked_until INTEGER NOT NULL
-  );
-`
+const DEFAULT_DATABASE_URL = 'file:data/sqlite.db'
 
-let connection: DatabaseSync | undefined
-
-const databasePath = () => {
-  const url = process.env.DATABASE_URL
-  if (url === undefined || !url.startsWith('file:') || url === 'file:') {
-    throw new Error('DATABASE_URL must point to a SQLite file, for example file:app.sqlite')
-  }
-  return url.slice('file:'.length)
+const databaseUrl = () => {
+  const url = process.env.DATABASE_URL || DEFAULT_DATABASE_URL
+  if (url.startsWith('file:')) mkdirSync(dirname(url.slice('file:'.length)), { recursive: true })
+  return url
 }
+
+const open = async () => {
+  const database = drizzle(createClient({ url: databaseUrl() }), { schema })
+  await migrate(database, { migrationsFolder: join(process.cwd(), 'drizzle') })
+  return database
+}
+
+export type Database = Awaited<ReturnType<typeof open>>
+
+let opening: Promise<Database> | undefined
 
 export const database = () => {
-  if (connection === undefined) {
-    connection = new DatabaseSync(databasePath())
-    connection.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;')
-    connection.exec(SCHEMA)
-  }
-  return connection
+  opening ??= open()
+  return opening
 }
-
-export const now = () => Math.floor(Date.now() / 1000)

@@ -1,0 +1,14 @@
+'use client'
+
+import { authClient } from '../../../../_shared/auth-client'
+import { PasskeyButton } from '../../../_shared/passkey-button'
+
+export function CreateAccountButton() {
+  return (
+    <PasskeyButton
+      label="Create account with passkey"
+      failure="We couldn’t create your passkey. Please try again."
+      ceremony={() => authClient.passkey.addPasskey({ createSession: true })}
+    />
+  )
+}
