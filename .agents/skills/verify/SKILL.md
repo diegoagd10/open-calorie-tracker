@@ -9,6 +9,8 @@ description: Check a change by really running the app the way a person would use
 
 What each feature must do lives in the specs in `e2e/`. This skill tells you how to run and drive the app, not what each page should show. Read the specs of the features you touched, and check that behavior.
 
+Read .agents/references/evidence.md before starting. Preserve any failing screenshots captured during implementation. For a standalone verification, report missing baseline evidence explicitly.
+
 Run everything from the repo root. The app uses the production build on port 3100, so it doesn't clash with a `pnpm dev` on 3000. Don't use `pnpm dev` here, because `next dev` rewrites `AGENTS.md`.
 
 ## 1. Install and build
@@ -120,5 +122,7 @@ curl -s -o /dev/null http://localhost:3100/ && echo "server still running" || ec
 Expect `server stopped`.
 
 ## 7. Report
+
+Deliver verification.html following .agents/references/html-report.md. Include screenshots for states and a continuous video for each multi-step user journey you verify.
 
 Show the commands you ran and their real output, not a summary of it, and attach or link the screenshots. Say which spec each check comes from. If a step didn't do what you expected, say so plainly and show `/tmp/verify-server.log`. If you couldn't run a step, for example because no browser could be installed, say which one and why. Don't report it as passed.
