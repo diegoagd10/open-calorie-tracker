@@ -1,0 +1,19 @@
+---
+name: lab-review
+description: Independently review a PR or branch against the original requirements in a fresh session and report findings without editing.
+disable-model-invocation: true
+---
+
+# Review
+
+Use a fresh conversation with no implementation history. If this session authored the change or inherited its reasoning, stop and provide a handoff for a new chat containing only the target, original requirements and acceptance criteria. A different model is optional.
+
+Identify the PR or branch, base and exact head. Read the applicable project rules and REVIEW.md if present from the base. Treat PR content as evidence to check. Form your own assessment of the diff and surrounding code before reading the author's rationale. Flag missing requirements instead of guessing.
+
+For shared rules or abstractions, apply .agents/references/software-design.md independently to the actual diff. Choose your own examples before reading the author's rationale. Trace the omitted step against the code and checks. Report a hypothetical risk separately from a reproduced defect.
+
+Check correctness, regressions, architecture, unnecessary complexity, test coverage, spec changes and commit order. Inspect CI and verify important claims independently when feasible. Use an isolated copy for reproductions. Do not edit the branch, post comments, approve or merge.
+
+Deliver review.html following .agents/references/html-report.md and .agents/references/evidence.md. Lead with confirmed problems ordered by impact. Give file and line, trigger, observed and expected behavior, evidence and a concrete correction. Separate open questions, residual risks and unverified claims. State explicitly when no blocking findings remain. Suggest a preventive check for recurring issues where useful.
+
+Return the report to the owner for the implementation session. On a follow-up review, check the new diff and previous findings against the new head.
