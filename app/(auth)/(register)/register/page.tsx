@@ -1,5 +1,5 @@
-import { AuthPage } from '../../_shared/auth-page'
-import { CreateAccountButton } from './_lib/create-account-button'
+import { AuthPage } from '../../_shared/_components/auth-page'
+import { CreateAccountButton } from '../_components/create-account-button'
 
 export const metadata = { title: 'Create account · Open Calorie Tracker' }
 

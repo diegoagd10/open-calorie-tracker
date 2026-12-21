@@ -36,7 +36,7 @@ The app reads and writes SQLite only through Drizzle, never with hand-written SQ
 
 ## Authentication
 
-Better Auth with its passkey plugin handles every part of authentication: challenges, verification, sessions and cookies. The app only wires it up in `app/_shared/auth.ts`: one account, created by the first passkey registered on `/register`, `proxy.ts` sending each request to the page its state allows, and the pages. Don't write authentication logic by hand.
+Better Auth with its passkey plugin handles every part of authentication: challenges, verification, sessions and cookies. The app only wires it up in `app/_shared/_lib/auth.ts`: one account, created by the first passkey registered on `/register`, `proxy.ts` sending each request to the page its state allows, and the pages. Don't write authentication logic by hand.
 
 - `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use.
 - `BETTER_AUTH_SECRET` is optional. Without it the app generates a random secret on first start and keeps it in the database.

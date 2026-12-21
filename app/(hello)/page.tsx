@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { AppBar } from '../_shared/app-bar'
-import { requireSession } from '../_shared/current-session'
+import { AppBar } from '../_shared/_components/app-bar'
+import { requireSession } from '../_shared/_lib/current-session'
 import { HelloMessage } from './_components/hello-message'
 
 export default async function Home() {

@@ -1,9 +1,9 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Alert } from '../../../_shared/alert'
-import { authClient } from '../../../_shared/auth-client'
-import { GENERIC_ERROR_MESSAGE } from '../../../_shared/messages'
+import { Alert } from '../../_shared/_components/alert'
+import { authClient } from '../../_shared/_lib/auth-client'
+import { GENERIC_ERROR_MESSAGE } from '../../_shared/_lib/messages'
 
 export function LogOutButton() {
   const [pending, setPending] = useState(false)

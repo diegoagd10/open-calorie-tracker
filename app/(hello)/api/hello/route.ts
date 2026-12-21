@@ -1,4 +1,4 @@
-import { currentSession } from '../../../_shared/current-session'
+import { currentSession } from '../../../_shared/_lib/current-session'
 
 export async function GET() {
   if ((await currentSession()) === null) {

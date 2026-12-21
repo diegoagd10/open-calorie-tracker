@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { accountExists, sessionFor } from './app/_shared/auth'
+import { accountExists, sessionFor } from './app/_shared/_lib/auth'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 const publicPages = new Set(['/login', '/register'])

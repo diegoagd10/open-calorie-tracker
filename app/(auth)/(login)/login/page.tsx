@@ -1,5 +1,5 @@
-import { AuthPage } from '../../_shared/auth-page'
-import { SignInButton } from './_lib/sign-in-button'
+import { AuthPage } from '../../_shared/_components/auth-page'
+import { SignInButton } from '../_components/sign-in-button'
 
 export const metadata = { title: 'Sign in · Open Calorie Tracker' }
 

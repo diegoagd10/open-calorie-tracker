@@ -1,7 +1,7 @@
 'use client'
 
-import { authClient } from '../../../../_shared/auth-client'
-import { PasskeyButton } from '../../../_shared/passkey-button'
+import { authClient } from '../../../_shared/_lib/auth-client'
+import { PasskeyButton } from '../../_shared/_components/passkey-button'
 
 export function SignInButton() {
   return (

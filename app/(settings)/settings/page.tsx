@@ -1,6 +1,6 @@
-import { AppBar } from '../../_shared/app-bar'
-import { requireSession } from '../../_shared/current-session'
-import { LogOutButton } from './_lib/log-out-button'
+import { AppBar } from '../../_shared/_components/app-bar'
+import { requireSession } from '../../_shared/_lib/current-session'
+import { LogOutButton } from '../_components/log-out-button'
 
 export const metadata = { title: 'Settings · Open Calorie Tracker' }
 

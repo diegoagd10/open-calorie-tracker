@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Alert } from '../../_shared/alert'
+import { Alert } from '../../../_shared/_components/alert'
 
 type PasskeyButtonProps = {
   label: string
