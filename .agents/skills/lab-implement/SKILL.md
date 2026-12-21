@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Work from the approved requirements and acceptance criteria on a dedicated branch. Preserve unrelated changes. Read AGENTS.md and the relevant installed Next.js guide. Run node scripts/check-architecture.ts --rules before adding or moving files. Read .agents/references/evidence.md before changing behavior.
 
+Before writing specs or code for a shared rule or abstraction, walk through .agents/references/software-design.md. Use the omission scenario to choose an observable acceptance criterion within the approved scope. Include the result in the verification report. Keep hypothetical extensions out of the product and follow the spec rules below.
+
 ## Choose the path
 
 - New feature or changed behavior. Write or adjust Playwright E2E specs first. Commit only specs before implementation. Build and run the relevant tests against production. Capture the expected failing assertion now. Resolve setup errors or an unexpectedly passing test before proceeding. Implement in separate commits, rerun the same tests and capture green. Fix the app when tests fail. If a feature spec is genuinely wrong, correct it in a separate spec-only commit explaining why and continue without waiting for review.

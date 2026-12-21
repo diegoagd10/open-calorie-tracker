@@ -10,6 +10,8 @@ Use the owner's objective and any supplied research report. When both stages wer
 
 State the question, success criteria and constraints before testing. Use a disposable directory outside the checkout with synthetic data. Keep code, dependencies and outputs there. Never change the target repo, publish a PR or promote a demo into the app.
 
+When evaluating a reusable design, follow .agents/references/software-design.md. Exercise the same frequent extension, exception and omitted step in each prototype. Show the minimal usage and compare the consequences.
+
 - For competing solutions, build each viable alternative in isolation. Use the same inputs, failure cases and measures. Explain exclusions. Independent agents can help if authorized and useful. Give them the same objective without the other proposals.
 - For a single uncertain approach, build the smallest working experiment that exposes the hard parts. Map phases, dependencies, risks and effort ranges. State what the estimates assume.
 
