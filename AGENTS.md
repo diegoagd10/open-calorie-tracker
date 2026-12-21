@@ -26,11 +26,11 @@ Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claud
 
 ## Architecture
 
-Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages, `api/` handlers and `_private` folders. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
+Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages and `api/` handlers. Every other file lives in a `_components/` folder (React components, `.tsx`) or a `_lib/` folder (logic, `.ts`). Where that folder sits says who uses the code: `app/_shared/` the whole app, `app/(domain)/_shared/` the features of one domain, `app/(feature)/` that feature only, for example `app/_shared/_lib/database.ts` and `app/(settings)/_components/log-out-button.tsx`. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
 
 ## Database
 
-The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/database.ts` opens the driver, the schema lives in `app/_shared/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, `prepare()` and `exec()` calls, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
+The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/_lib/database.ts` opens the driver, the schema lives in `app/_shared/_lib/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, `prepare()` and `exec()` calls, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
 
 `DATABASE_URL` is optional. Without it the app uses `file:data/sqlite.db` and creates `data/`, which git ignores, so `pnpm dev`, the verify skill and cloud sessions need no setup. In Docker, mount a volume at `/app/data`. The app applies the migrations in `drizzle/` when it first opens the database.
 

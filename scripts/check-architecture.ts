@@ -11,7 +11,13 @@ const rules = {
   'domain-size':
     'A domain groups two or more features. With only one, drop the outer group and keep a single app/(feature)/.',
   'feature-contents':
-    'Outside _private folders a feature holds only URL folders, Next.js routing files (page, route, layout, template, loading, error, not-found, default, forbidden, unauthorized) and metadata images. Put logic in _lib/, components in _components/ or any other _folder inside the feature.',
+    "Outside _private folders a feature holds only URL folders, Next.js routing files (page, route, layout, template, loading, error, not-found, default, forbidden, unauthorized) and metadata images. Put components in the feature's _components/ and logic in its _lib/.",
+  'code-folders':
+    "Code that is not a Next.js routing or metadata file lives in a _components/ or a _lib/ folder placed right inside its owner: app/_shared/, a domain's _shared/ such as app/(auth)/_shared/, or a feature group such as app/(settings)/. For example app/(settings)/_components/log-out-button.tsx, not app/(settings)/settings/_lib/log-out-button.tsx nor a loose app/_shared/alert.tsx. Where the folder sits says who uses the code; its name says what the code is.",
+  'components-contents':
+    '_components/ holds only React components, in .tsx files. Move hooks, helpers, constants and server code to the _lib/ beside it.',
+  'lib-contents':
+    '_lib/ holds only logic, in .ts files without JSX. Move a file that renders JSX to the _components/ beside it.',
   'feature-nesting':
     'A feature may not contain route groups. To split it, turn it into a domain: app/(domain)/(feature-a)/ and app/(domain)/(feature-b)/.',
   'code-outside-app':
@@ -40,6 +46,9 @@ type Owner =
 const appDir = 'app'
 const e2eDir = 'e2e'
 const sharedDir = '_shared'
+const componentsDir = '_components'
+const libDir = '_lib'
+const componentExtensions = new Set(['.tsx', '.jsx'])
 const sourceExtensions = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
 const resolvableExtensions = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx']
 const appRootFile =
@@ -159,6 +168,41 @@ function placementViolations(files: string[]): Violation[] {
   })
 }
 
+function ownerDir(owner: Owner): string[] {
+  if (owner.kind === 'feature') return [appDir, ...owner.groups]
+  if (owner.kind === 'domain-shared') return [appDir, ...owner.groups, sharedDir]
+  if (owner.kind === 'app-shared') return [appDir, sharedDir]
+  return [appDir]
+}
+
+function codeFolderViolations(files: string[]): Violation[] {
+  return files.flatMap((file): Violation[] => {
+    if (!isSource(file)) return []
+    const { owner, problem } = classify(file, files)
+    if (!owner || problem || owner.kind === 'app-root') return []
+    const inside = file.split('/').slice(ownerDir(owner).length)
+    const routing = owner.kind === 'feature' && !inside.slice(0, -1).some(isPrivate)
+    if (routing) return []
+    const [folder] = inside
+    if (inside.length < 2 || (folder !== componentsDir && folder !== libDir)) {
+      const place = ownerDir(owner).join('/')
+      return [
+        { file, rule: 'code-folders', detail: `not in ${place}/_components/ or ${place}/_lib/` },
+      ]
+    }
+    const isComponent = componentExtensions.has(extname(file))
+    if (folder === componentsDir && !isComponent) {
+      return [
+        { file, rule: 'components-contents', detail: `"${extname(file)}" file in _components/` },
+      ]
+    }
+    if (folder === libDir && isComponent) {
+      return [{ file, rule: 'lib-contents', detail: `"${extname(file)}" file in _lib/` }]
+    }
+    return []
+  })
+}
+
 function domainSizeViolations(files: string[]): Violation[] {
   const domains = new Set<string>()
   for (const file of files) {
@@ -262,6 +306,7 @@ if (process.argv.includes('--rules')) {
 const files = listFiles()
 const violations = [
   ...placementViolations(files),
+  ...codeFolderViolations(files),
   ...domainSizeViolations(files),
   ...importViolations(files),
   ...e2eViolations(files),
