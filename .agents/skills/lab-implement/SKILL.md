@@ -16,6 +16,10 @@ Before writing specs or code for a shared rule or abstraction, walk through .age
 - Bug fix or refactor. Keep specs unchanged. Reproduce the bug or establish baseline behavior, then verify the fix or equivalence. If the expectation itself appears wrong, document the discrepancy for a separate decision. Never change behavior just to satisfy a mistaken assertion.
 - Tooling or documentation. Check the affected workflow directly. Avoid unrelated application specs or staged failures.
 
+## Check the language
+
+Before each commit, review file names, identifiers, strings, tests, documentation, skills and the proposed commit message against the Language section of AGENTS.md. Run `node scripts/english-only.ts`. Before publishing, check the draft PR title, description and report with the same command followed by their file paths. Read the text for missed translations, including short phrases. Correct violations before publishing.
+
 ## Deliver
 
 Continue through verification without pausing between commits. Run bash scripts/check.sh and follow .agents/skills/verify/SKILL.md on the final change. Keep the original red evidence. Resolve failures in scope and disclose remaining gaps.

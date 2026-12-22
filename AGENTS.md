@@ -16,6 +16,14 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+## Language
+
+Write repository content in English regardless of the conversation language. This includes file names, identifiers, UI and API messages, tests, documentation, skills, commit messages, PR titles and descriptions, and generated reports. Reply in the user's preferred language in chat. Preserve proper names, external identifiers and data that must use another language for localization or testing.
+
+Run `node scripts/english-only.ts` to check tracked and unignored files and branch commits against `origin/main`. Pass file paths to check only those files, including draft PR text or reports outside the checkout. CI also checks the PR title and description on edits and pushes. The check skips generated Drizzle files, the lockfile and binary contents.
+
+The check uses English and Spanish dictionaries for individual words and language detection for longer passages. Review short or ambiguous text manually. For a false positive, verify the spelling and add only the specific approved term to `projectTerms` in the script. Explain exceptions in the PR.
+
 ## Comments
 
 Don't write comments in code, scripts, workflows or config. Names and structure should explain the code, and the why belongs in the commit message or PR description, where reviewers read it. Only keep what tools need: shebangs and directives like `@ts-expect-error` or `eslint-disable`. `scripts/no-comments.ts` fails `scripts/check.sh` and CI on any other comment.
