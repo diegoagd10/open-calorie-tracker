@@ -32,6 +32,10 @@ Don't write comments in code, scripts, workflows or config. Names and structure 
 
 Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claude/skills` is a symlink to that folder so Claude reads the same files, which means a skill created or edited through either path is shared automatically. Never replace the symlink with a real folder or keep a second copy, because the two agents would drift apart. `scripts/skills-in-sync.ts` fails `scripts/check.sh` and CI when a skill is visible to only one of them.
 
+## Pull requests
+
+Before creating any PR, including a draft, or updating its description or branch, follow [.agents/skills/lab-pr/SKILL.md](.agents/skills/lab-pr/SKILL.md). Include the E2E test changes in the PR body even when all counts are zero. This applies to direct PR requests as well as lab-implement.
+
 ## Architecture
 
 Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages and `api/` handlers. Every other file lives in a `_components/` folder (React components, `.tsx`) or a `_lib/` folder (logic, `.ts`). Where that folder sits says who uses the code: `app/_shared/` the whole app, `app/(domain)/_shared/` the features of one domain, `app/(feature)/` that feature only, for example `app/_shared/_lib/database.ts` and `app/(settings)/_components/log-out-button.tsx`. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
