@@ -1,6 +1,13 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import {
+  type SQLiteTimestampBuilderInitial,
+  index,
+  integer,
+  sqliteTable,
+  text,
+} from 'drizzle-orm/sqlite-core'
 
-const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' })
+const timestamp = (name: string): SQLiteTimestampBuilderInitial<string> =>
+  integer(name, { mode: 'timestamp_ms' })
 
 export const user = sqliteTable('user', {
   id: text('id').primaryKey(),

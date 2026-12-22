@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
+import type { ChildrenProps } from '../_lib/children-props.model'
 
-export function Alert({ children }: { children: ReactNode }) {
+export function Alert({ children }: ChildrenProps) {
   return <p role="alert">{children}</p>
 }

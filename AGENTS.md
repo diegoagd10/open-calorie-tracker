@@ -40,6 +40,12 @@ Before creating any PR, including a draft, or updating its description or branch
 
 Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages and `api/` handlers. Every other file lives in a `_components/` folder (React components, `.tsx`) or a `_lib/` folder (logic, `.ts`). Where that folder sits says who uses the code: `app/_shared/` the whole app, `app/(domain)/_shared/` the features of one domain, `app/(feature)/` that feature only, for example `app/_shared/_lib/database.ts` and `app/(settings)/_components/log-out-button.tsx`. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
 
+## TypeScript contracts
+
+Declare concrete parameter and return types on named functions and methods. Callbacks can use concrete contextual types and React components can infer JSX returns. Put named data models in the nearest shared owner's `.model.ts` file. Use TypeScript for internal models and validate incoming JSON with a named Zod schema. Keep E2E models in `e2e/`, separate from application code. Only model files in E2E may import Zod there.
+
+Run `pnpm models` to check signatures and model placement, or `pnpm models --audit` to generate a searchable `signature-audit.html`. Generate a model with `pnpm model MessageResponse message:string --for 'app/(hello)/api/hello/route.ts' proxy.ts`, passing the actual consumer paths. Use `pnpm model --internal` for a TypeScript model without runtime validation. The generator never overwrites a file.
+
 ## Database
 
 The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/_lib/database.ts` opens the driver, the schema lives in `app/_shared/_lib/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, `prepare()` and `exec()` calls, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.

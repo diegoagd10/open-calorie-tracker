@@ -3,22 +3,17 @@
 import { useState } from 'react'
 import { Alert } from '../../../_shared/_components/alert'
 
-type PasskeyButtonProps = {
-  destination?: '/' | '/settings'
-  label: string
-  failure: string
-  ceremony: () => Promise<{ error: unknown }>
-}
+import type { PasskeyButtonProps } from '../_lib/passkey-button-props.model'
 
 export function PasskeyButton({ destination = '/', label, failure, ceremony }: PasskeyButtonProps) {
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  const handleClick = async () => {
+  const handleClick = async (): Promise<void> => {
     setPending(true)
     setFailed(false)
-    const result = await ceremony().catch((error: unknown) => ({ error }))
-    if (!result.error) {
+    const succeeded = await ceremony().catch(() => false)
+    if (succeeded) {
       window.location.replace(destination)
       return
     }

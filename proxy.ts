@@ -1,10 +1,11 @@
+import type { MessageResponse } from './app/_shared/_lib/message-response.model'
 import { type NextRequest, NextResponse } from 'next/server'
 import { accountExists, sessionFor } from './app/_shared/_lib/auth'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 const publicPages = new Set(['/login', '/register'])
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest): Promise<Response> {
   const { pathname } = request.nextUrl
   const session = await sessionFor(request.headers)
 
@@ -15,7 +16,10 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith('/api/')) {
-    return NextResponse.json({ message: 'Sign in first' }, { status: 401, headers })
+    return NextResponse.json({ message: 'Sign in first' } satisfies MessageResponse, {
+      status: 401,
+      headers,
+    })
   }
 
   const target = (await accountExists()) ? '/login' : '/register'

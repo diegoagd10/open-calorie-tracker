@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
-const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
-const isSpec = (file: string) => file.startsWith('e2e/') || file === 'playwright.config.ts'
+const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8' }).trim()
+const isSpec = (file: string): boolean => file.startsWith('e2e/') || file === 'playwright.config.ts'
 
 let base: string
 try {
@@ -27,12 +27,13 @@ const commits = git('rev-list', '--reverse', '--no-merges', `${base}..HEAD`)
     }
   })
 
+const first = commits.at(0)
 const problems = [
   ...commits
     .filter((commit) => commit.specs.length > 0 && commit.others.length > 0)
     .map((commit) => `${commit.name}: changes specs and other files in the same commit`),
-  ...(commits.some((commit) => commit.specs.length > 0) && commits[0].specs.length === 0
-    ? [`${commits[0].name}: the first commit of a branch that changes specs must be a spec commit`]
+  ...(first && commits.some((commit) => commit.specs.length > 0) && first.specs.length === 0
+    ? [`${first.name}: the first commit of a branch that changes specs must be a spec commit`]
     : []),
 ]
 

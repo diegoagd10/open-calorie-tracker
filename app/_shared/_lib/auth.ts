@@ -1,40 +1,43 @@
 import { randomBytes } from 'node:crypto'
 import { passkey } from '@better-auth/passkey'
-import { APIError, betterAuth } from 'better-auth'
+import { type Auth, APIError, betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { eq } from 'drizzle-orm'
-import { type Database, database } from './database'
+import type { AuthService } from './auth.model'
+import { database } from './database'
+import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from './schema'
 
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
 const OWNER = { name: 'Owner', email: 'owner@open-calorie-tracker.invalid' }
 
-const configuredSecret = async (db: Database) => {
+const configuredSecret = async (db: LibSQLDatabase<typeof schema>): Promise<string> => {
   if (process.env.BETTER_AUTH_SECRET) return process.env.BETTER_AUTH_SECRET
   await db
     .insert(schema.instance)
     .values({ id: 1, authSecret: randomBytes(32).toString('base64url') })
     .onConflictDoNothing()
   const [row] = await db.select().from(schema.instance).where(eq(schema.instance.id, 1))
+  if (!row) throw new Error('Missing instance configuration')
   return row.authSecret
 }
 
 const LOCAL_BASE_URL = { allowedHosts: ['localhost', 'localhost:*'], protocol: 'http' as const }
 
-const publicUrl = () => process.env.BETTER_AUTH_URL || undefined
+const publicUrl = (): string | undefined => process.env.BETTER_AUTH_URL || undefined
 
-const passkeyDomain = () => {
+const passkeyDomain = (): string => {
   const url = publicUrl()
   return url ? new URL(url).hostname : 'localhost'
 }
 
-const accountExistsIn = async (db: Database) =>
+const accountExistsIn = async (db: LibSQLDatabase<typeof schema>): Promise<boolean> =>
   (await db.select({ id: schema.user.id }).from(schema.user).limit(1)).length > 0
 
-const onlyAccountClosed = () =>
+const onlyAccountClosed = (): APIError =>
   new APIError('FORBIDDEN', { message: 'The account already exists. Sign in instead.' })
 
-const create = async () => {
+const create = async (): Promise<AuthService> => {
   const db = await database()
   return betterAuth({
     baseURL: publicUrl() ?? LOCAL_BASE_URL,
@@ -65,13 +68,14 @@ const create = async () => {
   })
 }
 
-let creating: ReturnType<typeof create> | undefined
+let creating: Promise<AuthService> | undefined
 
-export const auth = () => {
+export const auth = (): Promise<AuthService> => {
   creating ??= create()
   return creating
 }
 
-export const accountExists = async () => accountExistsIn(await database())
+export const accountExists = async (): Promise<boolean> => accountExistsIn(await database())
 
-export const sessionFor = async (headers: Headers) => (await auth()).api.getSession({ headers })
+export const sessionFor = async (headers: Headers): Promise<Auth['$Infer']['Session'] | null> =>
+  (await auth()).api.getSession({ headers })

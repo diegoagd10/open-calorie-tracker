@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react'
-
-type AuthPageProps = { title: string; description: string; children: ReactNode }
+import type { AuthPageProps } from '../_lib/auth-page-props.model'
 
 export function AuthPage({ title, description, children }: AuthPageProps) {
   return (

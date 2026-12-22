@@ -4,9 +4,11 @@ import en from 'dictionary-en'
 import es from 'dictionary-es'
 import { franc } from 'franc-min'
 import nspell from 'nspell'
+import { GitHubEvent } from './github-event.model.ts'
 
-const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' })
-const dictionary = ({ aff, dic }: typeof en) => nspell(Buffer.from(aff), Buffer.from(dic))
+const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8' })
+const dictionary = ({ aff, dic }: typeof en): ReturnType<typeof nspell> =>
+  nspell(Buffer.from(aff), Buffer.from(dic))
 const english = dictionary(en)
 const spanish = dictionary(es)
 const projectTerms = ['callee', 'diego', 'explorable', 'iterable', 'mise', 'rebase', 'vite']
@@ -14,7 +16,7 @@ for (const term of projectTerms) english.add(term)
 
 let failures = 0
 
-function check(source: string, text: string) {
+function check(source: string, text: string): void {
   for (const [index, line] of text.split('\n').entries()) {
     const words =
       line
@@ -36,7 +38,7 @@ function check(source: string, text: string) {
   }
 }
 
-function checkFile(file: string) {
+function checkFile(file: string): void {
   if (file === 'pnpm-lock.yaml' || file.startsWith('drizzle/')) return
   if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return
   check('File name ' + file, file)
@@ -53,8 +55,8 @@ if (files.length) {
     .filter(Boolean)
     .forEach(checkFile)
 
-  const event = process.env.GITHUB_EVENT_PATH
-    ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
+  const event: GitHubEvent = process.env.GITHUB_EVENT_PATH
+    ? GitHubEvent.parse(JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')))
     : {}
   if (event.pull_request) {
     check('PR title', event.pull_request.title)

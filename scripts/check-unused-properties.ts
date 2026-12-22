@@ -6,7 +6,7 @@ const project = ts.getParsedCommandLineOfConfigFile(
   {},
   {
     ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic(error) {
+    onUnRecoverableConfigFileDiagnostic(error: ts.Diagnostic): never {
       throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'))
     },
   },
@@ -19,14 +19,14 @@ const sources = program
   .filter((file) => !file.isDeclarationFile && !program.isSourceFileFromExternalLibrary(file))
 const references = new Map<ts.Symbol, ts.Identifier[]>()
 
-function symbol(node: ts.Identifier) {
+function symbol(node: ts.Identifier): ts.Symbol | undefined {
   const value = ts.isShorthandPropertyAssignment(node.parent)
     ? checker.getShorthandAssignmentValueSymbol(node.parent)
     : checker.getSymbolAtLocation(node)
   return value && value.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(value) : value
 }
 
-function index(node: ts.Node) {
+function index(node: ts.Node): void {
   if (ts.isIdentifier(node) && !ts.isImportSpecifier(node.parent)) {
     const key = symbol(node)
     if (key) {
@@ -38,7 +38,7 @@ function index(node: ts.Node) {
   ts.forEachChild(node, index)
 }
 
-function location(node: ts.Node) {
+function location(node: ts.Node): string {
   const file = node.getSourceFile()
   return (
     relative(process.cwd(), file.fileName) +
@@ -47,15 +47,18 @@ function location(node: ts.Node) {
   )
 }
 
-function inspect(helper: ts.Identifier, literal: ts.ObjectLiteralExpression) {
+function inspect(helper: ts.Identifier, literal: ts.ObjectLiteralExpression): void {
   const reads = new Set<string>()
   const uncertain = new Set<string>()
   const seen = new Set<ts.Node>()
   let called = false
 
-  function visitName(name: ts.Identifier, callable: boolean) {
+  function visitName(name: ts.Identifier, callable: boolean): void {
     const key = symbol(name)
-    if (!key) return uncertain.add(location(name))
+    if (!key) {
+      uncertain.add(location(name))
+      return
+    }
     for (const ref of references.get(key) ?? []) {
       if (ref !== name) follow(ref, callable)
     }
@@ -129,7 +132,7 @@ function inspect(helper: ts.Identifier, literal: ts.ObjectLiteralExpression) {
   }
 }
 
-function returnedObject(fn: ts.ArrowFunction) {
+function returnedObject(fn: ts.ArrowFunction): ts.ObjectLiteralExpression | undefined {
   if (fn.modifiers?.length) return
   let body: ts.Node | undefined = fn.body
   if (ts.isBlock(body)) {

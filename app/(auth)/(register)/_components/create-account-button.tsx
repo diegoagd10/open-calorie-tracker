@@ -8,7 +8,9 @@ export function CreateAccountButton() {
     <PasskeyButton
       label="Create account with passkey"
       failure="We couldn’t create your passkey. Please try again."
-      ceremony={() => authClient.passkey.addPasskey({ createSession: true })}
+      ceremony={async () =>
+        (await authClient.passkey.addPasskey({ createSession: true })).error === null
+      }
     />
   )
 }

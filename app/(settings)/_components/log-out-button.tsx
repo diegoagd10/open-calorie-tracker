@@ -10,13 +10,13 @@ export function LogOutButton() {
   const [failed, setFailed] = useState(false)
   const running = useRef(false)
 
-  const handleClick = async () => {
+  const handleClick = async (): Promise<void> => {
     if (running.current) return
     running.current = true
     setPending(true)
     setFailed(false)
-    const result = await authClient.signOut().catch((error: unknown) => ({ error }))
-    if (!result.error) {
+    const result = await authClient.signOut().catch(() => null)
+    if (result && result.error === null) {
       window.location.replace('/login')
       return
     }
