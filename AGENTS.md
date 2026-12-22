@@ -52,7 +52,7 @@ Run `pnpm models` to check signatures and model placement, or `pnpm models --aud
 
 The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/_lib/database.ts` opens the driver, the schema lives in `app/_shared/_lib/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, `prepare()` and `exec()` calls, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
 
-`DATABASE_URL` is optional. Without it the app uses `file:data/sqlite.db` and creates `data/`, which git ignores, so `pnpm dev`, the verify skill and cloud sessions need no setup. In Docker, mount a volume at `/app/data`. The app applies the migrations in `drizzle/` when it first opens the database.
+`DATABASE_URL` is optional. Without it the app uses `file:data/sqlite.db` and creates `data/`, which git ignores, so `pnpm dev`, the verify skill and cloud sessions need no setup. The Docker image sets `DATABASE_URL=file:/data/sqlite.db`. Mount a persistent volume at `/data`. The app applies the migrations in `drizzle/` when it first opens the database.
 
 ## Authentication
 
