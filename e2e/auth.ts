@@ -8,6 +8,12 @@ export const SIGN_IN_FAILED_MESSAGE = 'We couldn’t sign you in with a passkey.
 export const REGISTRATION_FAILED_MESSAGE = 'We couldn’t create your passkey. Please try again.'
 export const LOG_OUT_FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 
+export const PROTECTED_PAGES = [
+  { path: '/', title: 'Hello, world!' },
+  { path: '/settings', title: 'Settings' },
+]
+export const PROTECTED_PATHS = PROTECTED_PAGES.map(({ path }) => path)
+
 type Credential = {
   credentialId: string
   isResidentCredential: boolean

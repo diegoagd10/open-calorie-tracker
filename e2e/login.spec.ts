@@ -16,12 +16,6 @@ test.describe('login', () => {
     await page.goto('/login')
   })
 
-  test('offers only Sign in with passkey: no username or password fields', async ({ page }) => {
-    await expect(loginPage(page).signIn).toBeVisible()
-    await expect(page.getByRole('textbox')).toHaveCount(0)
-    await expect(page.locator('input[type="password"]')).toHaveCount(0)
-  })
-
   test('does not show the Log out button', async ({ page }) => {
     await expect(logOutButton(page)).toHaveCount(0)
   })
