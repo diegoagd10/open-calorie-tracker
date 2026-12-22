@@ -22,9 +22,14 @@
   "devDependencies": {
     "@playwright/test": "1.65.2",
     "@types/node": "^26.6.12",
+    "@types/nspell": "^2.1.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dictionary-en": "^4.0.0",
+    "dictionary-es": "^4.0.0",
     "drizzle-kit": "0.31.11",
+    "franc-min": "^6.2.0",
+    "nspell": "^2.1.5",
     "typescript": "^6",
     "vite-plus": "1.10.0"
   },
