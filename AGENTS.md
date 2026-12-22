@@ -16,6 +16,14 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+## Language
+
+Write repository content in English regardless of the conversation language. This includes file names, identifiers, UI and API messages, tests, documentation, skills, commit messages, PR titles and descriptions, and generated reports. Reply in the user's preferred language in chat. Preserve proper names, external identifiers and data that must use another language for localization or testing.
+
+Run `node scripts/english-only.ts` to check tracked and unignored files and branch commits against `origin/main`. Pass file paths to check only those files, including draft PR text or reports outside the checkout. CI also checks the PR title and description on edits and pushes. The check skips generated Drizzle files, the lockfile and binary contents.
+
+The check uses English and Spanish dictionaries for individual words and language detection for longer passages. Review short or ambiguous text manually. For a false positive, verify the spelling and add only the specific approved term to `projectTerms` in the script. Explain exceptions in the PR.
+
 ## Comments
 
 Don't write comments in code, scripts, workflows or config. Names and structure should explain the code, and the why belongs in the commit message or PR description, where reviewers read it. Only keep what tools need: shebangs and directives like `@ts-expect-error` or `eslint-disable`. `scripts/no-comments.ts` fails `scripts/check.sh` and CI on any other comment.
@@ -24,13 +32,36 @@ Don't write comments in code, scripts, workflows or config. Names and structure 
 
 Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claude/skills` is a symlink to that folder so Claude reads the same files, which means a skill created or edited through either path is shared automatically. Never replace the symlink with a real folder or keep a second copy, because the two agents would drift apart. `scripts/skills-in-sync.ts` fails `scripts/check.sh` and CI when a skill is visible to only one of them.
 
+## Pull requests
+
+Before creating any PR, including a draft, or updating its description or branch, follow [.agents/skills/lab-pr/SKILL.md](.agents/skills/lab-pr/SKILL.md). Include the E2E test changes in the PR body even when all counts are zero. This applies to direct PR requests as well as lab-implement.
+
 ## Architecture
 
 Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages and `api/` handlers. Every other file lives in a `_components/` folder (React components, `.tsx`) or a `_lib/` folder (logic, `.ts`). Where that folder sits says who uses the code: `app/_shared/` the whole app, `app/(domain)/_shared/` the features of one domain, `app/(feature)/` that feature only, for example `app/_shared/_lib/database.ts` and `app/(settings)/_components/log-out-button.tsx`. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
 
+In `app/` and `proxy.ts`, inline a private top-level function when its only runtime reference is a direct call. The check ignores type references and excludes recursive functions, exports and functions passed as values. Run `node scripts/check-single-use-functions.ts` to see the definition and call locations. This check is required by `scripts/check.sh` and CI.
+
+## TypeScript contracts
+
+Declare concrete parameter and return types on named functions and methods. Callbacks can use concrete contextual types and React components can infer JSX returns. Put named data models in the nearest shared owner's `.model.ts` file. A private `Props` or `ComponentNameProps` type or interface can stay in the component's `.tsx` file when its only reference is the first parameter of that React component. Move it to a model file when it is exported or reused. Use TypeScript for internal models and validate incoming JSON with a named Zod schema. Keep E2E models in `e2e/`, separate from application code. Only model files in E2E may import Zod there.
+
+Run `pnpm models` to check signatures and model placement, or `pnpm models --audit` to generate a searchable `signature-audit.html`. Generate a model with `pnpm model MessageResponse message:string --for 'app/(hello)/api/hello/route.ts' proxy.ts`, passing the actual consumer paths. Use `pnpm model --internal` for a TypeScript model without runtime validation. The generator never overwrites a file.
+
 ## Database
 
 The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/_lib/database.ts` opens the driver, the schema lives in `app/_shared/_lib/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, `prepare()` and `exec()` calls, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
+
+`DATABASE_URL` is optional. Without it the app uses `file:data/sqlite.db` and creates `data/`, which git ignores, so `pnpm dev`, the verify skill and cloud sessions need no setup. In Docker, mount a volume at `/app/data`. The app applies the migrations in `drizzle/` when it first opens the database.
+
+## Authentication
+
+Better Auth with its passkey plugin handles every part of authentication: challenges, verification, sessions and cookies. The app only wires it up in `app/_shared/_lib/auth.ts`: one account, created by the first passkey registered on `/register`, `proxy.ts` sending each request to the page its state allows, and the pages. Don't write authentication logic by hand.
+
+Pages are private by default. New pages need no registration or session check in the page component. Only `/login` and `/register` are available without a session, depending on whether an account exists. The proxy returns 401 for signed-out API requests outside Better Auth. Keep session checks at the point of access to private data and inside server actions.
+
+- `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use.
+- `BETTER_AUTH_SECRET` is optional. Without it the app generates a random secret on first start and keeps it in the database.
 
 ## Tests
 
@@ -38,4 +69,4 @@ Every test is an end-to-end Playwright spec in `e2e/`, run by `pnpm test` agains
 
 Specs come first, so the owner can review them at the end and see how each one changed. For a new feature, write its specs, adjusting existing ones if the feature changes what they expect, and commit them on their own. Then implement until they pass, without waiting for a review. When a spec fails, change the app. If the spec itself is wrong, fix it in its own commit whose message explains why, then keep implementing. A commit never mixes specs with other files, and a refactor or bug fix never changes specs. `scripts/e2e-guard.ts` fails `scripts/check.sh` and CI when a commit mixes them or when specs change in a branch that didn't start with them. Agents can't edit `playwright.config.ts`.
 
-Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed as `DATABASE_URL`. `e2e/registration.spec.ts` runs first and registers the user the other specs log in with.
+Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed as `DATABASE_URL`. `e2e/registration.spec.ts` runs first and registers the passkey, in Chromium's virtual authenticator, that the other specs sign in with.

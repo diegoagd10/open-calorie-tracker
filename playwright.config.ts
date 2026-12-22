@@ -16,6 +16,8 @@ function findInstalledBrowser(): string | undefined {
   return undefined
 }
 
+const executablePath = process.env.CHROME_PATH ?? findInstalledBrowser()
+
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: true,
@@ -28,7 +30,7 @@ export default defineConfig({
   ],
   use: {
     baseURL: `http://localhost:${port}`,
-    launchOptions: { executablePath: process.env.CHROME_PATH ?? findInstalledBrowser() },
+    launchOptions: executablePath === undefined ? {} : { executablePath },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

@@ -12,7 +12,7 @@ const running: Record<string, string> = {
   pnpm: execFileSync('pnpm', ['--version'], { encoding: 'utf8' }).trim(),
 }
 
-const matches = (want: string, got: string) => got === want || got.startsWith(`${want}.`)
+const matches = (want: string, got: string): boolean => got === want || got.startsWith(`${want}.`)
 
 const mismatches = Object.entries(running).filter(
   ([tool, got]) => !matches(wanted[tool] ?? '', got),

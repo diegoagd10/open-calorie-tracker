@@ -1,0 +1,13 @@
+{
+  "supportEntry": [
+    "scripts/e2e-guard.ts",
+    "scripts/tool-versions.ts",
+    "scripts/english-only.ts",
+    "scripts/no-comments.ts",
+    "scripts/skills-in-sync.ts",
+    "scripts/check-architecture.ts",
+    "scripts/check-single-use-functions.ts",
+    "scripts/no-raw-sql.ts",
+    "scripts/check-unused-properties.ts"
+  ]
+}

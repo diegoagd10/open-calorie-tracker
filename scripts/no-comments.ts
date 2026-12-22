@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { extname, basename } from 'node:path'
 import ts from 'typescript'
 
-type Finding = { file: string; line: number; text: string }
+import type { Finding } from './comment.model.ts'
 
 const codeExtensions = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
 const hashExtensions = new Set(['.sh', '.bash', '.yml', '.yaml', '.toml'])
@@ -28,7 +28,7 @@ function codeComments(file: string, text: string): Finding[] {
   const seen = new Set<number>()
   const findings: Finding[] = []
 
-  const record = (ranges: readonly ts.CommentRange[] | undefined) => {
+  const record = (ranges?: readonly ts.CommentRange[]): void => {
     for (const range of ranges ?? []) {
       if (seen.has(range.pos)) continue
       seen.add(range.pos)
@@ -38,7 +38,7 @@ function codeComments(file: string, text: string): Finding[] {
     }
   }
 
-  const visit = (node: ts.Node) => {
+  const visit = (node: ts.Node): void => {
     record(ts.getLeadingCommentRanges(text, node.pos))
     record(ts.getTrailingCommentRanges(text, node.end))
     if (ts.isJsxExpression(node) && !node.expression) {
@@ -64,7 +64,7 @@ function hashComments(file: string, text: string): Finding[] {
         else if (char === quote) quote = null
       } else if (char === '"' || char === "'") {
         quote = char
-      } else if (char === '#' && (i === 0 || /\s/.test(line[i - 1]))) {
+      } else if (char === '#' && (i === 0 || /\s/.test(line.charAt(i - 1)))) {
         findings.push({ file, line: index + 1, text: line.slice(i).trim() })
         return
       }

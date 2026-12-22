@@ -1,15 +1,17 @@
 ---
 name: verify
-description: Check a change by really running the app the way a person would use it, with a production build, a headless browser and curl, and show the output. Use it after every change before saying it works, including in cloud sessions from a fresh clone with no screen.
+description: Check a change by really running the app the way a person would use it, with a production build, its own SQLite database, a headless browser with a virtual passkey authenticator, screenshots and curl, and show the output. Use it after every change before saying it works, including in cloud sessions from a fresh clone with no screen.
 ---
 
 # Verify a change by running the app
 
-`scripts/check.sh` proves the code builds and the tests pass. This skill proves the app works for someone using it: the page loads in a browser, the API answers, and bad requests fail the way they should. Tests can pass while the page is broken. For example, the home page renders `Loading…` on the server and only shows the message after the browser fetches `/api/hello`, so only a browser sees the final page.
+`scripts/check.sh` proves the code builds and the specs pass. This skill proves the change works for someone using it: you start the real app on its own database, go through what changed in a browser, look at screenshots, and try at least one thing that must fail.
+
+What each feature must do lives in the specs in `e2e/`. This skill tells you how to run and drive the app, not what each page should show. Read the specs of the features you touched, and check that behavior.
 
 Read .agents/references/evidence.md before starting. Preserve any failing screenshots captured during implementation. For a standalone verification, report missing baseline evidence explicitly.
 
-Run it from the repo root. Everything uses the production build on port 3100, so it doesn't clash with a `pnpm dev` you may already have on 3000. Don't use `pnpm dev` here, because `next dev` rewrites `AGENTS.md`.
+Run everything from the repo root. The app uses the production build on port 3100, so it doesn't clash with a `pnpm dev` on 3000. Don't use `pnpm dev` here, because `next dev` rewrites `AGENTS.md`.
 
 ## 1. Install and build
 
@@ -18,75 +20,103 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-## 2. Start the app
+## 2. Start the app on its own database
+
+Give each run an empty SQLite file, so earlier runs don't change what you see. The app creates the tables from `drizzle/` when it opens the database.
 
 ```sh
-PORT=3100 node_modules/.bin/next start > /tmp/verify-server.log 2>&1 &
+rm -f /tmp/verify.sqlite
+DATABASE_URL=file:/tmp/verify.sqlite PORT=3100 node_modules/.bin/next start > /tmp/verify-server.log 2>&1 &
 echo $! > /tmp/verify-server.pid
-timeout 60 bash -c 'until curl -sf http://localhost:3100/api/hello > /dev/null; do sleep 1; done' \
+timeout 60 bash -c 'until curl -s -o /dev/null http://localhost:3100/; do sleep 1; done' \
   && echo "server is up" || { echo "server did not start"; cat /tmp/verify-server.log; }
 ```
 
-Start `next` directly, not through `pnpm start`. Some pnpm installs, such as the one corepack provides, run the server as a child process, so the saved PID would be pnpm's and step 6 would leave the server running.
+Start `next` directly, not through `pnpm start`. Some pnpm installs run the server as a child process, so the saved PID would be pnpm's and step 6 would leave the server running.
+
+To check what someone gets with no configuration at all, leave `DATABASE_URL` out: the app then uses `data/sqlite.db`. Delete `data/` afterwards if it didn't exist before.
 
 ## 3. Find a headless browser
 
-Use one that's already installed. If there's none, as in a fresh cloud machine, install Playwright's headless Chromium. That takes about a minute the first time.
+Use a Chromium that's already installed. If there's none, install Playwright's.
 
 ```sh
-BROWSER=$(command -v chromium || command -v chromium-browser || command -v google-chrome-stable || command -v google-chrome)
-if [ -z "$BROWSER" ]; then
-  pnpm dlx playwright@1.65.2 install chromium
-  BROWSER=$(find ~/.cache/ms-playwright -path '*chrome-headless-shell-linux64/chrome-headless-shell' | sort | tail -1)
+export CHROME_PATH=$(command -v chromium || command -v chromium-browser || command -v google-chrome-stable || command -v google-chrome)
+if [ -z "$CHROME_PATH" ]; then
+  pnpm exec playwright install chromium
+  CHROME_PATH=$(node -e "console.log(require('@playwright/test').chromium.executablePath())")
 fi
-echo "browser: $BROWSER"
+echo "browser: $CHROME_PATH"
 ```
 
-## 4. Check what changed
+## 4. Drive what changed
 
-Go through the part of the app your change touched, the way a person would use it. These are the checks for what exists today. Add the ones your change needs.
+Write a short Playwright script for this change in `/tmp`, outside the repo, and run it with Node from the repo root. Load `@playwright/test` through `createRequire`, because a script in `/tmp` can't resolve the repo's packages by itself.
 
-The home page shows the API's message after the browser runs the page's JavaScript:
+The app signs in only with passkeys. A headless browser has no authenticator, so add Chromium's virtual one through CDP before the page asks for a passkey. It creates passkeys and signs with them without any prompt. Keep the same page, or save the credential with `WebAuthn.getCredentials` and add it to another page with `WebAuthn.addCredential`, to sign in again later in the run.
+
+```js
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+
+const require = createRequire(join(process.cwd(), 'package.json'))
+const { chromium } = require('@playwright/test')
+
+const base = 'http://localhost:3100'
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
+const context = await browser.newContext({ baseURL: base, viewport: { width: 1280, height: 800 } })
+const page = await context.newPage()
+
+const cdp = await context.newCDPSession(page)
+await cdp.send('WebAuthn.enable')
+await cdp.send('WebAuthn.addVirtualAuthenticator', {
+  options: {
+    protocol: 'ctap2',
+    transport: 'internal',
+    hasResidentKey: true,
+    hasUserVerification: true,
+    isUserVerified: true,
+    automaticPresenceSimulation: true,
+  },
+})
+
+const shot = async (name) => {
+  await page.screenshot({ path: `/tmp/verify-${name}.png`, fullPage: true })
+  console.log(`screenshot /tmp/verify-${name}.png at ${page.url()}`)
+}
+
+await page.goto('/')
+console.log('landed on', page.url())
+await shot('start')
+
+await browser.close()
+```
+
+Then add the steps your change needs, the way a person would take them: open the pages, click the buttons and links by their visible names, and after each step print the URL, the text that matters and the cookies or API answers that prove it worked. Take a screenshot at each state someone would see, and look at every one with the Read tool before you report: a page can pass its specs and still look broken.
 
 ```sh
-"$BROWSER" --headless --disable-gpu --no-sandbox --virtual-time-budget=5000 \
-  --dump-dom http://localhost:3100/ 2>/dev/null | grep -o '<h1>[^<]*</h1>'
+node /tmp/verify.mjs
 ```
 
-Expect `<h1>Hello, world!</h1>`. If it says `Loading…` or `Could not reach the API`, the page is broken even when the tests pass.
+Use `curl -si` for the HTTP side, such as an API route with and without the session cookie you get from `context.cookies()`.
 
-Take a screenshot to show what the page looks like:
+## 5. Try something that must fail
 
-```sh
-"$BROWSER" --headless --disable-gpu --no-sandbox --virtual-time-budget=5000 \
-  --window-size=1280,800 --screenshot=/tmp/verify-home.png http://localhost:3100/ 2>/dev/null
-```
+Every run needs at least one case the app must reject, to prove it refuses instead of quietly accepting. Pick the ones that fit the change, for example:
 
-The API answers with JSON:
+- a page or API route opened without a session,
+- a second browser context with a virtual authenticator but no passkey trying to sign in,
+- a request with a tampered cookie or body,
+- a method or path that doesn't exist.
 
-```sh
-curl -si http://localhost:3100/api/hello
-```
-
-Expect `200`, `content-type: application/json` and `{"message":"Hello, world!"}`.
-
-## 5. Try something that should fail
-
-Every run needs at least one request that should fail, to prove the app rejects it instead of silently accepting it. For what exists today:
-
-```sh
-curl -s -o /dev/null -w 'POST /api/hello -> %{http_code}\n' -X POST http://localhost:3100/api/hello
-curl -s -o /dev/null -w 'GET /does-not-exist -> %{http_code}\n' http://localhost:3100/does-not-exist
-```
-
-Expect `405` and `404`. Then add the failure cases your change introduces, like invalid input or a missing field.
+Show that it failed the right way: the status code, the page it ended on, the error text, and that no session cookie was set.
 
 ## 6. Stop the app
 
 ```sh
 kill "$(cat /tmp/verify-server.pid)"
 sleep 2
-curl -s -o /dev/null http://localhost:3100/api/hello && echo "server still running" || echo "server stopped"
+curl -s -o /dev/null http://localhost:3100/ && echo "server still running" || echo "server stopped"
 ```
 
 Expect `server stopped`.
@@ -95,6 +125,4 @@ Expect `server stopped`.
 
 Deliver verification.html following .agents/references/html-report.md. Include screenshots for states and a continuous video for each multi-step user journey you verify.
 
-Show the commands you ran and their real output: the `<h1>`, the curl status lines and responses, and the screenshot path. Show the output itself, not a summary of it. If a step didn't match what you expected, say so plainly and show the server log from `/tmp/verify-server.log`. If you couldn't run a step, for example because no browser could be installed, say which one and why. Don't report it as passed.
-
-When a change adds a page, an API route or a user flow, update this skill with the checks for it, in the same PR.
+Show the commands you ran and their real output, not a summary of it, and attach or link the screenshots. Say which spec each check comes from. If a step didn't do what you expected, say so plainly and show `/tmp/verify-server.log`. If you couldn't run a step, for example because no browser could be installed, say which one and why. Don't report it as passed.
