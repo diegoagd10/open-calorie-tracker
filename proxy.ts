@@ -20,7 +20,11 @@ export async function proxy(request: NextRequest) {
 
   const target = (await accountExists()) ? '/login' : '/register'
   if (pathname === target) return NextResponse.next({ headers })
-  return NextResponse.redirect(new URL(target, request.url), { headers })
+  const destination = new URL(target, request.url)
+  if (target === '/login' && pathname === '/settings') {
+    destination.searchParams.set('from', pathname)
+  }
+  return NextResponse.redirect(destination, { headers })
 }
 
 export const config = {

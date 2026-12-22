@@ -3,10 +3,12 @@ import { SignInButton } from '../_components/sign-in-button'
 
 export const metadata = { title: 'Sign in · Open Calorie Tracker' }
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
+  const { from } = await searchParams
+
   return (
     <AuthPage title="Sign in" description="Welcome back. Use your passkey to continue.">
-      <SignInButton />
+      <SignInButton destination={from === '/settings' ? '/settings' : '/'} />
     </AuthPage>
   )
 }
