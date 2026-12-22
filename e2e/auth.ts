@@ -1,8 +1,15 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { type BrowserContext, type Page, type Route, test as base, expect } from '@playwright/test'
+import {
+  type BrowserContext,
+  type Locator,
+  type Page,
+  type Route,
+  test as base,
+  expect,
+} from '@playwright/test'
 
-export const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
+const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
 
 export const SIGN_IN_FAILED_MESSAGE = 'We couldn’t sign you in with a passkey. Please try again.'
 export const REGISTRATION_FAILED_MESSAGE = 'We couldn’t create your passkey. Please try again.'
@@ -84,10 +91,9 @@ export const loginPage = (page: Page) => ({
   alert: page.getByRole('main').getByRole('alert'),
 })
 
-export const header = (page: Page) => {
+export const header = (page: Page): { logo: Locator; settings: Locator } => {
   const banner = page.getByRole('banner')
   return {
-    banner,
     logo: banner.getByRole('link', { name: 'Open Calorie Tracker' }),
     settings: banner.getByRole('link', { name: 'Settings' }),
   }
