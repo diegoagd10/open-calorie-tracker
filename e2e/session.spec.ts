@@ -28,7 +28,7 @@ const expectLoginPage = async (page: Page) => {
 
 test.describe('session', () => {
   test.describe('without a session', () => {
-    for (const path of [...PROTECTED_PATHS, '/register']) {
+    for (const path of [...PROTECTED_PATHS, '/register', '/reports/2026.12']) {
       test(`sends ${path} to the login page, never to registration`, async ({ page }) => {
         await page.goto(path)
 
@@ -40,6 +40,13 @@ test.describe('session', () => {
       await page.goto('/login')
 
       await expectLoginPage(page)
+    })
+
+    test('requires a session before resolving an unknown API route', async ({ request }) => {
+      const answer = await request.get('/api/reports', { maxRedirects: 0 })
+
+      expect(answer.status()).toBe(401)
+      expect(await answer.json()).toEqual({ message: 'Sign in first' })
     })
 
     test('the hello API answers 401', async ({ request }) => {
