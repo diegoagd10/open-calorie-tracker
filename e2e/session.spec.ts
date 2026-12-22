@@ -1,3 +1,4 @@
+import { Message } from './message.model'
 import type { Page } from '@playwright/test'
 import {
   PROTECTED_PAGES,
@@ -16,19 +17,19 @@ import {
   test,
 } from './auth'
 
-type PrivatePage = (typeof PROTECTED_PAGES)[number]
+import type { PrivatePage } from './pages.model'
 
-const expectPrivatePage = async (page: Page, { path, title }: PrivatePage) => {
+const expectPrivatePage = async (page: Page, { path, title }: PrivatePage): Promise<void> => {
   await expect(page).toHaveURL(path)
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 }
 
-const expectHomePage = async (page: Page) => {
+const expectHomePage = async (page: Page): Promise<void> => {
   await expect(page).toHaveURL('/')
   await expect(homeTitle(page)).toBeVisible()
 }
 
-const expectLoginPage = async (page: Page, requestedPath = '/') => {
+const expectLoginPage = async (page: Page, requestedPath: string = '/'): Promise<void> => {
   const remember = requestedPath !== '/' && PROTECTED_PATHS.includes(requestedPath)
   const query = remember ? '?' + new URLSearchParams({ from: requestedPath }) : ''
   await expect(page).toHaveURL('/login' + query)
@@ -38,7 +39,7 @@ const expectLoginPage = async (page: Page, requestedPath = '/') => {
   }
 }
 
-const signInAndExpectPage = async (page: Page, destination: PrivatePage) => {
+const signInAndExpectPage = async (page: Page, destination: PrivatePage): Promise<void> => {
   await expectLoginPage(page, destination.path)
   await loginPage(page).signIn.click()
   await expectPrivatePage(page, destination)
@@ -87,7 +88,7 @@ test.describe('session', () => {
       const answer = await request.get('/api/reports', { maxRedirects: 0 })
 
       expect(answer.status()).toBe(401)
-      expect(await answer.json()).toEqual({ message: 'Sign in first' })
+      expect(Message.parse(await answer.json())).toEqual({ message: 'Sign in first' })
     })
 
     test('the hello API answers 401', async ({ request }) => {
@@ -120,6 +121,7 @@ test.describe('session', () => {
           await page.goto(source.path)
           await expectPrivatePage(page, source)
           const [session] = await sessionCookies(context)
+          if (!session) throw new Error('Missing session cookie')
           await context.addCookies([{ ...session, expires: 1 }])
 
           if (source.path === destination.path) await page.reload()

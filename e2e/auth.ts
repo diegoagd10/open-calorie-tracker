@@ -2,6 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   type BrowserContext,
+  type Cookie,
+  type Disposable,
   type Locator,
   type Page,
   type Route,
@@ -9,32 +11,25 @@ import {
   expect,
 } from '@playwright/test'
 
+import type { AuthFixtures } from './authenticator.model'
+import type { PrivatePage, RegistrationPage, LoginPage, Header } from './pages.model'
+import { ClientData } from './client-data.model'
+import { PasskeyRequest } from './passkey-request.model'
+import { Credential } from './credential.model'
+
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
 
 export const SIGN_IN_FAILED_MESSAGE = 'We couldn’t sign you in with a passkey. Please try again.'
 export const REGISTRATION_FAILED_MESSAGE = 'We couldn’t create your passkey. Please try again.'
 export const LOG_OUT_FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 
-export const PROTECTED_PAGES = [
+export const PROTECTED_PAGES: PrivatePage[] = [
   { path: '/', title: 'Hello, world!' },
   { path: '/settings', title: 'Settings' },
 ]
 export const PROTECTED_PATHS = PROTECTED_PAGES.map(({ path }) => path)
 
-type Credential = {
-  credentialId: string
-  isResidentCredential: boolean
-  rpId?: string
-  privateKey: string
-  userHandle?: string
-  signCount: number
-}
-
-type Authenticator = {
-  savePasskey: () => Promise<void>
-}
-
-export const test = base.extend<{ storedPasskey: boolean; authenticator: Authenticator }>({
+export const test = base.extend<AuthFixtures>({
   storedPasskey: [true, { option: true }],
   authenticator: [
     async ({ page, storedPasskey }, use, testInfo) => {
@@ -51,13 +46,14 @@ export const test = base.extend<{ storedPasskey: boolean; authenticator: Authent
           automaticPresenceSimulation: true,
         },
       })
-      const credentials = async () =>
-        (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials as Credential[]
-      const save = async (credential: Credential) => writeFile(file, JSON.stringify(credential))
+      const credentials = async (): Promise<Credential[]> =>
+        (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials
+      const save = async (credential: Credential): Promise<void> =>
+        writeFile(file, JSON.stringify(credential))
 
       let stored: Credential | undefined
       if (storedPasskey) {
-        stored = JSON.parse(await readFile(file, 'utf8')) as Credential
+        stored = Credential.parse(JSON.parse(await readFile(file, 'utf8')))
         await cdp.send('WebAuthn.addCredential', { authenticatorId, credential: stored })
       }
 
@@ -65,7 +61,9 @@ export const test = base.extend<{ storedPasskey: boolean; authenticator: Authent
         savePasskey: async () => {
           const created = await credentials()
           expect(created).toHaveLength(1)
-          await save(created[0])
+          const [credential] = created
+          if (!credential) throw new Error('Missing test credential')
+          await save(credential)
         },
       })
 
@@ -81,17 +79,17 @@ export const test = base.extend<{ storedPasskey: boolean; authenticator: Authent
 
 export { expect }
 
-export const registrationPage = (page: Page) => ({
+export const registrationPage = (page: Page): RegistrationPage => ({
   create: page.getByRole('button', { name: 'Create account with passkey' }),
   alert: page.getByRole('main').getByRole('alert'),
 })
 
-export const loginPage = (page: Page) => ({
+export const loginPage = (page: Page): LoginPage => ({
   signIn: page.getByRole('button', { name: 'Sign in with passkey' }),
   alert: page.getByRole('main').getByRole('alert'),
 })
 
-export const header = (page: Page): { logo: Locator; settings: Locator } => {
+export const header = (page: Page): Header => {
   const banner = page.getByRole('banner')
   return {
     logo: banner.getByRole('link', { name: 'Open Calorie Tracker' }),
@@ -99,33 +97,33 @@ export const header = (page: Page): { logo: Locator; settings: Locator } => {
   }
 }
 
-export const logOutButton = (page: Page) => page.getByRole('button', { name: 'Log out' })
+export const logOutButton = (page: Page): Locator => page.getByRole('button', { name: 'Log out' })
 
-export const homeTitle = (page: Page) =>
+export const homeTitle = (page: Page): Locator =>
   page.getByRole('heading', { level: 1, name: 'Hello, world!' })
 
-export const settingsTitle = (page: Page) =>
+export const settingsTitle = (page: Page): Locator =>
   page.getByRole('heading', { level: 1, name: 'Settings' })
 
-export const logIn = async (page: Page) => {
+export const logIn = async (page: Page): Promise<void> => {
   await page.goto('/login')
   await loginPage(page).signIn.click()
   await expect(page).toHaveURL('/')
   await expect(homeTitle(page)).toBeVisible()
 }
 
-export const openSettings = async (page: Page) => {
+export const openSettings = async (page: Page): Promise<void> => {
   await header(page).settings.click()
   await expect(page).toHaveURL('/settings')
   await expect(settingsTitle(page)).toBeVisible()
 }
 
-export const logOut = async (page: Page) => {
+export const logOut = async (page: Page): Promise<void> => {
   await logOutButton(page).click()
   await expect(page).toHaveURL('/login')
 }
 
-export const postsFrom = (page: Page) => {
+export const postsFrom = (page: Page): string[] => {
   const posts: string[] = []
   page.on('request', (request) => {
     if (request.method() === 'POST') posts.push(request.url())
@@ -133,7 +131,10 @@ export const postsFrom = (page: Page) => {
   return posts
 }
 
-export const routePosts = (page: Page, handle: (route: Route) => Promise<void>) =>
+export const routePosts = (
+  page: Page,
+  handle: (route: Route) => Promise<void>,
+): Promise<Disposable> =>
   page.route('**/*', (route) =>
     route.request().method() === 'POST' ? handle(route) : route.fallback(),
   )
@@ -143,35 +144,26 @@ export const REQUEST_FAILURES: [string, (route: Route) => Promise<void>][] = [
   ['fails with a network error', (route) => route.abort()],
 ]
 
-const forgedClientData = (encoded: string) => {
-  const clientData = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as Record<
-    string,
-    unknown
-  >
+const forgedClientData = (encoded: string): string => {
+  const clientData = ClientData.parse(
+    JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')),
+  )
   clientData.challenge = Buffer.from('a challenge the server never issued').toString('base64url')
   return Buffer.from(JSON.stringify(clientData)).toString('base64url')
 }
 
-const forge = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(forge)
-  if (typeof value !== 'object' || value === null) return value
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [
-      key,
-      key === 'clientDataJSON' && typeof item === 'string' ? forgedClientData(item) : forge(item),
-    ]),
-  )
-}
-
-export const forgePasskeyResponses = (page: Page) =>
+export const forgePasskeyResponses = (page: Page): Promise<Disposable> =>
   routePosts(page, async (route) => {
     const body = route.request().postData()
     if (body === null || !body.includes('clientDataJSON')) return route.continue()
-    await route.continue({ postData: JSON.stringify(forge(JSON.parse(body))) })
+    const request = PasskeyRequest.parse(JSON.parse(body))
+    const data = request.response.response
+    data.clientDataJSON = forgedClientData(data.clientDataJSON)
+    await route.continue({ postData: JSON.stringify(request) })
   })
 
-export const holdPosts = async (page: Page) => {
-  let release = () => {}
+export const holdPosts = async (page: Page): Promise<() => void> => {
+  let release = (): void => {}
   const released = new Promise<void>((resolve) => {
     release = resolve
   })
@@ -182,15 +174,19 @@ export const holdPosts = async (page: Page) => {
   return release
 }
 
-const lastsMoreThanADay = (expires: number) => expires > Date.now() / 1000 + 24 * 60 * 60
+const lastsMoreThanADay = (expires: number): boolean => expires > Date.now() / 1000 + 24 * 60 * 60
 
-export const sessionCookies = async (context: BrowserContext) =>
+export const sessionCookies = async (context: BrowserContext): Promise<Cookie[]> =>
   (await context.cookies()).filter((cookie) => lastsMoreThanADay(cookie.expires))
 
-export const expectSessionCookie = async (context: BrowserContext, since: number) => {
+export const expectSessionCookie = async (
+  context: BrowserContext,
+  since: number,
+): Promise<void> => {
   const cookies = await sessionCookies(context)
   expect(cookies).toHaveLength(1)
   const [session] = cookies
+  if (!session) throw new Error('Missing session cookie')
   expect(session.httpOnly).toBe(true)
   expect(session.secure).toBe(true)
   expect(session.sameSite).toBe('Strict')
@@ -198,11 +194,11 @@ export const expectSessionCookie = async (context: BrowserContext, since: number
   expect(session.expires).toBeCloseTo(since + SESSION_LIFETIME_SECONDS, -1)
 }
 
-export const expectNoSession = async (context: BrowserContext) => {
+export const expectNoSession = async (context: BrowserContext): Promise<void> => {
   expect(await sessionCookies(context)).toEqual([])
 }
 
-export const tamperSession = async (context: BrowserContext, value: string) => {
+export const tamperSession = async (context: BrowserContext, value: string): Promise<void> => {
   const cookies = await sessionCookies(context)
   expect(cookies).toHaveLength(1)
   await context.addCookies(cookies.map((cookie) => ({ ...cookie, value })))
