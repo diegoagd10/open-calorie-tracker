@@ -30,6 +30,8 @@ const models = new Set<ts.Symbol>()
 const findings: string[] = []
 const checked: string[] = []
 const misplaced = new Set<ts.Declaration>()
+const propReferences = new Map<ts.Symbol, ts.Identifier[]>()
+const localProps: string[] = []
 
 function report(node: ts.Node, message: string): void {
   const file = node.getSourceFile()
@@ -289,6 +291,21 @@ function inspectSignature(node: ts.SignatureDeclaration): void {
 }
 
 function inspect(node: ts.Node): void {
+  if (ts.isIdentifier(node) && node.getSourceFile().fileName.endsWith('.tsx')) {
+    const target = symbol(node)
+    const declaration = target?.declarations?.[0]
+    if (
+      target &&
+      declaration &&
+      declaration.getSourceFile() === node.getSourceFile() &&
+      (ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration)) &&
+      declaration.name !== node
+    ) {
+      const references = propReferences.get(target) ?? []
+      references.push(node)
+      propReferences.set(target, references)
+    }
+  }
   if (ts.isImportDeclaration(node)) {
     const file = symbol(node.moduleSpecifier)?.declarations?.find(ts.isSourceFile)
     if (file) consumers.get(file)?.add(node.getSourceFile().fileName)
@@ -332,7 +349,44 @@ function inspect(node: ts.Node): void {
 
 for (const file of files) if (file.fileName.endsWith('.model.ts')) inspectModel(file)
 for (const file of files) inspect(file)
-for (const declaration of misplaced)
+for (const declaration of misplaced) {
+  if (ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration)) {
+    const file = declaration.getSourceFile()
+    const target = symbol(declaration.name)
+    const references = target && propReferences.get(target)
+    const reference = references?.[0]?.parent
+    if (
+      references?.length === 1 &&
+      reference &&
+      ts.isTypeReferenceNode(reference) &&
+      ts.isParameter(reference.parent) &&
+      reference.parent.type === reference &&
+      ts.isSourceFile(declaration.parent) &&
+      relative('', file.fileName).startsWith('app/') &&
+      !declaration.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+    ) {
+      const component = reference.parent.parent
+      const signature = checker.getSignatureFromDeclaration(component)
+      const name =
+        component.name ??
+        (ts.isVariableDeclaration(component.parent) ? component.parent.name : undefined)
+      if (
+        signature &&
+        name &&
+        component.parameters[0] === reference.parent &&
+        (ts.isFunctionDeclaration(component) ||
+          ts.isArrowFunction(component) ||
+          ts.isFunctionExpression(component)) &&
+        (declaration.name.text === 'Props' || declaration.name.text === name.getText() + 'Props') &&
+        reactComponent(component, signature.getReturnType())
+      ) {
+        localProps.push(
+          relative('', file.fileName) + ' — ' + declaration.name.text + ' → ' + name.getText(),
+        )
+        continue
+      }
+    }
+  }
   report(
     declaration,
     'Move ' +
@@ -341,6 +395,8 @@ for (const declaration of misplaced)
         : 'model') +
       ' to a .model.ts file',
   )
+}
+for (const entry of localProps) console.log('Local props', entry)
 for (const [file, paths] of consumers) {
   const path = relative('', file.fileName)
 
@@ -368,7 +424,7 @@ console.log(
 )
 if (process.argv.includes('--audit')) {
   const template = readFileSync('scripts/signature-audit.html', 'utf8')
-  const data = JSON.stringify({ checked, findings }).replaceAll('<', '\\u003c')
+  const data = JSON.stringify({ checked, findings, localProps }).replaceAll('<', '\\u003c')
   writeFileSync(
     'signature-audit.html',
     template.replace('const snapshot = null', () => 'const snapshot = ' + data),

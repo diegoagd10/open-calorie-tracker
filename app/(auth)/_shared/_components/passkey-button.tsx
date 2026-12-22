@@ -3,7 +3,12 @@
 import { useState } from 'react'
 import { Alert } from '../../../_shared/_components/alert'
 
-import type { PasskeyButtonProps } from '../_lib/passkey-button-props.model'
+type PasskeyButtonProps = {
+  destination?: '/' | '/settings'
+  label: string
+  failure: string
+  ceremony: () => Promise<boolean>
+}
 
 export function PasskeyButton({ destination = '/', label, failure, ceremony }: PasskeyButtonProps) {
   const [pending, setPending] = useState(false)

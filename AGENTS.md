@@ -44,7 +44,7 @@ In `app/` and `proxy.ts`, inline a private top-level function when its only runt
 
 ## TypeScript contracts
 
-Declare concrete parameter and return types on named functions and methods. Callbacks can use concrete contextual types and React components can infer JSX returns. Put named data models in the nearest shared owner's `.model.ts` file. Use TypeScript for internal models and validate incoming JSON with a named Zod schema. Keep E2E models in `e2e/`, separate from application code. Only model files in E2E may import Zod there.
+Declare concrete parameter and return types on named functions and methods. Callbacks can use concrete contextual types and React components can infer JSX returns. Put named data models in the nearest shared owner's `.model.ts` file. A private `Props` or `ComponentNameProps` type or interface can stay in the component's `.tsx` file when its only reference is the first parameter of that React component. Move it to a model file when it is exported or reused. Use TypeScript for internal models and validate incoming JSON with a named Zod schema. Keep E2E models in `e2e/`, separate from application code. Only model files in E2E may import Zod there.
 
 Run `pnpm models` to check signatures and model placement, or `pnpm models --audit` to generate a searchable `signature-audit.html`. Generate a model with `pnpm model MessageResponse message:string --for 'app/(hello)/api/hello/route.ts' proxy.ts`, passing the actual consumer paths. Use `pnpm model --internal` for a TypeScript model without runtime validation. The generator never overwrites a file.
 

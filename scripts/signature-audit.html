@@ -50,10 +50,10 @@
     }
   </style>
   <b>STRICT SIGNATURES</b>
-  <h1>Which signatures need work?</h1>
+  <h1>Which props can stay in a component?</h1>
   <p>
-    Named functions require explicit parameters and returns. Callbacks can use concrete contextual
-    types. React components can infer their JSX return.
+    A private Props or ComponentNameProps type can stay in the same file when only one React
+    component uses it as its first parameter. Shared models stay in the nearest common library.
   </p>
   <article id="audit">
     <p id="summary">
@@ -62,6 +62,7 @@
     </p>
     <div id="filters" hidden>
       <select id="view">
+        <option value="localProps">Local component props</option>
         <option value="findings">Findings</option>
         <option value="checked">All signatures</option>
       </select>

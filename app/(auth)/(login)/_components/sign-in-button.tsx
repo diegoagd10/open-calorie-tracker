@@ -1,8 +1,9 @@
 'use client'
 
-import type { SignInButtonProps } from '../_lib/sign-in-button-props.model'
 import { authClient } from '../../../_shared/_lib/auth-client'
 import { PasskeyButton } from '../../_shared/_components/passkey-button'
+
+type SignInButtonProps = { destination: '/' | '/settings' }
 
 export function SignInButton({ destination }: SignInButtonProps) {
   return (
