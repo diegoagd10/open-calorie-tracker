@@ -5,7 +5,6 @@ import {
   SIGN_IN_FAILED_MESSAGE,
   expect,
   expectSessionCookie,
-  header,
   homeTitle,
   logIn,
   logOut,
@@ -13,10 +12,16 @@ import {
   openSettings,
   routePosts,
   sessionCookies,
-  settingsTitle,
   tamperSession,
   test,
 } from './auth'
+
+type PrivatePage = (typeof PROTECTED_PAGES)[number]
+
+const expectPrivatePage = async (page: Page, { path, title }: PrivatePage) => {
+  await expect(page).toHaveURL(path)
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+}
 
 const expectHomePage = async (page: Page) => {
   await expect(page).toHaveURL('/')
@@ -24,10 +29,19 @@ const expectHomePage = async (page: Page) => {
 }
 
 const expectLoginPage = async (page: Page, requestedPath = '/') => {
-  await expect(page).toHaveURL(requestedPath === '/settings' ? '/login?from=%2Fsettings' : '/login')
+  const remember = requestedPath !== '/' && PROTECTED_PATHS.includes(requestedPath)
+  const query = remember ? '?' + new URLSearchParams({ from: requestedPath }) : ''
+  await expect(page).toHaveURL('/login' + query)
   await expect(loginPage(page).signIn).toBeVisible()
-  await expect(homeTitle(page)).toHaveCount(0)
-  await expect(settingsTitle(page)).toHaveCount(0)
+  for (const { title } of PROTECTED_PAGES) {
+    await expect(page.getByRole('heading', { level: 1, name: title })).toHaveCount(0)
+  }
+}
+
+const signInAndExpectPage = async (page: Page, destination: PrivatePage) => {
+  await expectLoginPage(page, destination.path)
+  await loginPage(page).signIn.click()
+  await expectPrivatePage(page, destination)
 }
 
 test.describe('session', () => {
@@ -46,18 +60,19 @@ test.describe('session', () => {
       await expectLoginPage(page)
     })
 
-    test('returns to Settings after a failed sign-in and a retry', async ({ page }) => {
-      await page.goto('/settings')
-      await routePosts(page, (route) => route.abort())
-      await loginPage(page).signIn.click()
-      await expect(loginPage(page).alert).toHaveText(SIGN_IN_FAILED_MESSAGE)
+    for (const destination of PROTECTED_PAGES) {
+      test(`returns to the requested private page ${destination.path} after a sign-in retry`, async ({
+        page,
+      }) => {
+        await page.goto(destination.path)
+        await routePosts(page, (route) => route.abort())
+        await loginPage(page).signIn.click()
+        await expect(loginPage(page).alert).toHaveText(SIGN_IN_FAILED_MESSAGE)
 
-      await page.unrouteAll()
-      await loginPage(page).signIn.click()
-
-      await expect(page).toHaveURL('/settings')
-      await expect(settingsTitle(page)).toBeVisible()
-    })
+        await page.unrouteAll()
+        await signInAndExpectPage(page, destination)
+      })
+    }
 
     for (const query of ['from=https://example.org', 'from=/settings&from=/']) {
       test(`opens home after sign-in for /login?${query}`, async ({ page }) => {
@@ -87,30 +102,33 @@ test.describe('session', () => {
       await logIn(page)
     })
 
-    for (const { path, title } of PROTECTED_PAGES) {
-      test(`stays on ${path} after a reload`, async ({ page }) => {
-        await page.goto(path)
-
+    for (const source of PROTECTED_PAGES) {
+      test(`stays on ${source.path} after a reload`, async ({ page }) => {
+        await page.goto(source.path)
         await page.reload()
 
-        await expect(page).toHaveURL(path)
-        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+        await expectPrivatePage(page, source)
       })
     }
 
-    test('returns to Settings after the session expires on the home page', async ({
-      page,
-      context,
-    }) => {
-      const [session] = await sessionCookies(context)
-      await context.addCookies([{ ...session, expires: 1 }])
+    for (const source of PROTECTED_PAGES) {
+      for (const destination of PROTECTED_PAGES) {
+        test(`returns to the requested private page ${destination.path} after the session expires on ${source.path}`, async ({
+          page,
+          context,
+        }) => {
+          await page.goto(source.path)
+          await expectPrivatePage(page, source)
+          const [session] = await sessionCookies(context)
+          await context.addCookies([{ ...session, expires: 1 }])
 
-      await header(page).settings.click()
-      await loginPage(page).signIn.click()
+          if (source.path === destination.path) await page.reload()
+          else await page.getByRole('banner').locator(`a[href="${destination.path}"]`).click()
 
-      await expect(page).toHaveURL('/settings')
-      await expect(settingsTitle(page)).toBeVisible()
-    })
+          await signInAndExpectPage(page, destination)
+        })
+      }
+    }
 
     test('opens the home page in a new tab without logging in again', async ({ context }) => {
       const tab = await context.newPage()
@@ -146,11 +164,13 @@ test.describe('session', () => {
       await tamperSession(context, 'not-a-session')
     })
 
-    for (const path of PROTECTED_PATHS) {
-      test(`sends ${path} to the login page`, async ({ page }) => {
-        await page.goto(path)
+    for (const destination of PROTECTED_PAGES) {
+      test(`returns to the requested private page ${destination.path} after an invalid session`, async ({
+        page,
+      }) => {
+        await page.goto(destination.path)
 
-        await expectLoginPage(page, path)
+        await signInAndExpectPage(page, destination)
       })
     }
 
@@ -167,13 +187,15 @@ test.describe('session', () => {
       await openSettings(page)
     })
 
-    for (const path of PROTECTED_PATHS) {
-      test(`sends ${path} to the login page`, async ({ page }) => {
+    for (const destination of PROTECTED_PAGES) {
+      test(`returns to the requested private page ${destination.path} after logging out`, async ({
+        page,
+      }) => {
         await logOut(page)
 
-        await page.goto(path)
+        await page.goto(destination.path)
 
-        await expectLoginPage(page, path)
+        await signInAndExpectPage(page, destination)
       })
     }
 

@@ -55,7 +55,7 @@ test.describe('logout', () => {
   })
 
   for (const [name, fail] of REQUEST_FAILURES) {
-    test(`stays on Settings with an error when the logout request ${name}`, async ({
+    test(`keeps the user signed in and shows an error when the logout request ${name}`, async ({
       page,
       context,
     }) => {
