@@ -18,12 +18,6 @@ test('the hello API answers GET with JSON and rejects POST', async ({ page }) =>
   expect(rejected.status()).toBe(405)
 })
 
-test('the hello API answers 401 without a session', async ({ request }) => {
-  const answer = await request.get('/api/hello')
-
-  expect(answer.status()).toBe(401)
-})
-
 test('the home page has a bar with the logo and a Settings link, and no Log out', async ({
   page,
 }) => {

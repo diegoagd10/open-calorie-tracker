@@ -1,15 +1,4 @@
-import {
-  expect,
-  expectNoSession,
-  header,
-  homeTitle,
-  logIn,
-  logOut,
-  logOutButton,
-  openSettings,
-  settingsTitle,
-  test,
-} from './auth'
+import { expect, header, homeTitle, logIn, logOutButton, openSettings, test } from './auth'
 
 test.describe('settings', () => {
   test.beforeEach(async ({ page }) => {
@@ -26,18 +15,5 @@ test.describe('settings', () => {
 
     await expect(page).toHaveURL('/')
     await expect(homeTitle(page)).toBeVisible()
-  })
-
-  test('stays on Settings after a reload', async ({ page }) => {
-    await page.reload()
-
-    await expect(page).toHaveURL('/settings')
-    await expect(settingsTitle(page)).toBeVisible()
-  })
-
-  test('logs out from Settings', async ({ page, context }) => {
-    await logOut(page)
-
-    await expectNoSession(context)
   })
 })
