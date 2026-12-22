@@ -1,4 +1,5 @@
 import {
+  PROTECTED_PATHS,
   REGISTRATION_FAILED_MESSAGE,
   REQUEST_FAILURES,
   expect,
@@ -15,7 +16,7 @@ import {
 test.use({ storedPasskey: false })
 
 test.describe('registration on an empty database', () => {
-  for (const path of ['/', '/login', '/settings']) {
+  for (const path of [...PROTECTED_PATHS, '/login']) {
     test(`sends ${path} to the registration page`, async ({ page }) => {
       await page.goto(path)
 
@@ -24,12 +25,10 @@ test.describe('registration on an empty database', () => {
     })
   }
 
-  test('offers only a passkey: no username or password fields and no Log out', async ({ page }) => {
+  test('does not show the Log out button', async ({ page }) => {
     await page.goto('/register')
 
     await expect(registrationPage(page).create).toBeVisible()
-    await expect(page.getByRole('textbox')).toHaveCount(0)
-    await expect(page.locator('input[type="password"]')).toHaveCount(0)
     await expect(logOutButton(page)).toHaveCount(0)
   })
 

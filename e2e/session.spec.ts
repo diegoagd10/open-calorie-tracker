@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
 import {
+  PROTECTED_PAGES,
+  PROTECTED_PATHS,
   expect,
   expectSessionCookie,
   homeTitle,
@@ -17,11 +19,6 @@ const expectHomePage = async (page: Page) => {
   await expect(homeTitle(page)).toBeVisible()
 }
 
-const expectSettingsPage = async (page: Page) => {
-  await expect(page).toHaveURL('/settings')
-  await expect(settingsTitle(page)).toBeVisible()
-}
-
 const expectLoginPage = async (page: Page) => {
   await expect(page).toHaveURL('/login')
   await expect(loginPage(page).signIn).toBeVisible()
@@ -31,7 +28,7 @@ const expectLoginPage = async (page: Page) => {
 
 test.describe('session', () => {
   test.describe('without a session', () => {
-    for (const path of ['/', '/settings', '/register']) {
+    for (const path of [...PROTECTED_PATHS, '/register']) {
       test(`sends ${path} to the login page, never to registration`, async ({ page }) => {
         await page.goto(path)
 
@@ -57,19 +54,16 @@ test.describe('session', () => {
       await logIn(page)
     })
 
-    test('keeps the user on the home page after a reload', async ({ page }) => {
-      await page.reload()
+    for (const { path, title } of PROTECTED_PAGES) {
+      test(`stays on ${path} after a reload`, async ({ page }) => {
+        await page.goto(path)
 
-      await expectHomePage(page)
-    })
+        await page.reload()
 
-    test('keeps the user on Settings after a reload', async ({ page }) => {
-      await openSettings(page)
-
-      await page.reload()
-
-      await expectSettingsPage(page)
-    })
+        await expect(page).toHaveURL(path)
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+      })
+    }
 
     test('opens the home page in a new tab without logging in again', async ({ context }) => {
       const tab = await context.newPage()
@@ -105,7 +99,7 @@ test.describe('session', () => {
       await tamperSession(context, 'not-a-session')
     })
 
-    for (const path of ['/', '/settings']) {
+    for (const path of PROTECTED_PATHS) {
       test(`sends ${path} to the login page`, async ({ page }) => {
         await page.goto(path)
 
@@ -126,7 +120,7 @@ test.describe('session', () => {
       await openSettings(page)
     })
 
-    for (const path of ['/', '/settings']) {
+    for (const path of PROTECTED_PATHS) {
       test(`sends ${path} to the login page`, async ({ page }) => {
         await logOut(page)
 
