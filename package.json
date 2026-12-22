@@ -28,6 +28,7 @@
     "dictionary-en": "^4.0.0",
     "dictionary-es": "^4.0.0",
     "drizzle-kit": "0.31.11",
+    "fallow": "3.59.1",
     "franc-min": "^6.2.0",
     "nspell": "^2.1.5",
     "typescript": "^6",

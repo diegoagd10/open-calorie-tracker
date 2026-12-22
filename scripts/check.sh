@@ -36,6 +36,8 @@ run "skills shared by Claude and Codex (scripts/skills-in-sync.ts)" node scripts
 run "feature architecture (scripts/check-architecture.ts)" node scripts/check-architecture.ts
 run "no hand-written SQL (scripts/no-raw-sql.ts)" node scripts/no-raw-sql.ts
 run "specs written before the implementation (scripts/e2e-guard.ts from main)" e2e_guard
+run "unused files and exports" pnpm exec fallow dead-code --only-rules unused-file,unused-export,unused-type,unused-class-member --fail-on-issues
+run "unused E2E helper properties" node scripts/check-unused-properties.ts
 run "format, lint and types (vp check)" pnpm check
 run "production build (next build)" pnpm build
 run "end-to-end tests (playwright, e2e/)" pnpm test
