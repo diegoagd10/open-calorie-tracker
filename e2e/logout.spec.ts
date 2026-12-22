@@ -30,40 +30,6 @@ test.describe('logout', () => {
     await expect(loginPage(page).signIn).toBeVisible()
   })
 
-  for (const path of ['/', '/settings']) {
-    test(`sends ${path} to the login page afterwards`, async ({ page }) => {
-      await logOut(page)
-
-      await page.goto(path)
-
-      await expect(page).toHaveURL('/login')
-    })
-  }
-
-  test('ends the session, so its old cookie no longer opens the home page', async ({
-    page,
-    context,
-  }) => {
-    const session = await context.cookies()
-    await logOut(page)
-
-    await context.addCookies(session)
-    await page.goto('/')
-
-    await expect(page).toHaveURL('/login')
-    await expect(homeTitle(page)).toHaveCount(0)
-  })
-
-  test('does not bring Settings or the home page back with the Back button', async ({ page }) => {
-    await logOut(page)
-
-    await page.goBack()
-
-    await expect(page).toHaveURL('/login')
-    await expect(settingsTitle(page)).toHaveCount(0)
-    await expect(homeTitle(page)).toHaveCount(0)
-  })
-
   test('lets the user log in again', async ({ page }) => {
     await logOut(page)
 

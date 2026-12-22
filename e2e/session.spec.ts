@@ -1,4 +1,33 @@
-import { expect, homeTitle, logIn, loginPage, tamperSession, test } from './auth'
+import type { Page } from '@playwright/test'
+import {
+  expect,
+  expectSessionCookie,
+  homeTitle,
+  logIn,
+  logOut,
+  loginPage,
+  openSettings,
+  settingsTitle,
+  tamperSession,
+  test,
+} from './auth'
+
+const expectHomePage = async (page: Page) => {
+  await expect(page).toHaveURL('/')
+  await expect(homeTitle(page)).toBeVisible()
+}
+
+const expectSettingsPage = async (page: Page) => {
+  await expect(page).toHaveURL('/settings')
+  await expect(settingsTitle(page)).toBeVisible()
+}
+
+const expectLoginPage = async (page: Page) => {
+  await expect(page).toHaveURL('/login')
+  await expect(loginPage(page).signIn).toBeVisible()
+  await expect(homeTitle(page)).toHaveCount(0)
+  await expect(settingsTitle(page)).toHaveCount(0)
+}
 
 test.describe('session', () => {
   test.describe('without a session', () => {
@@ -6,16 +35,20 @@ test.describe('session', () => {
       test(`sends ${path} to the login page, never to registration`, async ({ page }) => {
         await page.goto(path)
 
-        await expect(page).toHaveURL('/login')
-        await expect(loginPage(page).signIn).toBeVisible()
+        await expectLoginPage(page)
       })
     }
 
     test('shows the login form at /login', async ({ page }) => {
       await page.goto('/login')
 
-      await expect(page).toHaveURL('/login')
-      await expect(loginPage(page).signIn).toBeVisible()
+      await expectLoginPage(page)
+    })
+
+    test('the hello API answers 401', async ({ request }) => {
+      const answer = await request.get('/api/hello')
+
+      expect(answer.status()).toBe(401)
     })
   })
 
@@ -27,8 +60,15 @@ test.describe('session', () => {
     test('keeps the user on the home page after a reload', async ({ page }) => {
       await page.reload()
 
-      await expect(page).toHaveURL('/')
-      await expect(homeTitle(page)).toBeVisible()
+      await expectHomePage(page)
+    })
+
+    test('keeps the user on Settings after a reload', async ({ page }) => {
+      await openSettings(page)
+
+      await page.reload()
+
+      await expectSettingsPage(page)
     })
 
     test('opens the home page in a new tab without logging in again', async ({ context }) => {
@@ -36,43 +76,82 @@ test.describe('session', () => {
 
       await tab.goto('/')
 
-      await expect(tab).toHaveURL('/')
-      await expect(homeTitle(tab)).toBeVisible()
+      await expectHomePage(tab)
     })
 
     for (const path of ['/login', '/register']) {
       test(`sends ${path} straight to the home page`, async ({ page }) => {
         await page.goto(path)
 
-        await expect(page).toHaveURL('/')
-        await expect(homeTitle(page)).toBeVisible()
+        await expectHomePage(page)
+      })
+    }
+  })
+
+  test('is kept in an HTTP-only, secure, same-site cookie that lasts 30 days', async ({
+    page,
+    context,
+  }) => {
+    const signedInAt = Date.now() / 1000
+
+    await logIn(page)
+
+    await expectSessionCookie(context, signedInAt)
+  })
+
+  test.describe('with a cookie that is not a real session', () => {
+    test.beforeEach(async ({ page, context }) => {
+      await logIn(page)
+      await tamperSession(context, 'not-a-session')
+    })
+
+    for (const path of ['/', '/settings']) {
+      test(`sends ${path} to the login page`, async ({ page }) => {
+        await page.goto(path)
+
+        await expectLoginPage(page)
       })
     }
 
+    test('shows the login form at /login', async ({ page }) => {
+      await page.goto('/login')
+
+      await expectLoginPage(page)
+    })
+  })
+
+  test.describe('after logging out', () => {
+    test.beforeEach(async ({ page }) => {
+      await logIn(page)
+      await openSettings(page)
+    })
+
     for (const path of ['/', '/settings']) {
-      test(`sends ${path} to the login page when the session cookie is not a real session`, async ({
-        page,
-        context,
-      }) => {
-        await tamperSession(context, 'not-a-session')
+      test(`sends ${path} to the login page`, async ({ page }) => {
+        await logOut(page)
 
         await page.goto(path)
 
-        await expect(page).toHaveURL('/login')
-        await expect(loginPage(page).signIn).toBeVisible()
+        await expectLoginPage(page)
       })
     }
 
-    test('shows the login form at /login when the session cookie is not a real session', async ({
-      page,
-      context,
-    }) => {
-      await tamperSession(context, 'not-a-session')
+    test('the old cookie no longer opens the home page', async ({ page, context }) => {
+      const cookies = await context.cookies()
+      await logOut(page)
 
-      await page.goto('/login')
+      await context.addCookies(cookies)
+      await page.goto('/')
 
-      await expect(page).toHaveURL('/login')
-      await expect(loginPage(page).signIn).toBeVisible()
+      await expectLoginPage(page)
+    })
+
+    test('the Back button does not bring Settings or the home page back', async ({ page }) => {
+      await logOut(page)
+
+      await page.goBack()
+
+      await expectLoginPage(page)
     })
   })
 })

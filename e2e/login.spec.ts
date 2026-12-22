@@ -3,7 +3,6 @@ import {
   SIGN_IN_FAILED_MESSAGE,
   expect,
   expectNoSession,
-  expectSessionCookie,
   forgePasskeyResponses,
   homeTitle,
   logOutButton,
@@ -32,18 +31,6 @@ test.describe('login', () => {
 
     await expect(page).toHaveURL('/')
     await expect(homeTitle(page)).toBeVisible()
-  })
-
-  test('keeps the session in an HTTP-only, secure, same-site cookie that lasts 30 days', async ({
-    page,
-    context,
-  }) => {
-    const signedInAt = Date.now() / 1000
-
-    await loginPage(page).signIn.click()
-    await expect(page).toHaveURL('/')
-
-    await expectSessionCookie(context, signedInAt)
   })
 
   test('rejects a forged passkey response without creating a session', async ({
