@@ -4,6 +4,7 @@ default_permissions = "guarded"
 extends = ":workspace"
 
 [permissions.guarded.filesystem.":workspace_roots"]
+".agents/skills/formal-verify-save-once/SaveOnce.tla" = "read"
 ".claude/hooks/**" = "read"
 ".claude/settings.json" = "read"
 ".claude/settings.local.json" = "read"

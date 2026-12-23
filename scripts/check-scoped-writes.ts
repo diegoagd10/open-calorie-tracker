@@ -201,4 +201,3 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(`Scoped writes check passed: ${writes} writes are limited to the current user.`)
-

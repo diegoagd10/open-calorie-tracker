@@ -1,4 +1,5 @@
 [
+  ".agents/skills/formal-verify-save-once/SaveOnce.tla",
   ".claude/hooks/**",
   ".claude/settings.json",
   ".claude/settings.local.json",

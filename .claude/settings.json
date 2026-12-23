@@ -18,6 +18,7 @@
       "Bash(gh repo delete *)",
       "Bash(npm publish *)",
       "Bash(pnpm publish *)",
+      "Edit(/.agents/skills/formal-verify-save-once/SaveOnce.tla)",
       "Edit(/.claude/hooks/**)",
       "Edit(/.claude/settings.json)",
       "Edit(/.claude/settings.local.json)",
