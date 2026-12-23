@@ -90,11 +90,16 @@ export const requestTokens = async (
   return { status: answer.status(), challenge: '', body: await answer.text() }
 }
 
-export const connect = async (page: Page, app: OutsideApp, scope?: string): Promise<Tokens> => {
+export const connect = async (
+  page: Page,
+  request: APIRequestContext,
+  app: OutsideApp,
+  scope?: string,
+): Promise<Tokens> => {
   const verifier = await signInToConnect(page, app, scope)
   await page.getByRole('button', { name: 'Allow' }).click()
   const code = (await returnedTo(page, app)).get('code')
-  const answer = await requestTokens(page.request, {
+  const answer = await requestTokens(request, {
     grant_type: 'authorization_code',
     client_id: app.id,
     redirect_uri: app.redirect,

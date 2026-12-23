@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, logIn, openSettings, settingsTitle, test } from './auth'
 import { AuthorizationServer } from './authorization-server.model'
 import {
@@ -24,12 +24,16 @@ import type { SeparateApp } from './separate-app.model'
 import { WaterDay } from './water-day.model'
 import { WaterEntry } from './water-entry.model'
 
-const readDay = async (page: Page, token: string): Promise<WaterDay> => {
+const readDay = async (
+  page: Page,
+  request: APIRequestContext,
+  token: string,
+): Promise<WaterDay> => {
   const today = await page.evaluate(() => ({
     date: new Date().toLocaleDateString('en-CA'),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   }))
-  const { text } = await callTool(page.request, token, 'get_water_log', today)
+  const { text } = await callTool(request, token, 'get_water_log', today)
   return WaterDay.parse(JSON.parse(text))
 }
 
@@ -72,49 +76,52 @@ test.describe('connecting an outside app', () => {
     ['Claude', CLAUDE, 'claude.ai'],
     ['Claude Code', CLAUDE_CODE, 'localhost'],
   ] as const) {
-    test(`asks before connecting ${name} and logs the water it sends`, async ({ page }) => {
+    test(`asks before connecting ${name} and logs the water it sends`, async ({
+      page,
+      request,
+    }) => {
       await signInToConnect(page, client)
       await expect(page.getByRole('heading', { level: 1, name: `Connect ${name}?` })).toBeVisible()
       await expect(page.getByText('See your water.')).toBeVisible()
       await expect(page.getByText('Log, change and delete water.')).toBeVisible()
       await expect(page.getByText(`You will return to ${host}.`)).toBeVisible()
 
-      const { access_token: token } = await connect(page, client)
-      const saved = WaterEntry.parse(JSON.parse((await logWater(page.request, token, 16)).text))
+      const { access_token: token } = await connect(page, request, client)
+      const saved = WaterEntry.parse(JSON.parse((await logWater(request, token, 16)).text))
       expect(saved.amount).toBe(16)
 
       await page.goto(SEPARATE_APP_URL)
-      const entries = page.getByRole('list', { name: 'Water entries' }).getByRole('listitem')
+      const entries = page.getByRole('list', { name: 'Entries' }).getByRole('listitem')
       await expect(entries).toHaveCount(1)
       await expect(entries).toContainText('16 fl oz')
     })
   }
 
-  test('saves a repeated request once', async ({ page }) => {
-    const { access_token: token } = await connect(page, CLAUDE)
+  test('saves a repeated request once', async ({ page, request }) => {
+    const { access_token: token } = await connect(page, request, CLAUDE)
     const requestId = randomUUID()
 
-    const first = await logWater(page.request, token, 8, requestId)
-    const second = await logWater(page.request, token, 8, requestId)
+    const first = await logWater(request, token, 8, requestId)
+    const second = await logWater(request, token, 8, requestId)
 
     expect(second).toEqual(first)
-    expect((await readDay(page, token)).entries).toHaveLength(1)
+    expect((await readDay(page, request, token)).entries).toHaveLength(1)
   })
 
-  test('refuses an amount over the limit and saves nothing', async ({ page }) => {
-    const { access_token: token } = await connect(page, CLAUDE)
+  test('refuses an amount over the limit and saves nothing', async ({ page, request }) => {
+    const { access_token: token } = await connect(page, request, CLAUDE)
 
-    const refused = await logWater(page.request, token, 128.1)
+    const refused = await logWater(request, token, 128.1)
 
     expect(refused.failed).toBe(true)
     expect(refused.text).toContain('amount')
-    expect(await readDay(page, token)).toEqual({ entries: [], total: 0 })
+    expect(await readDay(page, request, token)).toEqual({ entries: [], total: 0 })
   })
 
-  test('answers with an error when the time zone does not exist', async ({ page }) => {
-    const { access_token: token } = await connect(page, CLAUDE)
+  test('answers with an error when the time zone does not exist', async ({ page, request }) => {
+    const { access_token: token } = await connect(page, request, CLAUDE)
 
-    const refused = await callTool(page.request, token, 'get_water_log', {
+    const refused = await callTool(request, token, 'get_water_log', {
       date: '2026-12-23',
       timeZone: 'Mars/Olympus',
     })
@@ -123,28 +130,28 @@ test.describe('connecting an outside app', () => {
     expect(refused.text).toContain('timeZone')
   })
 
-  test('reads, changes and deletes entries', async ({ page }) => {
-    const { access_token: token } = await connect(page, CLAUDE)
-    await logWater(page.request, token, 8)
-    const { id } = WaterEntry.parse(JSON.parse((await logWater(page.request, token, 16)).text))
+  test('reads, changes and deletes entries', async ({ page, request }) => {
+    const { access_token: token } = await connect(page, request, CLAUDE)
+    await logWater(request, token, 8)
+    const { id } = WaterEntry.parse(JSON.parse((await logWater(request, token, 16)).text))
 
-    await callTool(page.request, token, 'update_water_entry', { id, amount: 12.5 })
-    const changed = await readDay(page, token)
+    await callTool(request, token, 'update_water_entry', { id, amount: 12.5 })
+    const changed = await readDay(page, request, token)
     expect(changed.entries.map(({ amount }) => amount)).toEqual([12.5, 8])
     expect(changed.total).toBe(20.5)
 
-    await callTool(page.request, token, 'delete_water_entry', { id })
-    expect((await readDay(page, token)).total).toBe(8)
+    await callTool(request, token, 'delete_water_entry', { id })
+    expect((await readDay(page, request, token)).total).toBe(8)
 
-    const missing = await callTool(page.request, token, 'delete_water_entry', { id })
+    const missing = await callTool(request, token, 'delete_water_entry', { id })
     expect(missing.failed).toBe(true)
     expect(missing.text).toBe('This entry does not exist')
   })
 
-  test('says which tools only read and which can remove data', async ({ page }) => {
-    const { access_token: token } = await connect(page, CLAUDE)
+  test('says which tools only read and which can remove data', async ({ page, request }) => {
+    const { access_token: token } = await connect(page, request, CLAUDE)
 
-    const tools = await listTools(page.request, token)
+    const tools = await listTools(request, token)
 
     expect(tools.map(({ name, annotations }) => ({ name, ...annotations }))).toMatchObject([
       { name: 'get_water_log', readOnlyHint: true, destructiveHint: false },
@@ -154,18 +161,21 @@ test.describe('connecting an outside app', () => {
     ])
   })
 
-  test('gives an app that only asked to read no way to write', async ({ page }) => {
-    const { access_token: token } = await connect(page, CLAUDE, 'water:read offline_access')
+  test('gives an app that only asked to read no way to write', async ({ page, request }) => {
+    const { access_token: token } = await connect(
+      page,
+      request,
+      CLAUDE,
+      'water:read offline_access',
+    )
 
-    expect((await listTools(page.request, token)).map(({ name }) => name)).toEqual([
-      'get_water_log',
-    ])
-    const refused = await callMcp(page.request, token, 'tools/call', {
+    expect((await listTools(request, token)).map(({ name }) => name)).toEqual(['get_water_log'])
+    const refused = await callMcp(request, token, 'tools/call', {
       name: 'log_water',
       arguments: { amount: 8, requestId: randomUUID() },
     })
     expect(refused.body).toContain('log_water')
-    expect((await readDay(page, token)).entries).toEqual([])
+    expect((await readDay(page, request, token)).entries).toEqual([])
   })
 
   test('gives no access when the user cancels', async ({ page }) => {
@@ -201,9 +211,12 @@ test.describe('connecting an outside app', () => {
     await expect(page.getByRole('button', { name: 'Allow' })).toHaveCount(0)
   })
 
-  test('stops an app at once when the user disconnects it in Settings', async ({ page }) => {
-    const tokens = await connect(page, CLAUDE)
-    await logWater(page.request, tokens.access_token, 8)
+  test('stops an app at once when the user disconnects it in Settings', async ({
+    page,
+    request,
+  }) => {
+    const tokens = await connect(page, request, CLAUDE)
+    await logWater(request, tokens.access_token, 8)
 
     await page.goto(`${SEPARATE_APP_URL}/settings`)
     await expect(settingsTitle(page)).toBeVisible()
@@ -212,8 +225,8 @@ test.describe('connecting an outside app', () => {
     await page.getByRole('button', { name: 'Disconnect' }).click()
     await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveCount(0)
 
-    expect((await callMcp(page.request, tokens.access_token, 'tools/list')).status).toBe(401)
-    const renewed = await requestTokens(page.request, {
+    expect((await callMcp(request, tokens.access_token, 'tools/list')).status).toBe(401)
+    const renewed = await requestTokens(request, {
       grant_type: 'refresh_token',
       client_id: CLAUDE.id,
       refresh_token: tokens.refresh_token,
@@ -221,21 +234,23 @@ test.describe('connecting an outside app', () => {
     expect(renewed.status).toBe(400)
   })
 
-  test('keeps an app connected after the user logs out', async ({ page }) => {
-    const { access_token: token } = await connect(page, CLAUDE)
+  test('keeps an app connected after the user logs out', async ({ page, request }) => {
+    const { access_token: token } = await connect(page, request, CLAUDE)
     await page.goto(`${SEPARATE_APP_URL}/settings`)
     await page.getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL(`${SEPARATE_APP_URL}/login`)
 
-    expect(await listTools(page.request, token)).toHaveLength(4)
+    expect(await listTools(request, token)).toHaveLength(4)
   })
 
-  test('keeps the access of an app apart from the session of the user', async ({ page }) => {
-    const { access_token: token } = await connect(page, CLAUDE)
+  test('keeps the access of an app apart from the session of the user', async ({
+    page,
+    request,
+  }) => {
+    const { access_token: token } = await connect(page, request, CLAUDE)
     expect((await callMcp(page.request, null, 'tools/list')).status).toBe(401)
 
-    await page.context().clearCookies()
-    const answer = await page.request.post(`${SEPARATE_APP_URL}/api/water-entries`, {
+    const answer = await request.post(`${SEPARATE_APP_URL}/api/water-entries`, {
       headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': randomUUID() },
       data: { amount: 8 },
     })
