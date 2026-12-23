@@ -126,6 +126,8 @@ Every spec in `e2e/` runs with `pnpm test` against the production build from `pn
 
 Specs come first, so the owner can review them at the end and see how each one changed. For a new feature, write its specs, adjusting existing ones if the feature changes what they expect, and commit them on their own. Then implement until they pass, without waiting for a review. When a spec fails, change the app. If the spec itself is wrong, fix it in its own commit whose message explains why, then keep implementing. A commit never mixes specs with other files, and a refactor or bug fix never changes specs. `scripts/e2e-guard.ts` fails `scripts/check.sh` and CI when a commit mixes them or when specs change in a branch that didn't start with them. Agents can't edit `playwright.config.ts`.
 
+Start a simulated clock with `installClock` from `e2e/clock.ts`, never with `page.clock.install`. Playwright gives the same timer ids to the page and to the hidden frame that Sentry uses, so Sentry could cancel a timer of the app. Real browsers don't do this.
+
 Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed as `DATABASE_URL`. `e2e/registration.spec.ts` runs first and registers the passkey, in Chromium's virtual authenticator, that the other specs sign in with.
 
 ### Exploration
