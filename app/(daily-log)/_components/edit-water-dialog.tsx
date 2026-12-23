@@ -43,14 +43,14 @@ export function EditWaterDialog({ entry, onDismiss, onDelete, onEdited }: EditWa
       />
       {failed && <Alert>{GENERIC_ERROR_MESSAGE}</Alert>}
       <DialogActions>
-        <Button variant="secondary" pending={pending} onClick={() => onDismiss(failed)}>
+        <Button variant="secondary" disabled={pending} onClick={() => onDismiss(failed)}>
           Cancel
         </Button>
         <Button type="submit" pending={pending}>
           Save
         </Button>
       </DialogActions>
-      <Button variant="danger" pending={pending} onClick={onDelete}>
+      <Button variant="danger" disabled={pending} onClick={onDelete}>
         Delete
       </Button>
     </Dialog>

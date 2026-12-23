@@ -25,7 +25,7 @@ export function WaterLog({ day }: WaterLogProps) {
     return (
       <Stack>
         <Alert>{GENERIC_ERROR_MESSAGE}</Alert>
-        <Button variant="secondary" pending={false} onClick={reload}>
+        <Button variant="secondary" onClick={reload}>
           Try again
         </Button>
       </Stack>
@@ -45,7 +45,7 @@ export function WaterLog({ day }: WaterLogProps) {
         goal={DAILY_WATER_GOAL}
         unit="fl oz"
         action={
-          <Button icon="add" pending={false} onClick={() => setDialog({ name: 'add' })}>
+          <Button icon="add" onClick={() => setDialog({ name: 'add' })}>
             Add water
           </Button>
         }

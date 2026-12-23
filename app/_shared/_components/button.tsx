@@ -4,7 +4,8 @@ type ButtonProps = {
   type?: 'button' | 'submit'
   variant?: 'primary' | 'secondary' | 'danger'
   icon?: 'passkey' | 'log-out' | 'add'
-  pending: boolean
+  pending?: boolean
+  disabled?: boolean
   onClick?: () => void
   children: string
 }
@@ -13,7 +14,8 @@ export function Button({
   type = 'button',
   variant = 'primary',
   icon,
-  pending,
+  pending = false,
+  disabled = false,
   onClick,
   children,
 }: ButtonProps) {
@@ -21,7 +23,7 @@ export function Button({
     <button
       type={type}
       aria-busy={pending}
-      disabled={pending}
+      disabled={pending || disabled}
       onClick={onClick}
       className={
         variant === 'primary'

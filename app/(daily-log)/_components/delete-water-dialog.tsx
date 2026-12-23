@@ -32,7 +32,7 @@ export function DeleteWaterDialog({ entry, onDismiss, onDeleted }: DeleteWaterDi
     >
       {failed && <Alert>{GENERIC_ERROR_MESSAGE}</Alert>}
       <DialogActions>
-        <Button variant="secondary" pending={pending} onClick={() => onDismiss(failed)}>
+        <Button variant="secondary" disabled={pending} onClick={() => onDismiss(failed)}>
           Keep it
         </Button>
         <Button type="submit" variant="danger" pending={pending}>

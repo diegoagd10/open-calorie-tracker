@@ -56,7 +56,7 @@ export function AddWaterDialog({ onDismiss, onAdded }: AddWaterDialogProps) {
       />
       {failed && <Alert>{GENERIC_ERROR_MESSAGE}</Alert>}
       <DialogActions>
-        <Button variant="secondary" pending={pending} onClick={() => onDismiss(failed)}>
+        <Button variant="secondary" disabled={pending} onClick={() => onDismiss(failed)}>
           Cancel
         </Button>
         <Button type="submit" pending={pending}>
