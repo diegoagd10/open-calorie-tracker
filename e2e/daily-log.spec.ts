@@ -252,6 +252,14 @@ test.describe('daily log', () => {
         expect(await entriesToday(page)).toHaveLength(1)
       })
 
+      test('changes it when the user picks another amount', async ({ page }) => {
+        await button(page, 'Bottle 16 fl oz').click()
+
+        await expect(total(page, '16')).toBeVisible()
+        await expect(rows(page)).toHaveCount(1)
+        expect((await entriesToday(page)).map(({ amount }) => amount)).toEqual([16])
+      })
+
       test('shows it when the user closes the dialog', async ({ page }) => {
         await button(page, 'Cancel').click()
 
@@ -337,6 +345,25 @@ test.describe('daily log', () => {
         await expect(rows(page)).toHaveCount(2)
       })
     }
+
+    test('shows an edit whose answer was lost after the user decides not to delete', async ({
+      page,
+    }) => {
+      await routeWater(page, 'PATCH', async (route) => {
+        await route.fetch()
+        await route.abort()
+      })
+      const dialog = await openEdit(page, '8')
+      await amountField(dialog).fill('10')
+      await button(dialog, 'Save').click()
+      await expect(dialog.getByRole('alert')).toHaveText(FAILED_MESSAGE)
+      await button(dialog, 'Delete').click()
+
+      await button(page, 'Keep it').click()
+
+      await expect(total(page, '26')).toBeVisible()
+      await expect(rows(page)).toContainText(['16 fl oz', '10 fl oz'])
+    })
 
     test('removes an entry that was already deleted somewhere else', async ({ page }) => {
       const [, glass] = await entriesToday(page)
