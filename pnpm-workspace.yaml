@@ -6,3 +6,5 @@ overrides:
   esbuild@<=0.24.2: ^0.25.0
 minimumReleaseAge: 1440
 trustPolicy: no-downgrade
+patchedDependencies:
+  drizzle-orm@0.45.4: patches/drizzle-orm@0.45.4.patch
