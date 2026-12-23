@@ -71,6 +71,12 @@ Pages are private by default. New pages need no registration or session check in
 - `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use.
 - `BETTER_AUTH_SECRET` is optional. Without it the app generates a random secret on first start and keeps it in the database.
 
+## Error tracking
+
+The app reports errors to Temps through the Sentry SDK, from the browser in `instrumentation-client.ts` and from the server in `instrumentation.ts`. Both read `NEXT_PUBLIC_SENTRY_DSN` and report nothing without it. Never hardcode the DSN. Next.js copies the value into the browser code during `pnpm build`, so the build needs it too. Temps passes it to the build and to the running app when the project uses its Next.js preset. For local development put it in `.env`, which git ignores.
+
+`e2e/error-reporting.spec.ts` starts a stand-in for Temps on port 3201, so its build needs that address. `scripts/check.sh` sets it. To run the specs by hand, build with `NEXT_PUBLIC_SENTRY_DSN=http://test@127.0.0.1:3201/1 pnpm build` first.
+
 ## Tests
 
 Every test is an end-to-end Playwright spec in `e2e/`, run by `pnpm test` against the production build from `pnpm build`. There are no unit tests, and the architecture check rejects them.

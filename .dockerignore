@@ -5,6 +5,8 @@
 !next.config.ts
 !tsconfig.json
 !proxy.ts
+!instrumentation.ts
+!instrumentation-client.ts
 !app/
 !drizzle/
 **/.env*
