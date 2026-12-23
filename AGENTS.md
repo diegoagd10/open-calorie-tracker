@@ -60,6 +60,16 @@ Every error is a problem from `openapi.yaml`, sent as `application/problem+json`
 
 The linter rules in `vite.config.ts` and `scripts/check-api.ts` enforce this in `scripts/check.sh` and CI. A new reason for an API route means editing the check, so the owner sees it in the review.
 
+## Outside apps
+
+The owner can connect an app such as Claude, which then calls the tools at `/mcp` with an OAuth token. `app/(daily-log)/mcp/route.ts` is the only route outside the contract, because MCP clients send neither the session cookie nor `Idempotency-Key`. `scripts/check-api.ts` names that file, and adding another means editing the check.
+
+- Better Auth is the OAuth server. It asks for a sign-in, shows `/connect`, and issues and renews the tokens. Don't write any of it by hand.
+- `app/_shared/_lib/outside-apps.ts` lists the apps that can ask for access, copied from the document each one publishes at its `client_id`, and what each scope allows. The app never downloads those documents.
+- A feature's tools go in `_lib/<name>-tools.ts` and return `answerTool(…)`, which reports an unexpected error and hides its details. Register a tool only when the app has its scope.
+- `withOutsideAccess` checks on every request that the app is still connected. Disconnecting in Settings stops its tokens at once.
+- All of this is on only when `BETTER_AUTH_URL` is set. Without it `/mcp` answers 404 and Settings shows nothing about it.
+
 ## TypeScript contracts
 
 Declare concrete parameter and return types on named functions and methods. Callbacks can use concrete contextual types and React components can infer JSX returns. Put named data models in the nearest shared owner's `.model.ts` file. A private `Props` or `ComponentNameProps` type or interface can stay in the component's `.tsx` file when its only reference is the first parameter of that React component. Move it to a model file when it is exported or reused. Use TypeScript for internal models and validate incoming JSON with a named Zod schema. Keep E2E models in `e2e/`, separate from application code. Only model files in E2E may import Zod there.
@@ -78,7 +88,7 @@ Better Auth with its passkey plugin handles every part of authentication: challe
 
 Pages are private by default. New pages need no registration or session check in the page component. Only `/login` and `/register` are available without a session, depending on whether an account exists. The proxy returns 401 for signed-out API requests outside Better Auth. Keep session checks at the point of access to private data and inside server actions.
 
-- `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use.
+- `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use. It must start with `https://`, except on `localhost`.
 - `BETTER_AUTH_SECRET` is optional. Without it the app generates a random secret on first start and keeps it in the database.
 
 ## Error tracking
