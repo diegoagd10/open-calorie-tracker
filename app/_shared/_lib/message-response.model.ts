@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const MessageResponse = z.strictObject({
+export const MessageResponse = z.strictObject({
   message: z.string(),
 })
 
