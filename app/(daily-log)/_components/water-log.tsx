@@ -74,7 +74,7 @@ export function WaterLog({ day }: WaterLogProps) {
         <EditWaterDialog
           entry={dialog.entry}
           onDismiss={dismiss}
-          onDelete={() => setDialog({ name: 'delete', entry: dialog.entry })}
+          onDelete={(outdated) => setDialog({ name: 'delete', entry: dialog.entry, outdated })}
           onEdited={(entry) => {
             saved(entry)
             setDialog(undefined)
@@ -84,7 +84,7 @@ export function WaterLog({ day }: WaterLogProps) {
       {dialog?.name === 'delete' && (
         <DeleteWaterDialog
           entry={dialog.entry}
-          onDismiss={dismiss}
+          onDismiss={(failed) => dismiss(failed || dialog.outdated)}
           onDeleted={() => {
             removed(dialog.entry.id)
             setDialog(undefined)

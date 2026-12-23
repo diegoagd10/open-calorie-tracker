@@ -13,7 +13,7 @@ import { editWater } from '../_lib/water-requests'
 type EditWaterDialogProps = {
   entry: WaterEntry
   onDismiss: (outdated: boolean) => void
-  onDelete: () => void
+  onDelete: (outdated: boolean) => void
   onEdited: (entry: WaterEntry) => void
 }
 
@@ -50,7 +50,7 @@ export function EditWaterDialog({ entry, onDismiss, onDelete, onEdited }: EditWa
           Save
         </Button>
       </DialogActions>
-      <Button variant="danger" disabled={pending} onClick={onDelete}>
+      <Button variant="danger" disabled={pending} onClick={() => onDelete(failed)}>
         Delete
       </Button>
     </Dialog>

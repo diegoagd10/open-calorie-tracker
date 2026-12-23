@@ -8,7 +8,7 @@ import { formatAmount } from '../_lib/format'
 import { useSubmission } from '../_lib/use-submission'
 import { WATER_AMOUNT_MESSAGE, WATER_PRESETS, parseWaterAmount } from '../_lib/water'
 import type { WaterEntry } from '../_lib/water-entry.model'
-import { addWater } from '../_lib/water-requests'
+import { addWater, editWater } from '../_lib/water-requests'
 
 type AddWaterDialogProps = {
   onDismiss: (outdated: boolean) => void
@@ -23,7 +23,10 @@ export function AddWaterDialog({ onDismiss, onAdded }: AddWaterDialogProps) {
   const typed = parseWaterAmount(text)
 
   const add = (amount: number): Promise<void> =>
-    submit(async () => onAdded(await addWater({ amount, requestId })))
+    submit(async () => {
+      const saved = await addWater({ amount, requestId })
+      onAdded(saved.amount === amount ? saved : await editWater(saved.id, amount))
+    })
 
   return (
     <Dialog
