@@ -20,11 +20,11 @@ jobs:
     outputs:
       door: ${{ steps.risk.outputs.door }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
       - id: risk
         run: node scripts/pr-door.ts "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
 
@@ -39,12 +39,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           fetch-depth: 0
 
       - name: Install node and pnpm from mise.toml
-        uses: jdx/mise-action@v5
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
 
       - run: bash scripts/check.sh
