@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/nextjs'
-import type { MessageResponse } from './app/_shared/_lib/message-response.model'
+import { signedOutResponse, unexpectedResponse } from './app/_shared/_lib/private-route'
 import { PUBLIC_PAGES } from './app/_shared/_lib/public-pages'
 import { type NextRequest, NextResponse } from 'next/server'
 import { accountExists, sessionFor } from './app/_shared/_lib/auth'
@@ -10,7 +10,14 @@ export const proxy = Sentry.wrapMiddlewareWithSentry(async function (
   request: NextRequest,
 ): Promise<Response> {
   const { pathname } = request.nextUrl
-  const session = await sessionFor(request.headers)
+  const forApi = pathname.startsWith('/api/')
+  let session: Awaited<ReturnType<typeof sessionFor>>
+  try {
+    session = await sessionFor(request.headers)
+  } catch (error) {
+    if (forApi) return unexpectedResponse(error)
+    throw error
+  }
 
   if (session !== null) {
     if (PUBLIC_PAGES.includes(pathname))
@@ -18,11 +25,10 @@ export const proxy = Sentry.wrapMiddlewareWithSentry(async function (
     return NextResponse.next({ headers })
   }
 
-  if (pathname.startsWith('/api/')) {
-    return NextResponse.json({ message: 'Sign in first' } satisfies MessageResponse, {
-      status: 401,
-      headers,
-    })
+  if (forApi) {
+    const answer = signedOutResponse()
+    answer.headers.set('Cache-Control', headers['Cache-Control'])
+    return answer
   }
 
   const target = (await accountExists()) ? '/login' : '/register'

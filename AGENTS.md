@@ -56,13 +56,15 @@ Read data in a Server Component and refresh it with `router.refresh()`. Never lo
 
 `openapi.yaml` is the source of the API, so change it first. `pnpm generate` runs orval, which writes each feature's client and models to `app/(feature)/_lib/api/` from the tag listed for it in `orval.config.ts`. `dev`, `build` and `models` run it too. Git ignores that folder and nobody edits it by hand. A route takes its input from those models and only returns `privateChange<operationIdResponse>(…)`, which checks the session and answers a repeated `Idempotency-Key` with the first answer, from memory, for 10 minutes. `/api/docs` shows the contract.
 
+Every error is a problem from `openapi.yaml`, sent as `application/problem+json` (RFC 9457) with `status`, `code` and `detail`. Callers read `code`, and `detail` is a sentence for people. `invalid_input` also lists each wrong field in `errors`. To add one, declare its schema with its own `code`, list it in `Problem`, and add a shared response under `components/responses`. Every operation documents 400, 401 and 500, because `privateChange` can answer them. A route reads its body with `readBody` and answers a missing item with `notFound`. Let unexpected errors throw: `privateChange` reports them to Temps and answers 500. In the browser, turn a failed answer into an error with `apiFailure`.
+
 The linter rules in `vite.config.ts` and `scripts/check-api.ts` enforce this in `scripts/check.sh` and CI. A new reason for an API route means editing the check, so the owner sees it in the review.
 
 ## TypeScript contracts
 
 Declare concrete parameter and return types on named functions and methods. Callbacks can use concrete contextual types and React components can infer JSX returns. Put named data models in the nearest shared owner's `.model.ts` file. A private `Props` or `ComponentNameProps` type or interface can stay in the component's `.tsx` file when its only reference is the first parameter of that React component. Move it to a model file when it is exported or reused. Use TypeScript for internal models and validate incoming JSON with a named Zod schema. Keep E2E models in `e2e/`, separate from application code. Only model files in E2E may import Zod there.
 
-Run `pnpm models` to check signatures and model placement, or `pnpm models --audit` to generate a searchable `signature-audit.html`. Generate a model with `pnpm model MessageResponse message:string --for app/_shared/_lib/private-route.ts proxy.ts`, passing the actual consumer paths. Use `pnpm model --internal` for a TypeScript model without runtime validation. The generator never overwrites a file.
+Run `pnpm models` to check signatures and model placement, or `pnpm models --audit` to generate a searchable `signature-audit.html`. Generate a model with `pnpm model WeightEntry amount:number --for app/_shared/_lib/private-route.ts proxy.ts`, passing the actual consumer paths. Use `pnpm model --internal` for a TypeScript model without runtime validation. The generator never overwrites a file.
 
 ## Database
 

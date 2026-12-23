@@ -1,8 +1,8 @@
 import { defineConfig } from 'orval'
 import type { Options } from 'orval'
 
-const feature = (tag: string, folder: string): Options => ({
-  input: { target: 'openapi.yaml', filters: { tags: [tag] } },
+const generate = (folder: string, tags: string[], schemas?: string[]): Options => ({
+  input: { target: 'openapi.yaml', filters: { tags, ...(schemas && { schemas }) } },
   output: {
     target: `${folder}/_lib/api/client.ts`,
     schemas: { path: `${folder}/_lib/api/models`, type: 'zod' },
@@ -19,5 +19,6 @@ const feature = (tag: string, folder: string): Options => ({
 })
 
 export default defineConfig({
-  water: feature('Water', 'app/(daily-log)'),
+  problems: generate('app/_shared', [], ['Problem']),
+  water: generate('app/(daily-log)', ['Water']),
 })
