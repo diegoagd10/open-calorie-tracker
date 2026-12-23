@@ -20,12 +20,16 @@ export const followToday = (): void => {
   const outdated = lastTimeZone !== timeZone || lastDate > date
   if (remember() && outdated && !PUBLIC_PAGES.includes(window.location.pathname)) {
     window.location.reload()
+    return
   }
 
+  let reloading = false
   const reloadOldDay = (): void => {
     const [now = '', zone] = today().split(' ')
     const shown = document.querySelector('time')?.dateTime ?? now
-    if (remember() && (shown < now || zone !== timeZone)) window.location.reload()
+    if (reloading || !remember() || (shown >= now && zone === timeZone)) return
+    reloading = true
+    window.location.reload()
   }
   const waitForMidnight = (): void => {
     const now = new Date()
