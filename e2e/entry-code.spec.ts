@@ -6,6 +6,7 @@ import {
   SIGN_IN_FAILED_MESSAGE,
   expect,
   expectNoSession,
+  header,
   homeTitle,
   logIn,
   logOut,
@@ -27,14 +28,14 @@ const createPasskey = (page: Page): Locator => page.getByRole('button', { name: 
 const dialogAlert = (page: Page): Locator => page.getByRole('dialog').getByRole('alert')
 
 const createCode = async (page: Page): Promise<string> => {
-  await openSettings(page)
+  await header(page).settings.click()
   await page.getByRole('button', { name: 'Create entry code' }).click()
   return page.getByText(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/).innerText()
 }
 
 const enterCode = async (page: Page, code: string): Promise<void> => {
   await page.getByRole('button', { name: 'Use an entry code' }).click()
-  await page.getByLabel('Entry code').fill(code)
+  await page.getByRole('textbox', { name: 'Entry code' }).fill(code)
   await page.getByRole('button', { name: 'Continue' }).click()
 }
 
