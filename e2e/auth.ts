@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -32,6 +33,10 @@ export const PROTECTED_PATHS = PROTECTED_PAGES.map(({ path }) => path)
 
 export const test = base.extend<AuthFixtures>({
   storedPasskey: [true, { option: true }],
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use) => {
+    const address = Array.from({ length: 3 }, () => randomInt(256)).join('.')
+    await use({ ...extraHTTPHeaders, 'x-forwarded-for': `10.${address}` })
+  },
   authenticator: [
     async ({ page, storedPasskey }, use, testInfo) => {
       const file = join(testInfo.project.outputDir, 'passkey.json')
