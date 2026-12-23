@@ -12,6 +12,7 @@ const timestamp = (name: string): SQLiteTimestampBuilderInitial<string> =>
 export const user = sqliteTable('user', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
+  targetGrams: integer('target_grams'),
   email: text('email').notNull().unique(),
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
   image: text('image'),

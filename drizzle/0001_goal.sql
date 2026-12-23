@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `target_grams` integer;
