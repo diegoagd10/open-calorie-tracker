@@ -1,0 +1,19 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useLayoutEffect } from 'react'
+import { followToday } from '../_lib/follow-today'
+import { Note } from './note'
+
+type TodayProps = { date?: string; timeZone?: string; children: string }
+
+export function Today({ date, timeZone, children }: TodayProps) {
+  const router = useRouter()
+
+  useLayoutEffect(
+    () => followToday(() => router.refresh(), date, timeZone),
+    [date, timeZone, router],
+  )
+
+  return <Note date={date}>{children}</Note>
+}

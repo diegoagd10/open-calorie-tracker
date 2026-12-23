@@ -10,7 +10,9 @@ paths:
     post:
       operationId: createWaterEntry
       summary: Log water
-      description: Repeating an Idempotency-Key returns the first answer, marked with Idempotency-Replayed, without saving again.
+      description: >-
+        Repeating an Idempotency-Key returns the first answer, marked with Idempotency-Replayed, without saving again.
+        Repeating a tap returns the entry it already saved.
       tags: [Water]
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -101,6 +103,27 @@ components:
       required: [amount]
       properties:
         amount: { $ref: '#/components/schemas/WaterAmount' }
+        tap: { $ref: '#/components/schemas/Tap' }
+    Tap:
+      description: >-
+        When the person logged it and the day they saw. The entry goes to that day even if the request arrives later
+        or the clocks of the device and the server differ. Without it the entry is logged when the request arrives.
+      type: object
+      additionalProperties: false
+      required: [at, date, timeZone]
+      properties:
+        at:
+          description: The time on the device. A time outside the day moves to the nearest moment in it.
+          type: string
+          format: date-time
+        date:
+          description: The day on the screen, at most one day ahead of the server
+          type: string
+          format: date
+        timeZone:
+          description: The IANA time zone of the device
+          type: string
+          example: America/Chicago
     WaterEntryEdit:
       type: object
       additionalProperties: false

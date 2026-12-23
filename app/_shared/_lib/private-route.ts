@@ -29,7 +29,7 @@ export const unexpectedResponse = (error: unknown): Response => {
   return problemResponse({ status: 500, code: 'unexpected', detail: GENERIC_ERROR_MESSAGE })
 }
 
-const invalidInput = (
+export const invalidInput = (
   errors: InvalidInputResponse['errors'],
 ): { status: 400; data: InvalidInputResponse } => ({
   status: 400,

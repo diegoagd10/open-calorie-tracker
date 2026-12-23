@@ -2,7 +2,7 @@ import { AppBar } from '../_shared/_components/app-bar'
 import { Heading } from '../_shared/_components/heading'
 import { NavigationLink } from '../_shared/_components/navigation-link'
 import { PageFrame } from '../_shared/_components/page-frame'
-import { Note } from '../_shared/_components/note'
+import { Today } from '../_shared/_components/today'
 import { currentDay } from '../_shared/_lib/current-day'
 import { ownerId } from '../_shared/_lib/owner-id'
 import { WaterLog } from './_components/water-log'
@@ -23,16 +23,13 @@ export default async function DailyLogPage() {
       <PageFrame variant="detail">
         <Heading>Daily Log</Heading>
         {day ? (
-          <>
-            <Note date={day.date}>{formatDate(day.date)}</Note>
-            <WaterLog
-              entries={await findWaterEntries(userId, dayRange(day))}
-              timeZone={day.timeZone}
-            />
-          </>
+          <Today date={day.date} timeZone={day.timeZone}>
+            {formatDate(day.date)}
+          </Today>
         ) : (
-          <Note>Loading…</Note>
+          <Today>Loading…</Today>
         )}
+        {day && <WaterLog entries={await findWaterEntries(userId, dayRange(day))} day={day} />}
       </PageFrame>
     </>
   )
