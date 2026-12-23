@@ -38,9 +38,13 @@ jobs:
           clean=true
           node scripts/check-vulnerabilities.ts > dependencies.txt 2>&1 || clean=false
           trivy image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL \
-            --exit-code 1 app:scan > image.txt 2>&1 || clean=false
+            --format json --output image.json app:scan
+          jq -r '.Results[].Vulnerabilities[]?
+            | "\(.Severity) \(.PkgName) \(.InstalledVersion), fixed in \(.FixedVersion)\n  \(.PrimaryURL)\n  Path: \(.PkgPath // "Debian package")"' \
+            image.json > image.txt
+          [ -s image.txt ] && clean=false || echo "None." > image.txt
           cat dependencies.txt image.txt
-          end=$(uuidgen)
+          end=$(cat /proc/sys/kernel/random/uuid)
           {
             echo "clean=$clean"
             echo "report<<$end"
