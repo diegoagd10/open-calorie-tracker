@@ -98,3 +98,11 @@ export const instance = sqliteTable('instance', {
   id: integer('id').primaryKey(),
   authSecret: text('auth_secret').notNull(),
 })
+
+export const task = sqliteTable('task', {
+  id: integer('id').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+})
