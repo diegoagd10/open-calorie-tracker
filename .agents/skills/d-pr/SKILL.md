@@ -21,7 +21,7 @@ Read the latest body first. Keep one copy of each applicable section in this ord
 2. `## What changed` — Show the change using the smallest useful visual below. End with the door and blast radius on separate lines.
 3. `## Database changes` — Include only for database changes. Describe data effects briefly. For schema changes, include a fenced Mermaid `erDiagram` of the affected tables and immediate neighbors. Show changed columns, PK, FK, UK and actual relationship cardinality using the schema and migrations. Identify additions, removals and renames in prose. Show the prior relationship for a removal. Never invent a relationship for a standalone table.
 4. `## E2E test changes` — Keep the pseudocode diff format below, including zero counts.
-5. `## Verification` — Pair **Before** and **After** for the same action or input. Use matching screenshots or a short GIF for visual behavior. For other changes show concrete output or the same failing and passing test in brief pseudocode. Identify simulations. If a baseline was never captured, say so. Never invent evidence or include screenshots of CI checks.
+5. `## Verification` — Pair **Before** and **After** for the same action or input. Use matching screenshots or a short GIF for visual behavior. For APIs include the curl evidence below. For other changes show concrete output or the same failing and passing test in brief pseudocode. Identify simulations. If a baseline was never captured, say so. Never invent evidence or include screenshots of CI checks.
 
 ### Show what changed
 
@@ -45,9 +45,17 @@ Make Verification readable with the test details collapsed. Name the rejected in
 
 When new tests ran against an older build, identify the application revision and the test revision separately. State what failed and what already passed. Only claim the scope actually run. Record the final head with the matching result.
 
+### Demonstrate API behavior
+
+For every changed endpoint, put a readable screenshot or short GIF of real curl commands and replies directly in Verification. Include a collapsed, copyable transcript with the same commands, HTTP statuses and response bodies. Show the method, URL, payload, relevant content type and whether a session was used. Keep the URL and cookie file as named variables. Never print credentials. State which headers were omitted.
+
+Exercise a valid write and read, both signed-out operations for private endpoints, invalid data and unsupported content types where applicable. Read again after rejected writes to check stored state. Show the empty response and distinguish it from a missing resource. Summarize the observed success and error paths in What changed. A passing test count or prose alone cannot establish API behavior.
+
+Keep the before result and identify which revision ran. Report curl observations separately from Playwright assertions. If only documentation changed after capture, verify the diff and identify the tested revision. Repeat the probe after behavior changes.
+
 ### Attach evidence
 
-Use test data and keep media outside the checkout. In the GitHub description editor drop a small PNG or GIF, wait for the attachment URL and retain the generated Markdown. Verify the saved preview and reviewer access. Reuse working attachments on edits. Never create an evidence branch. If the agent cannot upload attachments, deliver the local file separately and identify the pending upload. Never insert a local path, invented URL or expiring CI download as an inline image.
+Use test data and keep media outside the checkout. In the GitHub description editor drop a small PNG or GIF, wait for the attachment URL and retain the generated Markdown. Verify the saved preview and reviewer access. Reuse working attachments on edits. Never create an evidence branch. If native upload is unavailable and the scope permits versioned API documentation, use a small sanitized example image on the existing PR branch, pinned to the exact commit. Keep logs and reports outside the checkout. Otherwise deliver the image separately and flag verification as incomplete. Never insert a local path, invented URL or expiring CI download as an inline image.
 
 ### E2E test changes
 
@@ -87,4 +95,4 @@ Prefix every line of an added case with `+` and every line of a removed case wit
 
 ## Verify
 
-Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Split setup, actions and checks into separate lines even when they come from a single helper. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description and verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
+Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Split setup, actions and checks into separate lines even when they come from a single helper. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description. Inspect the embedded image and compare it with the recorded exchanges, including failures. Check the remote asset bytes and Markdown target. Verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.

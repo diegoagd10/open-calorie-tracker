@@ -106,6 +106,12 @@ node "$VERIFY_DIR/verify.mjs"
 
 Use `curl -si` for the HTTP side, such as an API route with and without the session cookie you get from `context.cookies()`.
 
+### Capture API exchanges
+
+For an API change, run curl against a production build and a fresh test database. Capture the actual commands, HTTP status lines and bodies in a terminal screenshot or short GIF and a matching text transcript. Use a private temporary cookie file for the authenticated requests. Omit response headers containing secrets, disable tracing and never expose cookie values. Inspect every frame or screenshot before sharing.
+
+Pair valid writes with reads. Try the same operations without a session, invalid payloads and wrong media types where supported. Check each status and body and read back the stored data after rejected writes. Capture the initial and final state. Record the tested revision and distinguish observed curl output from E2E assertions. Include the image and transcript in the PR following [d-pr](../d-pr/SKILL.md).
+
 ## 5. Try something that must fail
 
 Every run needs at least one case the app must reject, to prove it refuses instead of quietly accepting. Pick the ones that fit the change, for example:
