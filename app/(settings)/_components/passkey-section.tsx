@@ -43,7 +43,7 @@ export function PasskeySection() {
         </Button>
       }
     >
-      {added && <Note>Passkey added.</Note>}
+      {added && <Note live>Passkey added.</Note>}
       {error && <Alert>{error}</Alert>}
     </Section>
   )

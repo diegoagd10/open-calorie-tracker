@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Alert } from '../../../_shared/_components/alert'
 import { Button } from '../../../_shared/_components/button'
 import { Dialog, DialogActions } from '../../../_shared/_components/dialog'
-import { TextField } from '../../../_shared/_components/text-field'
+import { TextField } from '../../../_shared/_components/decimal-field'
 import { authClient } from '../../../_shared/_lib/auth-client'
 import { GENERIC_ERROR_MESSAGE, PASSKEY_FAILED_MESSAGE } from '../../../_shared/_lib/messages'
 
@@ -79,8 +79,8 @@ export function EntryCodeDialog({ destination, onClose }: EntryCodeDialogProps) 
       onSubmit={() => void attempt(enter, GENERIC_ERROR_MESSAGE)}
     >
       <TextField
+        inputMode="text"
         label="Entry code"
-        kind="code"
         value={code}
         disabled={pending}
         onChange={setCode}

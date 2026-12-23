@@ -2,7 +2,7 @@ import { useId } from 'react'
 
 type TextFieldProps = {
   label: string
-  kind: 'decimal' | 'code'
+  inputMode: 'decimal' | 'text'
   value: string
   error?: string | undefined
   disabled?: boolean
@@ -11,7 +11,7 @@ type TextFieldProps = {
 
 export function TextField({
   label,
-  kind,
+  inputMode,
   value,
   error,
   disabled = false,
@@ -24,7 +24,7 @@ export function TextField({
         {label}
         <input
           type="text"
-          inputMode={kind === 'decimal' ? 'decimal' : 'text'}
+          inputMode={inputMode}
           autoCapitalize="none"
           spellCheck={false}
           autoComplete="off"

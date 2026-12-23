@@ -5,7 +5,6 @@ import { useState, useTransition } from 'react'
 import { Alert } from '../../_shared/_components/alert'
 import { Button } from '../../_shared/_components/button'
 import { Note } from '../../_shared/_components/note'
-import { OneTimeCode } from '../../_shared/_components/one-time-code'
 import { Section } from '../../_shared/_components/section'
 import { authClient } from '../../_shared/_lib/auth-client'
 import { GENERIC_ERROR_MESSAGE } from '../../_shared/_lib/messages'
@@ -40,7 +39,7 @@ export function EntryCodeSection() {
     >
       {code && (
         <>
-          <OneTimeCode>{code}</OneTimeCode>
+          <Note live>{code}</Note>
           <Note>Works once, for 30 minutes. Logging out here cancels it.</Note>
         </>
       )}

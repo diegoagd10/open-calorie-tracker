@@ -3,7 +3,7 @@
 import { passkeyClient } from '@better-auth/passkey/client'
 import { createAuthClient } from 'better-auth/react'
 import { useState } from 'react'
-import { TextField } from '../../../_shared/_components/text-field'
+import { TextField } from '../../../_shared/_components/decimal-field'
 import { PASSKEY_FAILED_MESSAGE } from '../../../_shared/_lib/messages'
 import { PasskeyButton } from '../../_shared/_components/passkey-button'
 
@@ -23,7 +23,7 @@ export function CreateAccountButton({ needsSetupCode }: CreateAccountButtonProps
   return (
     <>
       {needsSetupCode && (
-        <TextField label="Setup code" kind="code" value={setupCode} onChange={setSetupCode} />
+        <TextField inputMode="text" label="Setup code" value={setupCode} onChange={setSetupCode} />
       )}
       <PasskeyButton
         label="Create account with passkey"
