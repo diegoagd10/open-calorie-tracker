@@ -27,6 +27,10 @@ if (!head) {
   }
 }
 
+const createdTable = /^\s+(?:main\s*\.\s*)?([#\w$]+)(?=\s*\()/i
+const indexedTable =
+  /^\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:[#\w$]+\s*\.\s*)?[#\w$]+\s+ON\s+([#\w$]+)(?=\s*\()/i
+const newTables = new Set<string>()
 const findings: string[] = []
 for (let i = 0; i < files.length; i += 2) {
   const status = files[i]
@@ -42,15 +46,33 @@ for (let i = 0; i < files.length; i += 2) {
   const sql = source.replace(
     /--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|\[[^\]]*\]/g,
     (token: string): string =>
-      token.replace(/[^\n]/g, token.startsWith('-') || token.startsWith('/') ? ' ' : '#'),
+      token.startsWith('-') || token.startsWith('/')
+        ? token.replace(/[^\n]/g, ' ')
+        : '#'.repeat(token.length),
   )
   for (const match of sql.matchAll(
-    /\b(?:ALTER|DROP\s+(?:TABLE|INDEX|VIEW|TRIGGER)|DELETE\s+FROM|UPDATE|REPLACE\s+INTO|TRUNCATE)\b/gi,
+    /\b(?:CREATE\s+(?:TABLE|UNIQUE\s+INDEX)|ALTER|DROP\s+(?:TABLE|INDEX|VIEW|TRIGGER)|DELETE\s+FROM|UPDATE|REPLACE\s+INTO|TRUNCATE)\b/gi,
   )) {
     const operation = match[0].toUpperCase().replace(/\s+/g, ' ')
+    if (operation.startsWith('CREATE')) {
+      const createsTable = operation.endsWith('TABLE')
+      const rest = sql.slice(match.index + match[0].length)
+      const target = (createsTable ? createdTable : indexedTable).exec(rest)
+      if (target?.[1]) {
+        const end = match.index + match[0].length + target[0].length
+        const raw = source.slice(end - target[1].length, end)
+        const name = target[1].startsWith('#')
+          ? raw.slice(1, -1).replaceAll(raw.charAt(0).repeat(2), raw.charAt(0))
+          : raw
+        const key = name.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+        if (createsTable) newTables.add(key)
+        else if (newTables.has(key)) continue
+      }
+      if (createsTable) continue
+    }
     const prefix = sql.slice(0, match.index)
     if (operation === 'UPDATE' && /\bON\s+$/i.test(prefix)) continue
-    findings.push(file + ':' + prefix.split('\n').length + ' · ' + operation)
+    findings.push(file + ':' + source.slice(0, match.index).split('\n').length + ' · ' + operation)
   }
 }
 
