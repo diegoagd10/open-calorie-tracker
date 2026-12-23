@@ -49,7 +49,7 @@ When new tests ran against an older build, identify the application revision and
 
 For every changed endpoint, put a readable screenshot or short GIF of real curl commands and replies directly in Verification. Include a collapsed, copyable transcript with the same commands, HTTP statuses and response bodies. Show the method, URL, payload, relevant content type and whether a session was used. Keep the URL and cookie file as named variables. Never print credentials. State which headers were omitted.
 
-Exercise a valid write and read, both signed-out operations for private endpoints, invalid data and unsupported content types where applicable. Read again after rejected writes to check stored state. Show the empty response and distinguish it from a missing resource. Summarize the observed success and error paths in What changed. A passing test count or prose alone cannot establish API behavior.
+Exercise a valid write and read, both signed-out operations for private endpoints, invalid data and unsupported content types where applicable. Use a rejected value different from the stored one so an unintended write would be visible. Read again after rejection. Show the empty response and distinguish it from a missing resource. Tie success and error statuses to their methods in What changed. Label code paths that were not exercised. A passing test count or prose alone cannot establish API behavior.
 
 Keep the before result and identify which revision ran. Report curl observations separately from Playwright assertions. If only documentation changed after capture, verify the diff and identify the tested revision. Repeat the probe after behavior changes.
 
