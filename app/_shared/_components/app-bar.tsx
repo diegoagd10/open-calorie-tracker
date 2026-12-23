@@ -1,13 +1,27 @@
 import Link from 'next/link'
-import type { ChildrenProps } from '../_lib/children-props.model'
+import type { ReactNode } from 'react'
+import { Brand } from './brand'
 
-export function AppBar({ children }: ChildrenProps) {
+type AppBarProps = { children?: ReactNode }
+
+export function AppBar({ children }: AppBarProps) {
   return (
-    <header>
-      <Link prefetch={false} href="/">
-        Open Calorie Tracker
-      </Link>
-      <nav aria-label="Main">{children}</nav>
+    <header className="border-b border-rule">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex h-18 max-w-292 items-center justify-between px-5 sm:h-21 sm:px-8"
+      >
+        <Link
+          prefetch={false}
+          href="/"
+          className="flex min-h-11 items-center rounded-md transition-colors hover:text-accent"
+        >
+          <Brand />
+        </Link>
+        {children && (
+          <div className="-mr-2 flex items-center gap-6 text-[15px] font-medium">{children}</div>
+        )}
+      </nav>
     </header>
   )
 }

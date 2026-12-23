@@ -20,7 +20,7 @@ export const rules = {
   'feature-imports':
     'A feature imports only its own files, the _shared/ of each domain it sits in and app/_shared/. Never another feature, not even a sibling in the same domain. Move code that two features need to their nearest common _shared/.',
   'shared-imports':
-    'A _shared/ folder imports only itself, outer _shared/ folders and app/_shared/, never a feature. app/_shared/ and app/ root files import only app/_shared/.',
+    'A _shared/ folder imports only itself, outer _shared/ folders and app/_shared/, never a feature. app/_shared/ and app/ root files import only app/_shared/, except that app/layout.tsx, and only that file, imports app/globals.css.',
   'relative-imports':
     'Import app code with relative paths. Path aliases such as @/ or ~/ would hide the import from this check.',
   'no-unit-tests':
