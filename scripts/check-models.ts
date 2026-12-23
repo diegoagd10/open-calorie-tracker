@@ -23,7 +23,7 @@ const files = program
       config.fileNames.includes(file.fileName) &&
       !relative('', file.fileName).startsWith('.next/') &&
       !file.fileName.endsWith('/next-env.d.ts') &&
-      !/\/(e2e\/(api-docs\.spec|open-api-document\.model)|scripts\/(check-api|api-contract\.model)|app\/.*\/_lib\/api\/.*|app\/_shared\/_lib\/(api-answer\.model|private-route))\.ts$/.test(
+      !/\/(e2e\/(api-docs\.spec|open-api-document\.model)|exploration\/(app|network|stand-ins|endpoint\.model)|scripts\/(check-api|api-contract\.model)|app\/.*\/_lib\/api\/.*|app\/_shared\/_lib\/(api-answer\.model|private-route))\.ts$/.test(
         file.fileName,
       ),
   )
@@ -414,7 +414,7 @@ for (const [file, paths] of consumers) {
   try {
     expected = modelFolder([...paths])
   } catch {
-    report(file, 'Separate app, script and test consumers')
+    report(file, 'Separate app, script, exploration and test consumers')
     continue
   }
   if (dirname(path) !== expected) report(file, `Move this model to ${expected}`)

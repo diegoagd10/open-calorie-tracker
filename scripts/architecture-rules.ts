@@ -16,7 +16,7 @@ export const rules = {
   'feature-nesting':
     'A feature may not contain route groups. To split it, turn it into a domain: app/(domain)/(feature-a)/ and app/(domain)/(feature-b)/.',
   'code-outside-app':
-    'Application code lives under app/. Outside it only e2e/, scripts/, root *.config.* files, next-env.d.ts, proxy.ts and instrumentation*.ts are allowed.',
+    'Application code lives under app/. Outside it only e2e/, exploration/, scripts/, root *.config.* files, next-env.d.ts, proxy.ts and instrumentation*.ts are allowed.',
   'feature-imports':
     'A feature imports only its own files, the _shared/ of each domain it sits in and app/_shared/. Never another feature, not even a sibling in the same domain. Move code that two features need to their nearest common _shared/.',
   'shared-imports':
@@ -24,7 +24,7 @@ export const rules = {
   'relative-imports':
     'Import app code with relative paths. Path aliases such as @/ or ~/ would hide the import from this check.',
   'no-unit-tests':
-    'This repo has no unit tests. Every test is an end-to-end Playwright spec in e2e/ that drives the production build through the browser or HTTP. The owner writes e2e/; make the code pass it instead of adding tests elsewhere.',
+    'This repo has no unit tests. What a person or a caller sees is an end-to-end Playwright spec in e2e/ that drives the production build through the browser or HTTP. The owner writes e2e/; make the code pass it instead of adding tests elsewhere. A promise that must hold in every order of network failures is a scenario in exploration/<feature>.scenarios.ts.',
   'e2e-black-box':
     'An e2e spec tests the app from outside, through pages and HTTP. It imports only @playwright/test, Node built-ins and other files in e2e/, never code from app/ or scripts/. Only E2E model files may also import Zod.',
 } as const
