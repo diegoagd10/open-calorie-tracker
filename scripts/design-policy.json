@@ -27,6 +27,89 @@
     ],
     "app/_shared/_components/spinner.tsx": [
       "span className=\"size-5 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin\""
+    ],
+    "app/_shared/_components/button.tsx": [
+      "button className={\n        variant === 'primary'\n          ? 'flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-action px-4 text-[15px] font-semibold text-on-action transition-colors enabled:hover:bg-action-hover disabled:opacity-80 sm:text-base'\n          : 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft disabled:text-muted'\n      }",
+      "svg className=\"size-[22px] shrink-0\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.75\"",
+      "svg className=\"size-5\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\"",
+      "svg fill=\"none\""
+    ],
+    "app/_shared/_components/choice-group.tsx": [
+      "legend className=\"text-xl font-semibold tracking-[-0.035em]\"",
+      "p className=\"mt-1.5 text-[15px] text-muted sm:text-base\"",
+      "div className=\"mt-6 grid grid-cols-3 gap-2.5 sm:gap-5\"",
+      "label className=\"group relative min-w-0\"",
+      "input className=\"peer absolute inset-0 z-10 size-full cursor-pointer opacity-0\"",
+      "span className=\"relative block aspect-[1.42] overflow-hidden rounded-xl border border-rule outline-accent transition-shadow group-hover:shadow-md peer-checked:outline-2 peer-checked:outline-offset-2 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-[6px]\"",
+      "span className=\"mt-3 flex min-h-9 items-center justify-center gap-1.5 text-sm font-medium sm:gap-2 sm:text-base\"",
+      "span className=\"size-4 rounded-full border border-muted group-has-checked:border-[5px] group-has-checked:border-accent\""
+    ],
+    "app/_shared/_components/heading.tsx": [
+      "h1 className={\n        variant === 'intro'\n          ? 'font-serif text-[clamp(2.25rem,10vw,3.25rem)] leading-[1.12] tracking-[-0.035em]'\n          : variant === 'divided'\n            ? 'mt-3 mb-7 border-b border-ink/60 pb-6 font-serif text-[42px] leading-tight tracking-[-0.035em] sm:mt-5 sm:mb-9 sm:text-[54px]'\n            : 'font-serif text-[42px] leading-tight tracking-[-0.035em] sm:text-[54px]'\n      }"
+    ],
+    "app/_shared/_components/intro.tsx": [
+      "div className=\"my-12 flex items-center gap-6 text-accent before:h-px before:flex-1 before:bg-rule after:h-px after:flex-1 after:bg-rule\"",
+      "svg className=\"h-18 w-16\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"2.4\"",
+      "p className=\"mx-auto mt-3 max-w-[320px] text-base leading-relaxed text-balance text-muted\"",
+      "div className=\"mt-8 flex flex-col gap-4 text-left\""
+    ],
+    "app/_shared/_components/navigation-link.tsx": [
+      "Link className=\"-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-medium text-accent transition-colors hover:bg-soft\"",
+      "svg className=\"size-5\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.6\"",
+      "svg fill=\"none\"",
+      "Link className=\"flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2 transition-colors hover:bg-soft sm:px-4\"",
+      "svg width=\"20\"",
+      "svg height=\"20\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\"",
+      "span className=\"hidden sm:inline\""
+    ],
+    "app/_shared/_components/page-frame.tsx": [
+      "main className=\"grid min-h-svh place-items-center px-6 py-12\"",
+      "div className=\"w-full max-w-[390px] pb-[6vh] text-center motion-safe:animate-reveal\"",
+      "main className={\n        variant === 'detail'\n          ? 'mx-auto max-w-3xl px-5 pt-5 pb-12 sm:px-8 sm:pt-10'\n          : 'mx-auto max-w-292 px-5 py-10 sm:px-8 sm:py-16'\n      }"
+    ],
+    "app/_shared/_components/section.tsx": [
+      "div className=\"mt-7 border-t border-rule pt-7 sm:mt-10 sm:pt-9\"",
+      "div className=\"flex flex-col gap-5\"",
+      "div className=\"flex flex-wrap items-center justify-between gap-5\"",
+      "h2 className=\"text-xl font-semibold tracking-[-0.035em]\"",
+      "p className=\"mt-1.5 text-[15px] text-muted sm:text-base\""
+    ],
+    "app/_shared/_components/theme-preview.tsx": [
+      "svg className=\"h-full w-full\"",
+      "g className={mode === 'Light' ? 'scheme-light' : 'scheme-dark'}",
+      "rect width=\"160\"",
+      "rect height=\"112\"",
+      "rect className=\"fill-page\"",
+      "rect width=\"48\"",
+      "rect height=\"5\"",
+      "rect className=\"fill-ink\"",
+      "rect width=\"62\"",
+      "rect height=\"69\"",
+      "rect className=\"fill-forest\"",
+      "path fill=\"none\"",
+      "path strokeWidth=\"4\"",
+      "path className=\"stroke-gold\"",
+      "path strokeWidth=\"4\"",
+      "path className=\"stroke-water\"",
+      "path strokeWidth=\"5\"",
+      "path className=\"stroke-ink\"",
+      "path strokeWidth=\"3\"",
+      "path className=\"stroke-muted\"",
+      "rect width=\"80\"",
+      "rect height=\"112\""
     ]
   }
 }

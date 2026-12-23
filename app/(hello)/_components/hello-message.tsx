@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Heading } from '../../_shared/_components/heading'
 import { MessageResponse } from '../../_shared/_lib/message-response.model'
 
 export function HelloMessage() {
@@ -13,12 +14,5 @@ export function HelloMessage() {
       .catch(() => setMessage('Could not reach the API'))
   }, [])
 
-  return (
-    <h1
-      aria-live="polite"
-      className="font-serif text-[42px] leading-tight tracking-[-0.035em] sm:text-[54px]"
-    >
-      {message}
-    </h1>
-  )
+  return <Heading live>{message}</Heading>
 }
