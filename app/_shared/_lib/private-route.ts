@@ -2,8 +2,9 @@ import * as Sentry from '@sentry/nextjs'
 import { headers } from 'next/headers'
 import type { ZodType } from 'zod'
 import { answerOnce } from './answer-once'
-import type { Answer, ApiAnswer } from './api-answer.model'
-import type { InvalidInputResponse, NotFoundResponse, Problem } from './api/models'
+import type { Answer, AnswerModel, ApiAnswer } from './api-answer.model'
+import { Problem } from './api/models'
+import type { InvalidInputResponse, NotFoundResponse } from './api/models'
 import { currentSession } from './current-session'
 import { GENERIC_ERROR_MESSAGE } from './messages'
 
@@ -58,6 +59,7 @@ export const notFound = (detail: string): { status: 404; data: NotFoundResponse 
 
 export const privateChange = async <Contract extends ApiAnswer>(
   answer: (userId: string) => Promise<Answer<Contract>>,
+  ...[model]: AnswerModel<Contract>
 ): Promise<Response> => {
   try {
     const session = await currentSession()
@@ -66,7 +68,11 @@ export const privateChange = async <Contract extends ApiAnswer>(
     if (requestId === null || !UUID.test(requestId))
       return respond(invalidInput([{ field: 'Idempotency-Key', detail: 'Send a UUID' }]))
     const userId = session.user.id
-    return await answerOnce(`${userId} ${requestId}`, async () => respond(await answer(userId)))
+    return await answerOnce(`${userId} ${requestId}`, async () => {
+      const { status, data } = await answer(userId)
+      const contract = status < 400 ? model : Problem
+      return respond({ status, data: contract?.parse(data) })
+    })
   } catch (error) {
     return unexpectedResponse(error)
   }

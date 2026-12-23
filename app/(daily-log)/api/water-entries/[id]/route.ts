@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import type { deleteWaterEntryResponse, updateWaterEntryResponse } from '../../../_lib/api/client'
-import { WaterEntryEdit } from '../../../_lib/api/models'
+import { WaterEntry, WaterEntryEdit } from '../../../_lib/api/models'
 import { notFound, privateChange, readBody } from '../../../../_shared/_lib/private-route'
 import { removeWaterEntry, updateWaterEntry } from '../../../_lib/water-entries'
 
@@ -20,7 +20,7 @@ export async function PATCH(
     if (refusal) return refusal
     const entry = await updateWaterEntry(userId, await entryId(context), input.amount)
     return entry ? { status: 200, data: entry } : notFound(NOT_FOUND)
-  })
+  }, WaterEntry)
 }
 
 export async function DELETE(
