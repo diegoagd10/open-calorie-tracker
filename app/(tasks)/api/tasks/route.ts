@@ -1,5 +1,5 @@
 import type { MessageResponse } from '../../../_shared/_lib/message-response.model'
-import type { TaskResponse } from '../../_lib/task-response.model'
+import { TaskResponse } from '../../_lib/task-response.model'
 import { eq } from 'drizzle-orm'
 import { currentSession } from '../../../_shared/_lib/current-session'
 import { database } from '../../../_shared/_lib/database'
@@ -16,7 +16,7 @@ export async function GET(): Promise<Response> {
     .from(task)
     .where(eq(task.userId, session.user.id))
     .orderBy(task.id)
-  return Response.json({ tasks: rows } satisfies TaskResponse)
+  return Response.json(TaskResponse.parse({ tasks: rows }) satisfies TaskResponse)
 }
 
 export async function POST(request: Request): Promise<Response> {
