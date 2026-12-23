@@ -36,7 +36,7 @@ export function PasskeySection() {
   return (
     <Section
       title="Passkeys"
-      description="A passkey works on one device and at one address."
+      description="A passkey only works at the address where you created it."
       action={
         <Button variant="secondary" pending={pending} onClick={add}>
           Add passkey
