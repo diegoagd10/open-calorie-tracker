@@ -10,7 +10,7 @@ test('saves and reads back a food with calories', async ({ page }) => {
   expect(invalid.status()).toBe(400)
   const result = await page.request.get('/api/foods')
   expect(result.status()).toBe(200)
-  expect(Result.parse(await result.json())).toEqual([data])
+  expect(Result.parse(await result.json())).toEqual({ foods: [data] })
 })
 
 test('requires a session to write and read a food with calories', async ({ page }) => {
