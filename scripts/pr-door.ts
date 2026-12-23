@@ -57,7 +57,7 @@ for (let i = 0; i < files.length; i += 2) {
     if (operation.startsWith('CREATE')) {
       const createsTable = operation.endsWith('TABLE')
       const rest = sql.slice(match.index + match[0].length)
-      const target = (createsTable ? createdTable : indexedTable).exec(rest)
+      const target = rest.match(createsTable ? createdTable : indexedTable)
       if (target?.[1]) {
         const end = match.index + match[0].length + target[0].length
         const raw = source.slice(end - target[1].length, end)
