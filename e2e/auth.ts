@@ -126,7 +126,10 @@ export const logOut = async (page: Page): Promise<void> => {
 export const postsFrom = (page: Page): string[] => {
   const posts: string[] = []
   page.on('request', (request) => {
-    if (request.method() === 'POST') posts.push(request.url())
+    const { origin } = new URL(page.url())
+    if (request.method() === 'POST' && request.url().startsWith(`${origin}/`)) {
+      posts.push(request.url())
+    }
   })
   return posts
 }

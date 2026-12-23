@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { withSentryConfig } from '@sentry/nextjs/config'
 
 const nextConfig: NextConfig = {
   ...(process.env.DOCKER_BUILD === '1' ? { output: 'standalone' } : {}),
@@ -9,4 +10,4 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default nextConfig
+export default withSentryConfig(nextConfig, { telemetry: false })

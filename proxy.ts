@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import type { MessageResponse } from './app/_shared/_lib/message-response.model'
 import { type NextRequest, NextResponse } from 'next/server'
 import { accountExists, sessionFor } from './app/_shared/_lib/auth'
@@ -5,7 +6,9 @@ import { accountExists, sessionFor } from './app/_shared/_lib/auth'
 const headers = { 'Cache-Control': 'private, no-store' }
 const publicPages = new Set(['/login', '/register'])
 
-export async function proxy(request: NextRequest): Promise<Response> {
+export const proxy = Sentry.wrapMiddlewareWithSentry(async function (
+  request: NextRequest,
+): Promise<Response> {
   const { pathname } = request.nextUrl
   const session = await sessionFor(request.headers)
 
@@ -29,7 +32,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
     destination.searchParams.set('from', pathname)
   }
   return NextResponse.redirect(destination, { headers })
-}
+})
 
 export const config = {
   matcher: ['/((?!api/auth/|_next/static/|_next/image$).*)'],
