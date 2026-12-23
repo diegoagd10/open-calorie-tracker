@@ -72,6 +72,12 @@ The app reads and writes SQLite only through Drizzle, never with hand-written SQ
 
 `DATABASE_URL` is optional. Without it the app uses `file:data/sqlite.db` and creates `data/`, which git ignores, so `pnpm dev`, the verify skill and cloud sessions need no setup. The Docker image sets `DATABASE_URL=file:/data/sqlite.db`. Mount a persistent volume at `/data`. The app applies the migrations in `drizzle/` when it first opens the database.
 
+## Days and unsaved changes
+
+The day on the screen decides where an entry goes, never the server's clock. The `today` cookie carries the device's date and time zone to the server. The `still-today` cookie expires at midnight on the device, so without it the server knows that date may be old and also looks at its own clock. The `Today` component refreshes the page when the day or the time zone changes. Never reload the page for that, because a reload drops what the server hasn't saved. A new entry sends `tap`, with the time and the day the person saw, and `tapTime` keeps its time inside that day. Saving the same tap twice returns the first entry.
+
+Until the server confirms a change made with one tap, keep it on the device with `app/_shared/_lib/pending.ts`, so it survives a closed page. Logging out forgets all of it. `experimental.useOffline` in `next.config.ts` makes a refresh wait for the connection. Without it Next.js reloads the page, and the browser shows its error page.
+
 ## Authentication
 
 Better Auth with its passkey plugin handles every part of authentication: challenges, verification, sessions and cookies. The app only wires it up in `app/_shared/_lib/auth.ts`: one account, created by the first passkey registered on `/register`, `proxy.ts` sending each request to the page its state allows, and the pages. Don't write authentication logic by hand.
@@ -128,7 +134,7 @@ Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed
 
 To cover a feature, add `exploration/<feature>.scenarios.ts` and export `scenarios`. Each one has a name, the rule in a sentence, and a `run` that does what the user does. Call `choose` for each thing the user can decide, wrap each request in `succeeds`, and return a sentence when the rule is broken. Nothing else changes: the runner finds the file, the routes and the Server Actions, and fails when one of them has no scenario. Keep feature code out of the other files in that folder.
 
-Exploration doesn't run React, so check what the screen shows with an end-to-end spec. It also doesn't cover time, two requests running at once or a server restart. For saves, `pnpm save-once` covers the last two with a formal model, described in [formal-verify-save-once](.agents/skills/formal-verify-save-once/SKILL.md). Run it when you change how a repeated request is answered.
+Exploration doesn't run React, so check what the screen shows with an end-to-end spec. A scenario controls time with `setClock` and `letTimePass` from `exploration/clock.ts`. It doesn't cover two requests running at once or a server restart. For saves, `pnpm save-once` covers both with a formal model, described in [formal-verify-save-once](.agents/skills/formal-verify-save-once/SKILL.md). Run it when you change how a repeated request is answered.
 
 ## Shared UI
 

@@ -6,17 +6,18 @@ import { Columns } from '../../_shared/_components/columns'
 import { EntryList } from '../../_shared/_components/entry-list'
 import { GoalProgress } from '../../_shared/_components/goal-progress'
 import { QuickActions } from '../../_shared/_components/quick-actions'
+import type { Day } from '../../_shared/_lib/day.model'
 import type { WaterEntry } from '../_lib/api/models'
-import { formatAmount, formatTime } from '../_lib/format'
+import { formatAmount, formatTime, formatTimeOn } from '../_lib/format'
 import { useWaterLog } from '../_lib/use-water-log'
 import { DAILY_WATER_GOAL, WATER_PRESETS } from '../_lib/water'
 import { AddWaterDialog } from './add-water-dialog'
 import { EditWaterDialog } from './edit-water-dialog'
 
-type WaterLogProps = { entries: WaterEntry[]; timeZone: string }
+type WaterLogProps = { entries: WaterEntry[]; day: Day }
 
-export function WaterLog({ entries, timeZone }: WaterLogProps) {
-  const { rows, soFar, total, add, remove } = useWaterLog(entries)
+export function WaterLog({ entries, day }: WaterLogProps) {
+  const { rows, soFar, total, add, remove } = useWaterLog(entries, day)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<WaterEntry>()
 
@@ -44,13 +45,16 @@ export function WaterLog({ entries, timeZone }: WaterLogProps) {
         label="Entries"
         empty="No entries today"
         entries={rows.map(
-          ({ key, amount, loggedAt, state, entry, retry, dismiss, undo }, index) => ({
+          (
+            { key, amount, loggedAt, timeZone, today, state, entry, retry, dismiss, undo },
+            index,
+          ) => ({
             key,
             title: 'Water',
             value: formatAmount(amount),
-            time: formatTime(loggedAt, timeZone),
+            time: (today ? formatTime : formatTimeOn)(loggedAt, timeZone),
             note: {
-              saved: `${soFar[index]} so far`,
+              saved: today ? `${soFar[index]} so far` : 'Saved',
               saving: 'Saving…',
               'not-saved': 'Not saved',
               removed: '',
@@ -65,13 +69,13 @@ export function WaterLog({ entries, timeZone }: WaterLogProps) {
           }),
         )}
       />
-      {adding && <AddWaterDialog onClose={() => setAdding(false)} />}
+      {adding && <AddWaterDialog day={day} onClose={() => setAdding(false)} />}
       {editing && (
         <EditWaterDialog
           entry={editing}
-          timeZone={timeZone}
+          timeZone={day.timeZone}
           onClose={() => setEditing(undefined)}
-          onDelete={() => remove(editing.id)}
+          onDelete={() => remove(editing)}
         />
       )}
     </Columns>

@@ -7,6 +7,7 @@ import {
   holdPosts,
   homeTitle,
   logIn,
+  logOut,
   logOutButton,
   openSettings,
   postsFrom,
@@ -14,10 +15,12 @@ import {
 } from './auth'
 import { Problem } from './problem.model'
 import type { RequestHeaders } from './request-headers.model'
+import type { Tap } from './tap.model'
 import { WaterEntry } from './water-entry.model'
 
 const TIME_ZONE = 'America/Chicago'
 const UNDO_MS = 5000
+const SECONDS_LEFT = 60
 const DAY_MS = 24 * 60 * 60 * 1000
 const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 const AMOUNT_MESSAGE = 'Enter 0.1 to 128 fl oz with up to one decimal place.'
@@ -28,8 +31,23 @@ test.use({ timezoneId: TIME_ZONE })
 const longDate = (instant: number, timeZone: string = TIME_ZONE): string =>
   new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone }).format(instant)
 
+const midnight = (daysAhead: number): number =>
+  Temporal.Now.plainDateISO(TIME_ZONE).add({ days: daysAhead }).toZonedDateTime(TIME_ZONE)
+    .epochMilliseconds
+
+const shortDate = (instant: number): string =>
+  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: TIME_ZONE })
+    .format(instant)
+    .replace(/, \d+$/, '')
+
 const timeOfDay = (instant: number): string =>
   new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: TIME_ZONE }).format(instant)
+
+const tappedAt = (at: string, date: string): Tap => ({
+  at,
+  date,
+  timeZone: TIME_ZONE,
+})
 
 const newRequest = (): RequestHeaders => ({ 'Idempotency-Key': randomUUID() })
 
@@ -99,6 +117,30 @@ const requestsFrom = (page: Page, method: string): string[] => {
   })
   return requests
 }
+
+const openOnAnotherDevice = async (page: Page): Promise<Page> => {
+  const { cookies } = await page.context().storageState()
+  const browser = page.context().browser()
+  if (!browser) throw new Error('Missing browser')
+  const { origin } = new URL(page.url())
+  const context = await browser.newContext({
+    baseURL: origin,
+    timezoneId: TIME_ZONE,
+    storageState: { cookies, origins: [] },
+  })
+  const other = await context.newPage()
+  await other.goto('/')
+  await expect(other.getByText(longDate(Date.now()))).toBeVisible()
+  return other
+}
+
+const openBeforeMidnight = async (page: Page): Promise<void> => {
+  await page.clock.install({ time: midnight(1) - SECONDS_LEFT * 1000 })
+  await page.reload()
+  await expect(page.getByText(longDate(Date.now()))).toBeVisible()
+}
+
+const passMidnight = (page: Page): Promise<void> => page.clock.fastForward(SECONDS_LEFT * 1000)
 
 const loseAnswer = async (route: Route): Promise<void> => {
   await route.fetch()
@@ -236,6 +278,56 @@ test.describe('daily log', () => {
         }
       })
     }
+
+    test('is still there after the page closes, and Retry saves it', async ({ page }) => {
+      const failing = await routeWater(page, 'POST', (route) => route.abort())
+      await button(page, 'Glass 8 fl oz').click()
+      await expect(rows(page)).toContainText(['Not saved'])
+      await failing.dispose()
+
+      await page.reload()
+
+      await expect(rows(page)).toContainText(['Not saved'])
+      await expect(total(page, '0')).toBeVisible()
+      await button(page, 'Retry').click()
+      for (const reload of [false, true]) {
+        if (reload) await page.reload()
+        await expect(total(page, '8')).toBeVisible()
+        await expect(rows(page)).toHaveCount(1)
+        await expect(rows(page)).not.toContainText('Not saved')
+      }
+    })
+
+    test('is sent again when the page closed before the request arrived', async ({ page }) => {
+      const stuck = await routeWater(page, 'POST', () => new Promise(() => undefined))
+      await button(page, 'Glass 8 fl oz').click()
+      await expect(rows(page)).toContainText(['Saving…'])
+
+      await page.reload()
+
+      await expect(rows(page)).toContainText(['Saving…'])
+      await stuck.dispose()
+      for (const reload of [false, true]) {
+        if (reload) await page.reload()
+        await expect(total(page, '8')).toBeVisible()
+        await expect(rows(page)).toHaveCount(1)
+        await expect(rows(page)).toContainText('8 so far')
+      }
+    })
+
+    test('is forgotten after logging out', async ({ page }) => {
+      const failing = await routeWater(page, 'POST', (route) => route.abort())
+      await button(page, 'Glass 8 fl oz').click()
+      await expect(rows(page)).toContainText(['Not saved'])
+      await failing.dispose()
+      await openSettings(page)
+      await logOut(page)
+
+      await logIn(page)
+
+      await expect(page.getByText(NO_ENTRIES)).toBeVisible()
+      await expect(rows(page)).toHaveCount(0)
+    })
 
     test('shows the entry after Dismiss when the server did save it', async ({ page }) => {
       await routeWater(page, 'POST', loseAnswer)
@@ -596,14 +688,21 @@ test.describe('daily log', () => {
       expect(deletions).toEqual([])
     })
 
-    test('keeps an entry when the page closes before the five seconds end', async ({ page }) => {
+    test('finishes a deletion when the page closes before the five seconds end', async ({
+      page,
+    }) => {
       await button(await openEdit(page, '8'), 'Delete').click()
       await expect(button(page, 'Undo')).toBeVisible()
 
       await page.reload()
 
-      await expect(total(page, '24')).toBeVisible()
-      await expect(rows(page)).toHaveCount(2)
+      await expect(button(page, 'Undo')).toBeVisible()
+      await page.clock.fastForward(UNDO_MS)
+      for (const reload of [false, true]) {
+        if (reload) await page.reload()
+        await expect(total(page, '16')).toBeVisible()
+        await expect(rows(page)).toHaveCount(1)
+      }
     })
 
     for (const [name, fail] of REQUEST_FAILURES) {
@@ -672,6 +771,157 @@ test.describe('daily log', () => {
     await expect(rows(page)).toHaveCount(0)
   })
 
+  test.describe('when the day changes on an open page', () => {
+    test('saves a tap that waits for the network in the day of the tap', async ({ page }) => {
+      const release = await holdPosts(page)
+      await openBeforeMidnight(page)
+      await button(page, 'Glass 8 fl oz').click()
+      await expect(rows(page)).toContainText(['Saving…'])
+      await passMidnight(page)
+      await expect(page.getByText(longDate(midnight(1)))).toBeVisible()
+      await expect(total(page, '0')).toBeVisible()
+      const saved = page.waitForResponse((answer) => answer.request().method() === 'POST')
+
+      release()
+
+      await saved
+      await expect(rows(page)).toHaveCount(0)
+      const other = await openOnAnotherDevice(page)
+      await expect(total(other, '8')).toBeVisible()
+      await expect(rows(other)).toContainText(['11:59 PM'])
+    })
+
+    test('keeps a tap that was not saved and Retry saves it in its day', async ({ page }) => {
+      await openBeforeMidnight(page)
+      const failing = await routeWater(page, 'POST', (route) => route.abort())
+      await button(page, 'Glass 8 fl oz').click()
+      await expect(rows(page)).toContainText(['Not saved'])
+      await failing.dispose()
+
+      await passMidnight(page)
+
+      await expect(page.getByText(longDate(midnight(1)))).toBeVisible()
+      await expect(rows(page)).toContainText([`${shortDate(Date.now())}, 11:59 PM`])
+      await expect(rows(page)).toContainText(['Not saved'])
+      await button(page, 'Retry').click()
+      await expect(rows(page)).toContainText(['Saved'])
+      await expect(button(page, 'Retry')).toHaveCount(0)
+      await expect(total(page, '0')).toBeVisible()
+      await page.reload()
+      await expect(rows(page)).toHaveCount(0)
+      const other = await openOnAnotherDevice(page)
+      await expect(total(other, '8')).toBeVisible()
+      await expect(rows(other)).toContainText(['11:59 PM'])
+    })
+
+    test('finishes a deletion that was waiting for Undo', async ({ page }) => {
+      await createEntry(page, 8)
+      await openBeforeMidnight(page)
+      await page.clock.fastForward((SECONDS_LEFT - 3) * 1000)
+      const deleted = page.waitForResponse((answer) => answer.request().method() === 'DELETE')
+      await button(await openEdit(page, '8'), 'Delete').click()
+      await page.clock.fastForward(3000)
+      await expect(page.getByText(longDate(midnight(1)))).toBeVisible()
+
+      await page.clock.fastForward(UNDO_MS)
+
+      expect((await deleted).status()).toBe(204)
+      await expect(rows(page)).toHaveCount(0)
+      await expect(rows(await openOnAnotherDevice(page))).toHaveCount(0)
+    })
+
+    test('offers to retry a deletion of the day before that failed', async ({ page }) => {
+      await createEntry(page, 8)
+      await openBeforeMidnight(page)
+      const failing = await routeWater(page, 'DELETE', (route) => route.abort())
+      await button(await openEdit(page, '8'), 'Delete').click()
+      await page.clock.fastForward(UNDO_MS)
+      await expect(rows(page)).toContainText(['Not deleted'])
+      await failing.dispose()
+
+      await passMidnight(page)
+
+      await expect(page.getByText(longDate(midnight(1)))).toBeVisible()
+      await expect(rows(page)).toContainText(['Not deleted'])
+      await expect(total(page, '0')).toBeVisible()
+      await button(page, 'Retry').click()
+      await expect(rows(page)).toHaveCount(0)
+      await expect(rows(await openOnAnotherDevice(page))).toHaveCount(0)
+    })
+
+    test('keeps the amount being typed and logs it in the new day', async ({ page }) => {
+      await openBeforeMidnight(page)
+      const dialog = await openOther(page)
+      await amountField(dialog).fill('12.5')
+
+      await passMidnight(page)
+
+      await expect(page.getByText(longDate(midnight(1)))).toBeVisible()
+      await expect(amountField(dialog)).toHaveValue('12.5')
+      await button(dialog, 'Add').click()
+      await expect(dialog).toHaveCount(0)
+      await expect(total(page, '12.5')).toBeVisible()
+      await expect(rows(await openOnAnotherDevice(page))).toHaveCount(0)
+    })
+
+    test('stays open without a connection and shows the new day once it returns', async ({
+      page,
+      context,
+    }) => {
+      await openBeforeMidnight(page)
+      await context.setOffline(true)
+      await button(page, 'Glass 8 fl oz').click()
+      await expect(rows(page)).toContainText(['Not saved'])
+      const refused = page.waitForEvent('requestfailed')
+
+      await passMidnight(page)
+
+      await refused
+      await expect(homeTitle(page)).toBeVisible()
+      await expect(rows(page)).toContainText(['Not saved'])
+      await context.setOffline(false)
+      await page.clock.runFor(DAY_MS / 24 / 60)
+      await expect(page.getByText(longDate(midnight(1)))).toBeVisible()
+      await expect(rows(page)).toContainText(['Not saved'])
+    })
+
+    test('shows the new day after returning from Settings with Back', async ({ page }) => {
+      await createEntry(page, 8)
+      await openBeforeMidnight(page)
+      await expect(total(page, '8')).toBeVisible()
+      await openSettings(page)
+      await passMidnight(page)
+
+      await page.goBack()
+
+      await expect(page.getByText(longDate(midnight(1)))).toBeVisible()
+      await expect(total(page, '0')).toBeVisible()
+    })
+  })
+
+  for (const { device, now, time } of [
+    { device: 'ahead of', now: midnight(1) + 1000, time: '12:00 AM' },
+    { device: 'behind', now: midnight(0) - SECONDS_LEFT * 1000, time: '11:59 PM' },
+  ]) {
+    test(`keeps a tap in the day on the screen when the device is ${device} the server`, async ({
+      page,
+    }) => {
+      await page.clock.install({ time: now })
+      await page.reload()
+      await expect(page.getByText(longDate(now))).toBeVisible()
+
+      await button(page, 'Glass 8 fl oz').click()
+
+      await expect(rows(page)).toContainText(['8 so far'])
+      for (const reload of [false, true]) {
+        if (reload) await page.reload()
+        await expect(page.getByText(longDate(now))).toBeVisible()
+        await expect(total(page, '8')).toBeVisible()
+        await expect(rows(page)).toContainText([time])
+      }
+    })
+  }
+
   for (const timeZone of ['Pacific/Kiritimati', 'Pacific/Honolulu']) {
     test.describe(`on a device in ${timeZone}`, () => {
       test.use({ timezoneId: timeZone })
@@ -703,6 +953,90 @@ test.describe('daily log', () => {
       await expect(total(page, '8')).toBeVisible()
       await expect(rows(page)).toHaveCount(1)
     })
+
+    test('logs an entry at the time of its tap', async ({ page }) => {
+      const date = Temporal.Now.plainDateISO(TIME_ZONE).subtract({ days: 3 }).toString()
+      const at = new Date(midnight(-3) + 1000).toISOString()
+
+      const answer = await page.request.post('/api/water-entries', {
+        data: { amount: 8, tap: tappedAt(at, date) },
+        headers: newRequest(),
+      })
+
+      expect(answer.status()).toBe(201)
+      expect(WaterEntry.parse(await answer.json()).loggedAt).toBe(at)
+      await page.reload()
+      await expect(total(page, '0')).toBeVisible()
+    })
+
+    for (const { clock, at, loggedAt } of [
+      { clock: 'behind', at: midnight(0) - 60_000, loggedAt: midnight(0) },
+      { clock: 'ahead', at: midnight(1) + 60_000, loggedAt: midnight(1) - 1 },
+    ]) {
+      test(`keeps an entry in the day of its tap when the clock was ${clock}`, async ({ page }) => {
+        const date = Temporal.Now.plainDateISO(TIME_ZONE).toString()
+
+        const answer = await page.request.post('/api/water-entries', {
+          data: { amount: 8, tap: tappedAt(new Date(at).toISOString(), date) },
+          headers: newRequest(),
+        })
+
+        expect(WaterEntry.parse(await answer.json()).loggedAt).toBe(
+          new Date(loggedAt).toISOString(),
+        )
+        await page.reload()
+        await expect(total(page, '8')).toBeVisible()
+      })
+    }
+
+    test('saves one entry per tap even with another request id', async ({ page }) => {
+      const date = Temporal.Now.plainDateISO(TIME_ZONE).toString()
+      const data = { amount: 8, tap: tappedAt(new Date(midnight(0) + 1000).toISOString(), date) }
+
+      const [first, second] = [
+        await page.request.post('/api/water-entries', { data, headers: newRequest() }),
+        await page.request.post('/api/water-entries', { data, headers: newRequest() }),
+      ]
+
+      expect(second.status()).toBe(201)
+      expect(WaterEntry.parse(await second.json())).toEqual(WaterEntry.parse(await first.json()))
+      await page.reload()
+      await expect(rows(page)).toHaveCount(1)
+    })
+
+    for (const { problem, tap } of [
+      {
+        problem: 'a day after tomorrow',
+        tap: tappedAt(
+          new Date(midnight(2)).toISOString(),
+          Temporal.Now.plainDateISO(TIME_ZONE).add({ days: 2 }).toString(),
+        ),
+      },
+      {
+        problem: 'an unknown time zone',
+        tap: { ...tappedAt(new Date().toISOString(), '2026-12-28'), timeZone: 'Mars/Olympus' },
+      },
+      {
+        problem: 'a day that does not exist',
+        tap: tappedAt(new Date().toISOString(), '2026-02-30'),
+      },
+    ]) {
+      test(`answers 400 to a tap with ${problem}`, async ({ page }) => {
+        const answer = await page.request.post('/api/water-entries', {
+          data: { amount: 8, tap },
+          headers: newRequest(),
+        })
+
+        expect(answer.status()).toBe(400)
+        expect(Problem.parse(await answer.json())).toMatchObject({
+          status: 400,
+          code: 'invalid_input',
+          errors: [{ field: expect.stringMatching(/^tap/) }],
+        })
+        await page.reload()
+        await expect(total(page, '0')).toBeVisible()
+      })
+    }
 
     test('repeats the answer to a deletion with the same request id', async ({ page }) => {
       const { id } = await createEntry(page, 8)
