@@ -2,13 +2,13 @@
 
 Choose one view based on what the reviewer needs to understand. Keep only the context needed to see who owns the change and when it happens.
 
-| Reviewer question | View |
-| --- | --- |
-| Which decision or state changed? | Pseudocode with the relevant condition and outcome |
-| What runs first? | Call tree in execution order |
-| Which component owns the state? | Component tree showing the state and its consumers |
+| Reviewer question                | View                                                       |
+| -------------------------------- | ---------------------------------------------------------- |
+| Which decision or state changed? | Pseudocode with the relevant condition and outcome         |
+| What runs first?                 | Call tree in execution order                               |
+| Which component owns the state?  | Component tree showing the state and its consumers         |
 | Where did a responsibility move? | Shallow file tree with a short role for each affected path |
-| How do components interact? | Mermaid sequence diagram with the relevant messages |
+| How do components interact?      | Mermaid sequence diagram with the relevant messages        |
 
 Use a fenced `diff` when the surrounding structure already exists. For example, a reviewer checking when a migration gets flagged can see the new decision in context.
 
