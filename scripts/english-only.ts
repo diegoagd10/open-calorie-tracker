@@ -11,7 +11,7 @@ const dictionary = ({ aff, dic }: typeof en): ReturnType<typeof nspell> =>
   nspell(Buffer.from(aff), Buffer.from(dic))
 const english = dictionary(en)
 const spanish = dictionary(es)
-const projectTerms = ['callee', 'diego', 'explorable', 'iterable', 'mise', 'rebase', 'vite']
+const projectTerms = ['callee', 'cron', 'diego', 'explorable', 'iterable', 'mise', 'rebase', 'vite']
 for (const term of projectTerms) english.add(term)
 
 let failures = 0
