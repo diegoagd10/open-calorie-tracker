@@ -22,8 +22,11 @@ import {
 import { ProtectedResource } from './protected-resource.model'
 import { SEPARATE_APP_URL, startSeparateApp } from './separate-app'
 import type { SeparateApp } from './separate-app.model'
+import { startTemps } from './temps'
 import { WaterDay } from './water-day.model'
 import { WaterEntry } from './water-entry.model'
+
+const BROWSER_EVENT = /"type":"event"[^\n]*\n[^\n]*"platform":"javascript"/
 
 const readDay = async (
   page: Page,
@@ -259,6 +262,33 @@ test.describe('connecting an outside app', () => {
       await expect(page.getByText('This request is not valid.')).toBeVisible()
       await expect(page.getByRole('button', { name: 'Allow' })).toHaveCount(0)
     })
+  })
+
+  test('shows and reports a choice that could not be sent', async ({ page }) => {
+    await using temps = await startTemps()
+    await signInToConnect(page, CLAUDE)
+    await page.route('**/api/auth/oauth2/consent', (route) => route.abort())
+
+    await page.getByRole('button', { name: 'Allow' }).click()
+
+    await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Allow' })).toBeEnabled()
+    await expect.poll(temps.received).toMatch(BROWSER_EVENT)
+  })
+
+  test('shows and reports a disconnect that could not be sent', async ({ page, request }) => {
+    await using temps = await startTemps()
+    await connect(page, request, CLAUDE)
+    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    await page.route('**/settings', (route) =>
+      route.request().method() === 'POST' ? route.abort() : route.fallback(),
+    )
+
+    await page.getByRole('button', { name: 'Disconnect' }).click()
+
+    await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Disconnect' })).toBeEnabled()
+    await expect.poll(temps.received).toMatch(BROWSER_EVENT)
   })
 
   test('stops an app at once when the user disconnects it in Settings', async ({
