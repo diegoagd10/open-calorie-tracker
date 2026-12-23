@@ -1,0 +1,85 @@
+name: Vulnerabilities
+
+on:
+  schedule:
+    - cron: '17 13 * * *'
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-khls0y]
+
+permissions: {}
+
+concurrency:
+  group: vulnerabilities
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Dependencies and Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      report: ${{ steps.scan.outputs.report }}
+      clean: ${{ steps.scan.outputs.clean }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567
+        with:
+          version: v0.77.0
+      - run: pnpm install --frozen-lockfile
+      - run: docker build --pull --tag app:scan .
+      - id: scan
+        run: |
+          clean=true
+          node scripts/check-vulnerabilities.ts > dependencies.txt 2>&1 || clean=false
+          trivy image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL \
+            --exit-code 1 app:scan > image.txt 2>&1 || clean=false
+          cat dependencies.txt image.txt
+          end=$(uuidgen)
+          {
+            echo "clean=$clean"
+            echo "report<<$end"
+            echo "Dependencies"
+            head -c 20000 dependencies.txt
+            echo
+            echo "Docker image, high and critical with a fix"
+            head -c 20000 image.txt
+            echo
+            echo "$end"
+          } >> "$GITHUB_OUTPUT"
+
+  report:
+    name: Issue
+    needs: scan
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Vulnerabilities on main
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      CLEAN: ${{ needs.scan.outputs.clean }}
+      REPORT: ${{ needs.scan.outputs.report || 'The scan could not finish. Open the run to see why.' }}
+    steps:
+      - run: |
+          issue=$(gh issue list --state open --limit 200 --json number,title \
+            --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ "$CLEAN" = true ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "Everything is clean. $RUN"
+            exit 0
+          fi
+          printf '%s\n\n~~~text\n%s\n~~~\n' "$RUN" "$REPORT" > body.md
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file body.md
+          else
+            gh issue create --title "$TITLE" --body-file body.md
+          fi
+          exit 1
