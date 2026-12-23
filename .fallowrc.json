@@ -1,5 +1,6 @@
 {
   "supportEntry": [
+    "scripts/pr-door.ts",
     "scripts/e2e-guard.ts",
     "scripts/tool-versions.ts",
     "scripts/english-only.ts",
