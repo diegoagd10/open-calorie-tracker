@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -17,6 +18,7 @@ import { ClientData } from './client-data.model'
 import { PasskeyRequest } from './passkey-request.model'
 import { Credential } from './credential.model'
 
+const DEVICE_DAY_COOKIE = 'today'
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
 
 export const SIGN_IN_FAILED_MESSAGE = 'We couldn’t sign you in with a passkey. Please try again.'
@@ -24,13 +26,17 @@ export const REGISTRATION_FAILED_MESSAGE = 'We couldn’t create your passkey. P
 export const LOG_OUT_FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 
 export const PROTECTED_PAGES: PrivatePage[] = [
-  { path: '/', title: 'Hello, world!' },
+  { path: '/', title: 'Daily Log' },
   { path: '/settings', title: 'Settings' },
 ]
 export const PROTECTED_PATHS = PROTECTED_PAGES.map(({ path }) => path)
 
 export const test = base.extend<AuthFixtures>({
   storedPasskey: [true, { option: true }],
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use) => {
+    const address = Array.from({ length: 3 }, () => randomInt(256)).join('.')
+    await use({ ...extraHTTPHeaders, 'x-forwarded-for': `10.${address}` })
+  },
   authenticator: [
     async ({ page, storedPasskey }, use, testInfo) => {
       const file = join(testInfo.project.outputDir, 'passkey.json')
@@ -100,7 +106,7 @@ export const header = (page: Page): Header => {
 export const logOutButton = (page: Page): Locator => page.getByRole('button', { name: 'Log out' })
 
 export const homeTitle = (page: Page): Locator =>
-  page.getByRole('heading', { level: 1, name: 'Hello, world!' })
+  page.getByRole('heading', { level: 1, name: 'Daily Log' })
 
 export const settingsTitle = (page: Page): Locator =>
   page.getByRole('heading', { level: 1, name: 'Settings' })
@@ -180,7 +186,9 @@ export const holdPosts = async (page: Page): Promise<() => void> => {
 const lastsMoreThanADay = (expires: number): boolean => expires > Date.now() / 1000 + 24 * 60 * 60
 
 export const sessionCookies = async (context: BrowserContext): Promise<Cookie[]> =>
-  (await context.cookies()).filter((cookie) => lastsMoreThanADay(cookie.expires))
+  (await context.cookies()).filter(
+    ({ name, expires }) => name !== DEVICE_DAY_COOKIE && lastsMoreThanADay(expires),
+  )
 
 export const expectSessionCookie = async (
   context: BrowserContext,

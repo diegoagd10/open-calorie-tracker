@@ -29,15 +29,31 @@
   --color-forest: light-dark(#103f36, #173d35);
   --color-gold: #ffcf80;
   --color-water: #91defb;
+  --color-pour: light-dark(#91defb, #91defb73);
 }
 
 @theme {
   --animate-reveal: reveal 400ms ease-out both;
+  --animate-rise: rise 260ms ease-out both;
+  --animate-pour: pour 500ms ease-out both;
 
   @keyframes reveal {
     from {
       opacity: 0;
       transform: translateY(5px);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+  }
+
+  @keyframes pour {
+    from {
+      transform: translateY(12px);
     }
   }
 }

@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "model": "node scripts/create-model.ts",
-    "models": "next typegen && node scripts/check-models.ts",
-    "dev": "next dev",
-    "build": "next build",
+    "generate": "orval",
+    "models": "orval && next typegen && node scripts/check-models.ts",
+    "dev": "orval && next dev",
+    "build": "orval && next build",
     "start": "next start",
     "check": "vp check",
     "test": "playwright test"
@@ -38,9 +39,11 @@
     "fallow": "3.59.1",
     "franc-min": "^6.2.0",
     "nspell": "^2.1.5",
+    "orval": "8.55.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6",
-    "vite-plus": "1.10.0"
+    "vite-plus": "1.10.0",
+    "yaml": "^2.9.1"
   },
   "packageManager": "pnpm@12.15.0"
 }

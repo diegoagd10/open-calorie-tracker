@@ -37,6 +37,7 @@ run "feature architecture (scripts/check-architecture.ts)" node scripts/check-ar
 run "shared UI contract" node scripts/check-design.ts
 run "private functions with a single direct call" node scripts/check-single-use-functions.ts
 run "explicit models" pnpm models
+run "API contract and data flow (scripts/check-api.ts)" node scripts/check-api.ts
 run "strict TypeScript" pnpm exec tsc --noEmit --incremental false
 run "migration rollback classification" bash scripts/check-pr-door.sh
 run "no hand-written SQL (scripts/no-raw-sql.ts)" node scripts/no-raw-sql.ts

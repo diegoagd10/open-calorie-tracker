@@ -1,10 +1,63 @@
 import { defineConfig } from 'vite-plus'
 
+const READ = 'Read data in a Server Component and refresh it with router.refresh().'
+const CHANGE =
+  'Change data with a Server Action, or with the generated client if openapi.yaml says why.'
+const ANSWER = 'Answer with privateChange and the response type orval generated.'
+const MODEL = 'Use the models orval generates from openapi.yaml.'
+
+const effects = {
+  name: 'react',
+  importNames: ['useEffect'],
+  message: READ,
+}
+const libraries = ['@tanstack/react-query', 'swr', 'axios', 'ky'].map((name) => ({
+  name,
+  message: `${READ} ${CHANGE}`,
+}))
+const requests = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: CHANGE }))
+
 export default defineConfig({
   lint: {
     rules: { 'no-unused-vars': 'error' },
     ignorePatterns: ['**/.next/**', '**/next-env.d.ts'],
     plugins: ['typescript', 'react', 'nextjs'],
+    overrides: [
+      {
+        files: ['app/**'],
+        rules: {
+          'no-restricted-globals': ['error', ...requests],
+          'no-restricted-properties': [
+            'error',
+            ...['window', 'globalThis', 'self'].map((object) => ({
+              object,
+              property: 'fetch',
+              message: CHANGE,
+            })),
+            { object: 'React', property: 'useEffect', message: READ },
+          ],
+          'no-restricted-imports': ['error', { paths: [effects, ...libraries] }],
+        },
+      },
+      {
+        files: ['app/**/api/**/route.ts'],
+        excludeFiles: ['app/(auth)/**', 'app/(api-docs)/**'],
+        rules: {
+          'no-restricted-globals': ['error', ...requests, { name: 'Response', message: ANSWER }],
+          'no-restricted-imports': [
+            'error',
+            {
+              paths: [
+                { name: 'zod', message: MODEL },
+                { name: 'next/server', importNames: ['NextResponse'], message: ANSWER },
+              ],
+              patterns: [{ group: ['**/*.model'], message: MODEL }],
+            },
+          ],
+          'no-restricted-exports': ['error', { restrictedNamedExports: ['GET', 'HEAD'] }],
+        },
+      },
+    ],
   },
   fmt: {
     semi: false,

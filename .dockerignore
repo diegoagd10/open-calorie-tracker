@@ -12,3 +12,5 @@
 **/.env*
 **/*.db*
 **/*.sqlite*
+!openapi.yaml
+!orval.config.ts

@@ -31,6 +31,7 @@ function unwrap(node: ts.Expression): ts.Expression {
 
 for (const file of program.getSourceFiles()) {
   const path = relative(process.cwd(), file.fileName)
+  if (path.includes('/_lib/api/')) continue
   if (file.isDeclarationFile || !(path.startsWith('app/') || path === 'proxy.ts')) continue
   const references = new Map<ts.Symbol, ts.Identifier[]>()
   const candidates = new Map<ts.Symbol, ts.Identifier>()

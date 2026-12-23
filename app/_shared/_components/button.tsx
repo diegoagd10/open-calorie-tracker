@@ -1,24 +1,37 @@
+import { useId, useState } from 'react'
 import { Spinner } from './spinner'
 
 type ButtonProps = {
-  variant?: 'primary' | 'secondary'
-  icon?: 'passkey' | 'log-out'
-  pending: boolean
-  onClick: () => void
+  type?: 'button' | 'submit'
+  variant?: 'primary' | 'secondary' | 'danger'
+  icon?: 'passkey' | 'log-out' | 'add'
+  pending?: boolean
+  disabled?: boolean
+  onClick?: () => void
   children: string
 }
 
-export function Button({ variant = 'primary', icon, pending, onClick, children }: ButtonProps) {
+export function Button({
+  type = 'button',
+  variant = 'primary',
+  icon,
+  pending = false,
+  disabled = false,
+  onClick,
+  children,
+}: ButtonProps) {
   return (
     <button
-      type="button"
+      type={type}
       aria-busy={pending}
-      disabled={pending}
+      disabled={pending || disabled}
       onClick={onClick}
       className={
         variant === 'primary'
           ? 'flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-action px-4 text-[15px] font-semibold text-on-action transition-colors enabled:hover:bg-action-hover disabled:opacity-80 sm:text-base'
-          : 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft disabled:text-muted'
+          : variant === 'secondary'
+            ? 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft disabled:text-muted'
+            : 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-error px-5 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg disabled:opacity-80'
       }
     >
       {pending ? (
@@ -27,9 +40,139 @@ export function Button({ variant = 'primary', icon, pending, onClick, children }
         <PasskeyIcon />
       ) : icon === 'log-out' ? (
         <LogOutIcon />
+      ) : icon === 'add' ? (
+        <AddIcon />
       ) : null}
       {children}
     </button>
+  )
+}
+
+type ChoiceButtonProps = {
+  label: string
+  detail: string
+  icon: 'glass' | 'bottle' | 'gallon'
+  onClick: () => void
+}
+
+export function ChoiceButton({ label, detail, icon, onClick }: ChoiceButtonProps) {
+  const [taps, setTaps] = useState(0)
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setTaps(taps + 1)
+        onClick()
+      }}
+      className="flex min-h-26 flex-col items-center justify-center rounded-xl border border-muted px-2 transition-colors hover:bg-soft"
+    >
+      <DrinkIcon key={taps} drink={icon} pouring={taps > 0} />
+      <span className="text-[15px] font-semibold">{label}</span>{' '}
+      <span className="text-sm text-muted">{detail}</span>
+    </button>
+  )
+}
+
+type EntryButtonProps = {
+  title: string
+  value: string
+  time: string
+  note: string
+  onClick: () => void
+}
+
+export function EntryButton({ title, value, time, note, onClick }: EntryButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={`${title}, ${value}, ${time}`}
+      onClick={onClick}
+      className="grid min-h-16 min-w-0 flex-1 grid-cols-[5.25rem_1fr_auto] items-center gap-2 rounded-lg text-left transition-colors hover:bg-soft"
+    >
+      <span className="text-[15px] text-muted">{time}</span>
+      <span className="font-serif text-[22px]">{value}</span>
+      <span className="text-sm text-muted">{note}</span>
+    </button>
+  )
+}
+
+type TextButtonProps = { tone: 'accent' | 'error'; onClick: () => void; children: string }
+
+export function TextButton({ tone, onClick, children }: TextButtonProps) {
+  return (
+    <button
+      type="button"
+      autoFocus={tone === 'accent'}
+      onClick={onClick}
+      className={
+        tone === 'accent'
+          ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'
+          : 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg'
+      }
+    >
+      {children}
+    </button>
+  )
+}
+
+type DrinkIconProps = { drink: 'glass' | 'bottle' | 'gallon'; pouring: boolean }
+
+function DrinkIcon({ drink, pouring }: DrinkIconProps) {
+  const clip = useId()
+  const { shape, details, level } = {
+    glass: { shape: 'M6 4h12l-1.4 16H7.4z', details: 'M6.6 11h10.8', level: 11 },
+    bottle: {
+      shape: 'M10 3h4v4c0 2 2.5 2.5 2.5 5v9h-9v-9c0-2.5 2.5-3 2.5-5z',
+      details: 'M7.5 13.5h9',
+      level: 13.5,
+    },
+    gallon: {
+      shape: 'M7 3h5v3.5l3.5 3.5v11h-12V10L7 6.5z',
+      details: 'M15.5 11c6 0 6 7.5 0 7.5M3.5 13h12',
+      level: 13,
+    },
+  }[drink]
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="mb-1.5 size-8 text-accent"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <clipPath id={clip}>
+        <path d={shape} />
+      </clipPath>
+      <g clipPath={`url(#${clip})`} stroke="none">
+        <rect
+          y={level}
+          width="24"
+          height="24"
+          className={pouring ? 'fill-pour motion-safe:animate-pour' : 'fill-pour'}
+        />
+      </g>
+      <path d={shape} />
+      <path d={details} />
+    </svg>
+  )
+}
+
+function AddIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-5"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      fill="none"
+      strokeLinecap="round"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
   )
 }
 

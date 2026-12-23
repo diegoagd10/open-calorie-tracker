@@ -1,0 +1,208 @@
+openapi: 3.1.1
+info:
+  title: Open Calorie Tracker
+  version: 1.0.0
+tags:
+  - name: Water
+    x-why-api: quick-repeats
+paths:
+  /api/water-entries:
+    post:
+      operationId: createWaterEntry
+      summary: Log water
+      description: Repeating an Idempotency-Key returns the first answer without saving again.
+      tags: [Water]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewWaterEntry' }
+      responses:
+        201:
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WaterEntry' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        500: { $ref: '#/components/responses/Unexpected' }
+  /api/water-entries/{id}:
+    patch:
+      operationId: updateWaterEntry
+      summary: Change the amount
+      tags: [Water]
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WaterEntryEdit' }
+      responses:
+        200:
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WaterEntry' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        404: { $ref: '#/components/responses/NotFound' }
+        500: { $ref: '#/components/responses/Unexpected' }
+    delete:
+      operationId: deleteWaterEntry
+      summary: Delete an entry
+      tags: [Water]
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        204: { description: Deleted }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        404: { $ref: '#/components/responses/NotFound' }
+        500: { $ref: '#/components/responses/Unexpected' }
+components:
+  parameters:
+    EntryId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    RequestId:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    WaterAmount:
+      description: Fluid ounces
+      type: number
+      minimum: 0.1
+      maximum: 128
+      multipleOf: 0.1
+      example: 8
+    NewWaterEntry:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount: { $ref: '#/components/schemas/WaterAmount' }
+    WaterEntryEdit:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount: { $ref: '#/components/schemas/WaterAmount' }
+    WaterEntry:
+      type: object
+      additionalProperties: false
+      required: [id, loggedAt, amount]
+      properties:
+        id: { type: integer, minimum: 1 }
+        loggedAt: { type: string, format: date-time }
+        amount: { type: number }
+    Problem:
+      description: Every error answer, as RFC 9457 problem details. Read code to know which one it is.
+      oneOf:
+        - $ref: '#/components/schemas/InvalidInputProblem'
+        - $ref: '#/components/schemas/SignedOutProblem'
+        - $ref: '#/components/schemas/NotFoundProblem'
+        - $ref: '#/components/schemas/UnexpectedProblem'
+      discriminator:
+        propertyName: code
+        mapping:
+          invalid_input: '#/components/schemas/InvalidInputProblem'
+          signed_out: '#/components/schemas/SignedOutProblem'
+          not_found: '#/components/schemas/NotFoundProblem'
+          unexpected: '#/components/schemas/UnexpectedProblem'
+    InvalidInputProblem:
+      type: object
+      additionalProperties: false
+      required: [status, code, detail, errors]
+      properties:
+        status: { type: integer, const: 400 }
+        code: { type: string, const: invalid_input }
+        detail: { $ref: '#/components/schemas/ProblemDetail' }
+        errors:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/InputError' }
+    InputError:
+      type: object
+      additionalProperties: false
+      required: [field, detail]
+      properties:
+        field:
+          description: The field or header to correct, or body when the problem is the whole body
+          type: string
+        detail: { type: string }
+    SignedOutProblem:
+      type: object
+      additionalProperties: false
+      required: [status, code, detail]
+      properties:
+        status: { type: integer, const: 401 }
+        code: { type: string, const: signed_out }
+        detail: { $ref: '#/components/schemas/ProblemDetail' }
+    NotFoundProblem:
+      type: object
+      additionalProperties: false
+      required: [status, code, detail]
+      properties:
+        status: { type: integer, const: 404 }
+        code: { type: string, const: not_found }
+        detail: { $ref: '#/components/schemas/ProblemDetail' }
+    UnexpectedProblem:
+      type: object
+      additionalProperties: false
+      required: [status, code, detail]
+      properties:
+        status: { type: integer, const: 500 }
+        code: { type: string, const: unexpected }
+        detail: { $ref: '#/components/schemas/ProblemDetail' }
+    ProblemDetail:
+      description: What happened, in a sentence for people
+      type: string
+  responses:
+    InvalidInput:
+      description: The body or a header is not valid
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/InvalidInputProblem' }
+          example:
+            status: 400
+            code: invalid_input
+            detail: Some of the input is not valid
+            errors:
+              - field: amount
+                detail: 'Too big: expected number to be <=128'
+    SignedOut:
+      description: The session is missing or has expired
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/SignedOutProblem' }
+          example:
+            status: 401
+            code: signed_out
+            detail: Sign in first
+    NotFound:
+      description: The item does not exist
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/NotFoundProblem' }
+          example:
+            status: 404
+            code: not_found
+            detail: This entry does not exist
+    Unexpected:
+      description: The server failed. Nothing is remembered, so the same request can be sent again.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/UnexpectedProblem' }
+          example:
+            status: 500
+            code: unexpected
+            detail: Something went wrong. Please try again later.
