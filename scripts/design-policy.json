@@ -1,0 +1,32 @@
+{
+  "cssSha256": "6018e849e0600e9407a449eba756662b9574fbdad44d1ef4ebbeda8fa69c5249",
+  "presentation": {
+    "app/layout.tsx": [
+      "html className={`${sans.variable} ${serif.variable}`}",
+      "body className=\"bg-page text-ink font-sans antialiased\""
+    ],
+    "app/_shared/_components/alert.tsx": [
+      "p className=\"flex items-start gap-2.5 rounded-xl bg-error-bg p-4 text-sm leading-5 font-medium text-error\"",
+      "svg className=\"size-5 shrink-0\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.6\""
+    ],
+    "app/_shared/_components/app-bar.tsx": [
+      "header className=\"border-b border-rule\"",
+      "nav className=\"mx-auto flex h-18 max-w-292 items-center justify-between px-5 sm:h-21 sm:px-8\"",
+      "Link className=\"flex min-h-11 items-center rounded-md transition-colors hover:text-accent\"",
+      "div className=\"-mr-2 flex items-center gap-6 text-[15px] font-medium\""
+    ],
+    "app/_shared/_components/brand.tsx": [
+      "span className=\"inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.04em] sm:text-[19px]\"",
+      "svg className=\"size-8 text-accent sm:size-9\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"3.6\""
+    ],
+    "app/_shared/_components/spinner.tsx": [
+      "span className=\"size-5 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin\""
+    ]
+  }
+}
