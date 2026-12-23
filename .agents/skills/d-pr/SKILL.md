@@ -37,7 +37,7 @@ Write **Blast Radius** followed by one word naming the affected area, such as `R
 
 ### Choose evidence
 
-Group evidence under UI, API and Terminal as applicable. For a change spanning several surfaces, show each one. Put a labeled PNG, short GIF or playable clip directly in Verification for each affected surface. Use screenshots for static results and a continuous GIF or video when timing or order matters. Keep the outcome visible with transcripts and test details collapsed. Name the rejected input and the observed result. For writes show the status and a short response or the changed fields. Choose observations that distinguish the promised behavior, such as two entries in insertion order or an initial value followed by two replacements. Keep extra manual probes separate from the E2E diff.
+Group evidence under UI, API and Terminal as applicable. For a change spanning several surfaces, show each one. Put a labeled PNG or short GIF directly in Verification for each affected surface, under its own `### UI`, `### API` or `### Terminal` heading, as described in [Attach evidence](#attach-evidence). Use screenshots for static results and a continuous GIF when timing or order matters. Keep the outcome visible with transcripts and test details collapsed. Name the rejected input and the observed result. For writes show the status and a short response or the changed fields. Choose observations that distinguish the promised behavior, such as two entries in insertion order or an initial value followed by two replacements. Keep extra manual probes separate from the E2E diff.
 
 When new tests ran against an older build, identify the application revision and the test revision separately. State what failed and what already passed. Only claim the scope actually run. Record the final head with the matching result.
 
@@ -45,7 +45,7 @@ When new tests ran against an older build, identify the application revision and
 
 Run the app in a browser with test data. Repeat the same action at the same viewport before and after the change. Show the starting state, the action and the visible result. For example, capture an empty list, add a food and show the new row after reload. Include the affected mobile layout when responsive behavior changes.
 
-Capture a relevant failure too, such as a rejected quantity. Show the message and whether existing data stayed intact. Use paired PNGs for a layout change. For a multi-step flow, embed a short continuous GIF or video from the first interaction through the result. Check that labels and errors remain readable during playback.
+Capture a relevant failure too, such as a rejected quantity. Show the message and whether existing data stayed intact. Use paired PNGs for a layout change. For a multi-step flow, embed a short continuous GIF from the first interaction through the result. Check that labels and errors remain readable during playback.
 
 ### Demonstrate API behavior
 
@@ -63,7 +63,27 @@ For an informational check, show both classifications and a genuine execution er
 
 ### Attach evidence
 
-Use test data and keep media outside the checkout. In the GitHub description editor drop a small PNG, GIF or video, wait for the attachment URL and retain the generated Markdown. Verify the saved preview and reviewer access. Reuse working attachments on edits. Never create an evidence branch. If native upload is unavailable and the scope permits a versioned documentation example, use a small sanitized example image on the existing PR branch, pinned to the exact commit. Keep logs and reports outside the checkout. Otherwise deliver the image separately and flag verification as incomplete. Never insert a local path, invented URL or expiring CI download as an inline image.
+Every surface the change touches needs at least one image that renders inside its Verification section. This is required to open the PR. Media in a chat, a report or a project folder is extra and never replaces it. Never write that images could not be attached. The steps below need only permission to push the PR branch, so they work in cloud sessions. If a capture itself is impossible, resolve that first or ask the owner before opening the PR.
+
+Record with test data outside the checkout. Use PNG or GIF, up to about 1 MB each, because GitHub shows a committed MP4 as a link instead of a player. Exclude secrets and personal information, since the repository and its history are public. Then publish the images from the PR branch:
+
+```bash
+mkdir pr-evidence && cp /tmp/evidence/save-water.gif pr-evidence/
+git add pr-evidence && git commit -m "Add the images for the pull request"
+image_commit=$(git rev-parse HEAD)
+git rm -r pr-evidence && git commit -m "Remove the images for the pull request"
+git push
+```
+
+Link each one by the full hash of the commit that added it, with alternative text that states the outcome:
+
+```md
+![Before, the entry disappears. After, it stays as Not saved](https://raw.githubusercontent.com/<owner>/<repo>/<image_commit>/pr-evidence/save-water.gif)
+```
+
+GitHub keeps every commit of a PR, so the link survives a squash merge and a deleted branch, while the merged files stay clean. Never link a branch name, rewrite these commits, create a separate evidence branch, or insert a local path, invented URL or expiring CI download. Attachments a person already uploaded through GitHub's editor are fine to keep. Keep logs and reports outside the checkout.
+
+Before calling the PR ready, read the saved description back, request every image URL and confirm status 200 with an image content type. Confirm that each affected surface has its image under its own heading in Verification.
 
 ### E2E test changes
 
@@ -103,4 +123,4 @@ Prefix every line of an added case with `+` and every line of a removed case wit
 
 ## Verify
 
-Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Split setup, actions and checks into separate lines even when they come from a single helper. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description. Open every published image and play each GIF or video. Match UI states, curl exchanges and terminal output to the recorded results, including failures. Check remote asset bytes and Markdown targets. Verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
+Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Split setup, actions and checks into separate lines even when they come from a single helper. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description. Open every published image and play each GIF. Match UI states, curl exchanges and terminal output to the recorded results, including failures. Check remote asset bytes and Markdown targets. Verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
