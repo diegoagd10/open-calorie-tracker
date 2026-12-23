@@ -60,6 +60,17 @@ Every error is a problem from `openapi.yaml`, sent as `application/problem+json`
 
 The linter rules in `vite.config.ts` and `scripts/check-api.ts` enforce this in `scripts/check.sh` and CI. A new reason for an API route means editing the check, so the owner sees it in the review.
 
+## Outside apps
+
+The owner can connect an app such as Claude, which then calls the tools at `/mcp` with an OAuth token. `app/(mcp)/mcp/route.ts` is the only route outside the contract, because MCP clients send neither the session cookie nor `Idempotency-Key`. `scripts/check-api.ts` names that file, and adding another means editing the check.
+
+- Better Auth is the OAuth server. It asks for a sign-in, shows `/connect`, and issues and renews the tokens. Don't write any of it by hand.
+- `app/_shared/_lib/outside-apps.ts` lists the apps that can ask for access, copied from the document each one publishes at its `client_id`. The app never downloads those documents.
+- A feature keeps its tools in `_lib/mcp/<name>-tools.ts`, for example `app/(daily-log)/_lib/mcp/water-tools.ts`. They return `answerTool(…)`, which reports an unexpected error and hides its details. Register a tool only when the app has its scope.
+- To give another feature tools, write that file, add its register function to `MODULES` in the route, and add its scopes with the text people read in `app/_shared/_lib/outside-scopes.ts`. The scopes are shared because sign-in, `/connect` and Settings use them. `scripts/check-architecture.ts` fails when tools live elsewhere, when the route misses a module, or when any other file imports another feature's tools.
+- `withOutsideAccess` checks on every request that the app is still connected. Disconnecting in Settings stops its tokens at once, and connecting again doesn't bring them back. An app never gets more than the current consent allows.
+- All of this is on only when `BETTER_AUTH_URL` is set. Without it `/mcp` answers 404 and Settings shows nothing about it.
+
 ## TypeScript contracts
 
 Declare concrete parameter and return types on named functions and methods. Callbacks can use concrete contextual types and React components can infer JSX returns. Put named data models in the nearest shared owner's `.model.ts` file. A private `Props` or `ComponentNameProps` type or interface can stay in the component's `.tsx` file when its only reference is the first parameter of that React component. Move it to a model file when it is exported or reused. Use TypeScript for internal models and validate incoming JSON with a named Zod schema. Keep E2E models in `e2e/`, separate from application code. Only model files in E2E may import Zod there.
@@ -84,7 +95,7 @@ Better Auth with its passkey plugin handles every part of authentication: challe
 
 Pages are private by default. New pages need no registration or session check in the page component. Only `/login` and `/register` are available without a session, depending on whether an account exists. The proxy returns 401 for signed-out API requests outside Better Auth. Keep session checks at the point of access to private data and inside server actions.
 
-- `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use.
+- `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use. It must start with `https://`, except on `localhost`.
 - `BETTER_AUTH_SECRET` is optional. Without it the app generates a random secret on first start and keeps it in the database.
 
 ## Vulnerabilities
@@ -101,7 +112,7 @@ pnpm refuses versions published less than a day ago and versions with weaker pro
 
 The app reports errors to Temps through the Sentry SDK, from the browser in `instrumentation-client.ts` and from the server in `instrumentation.ts`. Both read `NEXT_PUBLIC_SENTRY_DSN` and report nothing without it. Never hardcode the DSN. Next.js copies the value into the browser code during `pnpm build`, so the build needs it too. Temps passes it to the build and to the running app when the project uses its Next.js preset. Two optional variables from Temps make reports arrive when the DSN has an address that only the Temps machine can use, such as `127.0.0.1`. `NEXT_PUBLIC_SENTRY_TUNNEL` is a path on the app's own address that the browser sends to, and the build needs it. `SENTRY_DSN` is the address for the server, read while the app runs. For local development put `NEXT_PUBLIC_SENTRY_DSN` in `.env`, which git ignores.
 
-Reports show our own files and lines because `pnpm build` uploads the source maps to Temps when it has `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_URL`. `SENTRY_RELEASE` gives each report its version. Temps passes all five as build arguments, and the `Dockerfile` must declare each one with `ARG` or the build cannot read it.
+Reports show our own files and lines because the image keeps the source maps. The server reads its own maps, so its reports and logs already have the right names. For browser errors, Temps copies the maps from `.next/static` in the image on every deploy. It looks for the script's name plus `.map`, but Next.js names each map on its own, so `next.config.ts` makes a copy with the name that Temps expects. The maps are public, like this repository. `SENTRY_RELEASE` gives each report its version, and the `Dockerfile` must declare it with `ARG` or the build cannot read it. Do not turn on the upload of the Sentry plugin: the build cannot reach Temps, so it waits two minutes and deletes the browser maps.
 
 Reports and logs must not hold personal data. `app/_shared/_lib/reported-data.ts` lists what the SDK may collect, and TypeScript fails when an SDK update adds a kind of data that the list does not decide. `patches/drizzle-orm@0.45.4.patch` removes the values of a failed query from its error, because those include session tokens. When you update `drizzle-orm`, create the patch again for the new version.
 
@@ -125,6 +136,8 @@ Write an end-to-end spec for every behavior. Add an exploration scenario when a 
 Every spec in `e2e/` runs with `pnpm test` against the production build from `pnpm build`.
 
 Specs come first, so the owner can review them at the end and see how each one changed. For a new feature, write its specs, adjusting existing ones if the feature changes what they expect, and commit them on their own. Then implement until they pass, without waiting for a review. When a spec fails, change the app. If the spec itself is wrong, fix it in its own commit whose message explains why, then keep implementing. A commit never mixes specs with other files, and a refactor or bug fix never changes specs. `scripts/e2e-guard.ts` fails `scripts/check.sh` and CI when a commit mixes them or when specs change in a branch that didn't start with them. Agents can't edit `playwright.config.ts`.
+
+Start a simulated clock with `installClock` from `e2e/clock.ts`, never with `page.clock.install`. Playwright gives the same timer ids to the page and to the hidden frame that Sentry uses, so Sentry could cancel a timer of the app. Real browsers don't do this.
 
 Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed as `DATABASE_URL`. `e2e/registration.spec.ts` runs first and registers the passkey, in Chromium's virtual authenticator, that the other specs sign in with.
 

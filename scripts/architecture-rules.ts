@@ -21,6 +21,12 @@ export const rules = {
     'A feature imports only its own files, the _shared/ of each domain it sits in and app/_shared/. Never another feature, not even a sibling in the same domain. Move code that two features need to their nearest common _shared/.',
   'shared-imports':
     'A _shared/ folder imports only itself, outer _shared/ folders and app/_shared/, never a feature. app/_shared/ and app/ root files import only app/_shared/, except that app/layout.tsx, and only that file, imports app/globals.css.',
+  'mcp-imports':
+    "Only app/(mcp)/mcp/route.ts imports another feature's tools, and only from its _lib/mcp/<name>-tools.ts files. The route may import nothing else from a feature.",
+  'mcp-tools-place':
+    'A feature declares its MCP tools in its own _lib/mcp/<name>-tools.ts, for example app/(daily-log)/_lib/mcp/water-tools.ts. registerTool appears nowhere else, and only app/(mcp)/mcp/route.ts creates the McpServer.',
+  'mcp-registration':
+    'Every _lib/mcp/<name>-tools.ts is imported by app/(mcp)/mcp/route.ts and its register function is listed in MODULES there. Otherwise its tools never reach the connected apps.',
   'relative-imports':
     'Import app code with relative paths. Path aliases such as @/ or ~/ would hide the import from this check.',
   'no-unit-tests':
