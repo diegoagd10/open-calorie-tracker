@@ -1,6 +1,6 @@
 export type Submission = {
   pending: boolean
-  failed: boolean
+  error: string | undefined
   submit: (request: (requestId: string) => Promise<void>) => Promise<void>
   dismiss: () => void
 }

@@ -3,7 +3,6 @@ import { Alert } from '../../_shared/_components/alert'
 import { Button } from '../../_shared/_components/button'
 import { DecimalField } from '../../_shared/_components/decimal-field'
 import { Dialog, DialogActions } from '../../_shared/_components/dialog'
-import { GENERIC_ERROR_MESSAGE } from '../../_shared/_lib/messages'
 import { WATER_AMOUNT_MESSAGE, parseWaterAmount } from '../_lib/water'
 
 type AmountDialogProps = {
@@ -12,7 +11,7 @@ type AmountDialogProps = {
   action: string
   amount?: number
   pending: boolean
-  failed: boolean
+  error: string | undefined
   onDismiss: () => void
   onSubmit: (amount: number) => void
   onDelete?: () => void
@@ -24,7 +23,7 @@ export function AmountDialog({
   action,
   amount,
   pending,
-  failed,
+  error,
   onDismiss,
   onSubmit,
   onDelete,
@@ -51,7 +50,7 @@ export function AmountDialog({
         disabled={pending}
         onChange={setText}
       />
-      {failed && <Alert>{GENERIC_ERROR_MESSAGE}</Alert>}
+      {error && <Alert>{error}</Alert>}
       <DialogActions>
         <Button variant="secondary" disabled={pending} onClick={onDismiss}>
           Cancel

@@ -15,21 +15,31 @@ const remember = (): boolean => {
 }
 
 export const followToday = (): void => {
-  const opened = today()
-  const [date = '', timeZone] = opened.split(' ')
+  const [date = '', timeZone] = today().split(' ')
   const [lastDate = '', lastTimeZone] = remembered().split(' ')
   const outdated = lastTimeZone !== timeZone || lastDate > date
   if (remember() && outdated && !PUBLIC_PAGES.includes(window.location.pathname)) {
     window.location.reload()
   }
 
-  const reloadOnNewDay = (): void => {
-    if (today() !== opened && remember()) window.location.reload()
+  const reloadOldDay = (): void => {
+    const [now = '', zone] = today().split(' ')
+    const shown = document.querySelector('time')?.dateTime ?? now
+    if (remember() && (shown < now || zone !== timeZone)) window.location.reload()
   }
-  const now = new Date()
-  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-  window.setTimeout(reloadOnNewDay, midnight.getTime() - now.getTime())
-  window.addEventListener('focus', reloadOnNewDay)
-  window.addEventListener('pageshow', reloadOnNewDay)
-  document.addEventListener('visibilitychange', reloadOnNewDay)
+  const waitForMidnight = (): void => {
+    const now = new Date()
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    window.setTimeout(() => {
+      reloadOldDay()
+      waitForMidnight()
+    }, midnight.getTime() - now.getTime())
+  }
+  waitForMidnight()
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', reloadOldDay, { once: true })
+  else reloadOldDay()
+  window.addEventListener('focus', reloadOldDay)
+  window.addEventListener('pageshow', reloadOldDay)
+  document.addEventListener('visibilitychange', reloadOldDay)
 }

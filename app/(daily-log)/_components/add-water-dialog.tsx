@@ -5,14 +5,14 @@ import { AmountDialog } from './amount-dialog'
 type AddWaterDialogProps = { onClose: () => void }
 
 export function AddWaterDialog({ onClose }: AddWaterDialogProps) {
-  const { pending, failed, submit, dismiss } = useSubmission(onClose)
+  const { pending, error, submit, dismiss } = useSubmission(onClose)
   return (
     <AmountDialog
       title="Another amount"
       description="It’s logged at the current time."
       action="Add"
       pending={pending}
-      failed={failed}
+      error={error}
       onDismiss={dismiss}
       onSubmit={(amount) =>
         void submit(async (requestId) => {

@@ -12,7 +12,7 @@ type EditWaterDialogProps = {
 }
 
 export function EditWaterDialog({ entry, timeZone, onClose, onDelete }: EditWaterDialogProps) {
-  const { pending, failed, submit, dismiss } = useSubmission(onClose)
+  const { pending, error, submit, dismiss } = useSubmission(onClose)
   return (
     <AmountDialog
       title="Edit water"
@@ -20,7 +20,7 @@ export function EditWaterDialog({ entry, timeZone, onClose, onDelete }: EditWate
       action="Save"
       amount={entry.amount}
       pending={pending}
-      failed={failed}
+      error={error}
       onDismiss={dismiss}
       onSubmit={(amount) =>
         void submit(async (requestId) => {

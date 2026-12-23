@@ -24,7 +24,7 @@ export default async function DailyLogPage() {
         <Heading>Daily Log</Heading>
         {day ? (
           <>
-            <Note>{formatDate(day.date)}</Note>
+            <Note date={day.date}>{formatDate(day.date)}</Note>
             <WaterLog
               entries={await findWaterEntries(userId, dayRange(day))}
               timeZone={day.timeZone}

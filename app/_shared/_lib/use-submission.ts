@@ -1,22 +1,24 @@
 import { useRouter } from 'next/navigation'
 import { startTransition, useRef, useState } from 'react'
+import { ApiFailure } from './api-failure'
+import { GENERIC_ERROR_MESSAGE } from './messages'
 import type { Submission } from './submission.model'
 
 export const useSubmission = (onClose: () => void): Submission => {
   const router = useRouter()
   const [requestId, setRequestId] = useState(() => crypto.randomUUID())
   const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [error, setError] = useState<string>()
   const running = useRef(false)
 
   return {
     pending,
-    failed,
+    error,
     submit: async (request) => {
       if (running.current) return
       running.current = true
       setPending(true)
-      setFailed(false)
+      setError(undefined)
       try {
         await request(requestId)
         startTransition(() => {
@@ -25,14 +27,14 @@ export const useSubmission = (onClose: () => void): Submission => {
           setPending(false)
           onClose()
         })
-      } catch {
+      } catch (failure) {
         setPending(false)
-        setFailed(true)
+        setError(failure instanceof ApiFailure ? failure.message : GENERIC_ERROR_MESSAGE)
       }
       running.current = false
     },
     dismiss: () => {
-      if (failed) router.refresh()
+      if (error !== undefined) router.refresh()
       onClose()
     },
   }
