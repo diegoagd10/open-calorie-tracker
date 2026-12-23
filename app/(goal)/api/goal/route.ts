@@ -1,5 +1,5 @@
 import type { MessageResponse } from '../../../_shared/_lib/message-response.model'
-import type { GoalResponse } from '../../_lib/goal-response.model'
+import { GoalResponse } from '../../_lib/goal-response.model'
 import { eq } from 'drizzle-orm'
 import { currentSession } from '../../../_shared/_lib/current-session'
 import { database } from '../../../_shared/_lib/database'
@@ -16,7 +16,7 @@ export async function GET(): Promise<Response> {
     .from(user)
     .where(eq(user.id, session.user.id))
   return goal
-    ? Response.json(goal satisfies GoalResponse)
+    ? Response.json(GoalResponse.parse(goal) satisfies GoalResponse)
     : Response.json({ message: 'Account not found' } satisfies MessageResponse, { status: 404 })
 }
 
@@ -43,6 +43,6 @@ export async function PUT(request: Request): Promise<Response> {
     .where(eq(user.id, session.user.id))
     .returning({ targetGrams: user.targetGrams })
   return goal
-    ? Response.json(goal satisfies GoalResponse)
+    ? Response.json(GoalResponse.parse(goal) satisfies GoalResponse)
     : Response.json({ message: 'Account not found' } satisfies MessageResponse, { status: 404 })
 }
