@@ -15,19 +15,29 @@ Use the same workflow for a direct PR request and for lab-implement. Follow AGEN
 
 ## Write the description
 
-Read the latest body first. Keep one copy of each applicable section in this order. Preserve unrelated text and reviewer edits. Write in English and prefer one sentence or a few short bullets per section.
+Read the latest body first. Keep one copy of each applicable section in this order. Preserve unrelated text and reviewer edits. Start directly with Why. Write in English using the terms in `GLOSSARY.md` when available. Keep prose to one sentence or a few short bullets per section.
 
 1. `## Why` — State the problem and who it affects.
-2. `## What changed` — Explain the previous behavior and the new outcome in plain language. For a change across components, trace one input to its result. Mention a design decision only when it changes what the reviewer should evaluate. Avoid file inventories. End with the rollback assessment below.
+2. `## What changed` — Show the change using the smallest useful visual below. End with the door and blast radius on separate lines.
 3. `## Database changes` — Include only for database changes. Describe data effects briefly. For schema changes, include a fenced Mermaid `erDiagram` of the affected tables and immediate neighbors. Show changed columns, PK, FK, UK and actual relationship cardinality using the schema and migrations. Identify additions, removals and renames in prose. Show the prior relationship for a removal. Never invent a relationship for a standalone table.
 4. `## E2E test changes` — Keep the pseudocode diff format below, including zero counts.
-5. `## Verification` — Show the observed result with an inline screenshot or short GIF for visual behavior. Name the action, expected result and any simulation. For nonvisual changes give a concrete input and observed output. Omit screenshots of CI checks. State missing evidence honestly.
+5. `## Verification` — Pair **Before** and **After** for the same action or input. Use matching screenshots or a short GIF for visual behavior. For other changes show concrete output or the same failing and passing test in brief pseudocode. Identify simulations. If a baseline was never captured, say so. Never invent evidence or include screenshots of CI checks.
 
-### Assess rollback
+### Show what changed
+
+Adapt the [show-me guidance](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md) to the question the reviewer needs to answer. Put the visual next to a short explanation of the outcome. Keep only the context needed to understand ownership and order.
+
+- Show decisions and state transitions as pseudocode, execution order as a call tree and UI structure as a component tree.
+- Use a shallow file tree for changes in responsibility or a Mermaid sequence diagram for interactions across components. Leave schema details to Database changes.
+- When the surrounding structure already exists, use a fenced `diff` of the relevant sketch. Show the full block when most of it is new or an omission would hide a dependency. Add another visual only if it answers a different question.
+
+### Assess rollback and impact
 
 Run `node scripts/pr-door.ts <base> <head>` for the exact proposed commits. Omit the head for local work including untracked migrations. CI displays the migration classification as a check and lists the findings in the job summary. A failed scan is unknown. Never infer safety from it.
 
-Write **One-way door** with the operation, affected resource, why reverting code is insufficient and the recovery step for any finding. Also inspect effects outside SQL, such as permanently deleting stored files, sending irreversible external requests or writing data the previous version cannot read. Escalate the assessment for these even when the automated migration scan is clean. Otherwise write **Two-way door** and explain why the previous version still works.
+Write **Door** · One-way door with the operation, affected resource, why reverting code is insufficient and the recovery step for any finding. Also inspect effects outside SQL, such as permanently deleting stored files, sending irreversible external requests or writing data the previous version cannot read. Escalate the assessment for these even when the automated migration scan is clean. Otherwise write **Door** · Two-way door and explain why the previous version still works.
+
+Write **Blast Radius** followed by one word naming the affected area, such as `Registration`, `Storage` or `CI`. Add one concrete consequence when useful. Assess scope independently of reversibility. A change that is easy to revert can still affect every user.
 
 ### Attach evidence
 
@@ -71,4 +81,4 @@ Prefix every line of an added case with `+` and every line of a removed case wit
 
 ## Verify
 
-Reconcile the diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description and verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
+Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description and verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
