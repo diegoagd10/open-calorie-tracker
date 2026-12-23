@@ -1,49 +1,54 @@
-import { PUBLIC_PAGES } from './public-pages'
-import { TODAY_COOKIE } from './today-cookie'
+import type { Day } from './day.model'
+import { STILL_TODAY_COOKIE, TODAY_COOKIE } from './today-cookie'
 
-const today = (): string =>
-  `${new Intl.DateTimeFormat('en-CA').format()} ${Intl.DateTimeFormat().resolvedOptions().timeZone}`
+export const dateIn = (instant: Date, timeZone: string): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone }).format(instant)
 
-const remembered = (): string => {
-  const cookie = document.cookie.split('; ').find((item) => item.startsWith(`${TODAY_COOKIE}=`))
-  return decodeURIComponent(cookie?.slice(TODAY_COOKIE.length + 1) ?? '')
+const untilMidnight = (): number => {
+  const now = new Date()
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  return midnight.getTime() - now.getTime()
 }
 
-const remember = (): boolean => {
-  document.cookie = `${TODAY_COOKIE}=${encodeURIComponent(today())}; path=/; max-age=31536000; samesite=lax`
-  return remembered() === today()
+const today = (): Day => {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
+  return { date: dateIn(new Date(), timeZone), timeZone }
 }
 
-export const followToday = (): void => {
-  const [date = '', timeZone] = today().split(' ')
-  const [lastDate = '', lastTimeZone] = remembered().split(' ')
-  const outdated = lastTimeZone !== timeZone || lastDate > date
-  if (remember() && outdated && !PUBLIC_PAGES.includes(window.location.pathname)) {
-    window.location.reload()
-    return
-  }
+export const rememberToday = (): void => {
+  const { date, timeZone } = today()
+  const value = encodeURIComponent(`${date} ${timeZone}`)
+  document.cookie = `${TODAY_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax`
+  const secondsLeft = Math.ceil(untilMidnight() / 1000)
+  document.cookie = `${STILL_TODAY_COOKIE}=1; path=/; max-age=${secondsLeft}; samesite=lax`
+}
 
-  let reloading = false
-  const reloadOldDay = (): void => {
-    const [now = '', zone] = today().split(' ')
-    const shown = document.querySelector('time')?.dateTime ?? now
-    if (reloading || !remember() || (shown >= now && zone === timeZone)) return
-    reloading = true
-    window.location.reload()
+export const followToday = (
+  refresh: () => void,
+  shownDate?: string,
+  shownTimeZone?: string,
+): (() => void) => {
+  const check = (): void => {
+    const { date, timeZone } = today()
+    rememberToday()
+    if (shownDate !== date || shownTimeZone !== timeZone) refresh()
   }
+  let timer: number | undefined
   const waitForMidnight = (): void => {
-    const now = new Date()
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-    window.setTimeout(() => {
-      reloadOldDay()
+    timer = window.setTimeout(() => {
+      check()
       waitForMidnight()
-    }, midnight.getTime() - now.getTime())
+    }, untilMidnight())
   }
+  const listening = new AbortController()
+  const { signal } = listening
+  check()
   waitForMidnight()
-  if (document.readyState === 'loading')
-    document.addEventListener('DOMContentLoaded', reloadOldDay, { once: true })
-  else reloadOldDay()
-  window.addEventListener('focus', reloadOldDay)
-  window.addEventListener('pageshow', reloadOldDay)
-  document.addEventListener('visibilitychange', reloadOldDay)
+  window.addEventListener('focus', check, { signal })
+  window.addEventListener('pageshow', check, { signal })
+  document.addEventListener('visibilitychange', check, { signal })
+  return () => {
+    window.clearTimeout(timer)
+    listening.abort()
+  }
 }

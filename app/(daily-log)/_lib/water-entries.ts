@@ -3,6 +3,7 @@ import { database } from '../../_shared/_lib/database'
 import { waterEntry } from '../../_shared/_lib/schema'
 import type { DayRange } from './day-range.model'
 import type { NewWaterEntry, WaterEntry } from './api/models'
+import { tapTime } from './tap-time'
 
 const toWaterEntry = ({ id, loggedAt, amount }: typeof waterEntry.$inferSelect): WaterEntry => ({
   id,
@@ -31,15 +32,31 @@ export const findWaterEntries = async (
 
 export const createWaterEntry = async (
   userId: string,
-  { amount }: NewWaterEntry,
+  { amount }: Pick<NewWaterEntry, 'amount'>,
+  loggedAt: Date = new Date(),
 ): Promise<WaterEntry> => {
   const db = await database()
-  const [saved] = await db
-    .insert(waterEntry)
-    .values({ userId, amount, loggedAt: new Date() })
-    .returning()
+  const [saved] = await db.insert(waterEntry).values({ userId, amount, loggedAt }).returning()
   if (!saved) throw new Error('Missing saved water entry')
   return toWaterEntry(saved)
+}
+
+export const logTap = async (
+  userId: string,
+  { amount, tap }: NewWaterEntry,
+): Promise<WaterEntry | undefined> => {
+  if (!tap) return createWaterEntry(userId, { amount })
+  const loggedAt = tapTime(tap)
+  if (!loggedAt) return undefined
+  if (loggedAt.getTime() === new Date(tap.at).getTime()) {
+    const db = await database()
+    const [saved] = await db
+      .select()
+      .from(waterEntry)
+      .where(and(eq(waterEntry.userId, userId), eq(waterEntry.loggedAt, loggedAt)))
+    if (saved) return toWaterEntry(saved)
+  }
+  return createWaterEntry(userId, { amount }, loggedAt)
 }
 
 export const updateWaterEntry = async (

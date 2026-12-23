@@ -1,10 +1,11 @@
+import type { Day } from '../../_shared/_lib/day.model'
 import { useSubmission } from '../../_shared/_lib/use-submission'
 import { addWater } from '../_lib/water-requests'
 import { AmountDialog } from './amount-dialog'
 
-type AddWaterDialogProps = { onClose: () => void }
+type AddWaterDialogProps = { day: Day; onClose: () => void }
 
-export function AddWaterDialog({ onClose }: AddWaterDialogProps) {
+export function AddWaterDialog({ day, onClose }: AddWaterDialogProps) {
   const { pending, error, submit, dismiss } = useSubmission(onClose)
   return (
     <AmountDialog
@@ -16,7 +17,7 @@ export function AddWaterDialog({ onClose }: AddWaterDialogProps) {
       onDismiss={dismiss}
       onSubmit={(amount) =>
         void submit(async (requestId) => {
-          await addWater(requestId, amount)
+          await addWater(requestId, amount, { at: new Date().toISOString(), ...day })
         })
       }
     />
