@@ -15,11 +15,12 @@ export const startSeparateApp = async (
   const server = spawn(
     process.execPath,
     ['node_modules/next/dist/bin/next', 'start', '--port', String(PORT)],
-    {
-      env: { ...process.env, DATABASE_URL: database, BETTER_AUTH_URL: publicUrl },
-      stdio: 'ignore',
-    },
+    { env: { ...process.env, DATABASE_URL: database, BETTER_AUTH_URL: publicUrl } },
   )
+  const output: string[] = []
+  for (const stream of [server.stdout, server.stderr]) {
+    stream.setEncoding('utf8').on('data', (text: string) => output.push(text))
+  }
   const stopped = once(server, 'exit')
   const client = await request.newContext()
   await expect(async () => {
@@ -30,6 +31,7 @@ export const startSeparateApp = async (
   return {
     url,
     database,
+    logs: () => output.join(''),
     [Symbol.asyncDispose]: async () => {
       server.kill()
       await stopped

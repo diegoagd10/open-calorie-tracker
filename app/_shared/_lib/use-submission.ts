@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import { useRouter } from 'next/navigation'
 import { startTransition, useRef, useState } from 'react'
 import { ApiFailure } from './api-failure'
@@ -28,6 +29,7 @@ export const useSubmission = (onClose: () => void): Submission => {
           onClose()
         })
       } catch (failure) {
+        Sentry.captureException(failure)
         setPending(false)
         setError(failure instanceof ApiFailure ? failure.message : GENERIC_ERROR_MESSAGE)
       }
