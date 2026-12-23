@@ -118,7 +118,7 @@ Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed
 
 To cover a feature, add `exploration/<feature>.scenarios.ts` and export `scenarios`. Each one has a name, the rule in a sentence, and a `run` that does what the user does. Call `choose` for each thing the user can decide, wrap each request in `succeeds`, and return a sentence when the rule is broken. Nothing else changes: the runner finds the file, the routes and the Server Actions, and fails when one of them has no scenario. Keep feature code out of the other files in that folder.
 
-Exploration doesn't run React, so check what the screen shows with an end-to-end spec. It also doesn't cover time, two requests running at once or a server restart.
+Exploration doesn't run React, so check what the screen shows with an end-to-end spec. It also doesn't cover time, two requests running at once or a server restart. For saves, `pnpm save-once` covers the last two with a formal model, described in [formal-verify-save-once](.agents/skills/formal-verify-save-once/SKILL.md). Run it when you change how a repeated request is answered.
 
 ## Shared UI
 
