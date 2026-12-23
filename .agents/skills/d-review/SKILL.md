@@ -16,7 +16,11 @@ For shared rules or abstractions, apply .agents/references/software-design.md in
 
 Check correctness, regressions, architecture, unnecessary complexity, test coverage, spec changes and commit order. Inspect CI and verify important claims independently when feasible. Use an isolated copy for reproductions. Do not edit the branch, post comments, approve or merge.
 
-For API changes, start from the published Verification section. Open the embedded screenshot or GIF and compare the curl commands, authentication context, payloads, HTTP statuses and response bodies with the transcript and actual routes. Check valid requests, missing sessions, invalid input and unchanged state after rejection. For rejected updates, check whether the attempted value differs from the stored value. Flag missing, broken, unreadable or sensitive media. A local log or a green CI result does not establish that reviewers can see the exchanges. Keep manual observations distinct from test assertions.
+Check the published Verification section for every affected surface. Flag missing or unreadable media, failed playback and exposed secrets. A mixed change needs evidence for each surface.
+
+- **UI** — Compare matching before and after screenshots. For multi-step flows, play the GIF or video and follow the action through the visible result. Check the failure state, persistence and affected viewport sizes where relevant.
+- **Terminal** — Match the screenshot or GIF to the transcript. Check the input, command, output, exit status and side effects for success and rejection. Distinguish an advisory warning from a failed command.
+- **API** — Open the embedded screenshot or GIF and compare the curl commands, authentication context, payloads, HTTP statuses and response bodies with the transcript and actual routes. Check valid requests, missing sessions, invalid input and unchanged state after rejection. For rejected updates, check whether the attempted value differs from the stored value. A local log or a green CI result does not establish that reviewers can see the exchanges. Keep manual observations distinct from test assertions.
 
 Independently review file names, identifiers, strings, tests, documentation, skills, commit messages, PR title and description, and evidence reports against the Language section of AGENTS.md. Inspect short or ambiguous text even when CI passes. For each confirmed violation, report the location, original text and proposed English replacement as a blocking finding. Preserve the documented exceptions.
 

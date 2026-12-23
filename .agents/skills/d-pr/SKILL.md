@@ -21,15 +21,11 @@ Read the latest body first. Keep one copy of each applicable section in this ord
 2. `## What changed` — Show the change using the smallest useful visual below. End with the door and blast radius on separate lines.
 3. `## Database changes` — Include only for database changes. Describe data effects briefly. For schema changes, include a fenced Mermaid `erDiagram` of the affected tables and immediate neighbors. Show changed columns, PK, FK, UK and actual relationship cardinality using the schema and migrations. Identify additions, removals and renames in prose. Show the prior relationship for a removal. Never invent a relationship for a standalone table.
 4. `## E2E test changes` — Keep the pseudocode diff format below, including zero counts.
-5. `## Verification` — Pair **Before** and **After** for the same action or input. Use matching screenshots or a short GIF for visual behavior. For APIs include the curl evidence below. For other changes show concrete output or the same failing and passing test in brief pseudocode. Identify simulations. If a baseline was never captured, say so. Never invent evidence or include screenshots of CI checks.
+5. `## Verification` — Pair **Before** and **After** for the same action or input. Apply every relevant UI, API and terminal section below. For documentation alone, show a worked example of the revised instructions. Identify simulations. If a baseline was never captured, say so. Never invent evidence or include screenshots of CI checks.
 
 ### Show what changed
 
-Adapt the [show-me guidance](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md) to the question the reviewer needs to answer. Put the visual next to a short explanation of the outcome. Keep only the context needed to understand ownership and order. For APIs show the exact empty response when a missing value and a missing resource differ. Identify the status of each relevant failure.
-
-- Show decisions and state transitions as pseudocode, execution order as a call tree and UI structure as a component tree.
-- Use a shallow file tree for changes in responsibility or a Mermaid sequence diagram for interactions across components. Leave schema details to Database changes.
-- When the surrounding structure already exists, use a fenced `diff` of the relevant sketch. Show the full block when most of it is new or an omission would hide a dependency. Add another visual only if it answers a different question.
+Use the local [visual guide](../../references/pr-visuals.md) to choose the smallest sketch that answers the reviewer's question. Place it next to a short explanation of the outcome. For APIs show the exact empty response when a missing value and a missing resource differ. Identify the status of each relevant failure.
 
 ### Assess rollback and impact
 
@@ -41,9 +37,15 @@ Write **Blast Radius** followed by one word naming the affected area, such as `R
 
 ### Choose evidence
 
-Make Verification readable with the test details collapsed. Name the rejected input and the observed result. For writes show the status and a short response or the changed fields. Choose observations that distinguish the promised behavior, such as two entries in insertion order or an initial value followed by two replacements. Keep extra manual probes separate from the E2E diff.
+Group evidence under UI, API and Terminal as applicable. For a change spanning several surfaces, show each one. Put a labeled PNG, short GIF or playable clip directly in Verification for each affected surface. Use screenshots for static results and a continuous GIF or video when timing or order matters. Keep the outcome visible with transcripts and test details collapsed. Name the rejected input and the observed result. For writes show the status and a short response or the changed fields. Choose observations that distinguish the promised behavior, such as two entries in insertion order or an initial value followed by two replacements. Keep extra manual probes separate from the E2E diff.
 
 When new tests ran against an older build, identify the application revision and the test revision separately. State what failed and what already passed. Only claim the scope actually run. Record the final head with the matching result.
+
+### Demonstrate UI behavior
+
+Run the app in a browser with test data. Repeat the same action at the same viewport before and after the change. Show the starting state, the action and the visible result. For example, capture an empty list, add a food and show the new row after reload. Include the affected mobile layout when responsive behavior changes.
+
+Capture a relevant failure too, such as a rejected quantity. Show the message and whether existing data stayed intact. Use paired PNGs for a layout change. For a multi-step flow, embed a short continuous GIF or video from the first interaction through the result. Check that labels and errors remain readable during playback.
 
 ### Demonstrate API behavior
 
@@ -53,9 +55,15 @@ Exercise a valid write and read, both signed-out operations for private endpoint
 
 Keep the before result and identify which revision ran. Report curl observations separately from Playwright assertions. If only documentation changed after capture, verify the diff and identify the tested revision. Repeat the probe after behavior changes.
 
+### Demonstrate terminal behavior
+
+Run the actual command in an isolated workspace. Show the input, command, relevant stdout and stderr, and exit status in a terminal PNG or short GIF. Include a copyable transcript. Exercise a valid input and a rejected input. For commands that write files, show the resulting diff or verify that rejection left the files unchanged.
+
+For an informational check, show both classifications and a genuine execution error. For example, a new table and an altered table can both exit successfully while a missing base must fail. See the [terminal example](../../references/pr-visuals.md#terminal-example).
+
 ### Attach evidence
 
-Use test data and keep media outside the checkout. In the GitHub description editor drop a small PNG or GIF, wait for the attachment URL and retain the generated Markdown. Verify the saved preview and reviewer access. Reuse working attachments on edits. Never create an evidence branch. If native upload is unavailable and the scope permits versioned API documentation, use a small sanitized example image on the existing PR branch, pinned to the exact commit. Keep logs and reports outside the checkout. Otherwise deliver the image separately and flag verification as incomplete. Never insert a local path, invented URL or expiring CI download as an inline image.
+Use test data and keep media outside the checkout. In the GitHub description editor drop a small PNG, GIF or video, wait for the attachment URL and retain the generated Markdown. Verify the saved preview and reviewer access. Reuse working attachments on edits. Never create an evidence branch. If native upload is unavailable and the scope permits a versioned documentation example, use a small sanitized example image on the existing PR branch, pinned to the exact commit. Keep logs and reports outside the checkout. Otherwise deliver the image separately and flag verification as incomplete. Never insert a local path, invented URL or expiring CI download as an inline image.
 
 ### E2E test changes
 
@@ -95,4 +103,4 @@ Prefix every line of an added case with `+` and every line of a removed case wit
 
 ## Verify
 
-Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Split setup, actions and checks into separate lines even when they come from a single helper. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description. Inspect the embedded image and compare it with the recorded exchanges, including failures. Check the remote asset bytes and Markdown target. Verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
+Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Split setup, actions and checks into separate lines even when they come from a single helper. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description. Open every published image and play each GIF or video. Match UI states, curl exchanges and terminal output to the recorded results, including failures. Check remote asset bytes and Markdown targets. Verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
