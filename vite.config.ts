@@ -17,6 +17,8 @@ const libraries = ['@tanstack/react-query', 'swr', 'axios', 'ky'].map((name) => 
 }))
 const requests = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: CHANGE }))
 
+const reactEffect = { object: 'React', property: 'useEffect', message: READ }
+
 export default defineConfig({
   lint: {
     rules: { 'no-unused-vars': 'error' },
@@ -30,9 +32,21 @@ export default defineConfig({
           'no-restricted-properties': [
             'error',
             ...requests.map(({ name, message }) => ({ property: name, message })),
-            { object: 'React', property: 'useEffect', message: READ },
+            reactEffect,
           ],
           'no-restricted-imports': ['error', { paths: [effects, ...libraries] }],
+        },
+      },
+      {
+        files: ['app/(mcp)/mcp/route.ts'],
+        rules: {
+          'no-restricted-properties': [
+            'error',
+            ...['window', 'globalThis', 'self'].flatMap((object) =>
+              requests.map(({ name, message }) => ({ object, property: name, message })),
+            ),
+            reactEffect,
+          ],
         },
       },
       {
