@@ -67,7 +67,7 @@ The owner can connect an app such as Claude, which then calls the tools at `/mcp
 - Better Auth is the OAuth server. It asks for a sign-in, shows `/connect`, and issues and renews the tokens. Don't write any of it by hand.
 - `app/_shared/_lib/outside-apps.ts` lists the apps that can ask for access, copied from the document each one publishes at its `client_id`, and what each scope allows. The app never downloads those documents.
 - A feature's tools go in `_lib/<name>-tools.ts` and return `answerTool(…)`, which reports an unexpected error and hides its details. Register a tool only when the app has its scope.
-- `withOutsideAccess` checks on every request that the app is still connected. Disconnecting in Settings stops its tokens at once.
+- `withOutsideAccess` checks on every request that the app is still connected. Disconnecting in Settings stops its tokens at once, and connecting again doesn't bring them back. An app never gets more than the current consent allows.
 - All of this is on only when `BETTER_AUTH_URL` is set. Without it `/mcp` answers 404 and Settings shows nothing about it.
 
 ## TypeScript contracts

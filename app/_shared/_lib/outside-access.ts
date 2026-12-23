@@ -16,15 +16,18 @@ export const withOutsideAccess = async (
   if (!resource) return new Response(null, { status: 404 })
   const guarded: (request: Request) => Promise<Response> = requireMcpAuth(
     await auth(),
-    async (verified, { sub: userId = '', azp = '', scope = '' }: TokenClaims) => {
+    async (verified, { sub: userId = '', azp = '', scope = '', iat = 0 }: TokenClaims) => {
       const db = await database()
       const [allowed] = await db
-        .select({ id: oauthConsent.id })
+        .select({ scopes: oauthConsent.scopes, createdAt: oauthConsent.createdAt })
         .from(oauthConsent)
         .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.clientId, azp)))
         .limit(1)
-      return allowed
-        ? answer(verified, { userId, scopes: scope.split(' ') })
+      return allowed && iat >= Math.floor(allowed.createdAt.getTime() / 1000)
+        ? answer(verified, {
+            userId,
+            scopes: scope.split(' ').filter((name) => allowed.scopes.includes(name)),
+          })
         : guarded(new Request(resource, { method: 'POST' }))
     },
     { resource, challengeScopes: SCOPES },
