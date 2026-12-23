@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/nextjs'
-import { followToday } from './app/_shared/_lib/follow-today'
+import { rememberToday } from './app/_shared/_lib/follow-today'
 import { REPORTED_DATA } from './app/_shared/_lib/reported-data'
 
 const keepUntilSent = Sentry.makeBrowserOfflineTransport(Sentry.makeFetchTransport)
@@ -17,6 +17,6 @@ Sentry.init({
   integrations: [Sentry.replayIntegration()],
 })
 
-followToday()
+rememberToday()
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart
