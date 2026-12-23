@@ -1,8 +1,9 @@
 import { verifyOAuthQueryParams } from '@better-auth/oauth-provider'
 import { NavigationLink } from '../../../_shared/_components/navigation-link'
-import { Note } from '../../../_shared/_components/note'
+import { RuledList } from '../../../_shared/_components/ruled-list'
 import { auth } from '../../../_shared/_lib/auth'
-import { appName, describeAccess } from '../../../_shared/_lib/outside-apps'
+import { appName } from '../../../_shared/_lib/outside-apps'
+import { describeAccess } from '../../../_shared/_lib/outside-scopes'
 import { AuthPage } from '../../_shared/_components/auth-page'
 import { ConnectButtons } from '../_components/connect-buttons'
 
@@ -31,9 +32,7 @@ export default async function ConnectPage({ searchParams }: PageProps<'/connect'
       title={`Connect ${app}?`}
       description={`You will return to ${new URL(request.get('redirect_uri') ?? '').hostname}. You can disconnect it in Settings.`}
     >
-      {describeAccess((request.get('scope') ?? '').split(' ')).map((label) => (
-        <Note key={label}>{label}</Note>
-      ))}
+      <RuledList items={describeAccess((request.get('scope') ?? '').split(' '))} />
       <ConnectButtons />
     </AuthPage>
   )

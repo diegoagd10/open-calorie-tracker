@@ -62,11 +62,12 @@ The linter rules in `vite.config.ts` and `scripts/check-api.ts` enforce this in 
 
 ## Outside apps
 
-The owner can connect an app such as Claude, which then calls the tools at `/mcp` with an OAuth token. `app/(daily-log)/mcp/route.ts` is the only route outside the contract, because MCP clients send neither the session cookie nor `Idempotency-Key`. `scripts/check-api.ts` names that file, and adding another means editing the check.
+The owner can connect an app such as Claude, which then calls the tools at `/mcp` with an OAuth token. `app/(mcp)/mcp/route.ts` is the only route outside the contract, because MCP clients send neither the session cookie nor `Idempotency-Key`. `scripts/check-api.ts` names that file, and adding another means editing the check.
 
 - Better Auth is the OAuth server. It asks for a sign-in, shows `/connect`, and issues and renews the tokens. Don't write any of it by hand.
-- `app/_shared/_lib/outside-apps.ts` lists the apps that can ask for access, copied from the document each one publishes at its `client_id`, and what each scope allows. The app never downloads those documents.
-- A feature's tools go in `_lib/<name>-tools.ts` and return `answerTool(…)`, which reports an unexpected error and hides its details. Register a tool only when the app has its scope.
+- `app/_shared/_lib/outside-apps.ts` lists the apps that can ask for access, copied from the document each one publishes at its `client_id`. The app never downloads those documents.
+- A feature keeps its tools in `_lib/mcp/<name>-tools.ts`, for example `app/(daily-log)/_lib/mcp/water-tools.ts`. They return `answerTool(…)`, which reports an unexpected error and hides its details. Register a tool only when the app has its scope.
+- To give another feature tools, write that file, add its register function to `MODULES` in the route, and add its scopes with the text people read in `app/_shared/_lib/outside-scopes.ts`. The scopes are shared because sign-in, `/connect` and Settings use them. `scripts/check-architecture.ts` fails when tools live elsewhere, when the route misses a module, or when any other file imports another feature's tools.
 - `withOutsideAccess` checks on every request that the app is still connected. Disconnecting in Settings stops its tokens at once, and connecting again doesn't bring them back. An app never gets more than the current consent allows.
 - All of this is on only when `BETTER_AUTH_URL` is set. Without it `/mcp` answers 404 and Settings shows nothing about it.
 

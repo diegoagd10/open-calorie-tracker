@@ -1,12 +1,14 @@
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server'
-import { withOutsideAccess } from '../../_shared/_lib/outside-access'
-import { registerWaterTools } from '../_lib/water-tools'
+import { registerWaterTools } from '../../(daily-log)/_lib/mcp/water-tools'
+import { withOutsideAccess } from '../_lib/outside-access'
+
+const MODULES = [registerWaterTools]
 
 export async function POST(request: Request): Promise<Response> {
   return withOutsideAccess(request, (verified, access) =>
     createMcpHandler(() => {
       const server = new McpServer({ name: 'open-calorie-tracker', version: '1.0.0' })
-      registerWaterTools(server, access)
+      for (const registerTools of MODULES) registerTools(server, access)
       return server
     }).fetch(verified),
   )

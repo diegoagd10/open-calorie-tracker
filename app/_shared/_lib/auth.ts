@@ -10,7 +10,8 @@ import type { AuthService } from './auth.model'
 import { database } from './database'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import { lazy } from './lazy'
-import { SCOPES, mcpUrl, readAppDocument } from './outside-apps'
+import { mcpUrl, readAppDocument } from './outside-apps'
+import { SCOPES } from './outside-scopes'
 import * as schema from './schema'
 
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60

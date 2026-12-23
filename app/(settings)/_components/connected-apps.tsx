@@ -1,7 +1,8 @@
 import { Note } from '../../_shared/_components/note'
 import { Section } from '../../_shared/_components/section'
 import { ownerId } from '../../_shared/_lib/owner-id'
-import { describeAccess, mcpUrl } from '../../_shared/_lib/outside-apps'
+import { mcpUrl } from '../../_shared/_lib/outside-apps'
+import { describeAccess } from '../../_shared/_lib/outside-scopes'
 import { findConnectedApps } from '../_lib/connected-apps'
 import { ConnectedAppSection } from './connected-app-section'
 

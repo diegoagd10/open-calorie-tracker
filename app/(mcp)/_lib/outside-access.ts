@@ -1,12 +1,12 @@
 import { requireMcpAuth } from '@better-auth/mcp'
-import * as Sentry from '@sentry/nextjs'
 import { and, eq } from 'drizzle-orm'
-import { auth } from './auth'
-import { database } from './database'
-import { GENERIC_ERROR_MESSAGE } from './messages'
-import type { OutsideAccess, TokenClaims, ToolAnswer } from './outside-access.model'
-import { SCOPES, mcpUrl } from './outside-apps'
-import { oauthConsent } from './schema'
+import { auth } from '../../_shared/_lib/auth'
+import { database } from '../../_shared/_lib/database'
+import type { OutsideAccess } from '../../_shared/_lib/outside-access.model'
+import { mcpUrl } from '../../_shared/_lib/outside-apps'
+import { SCOPES } from '../../_shared/_lib/outside-scopes'
+import { oauthConsent } from '../../_shared/_lib/schema'
+import type { TokenClaims } from './token-claims.model'
 
 export const withOutsideAccess = async (
   request: Request,
@@ -26,25 +26,13 @@ export const withOutsideAccess = async (
       return allowed && iat >= Math.floor(allowed.createdAt.getTime() / 1000)
         ? answer(verified, {
             userId,
-            scopes: scope.split(' ').filter((name) => allowed.scopes.includes(name)),
+            scopes: SCOPES.filter(
+              (name) => scope.split(' ').includes(name) && allowed.scopes.includes(name),
+            ),
           })
         : guarded(new Request(resource, { method: 'POST' }))
     },
-    { resource, challengeScopes: SCOPES },
+    { resource, challengeScopes: [...SCOPES] },
   )
   return guarded(request)
-}
-
-export const answerTool = async (
-  run: () => Promise<string | undefined>,
-  missing: string = '',
-): Promise<ToolAnswer> => {
-  try {
-    const text = await run()
-    return { content: [{ type: 'text', text: text ?? missing }], isError: text === undefined }
-  } catch (error) {
-    console.error(error)
-    Sentry.captureException(error)
-    return { content: [{ type: 'text', text: GENERIC_ERROR_MESSAGE }], isError: true }
-  }
 }

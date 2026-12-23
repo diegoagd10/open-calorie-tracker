@@ -1,13 +1,3 @@
-const ACCESS = {
-  'water:read': 'See your water.',
-  'water:write': 'Log, change and delete water.',
-} as const
-
-export const SCOPES = Object.keys(ACCESS)
-
-export const describeAccess = (scopes: string[]): string[] =>
-  Object.entries(ACCESS).flatMap(([scope, label]) => (scopes.includes(scope) ? [label] : []))
-
 const APPS = [
   {
     client_id: 'https://claude.ai/oauth/mcp-oauth-client-metadata',

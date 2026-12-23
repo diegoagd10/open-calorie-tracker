@@ -1,17 +1,17 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
-import { answerOnce } from '../../_shared/_lib/answer-once'
-import { answerTool } from '../../_shared/_lib/outside-access'
-import type { OutsideAccess } from '../../_shared/_lib/outside-access.model'
-import { WaterAmount } from './api/models'
-import { dayRange } from './day-range'
-import { totalWater } from './water'
+import { answerOnce } from '../../../_shared/_lib/answer-once'
+import { answerTool } from '../../../_shared/_lib/answer-tool'
+import type { OutsideAccess } from '../../../_shared/_lib/outside-access.model'
+import { WaterAmount } from '../api/models'
+import { dayRange } from '../day-range'
+import { totalWater } from '../water'
 import {
   createWaterEntry,
   findWaterEntries,
   removeWaterEntry,
   updateWaterEntry,
-} from './water-entries'
+} from '../water-entries'
 
 const NOT_FOUND = 'This entry does not exist'
 
