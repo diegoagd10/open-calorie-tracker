@@ -25,6 +25,8 @@ const routingFile =
 const rootSourceFile =
   /^[^/]+\.config\.(ts|mts|js|mjs|cjs)$|^next-env\.d\.ts$|^(proxy|instrumentation|instrumentation-client)\.(ts|js)$/
 const testFile = /\.(test|spec)\.[cm]?[jt]sx?$/
+const mcpRoute = 'app/(mcp)/mcp/route.ts'
+const mcpTools = /^app\/.+\/_lib\/mcp\/[\w-]+-tools\.ts$/
 const pathAlias = /^(@\/|~\/|#|app\/)/
 
 const isGroup = (segment: string): boolean => /^\([^)]+\)$/.test(segment)
@@ -235,6 +237,11 @@ function importViolations(files: string[]): Violation[] {
       if (file === rootLayout && target === globalStyles) continue
       const to = target.startsWith(appDir + '/') ? classify(target, files).owner : null
       if (importAllowed(from, to)) continue
+      if (file === mcpRoute || target.includes('/_lib/mcp/')) {
+        if (file === mcpRoute && mcpTools.test(target)) continue
+        violations.push({ file, rule: 'mcp-imports', detail: `"${fileName}"` })
+        continue
+      }
       violations.push({
         file,
         rule: from.kind === 'feature' ? 'feature-imports' : 'shared-imports',
@@ -243,6 +250,50 @@ function importViolations(files: string[]): Violation[] {
     }
   }
   return violations
+}
+
+function mcpViolations(files: string[]): Violation[] {
+  const route = ts.createSourceFile(
+    mcpRoute,
+    existsSync(mcpRoute) ? readFileSync(mcpRoute, 'utf8') : '',
+    ts.ScriptTarget.Latest,
+    true,
+  )
+  const modules = route.statements
+    .filter(ts.isVariableStatement)
+    .flatMap(({ declarationList }) => [...declarationList.declarations])
+    .find(({ name }) => name.getText() === 'MODULES')?.initializer
+  const listed = new Set(
+    modules && ts.isArrayLiteralExpression(modules)
+      ? modules.elements.map((element) => element.getText())
+      : [],
+  )
+  const registered = new Set(
+    route.statements.filter(ts.isImportDeclaration).flatMap(({ importClause, moduleSpecifier }) => {
+      const names = importClause?.namedBindings
+      return names &&
+        ts.isNamedImports(names) &&
+        ts.isStringLiteral(moduleSpecifier) &&
+        names.elements.some(({ name }) => listed.has(name.text))
+        ? [resolveImport(mcpRoute, moduleSpecifier.text)]
+        : []
+    }),
+  )
+  return files.flatMap((file): Violation[] => {
+    if (!file.startsWith(appDir + '/') || !isSource(file)) return []
+    const violations: Violation[] = []
+    const text = readFileSync(file, 'utf8')
+    const isTools = mcpTools.test(file)
+    if (file.includes('/_lib/mcp/') && !isTools)
+      violations.push({ file, rule: 'mcp-tools-place', detail: 'not a <name>-tools.ts file' })
+    if (!isTools && /\bregisterTool\b/.test(text))
+      violations.push({ file, rule: 'mcp-tools-place', detail: 'registers a tool' })
+    if (file !== mcpRoute && /\bnew McpServer\b/.test(text))
+      violations.push({ file, rule: 'mcp-tools-place', detail: 'creates an McpServer' })
+    if (isTools && !registered.has(file))
+      violations.push({ file, rule: 'mcp-registration', detail: `missing from ${mcpRoute}` })
+    return violations
+  })
 }
 
 function e2eViolations(files: string[]): Violation[] {
@@ -277,6 +328,7 @@ const violations = [
   ...codeFolderViolations(files),
   ...domainSizeViolations(files),
   ...importViolations(files),
+  ...mcpViolations(files),
   ...e2eViolations(files),
 ]
 

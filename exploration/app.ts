@@ -6,7 +6,8 @@ import { overNetwork } from './network.ts'
 import { owner, receive } from './stand-ins.ts'
 
 const STAND_INS = new URL('stand-ins.ts', import.meta.url).href
-const REPLACED = /^(server-only|next\/(headers|cache)|@sentry\/nextjs)$|\/current-session$/
+const REPLACED =
+  /^(server-only|next\/(headers|cache|navigation)|@sentry\/nextjs)$|\/current-session$/
 const ACTIONS = /-actions(\.ts)?$/
 const OUTSIDE_CONTRACT = /^app\/\((auth|api-docs)\)\//
 

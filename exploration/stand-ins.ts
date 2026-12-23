@@ -26,3 +26,6 @@ export const captureException = (error: unknown): never => {
 
 export const refresh = (): void => undefined
 export const revalidatePath = (): void => undefined
+export const redirect = (path: string): never => {
+  throw new Error(`The app sent the owner to ${path}`)
+}

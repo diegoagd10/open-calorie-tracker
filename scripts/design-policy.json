@@ -100,6 +100,10 @@
       "div className=\"w-full max-w-[390px] pb-[6vh] text-center motion-safe:animate-reveal\"",
       "main className={\n        variant === 'detail'\n          ? 'mx-auto max-w-3xl px-5 pt-5 pb-12 sm:px-8 sm:pt-10'\n          : 'mx-auto max-w-292 px-5 py-10 sm:px-8 sm:py-16'\n      }"
     ],
+    "app/_shared/_components/ruled-list.tsx": [
+      "ul className=\"mb-4 divide-y divide-rule border-y border-rule text-center\"",
+      "li className=\"py-4 text-[15px] text-muted sm:text-base\""
+    ],
     "app/_shared/_components/section.tsx": [
       "div className=\"mt-7 border-t border-rule pt-7 sm:mt-10 sm:pt-9\"",
       "div className=\"flex flex-col gap-5\"",
