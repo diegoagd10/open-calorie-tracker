@@ -1,6 +1,4 @@
 import { z } from 'zod'
 
-export const FoodInput = z.strictObject({
-  name: z.string().trim().min(1).max(100),
-  calories: z.number().int().min(0).max(100000),
-})
+export const FoodInput = z.strictObject({ name: z.string(), calories: z.number() })
+export type FoodInput = z.infer<typeof FoodInput>
