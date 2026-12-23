@@ -220,6 +220,65 @@ test.describe('daily log', () => {
     }
   })
 
+  test.describe('a tap that was not saved', () => {
+    for (const [name, fail] of REQUEST_FAILURES) {
+      test(`goes away with Dismiss when its request ${name}`, async ({ page }) => {
+        await routeWater(page, 'POST', fail)
+        await button(page, 'Glass 8 fl oz').click()
+        await expect(rows(page)).toContainText(['Not saved'])
+
+        await button(page, 'Dismiss').click()
+
+        for (const reload of [false, true]) {
+          if (reload) await page.reload()
+          await expect(page.getByText(NO_ENTRIES)).toBeVisible()
+          await expect(total(page, '0')).toBeVisible()
+        }
+      })
+    }
+
+    test('shows the entry after Dismiss when the server did save it', async ({ page }) => {
+      await routeWater(page, 'POST', loseAnswer)
+      await button(page, 'Glass 8 fl oz').click()
+      await expect(rows(page)).toContainText(['Not saved'])
+
+      await button(page, 'Dismiss').click()
+
+      await expect(total(page, '8')).toBeVisible()
+      await expect(rows(page)).toHaveCount(1)
+      await expect(rows(page)).not.toContainText('Not saved')
+    })
+
+    test('stays after Retry when the entry it saved was deleted', async ({ page }) => {
+      await page.clock.install()
+      await page.reload()
+      const failing = await routeWater(page, 'POST', loseAnswer)
+      await button(page, 'Glass 8 fl oz').click()
+      await expect(rows(page)).toContainText(['Not saved'])
+      await failing.dispose()
+      await button(page, 'Bottle 16 fl oz').click()
+      await expect(total(page, '24')).toBeVisible()
+      await button(await openEdit(page, '8'), 'Delete').click()
+      await page.clock.fastForward(UNDO_MS)
+      await expect(rows(page)).toHaveCount(2)
+      const retried = page.waitForResponse((answer) => answer.request().method() === 'POST')
+
+      await button(page, 'Retry').click()
+
+      await retried
+      await expect(rows(page).filter({ hasText: 'Saving…' })).toHaveCount(0)
+      await expect(rows(page).filter({ hasText: 'Not saved' })).toHaveCount(1)
+      await expect(total(page, '16')).toBeVisible()
+      await button(page, 'Dismiss').click()
+      for (const reload of [false, true]) {
+        if (reload) await page.reload()
+        await expect(rows(page)).toHaveCount(1)
+        await expect(rows(page)).toContainText('16 fl oz')
+        await expect(total(page, '16')).toBeVisible()
+      }
+    })
+  })
+
   test.describe('another amount', () => {
     test('adds each amount to the total and lists the newest first', async ({ page }) => {
       for (const amount of ['0.1', '0.2', '12,5']) {
@@ -351,6 +410,25 @@ test.describe('daily log', () => {
         }
       })
 
+      test('saves the first amount when the user returns to it', async ({ page }) => {
+        const dialog = page.getByRole('dialog')
+        const failing = await routeWater(page, 'PATCH', loseAnswer)
+        await amountField(dialog).fill('20')
+        await button(dialog, 'Add').click()
+        await expect(dialog.getByRole('alert')).toHaveText(FAILED_MESSAGE)
+        await failing.dispose()
+        await amountField(dialog).fill('12')
+
+        await button(dialog, 'Add').click()
+
+        await expect(dialog).toHaveCount(0)
+        for (const reload of [false, true]) {
+          if (reload) await page.reload()
+          await expect(total(page, '12')).toBeVisible()
+          await expect(rows(page)).toHaveCount(1)
+        }
+      })
+
       test('shows it when the user closes the dialog', async ({ page }) => {
         await button(page, 'Cancel').click()
 
@@ -451,6 +529,29 @@ test.describe('daily log', () => {
           if (reload) await page.reload()
           await expect(total(page, '28')).toBeVisible()
           await expect(rows(page)).toContainText(['16 fl oz', '12 fl oz'])
+        }
+      })
+
+      test('saves the first amount when the user returns to it', async ({ page }) => {
+        const dialog = page.getByRole('dialog')
+        const failing = await routeWater(page, 'PATCH', async (route) => {
+          const response = await route.fetch()
+          const { amount } = WaterEntry.parse(await response.json())
+          await (amount === 12 ? route.abort() : route.fulfill({ response }))
+        })
+        await amountField(dialog).fill('12')
+        await button(dialog, 'Save').click()
+        await expect(dialog.getByRole('alert')).toHaveText(FAILED_MESSAGE)
+        await failing.dispose()
+        await amountField(dialog).fill('10')
+
+        await button(dialog, 'Save').click()
+
+        await expect(dialog).toHaveCount(0)
+        for (const reload of [false, true]) {
+          if (reload) await page.reload()
+          await expect(total(page, '26')).toBeVisible()
+          await expect(rows(page)).toContainText(['16 fl oz', '10 fl oz'])
         }
       })
     })
@@ -606,6 +707,18 @@ test.describe('daily log', () => {
       for (const attempt of ['first', 'second']) {
         const answer = await page.request.delete(`/api/water-entries/${id}`, { headers })
         expect(answer.status(), attempt).toBe(204)
+      }
+    })
+
+    test('marks an answer that it repeats', async ({ page }) => {
+      const headers = newRequest()
+
+      for (const repeated of [undefined, 'true']) {
+        const answer = await page.request.post('/api/water-entries', {
+          data: { amount: 8 },
+          headers,
+        })
+        expect(answer.headers()['idempotency-replayed']).toBe(repeated)
       }
     })
 
