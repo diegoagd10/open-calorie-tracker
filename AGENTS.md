@@ -34,7 +34,7 @@ When /d-in-your-own-words appears anywhere in a request, read only [that guide](
 
 Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claude/skills` is a symlink to that folder so Claude reads the same files, which means a skill created or edited through either path is shared automatically. Never replace the symlink with a real folder or keep a second copy, because the two agents would drift apart. `scripts/skills-in-sync.ts` fails `scripts/check.sh` and CI when a skill is visible to only one of them.
 
-Use `node scripts/skills-in-sync.ts --catalog` to discover D-Stack commands. For a broad goal use [/dstack](.agents/skills/dstack/SKILL.md). Direct commands bypass coordination. For multiple commands follow [composition](.agents/references/composition.md) before starting. Run [the evaluation](.agents/evals/scenarios.md) when changing orchestration.
+Use `node scripts/skills-in-sync.ts --catalog` to discover D-Stack commands. For a broad goal use [/dstack](.agents/skills/dstack/SKILL.md). Direct commands bypass coordination. For multiple commands open one guide at a time, finish its deliverable before reading the next guide and follow [composition](.agents/references/composition.md) before starting. Run [the evaluation](.agents/evals/scenarios.md) when changing orchestration.
 
 ## Pull requests
 

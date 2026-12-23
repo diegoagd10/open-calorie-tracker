@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Research
 
-For multiple commands, follow [composition](../../references/composition.md) first.
+Finish the research brief before reading any later guide. For multiple commands, follow [composition](../../references/composition.md) first.
 
 Identify the decision the owner needs to make. Read relevant project files and constraints. Check current primary sources against the versions in use. Cite the actual sources and distinguish documented behavior, observations in this checkout, assumptions and open questions.
 
