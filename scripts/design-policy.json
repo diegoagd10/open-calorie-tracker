@@ -1,5 +1,5 @@
 {
-  "cssSha256": "6018e849e0600e9407a449eba756662b9574fbdad44d1ef4ebbeda8fa69c5249",
+  "cssSha256": "1bab40c4cb268f5098b8f9fbc3746b6f75519585c7c58865110db668e8499e28",
   "presentation": {
     "app/layout.tsx": [
       "html className={`${sans.variable} ${serif.variable}`}",
@@ -30,13 +30,22 @@
     ],
     "app/_shared/_components/button.tsx": [
       "button className={\n        variant === 'primary'\n          ? 'flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-action px-4 text-[15px] font-semibold text-on-action transition-colors enabled:hover:bg-action-hover disabled:opacity-80 sm:text-base'\n          : variant === 'secondary'\n            ? 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft disabled:text-muted'\n            : 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-error px-5 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg disabled:opacity-80'\n      }",
-      "button className=\"flex min-h-18 flex-col items-center justify-center rounded-xl border border-muted px-2 transition-colors hover:bg-soft disabled:text-muted\"",
+      "button className=\"flex min-h-26 flex-col items-center justify-center rounded-xl border border-muted px-2 transition-colors hover:bg-soft\"",
       "span className=\"text-[15px] font-semibold\"",
       "span className=\"text-sm text-muted\"",
-      "button className=\"flex min-h-16 w-full items-center justify-between gap-4 rounded-lg px-2 py-3 text-left transition-colors hover:bg-soft\"",
-      "span className=\"block font-semibold\"",
-      "span className=\"block text-sm text-muted\"",
+      "button className=\"grid min-h-16 min-w-0 flex-1 grid-cols-[5.25rem_1fr_auto] items-center gap-2 rounded-lg text-left transition-colors hover:bg-soft\"",
+      "span className=\"text-[15px] text-muted\"",
       "span className=\"font-serif text-[22px]\"",
+      "span className=\"text-sm text-muted\"",
+      "button className={\n        tone === 'accent'\n          ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'\n          : 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg'\n      }",
+      "svg className=\"mb-1.5 size-8 text-accent\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.5\"",
+      "g stroke=\"none\"",
+      "rect width=\"24\"",
+      "rect height=\"24\"",
+      "rect className={pouring ? 'fill-pour motion-safe:animate-pour' : 'fill-pour'}",
       "svg className=\"size-5\"",
       "svg stroke=\"currentColor\"",
       "svg strokeWidth=\"1.7\"",
@@ -125,18 +134,26 @@
     "app/_shared/_components/note.tsx": [
       "p className=\"mt-2 text-[15px] text-muted sm:text-base\""
     ],
-    "app/_shared/_components/stack.tsx": ["div className=\"mt-7 flex flex-col gap-7 sm:mt-9\""],
     "app/_shared/_components/goal-progress.tsx": [
-      "section className=\"grid gap-5 rounded-2xl border border-rule p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8 sm:p-7\"",
       "h2 className=\"text-xl font-semibold tracking-[-0.035em]\"",
-      "p className=\"mt-2 text-muted\"",
-      "span className=\"font-serif text-[42px] leading-none tracking-[-0.035em] text-ink\"",
-      "progress className=\"mt-4 block h-2.5 w-full appearance-none overflow-hidden rounded-full bg-soft [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-soft [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent\"",
-      "div className=\"sm:w-44\""
+      "p className=\"mt-3 flex items-baseline justify-between gap-4 text-muted\"",
+      "span className=\"font-serif text-[64px] leading-none tracking-[-0.035em] text-ink\"",
+      "span className=\"text-[15px]\"",
+      "progress className=\"mt-5 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-soft [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-soft [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent motion-safe:[&::-webkit-progress-value]:transition-[width] motion-safe:[&::-webkit-progress-value]:duration-400 motion-safe:[&::-webkit-progress-value]:ease-out\""
     ],
     "app/_shared/_components/entry-list.tsx": [
-      "p className=\"rounded-2xl border border-dashed border-rule px-5 py-10 text-center text-muted\"",
-      "ul className=\"divide-y divide-rule border-y border-rule\""
+      "h2 className=\"mb-3 text-xl font-semibold tracking-[-0.035em]\"",
+      "p className=\"border-y border-rule py-10 text-center text-muted\"",
+      "ul className=\"divide-y divide-rule border-y border-rule\"",
+      "li className={first.has(key) ? undefined : 'motion-safe:animate-reveal'}",
+      "div className=\"flex min-h-16 items-center justify-between gap-4\"",
+      "p className=\"text-[15px] text-muted\"",
+      "div className=\"flex items-center\"",
+      "p className=\"grid min-h-16 min-w-0 flex-1 grid-cols-[5.25rem_1fr_auto] items-center gap-2\"",
+      "span className=\"text-[15px] text-muted\"",
+      "span className=\"font-serif text-[22px]\"",
+      "span className=\"text-sm text-muted\"",
+      "p className=\"text-sm font-semibold text-error\""
     ],
     "app/_shared/_components/decimal-field.tsx": [
       "label className=\"block text-[15px] font-medium\"",
@@ -144,11 +161,17 @@
       "p className=\"mt-2 text-sm font-medium text-error\""
     ],
     "app/_shared/_components/dialog.tsx": [
-      "dialog className=\"mx-0 mt-auto mb-0 w-full max-w-none rounded-t-3xl border border-rule bg-page text-ink backdrop:bg-black/50 sm:m-auto sm:max-w-md sm:rounded-3xl\"",
+      "dialog className=\"mx-0 mt-auto mb-0 w-full max-w-none rounded-t-3xl border border-rule bg-page text-ink backdrop:bg-black/50 motion-safe:animate-rise sm:m-auto sm:max-w-md sm:rounded-3xl\"",
       "form className=\"flex flex-col gap-6 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]\"",
       "h2 className=\"font-serif text-[32px] leading-tight tracking-[-0.035em]\"",
       "p className=\"mt-1.5 text-[15px] text-muted\"",
-      "div className=\"grid grid-cols-2 gap-3\"",
+      "div className=\"grid grid-cols-2 gap-3\""
+    ],
+    "app/_shared/_components/columns.tsx": [
+      "div className=\"mt-8 grid gap-9 sm:grid-cols-2 sm:gap-12\""
+    ],
+    "app/_shared/_components/quick-actions.tsx": [
+      "div className=\"mt-6 grid gap-2.5\"",
       "div className=\"grid grid-cols-3 gap-2.5\""
     ]
   }

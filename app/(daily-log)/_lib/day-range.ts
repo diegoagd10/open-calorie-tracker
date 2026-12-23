@@ -1,13 +1,9 @@
-import type { Day, DayRange } from './day.model'
+import type { Day } from '../../_shared/_lib/day.model'
+import type { DayRange } from './day-range.model'
 
-export const dayRange = ({ date, timeZone }: Day): DayRange | undefined => {
-  try {
-    const day = Temporal.PlainDate.from(date)
-    const [start, end] = [day, day.add({ days: 1 })].map(
-      (midnight) => new Date(midnight.toZonedDateTime(timeZone).epochMilliseconds),
-    )
-    return start && end && { start, end }
-  } catch {
-    return undefined
-  }
+export const dayRange = ({ date, timeZone }: Day): DayRange => {
+  const day = Temporal.PlainDate.from(date)
+  const midnight = (start: Temporal.PlainDate): Date =>
+    new Date(start.toZonedDateTime(timeZone).epochMilliseconds)
+  return { start: midnight(day), end: midnight(day.add({ days: 1 })) }
 }

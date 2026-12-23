@@ -1,9 +1,9 @@
 import type { NextRequest } from 'next/server'
-import { privateRoute, refuse } from '../../../../_shared/_lib/private-route'
-import { WATER_AMOUNT_MESSAGE, isWaterAmount } from '../../../_lib/water'
+import type { deleteWaterEntryResponse, updateWaterEntryResponse } from '../../../_lib/api/client'
+import { WaterEntryEdit } from '../../../_lib/api/models'
+import { privateChange, refuse } from '../../../../_shared/_lib/private-route'
+import { WATER_AMOUNT_MESSAGE } from '../../../_lib/water'
 import { removeWaterEntry, updateWaterEntry } from '../../../_lib/water-entries'
-import { WaterEntryEdit } from '../../../_lib/water-entry-edit.model'
-import type { WaterEntry } from '../../../_lib/water-entry.model'
 
 const NOT_FOUND = 'This entry does not exist'
 
@@ -16,16 +16,15 @@ export async function PATCH(
   request: NextRequest,
   context: RouteContext<'/api/water-entries/[id]'>,
 ): Promise<Response> {
-  return privateRoute(async (userId) => {
+  return privateChange<updateWaterEntryResponse>(async (userId) => {
     let input: WaterEntryEdit
     try {
       input = WaterEntryEdit.parse(await request.json())
     } catch {
-      return refuse(400, 'Send an amount')
+      return refuse(400, WATER_AMOUNT_MESSAGE)
     }
-    if (!isWaterAmount(input.amount)) return refuse(400, WATER_AMOUNT_MESSAGE)
     const entry = await updateWaterEntry(userId, await entryId(context), input.amount)
-    return entry ? Response.json(entry satisfies WaterEntry) : refuse(404, NOT_FOUND)
+    return entry ? { status: 200, data: entry } : refuse(404, NOT_FOUND)
   })
 }
 
@@ -33,9 +32,9 @@ export async function DELETE(
   _request: NextRequest,
   context: RouteContext<'/api/water-entries/[id]'>,
 ): Promise<Response> {
-  return privateRoute(async (userId) =>
+  return privateChange<deleteWaterEntryResponse>(async (userId) =>
     (await removeWaterEntry(userId, await entryId(context)))
-      ? new Response(null, { status: 204 })
+      ? { status: 204, data: undefined }
       : refuse(404, NOT_FOUND),
   )
 }

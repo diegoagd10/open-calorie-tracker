@@ -1,44 +1,32 @@
+import { createWaterEntry, deleteWaterEntry, updateWaterEntry } from './api/client'
+import type { ApiFailure } from '../../_shared/_lib/api-answer.model'
 import { MessageResponse } from '../../_shared/_lib/message-response.model'
-import type { Day } from './day.model'
-import type { NewWaterEntry } from './new-water-entry.model'
-import { WaterEntries } from './water-entries.model'
-import type { WaterEntryEdit } from './water-entry-edit.model'
-import { WaterEntry } from './water-entry.model'
+import type { WaterEntry } from './api/models'
 
-const URL = '/api/water-entries'
-
-const send = async (
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
-  path: string,
-  body?: NewWaterEntry | WaterEntryEdit,
-): Promise<Response> => {
-  const response = await fetch(path, {
-    method,
-    ...(body && { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
-  })
-  if (response.status === 401) window.location.replace('/login')
-  const alreadyDeleted = method === 'DELETE' && response.status === 404
-  if (!response.ok && !alreadyDeleted) {
-    throw new Error(MessageResponse.parse(await response.json()).message)
-  }
-  return response
+const failure = ({ status, data }: ApiFailure): Error => {
+  if (status === 401) window.location.replace('/login')
+  return new Error(MessageResponse.parse(data).message)
 }
 
-export const loadWater = async (day: Day): Promise<WaterEntry[]> => {
-  const response = await send('GET', `${URL}?${new URLSearchParams(day)}`)
-  return WaterEntries.parse(await response.json()).entries
+export const editWater = async (
+  requestId: string,
+  id: number,
+  amount: number,
+): Promise<WaterEntry> => {
+  const answer = await updateWaterEntry(id, { amount }, { 'Idempotency-Key': requestId })
+  if (answer.status !== 200) throw failure(answer)
+  return answer.data.amount === amount ? answer.data : editWater(crypto.randomUUID(), id, amount)
 }
 
-export const addWater = async (entry: NewWaterEntry): Promise<WaterEntry> => {
-  const response = await send('POST', URL, entry)
-  return WaterEntry.parse(await response.json())
+export const addWater = async (requestId: string, amount: number): Promise<WaterEntry> => {
+  const answer = await createWaterEntry({ amount }, { 'Idempotency-Key': requestId })
+  if (answer.status !== 201) throw failure(answer)
+  return answer.data.amount === amount
+    ? answer.data
+    : editWater(crypto.randomUUID(), answer.data.id, amount)
 }
 
-export const editWater = async (id: number, amount: number): Promise<WaterEntry> => {
-  const response = await send('PATCH', `${URL}/${id}`, { amount })
-  return WaterEntry.parse(await response.json())
-}
-
-export const deleteWater = async (id: number): Promise<void> => {
-  await send('DELETE', `${URL}/${id}`)
+export const deleteWater = async (requestId: string, id: number): Promise<void> => {
+  const answer = await deleteWaterEntry(id, { 'Idempotency-Key': requestId })
+  if (answer.status !== 204 && answer.status !== 404) throw failure(answer)
 }

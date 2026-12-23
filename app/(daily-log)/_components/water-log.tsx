@@ -1,96 +1,76 @@
+'use client'
+
 import { useState } from 'react'
-import { Alert } from '../../_shared/_components/alert'
-import { Button } from '../../_shared/_components/button'
+import { Button, ChoiceButton } from '../../_shared/_components/button'
+import { Columns } from '../../_shared/_components/columns'
 import { EntryList } from '../../_shared/_components/entry-list'
 import { GoalProgress } from '../../_shared/_components/goal-progress'
-import { Note } from '../../_shared/_components/note'
-import { Stack } from '../../_shared/_components/stack'
-import { GENERIC_ERROR_MESSAGE } from '../../_shared/_lib/messages'
-import type { Day } from '../_lib/day.model'
+import { QuickActions } from '../../_shared/_components/quick-actions'
+import type { WaterEntry } from '../_lib/api/models'
 import { formatAmount, formatTime } from '../_lib/format'
-import type { OpenDialog } from '../_lib/open-dialog.model'
 import { useWaterLog } from '../_lib/use-water-log'
-import { DAILY_WATER_GOAL, totalWater } from '../_lib/water'
+import { DAILY_WATER_GOAL, WATER_PRESETS } from '../_lib/water'
 import { AddWaterDialog } from './add-water-dialog'
-import { DeleteWaterDialog } from './delete-water-dialog'
 import { EditWaterDialog } from './edit-water-dialog'
 
-type WaterLogProps = { day: Day }
+type WaterLogProps = { entries: WaterEntry[]; timeZone: string }
 
-export function WaterLog({ day }: WaterLogProps) {
-  const { entries, failed, reload, saved, removed } = useWaterLog(day)
-  const [dialog, setDialog] = useState<OpenDialog>()
-
-  if (failed)
-    return (
-      <Stack>
-        <Alert>{GENERIC_ERROR_MESSAGE}</Alert>
-        <Button variant="secondary" onClick={reload}>
-          Try again
-        </Button>
-      </Stack>
-    )
-  if (!entries) return <Note>Loading…</Note>
-
-  const dismiss = (outdated: boolean): void => {
-    setDialog(undefined)
-    if (outdated) reload()
-  }
+export function WaterLog({ entries, timeZone }: WaterLogProps) {
+  const { rows, soFar, total, add, remove } = useWaterLog(entries)
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<WaterEntry>()
 
   return (
-    <Stack>
-      <GoalProgress
-        label="Water"
-        value={totalWater(entries.map(({ amount }) => amount))}
-        goal={DAILY_WATER_GOAL}
-        unit="fl oz"
-        action={
-          <Button icon="add" onClick={() => setDialog({ name: 'add' })}>
-            Add water
+    <Columns>
+      <QuickActions
+        summary={<GoalProgress label="Water" value={total} goal={DAILY_WATER_GOAL} unit="fl oz" />}
+        choices={WATER_PRESETS.map(({ name, icon, amount }) => (
+          <ChoiceButton
+            key={name}
+            label={name}
+            detail={formatAmount(amount)}
+            icon={icon}
+            onClick={() => add(amount)}
+          />
+        ))}
+        other={
+          <Button variant="secondary" icon="add" onClick={() => setAdding(true)}>
+            Other amount
           </Button>
         }
       />
       <EntryList
+        title="Today"
         label="Entries"
         empty="No entries today"
-        entries={entries.map((entry) => ({
-          id: entry.id,
+        entries={rows.map(({ key, amount, loggedAt, state, entry, retry, undo }, index) => ({
+          key,
           title: 'Water',
-          value: formatAmount(entry.amount),
-          time: formatTime(entry.loggedAt),
-          onOpen: () => setDialog({ name: 'edit', entry }),
+          value: formatAmount(amount),
+          time: formatTime(loggedAt, timeZone),
+          note: {
+            saved: `${soFar[index]} so far`,
+            saving: 'Saving…',
+            'not-saved': 'Not saved',
+            removed: '',
+            deleting: '',
+            'not-deleted': 'Not deleted',
+          }[state],
+          removed: state === 'removed' || state === 'deleting',
+          onOpen: entry && (() => setEditing(entry)),
+          onRetry: state === 'not-saved' || state === 'not-deleted' ? retry : undefined,
+          onUndo: state === 'removed' ? undo : undefined,
         }))}
       />
-      {dialog?.name === 'add' && (
-        <AddWaterDialog
-          onDismiss={dismiss}
-          onAdded={(entry) => {
-            saved(entry)
-            setDialog(undefined)
-          }}
-        />
-      )}
-      {dialog?.name === 'edit' && (
+      {adding && <AddWaterDialog onClose={() => setAdding(false)} />}
+      {editing && (
         <EditWaterDialog
-          entry={dialog.entry}
-          onDismiss={dismiss}
-          onDelete={(outdated) => setDialog({ name: 'delete', entry: dialog.entry, outdated })}
-          onEdited={(entry) => {
-            saved(entry)
-            setDialog(undefined)
-          }}
+          entry={editing}
+          timeZone={timeZone}
+          onClose={() => setEditing(undefined)}
+          onDelete={() => remove(editing.id)}
         />
       )}
-      {dialog?.name === 'delete' && (
-        <DeleteWaterDialog
-          entry={dialog.entry}
-          onDismiss={(failed) => dismiss(failed || dialog.outdated)}
-          onDeleted={() => {
-            removed(dialog.entry.id)
-            setDialog(undefined)
-          }}
-        />
-      )}
-    </Stack>
+    </Columns>
   )
 }

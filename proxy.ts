@@ -1,10 +1,10 @@
 import * as Sentry from '@sentry/nextjs'
 import type { MessageResponse } from './app/_shared/_lib/message-response.model'
+import { PUBLIC_PAGES } from './app/_shared/_lib/public-pages'
 import { type NextRequest, NextResponse } from 'next/server'
 import { accountExists, sessionFor } from './app/_shared/_lib/auth'
 
 const headers = { 'Cache-Control': 'private, no-store' }
-const publicPages = new Set(['/login', '/register'])
 
 export const proxy = Sentry.wrapMiddlewareWithSentry(async function (
   request: NextRequest,
@@ -13,7 +13,7 @@ export const proxy = Sentry.wrapMiddlewareWithSentry(async function (
   const session = await sessionFor(request.headers)
 
   if (session !== null) {
-    if (publicPages.has(pathname))
+    if (PUBLIC_PAGES.includes(pathname))
       return NextResponse.redirect(new URL('/', request.url), { headers })
     return NextResponse.next({ headers })
   }

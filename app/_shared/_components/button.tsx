@@ -1,3 +1,4 @@
+import { useId, useState } from 'react'
 import { Spinner } from './spinner'
 
 type ButtonProps = {
@@ -47,38 +48,115 @@ export function Button({
   )
 }
 
-type ChoiceButtonProps = { label: string; detail: string; pending: boolean; onClick: () => void }
+type ChoiceButtonProps = {
+  label: string
+  detail: string
+  icon: 'glass' | 'bottle' | 'gallon'
+  onClick: () => void
+}
 
-export function ChoiceButton({ label, detail, pending, onClick }: ChoiceButtonProps) {
+export function ChoiceButton({ label, detail, icon, onClick }: ChoiceButtonProps) {
+  const [taps, setTaps] = useState(0)
   return (
     <button
       type="button"
-      disabled={pending}
-      onClick={onClick}
-      className="flex min-h-18 flex-col items-center justify-center rounded-xl border border-muted px-2 transition-colors hover:bg-soft disabled:text-muted"
+      onClick={() => {
+        setTaps(taps + 1)
+        onClick()
+      }}
+      className="flex min-h-26 flex-col items-center justify-center rounded-xl border border-muted px-2 transition-colors hover:bg-soft"
     >
+      <DrinkIcon key={taps} drink={icon} pouring={taps > 0} />
       <span className="text-[15px] font-semibold">{label}</span>{' '}
       <span className="text-sm text-muted">{detail}</span>
     </button>
   )
 }
 
-type EntryButtonProps = { title: string; value: string; time: string; onClick: () => void }
+type EntryButtonProps = {
+  title: string
+  value: string
+  time: string
+  note: string
+  onClick: () => void
+}
 
-export function EntryButton({ title, value, time, onClick }: EntryButtonProps) {
+export function EntryButton({ title, value, time, note, onClick }: EntryButtonProps) {
   return (
     <button
       type="button"
       aria-label={`${title}, ${value}, ${time}`}
       onClick={onClick}
-      className="flex min-h-16 w-full items-center justify-between gap-4 rounded-lg px-2 py-3 text-left transition-colors hover:bg-soft"
+      className="grid min-h-16 min-w-0 flex-1 grid-cols-[5.25rem_1fr_auto] items-center gap-2 rounded-lg text-left transition-colors hover:bg-soft"
     >
-      <span>
-        <span className="block font-semibold">{title}</span>
-        <span className="block text-sm text-muted">{time}</span>
-      </span>
+      <span className="text-[15px] text-muted">{time}</span>
       <span className="font-serif text-[22px]">{value}</span>
+      <span className="text-sm text-muted">{note}</span>
     </button>
+  )
+}
+
+type TextButtonProps = { tone: 'accent' | 'error'; onClick: () => void; children: string }
+
+export function TextButton({ tone, onClick, children }: TextButtonProps) {
+  return (
+    <button
+      type="button"
+      autoFocus={tone === 'accent'}
+      onClick={onClick}
+      className={
+        tone === 'accent'
+          ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'
+          : 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg'
+      }
+    >
+      {children}
+    </button>
+  )
+}
+
+type DrinkIconProps = { drink: 'glass' | 'bottle' | 'gallon'; pouring: boolean }
+
+function DrinkIcon({ drink, pouring }: DrinkIconProps) {
+  const clip = useId()
+  const { shape, details, level } = {
+    glass: { shape: 'M6 4h12l-1.4 16H7.4z', details: 'M6.6 11h10.8', level: 11 },
+    bottle: {
+      shape: 'M10 3h4v4c0 2 2.5 2.5 2.5 5v9h-9v-9c0-2.5 2.5-3 2.5-5z',
+      details: 'M7.5 13.5h9',
+      level: 13.5,
+    },
+    gallon: {
+      shape: 'M7 3h5v3.5l3.5 3.5v11h-12V10L7 6.5z',
+      details: 'M15.5 11c6 0 6 7.5 0 7.5M3.5 13h12',
+      level: 13,
+    },
+  }[drink]
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="mb-1.5 size-8 text-accent"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <clipPath id={clip}>
+        <path d={shape} />
+      </clipPath>
+      <g clipPath={`url(#${clip})`} stroke="none">
+        <rect
+          y={level}
+          width="24"
+          height="24"
+          className={pouring ? 'fill-pour motion-safe:animate-pour' : 'fill-pour'}
+        />
+      </g>
+      <path d={shape} />
+      <path d={details} />
+    </svg>
   )
 }
 

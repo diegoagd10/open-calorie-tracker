@@ -50,6 +50,14 @@ Each feature is a route group in `app/`, like `app/(daily-log)/`, holding its pa
 
 In `app/` and `proxy.ts`, inline a private top-level function when its only runtime reference is a direct call. The check ignores type references and excludes recursive functions, exports and functions passed as values. Run `node scripts/check-single-use-functions.ts` to see the definition and call locations. This check is required by `scripts/check.sh` and CI.
 
+## API and data flow
+
+Read data in a Server Component and refresh it with `router.refresh()`. Never load it with `useEffect`, a handwritten `fetch`, a query library or a GET route. Change data with a Server Action in `_lib/<name>-actions.ts`. Use an API route instead only for a reason that `openapi.yaml` states in `x-why-api` on the feature's tag. `quick-repeats` means people save several times in a row, and Next.js sends Server Actions one at a time. `outside-client` means something other than our pages calls it. A feature uses Server Actions or the API, never both.
+
+`openapi.yaml` is the source of the API, so change it first. `pnpm generate` runs orval, which writes each feature's client and models to `app/(feature)/_lib/api/` from the tag listed for it in `orval.config.ts`. `dev`, `build` and `models` run it too. Git ignores that folder and nobody edits it by hand. A route takes its input from those models and only returns `privateChange<operationIdResponse>(…)`, which checks the session and answers a repeated `Idempotency-Key` with the first answer, from memory, for 10 minutes. `/api/docs` shows the contract.
+
+The linter rules in `vite.config.ts` and `scripts/check-api.ts` enforce this in `scripts/check.sh` and CI. A new reason for an API route means editing the check, so the owner sees it in the review.
+
 ## TypeScript contracts
 
 Declare concrete parameter and return types on named functions and methods. Callbacks can use concrete contextual types and React components can infer JSX returns. Put named data models in the nearest shared owner's `.model.ts` file. A private `Props` or `ComponentNameProps` type or interface can stay in the component's `.tsx` file when its only reference is the first parameter of that React component. Move it to a model file when it is exported or reused. Use TypeScript for internal models and validate incoming JSON with a named Zod schema. Keep E2E models in `e2e/`, separate from application code. Only model files in E2E may import Zod there.

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2e5ecf44-a94a-41b6-b7bc-8c8c87947156",
+  "id": "4a2939cc-bd3c-4dba-ba04-bd1442cd9a74",
   "prevId": "af185742-f55a-47ff-9f48-98ff470226d3",
   "tables": {
     "account": {
@@ -494,13 +494,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -508,11 +501,6 @@
           "name": "water_entry_user_logged_at_idx",
           "columns": ["user_id", "logged_at"],
           "isUnique": false
-        },
-        "water_entry_user_request_unique": {
-          "name": "water_entry_user_request_unique",
-          "columns": ["user_id", "request_id"],
-          "isUnique": true
         }
       },
       "foreignKeys": {

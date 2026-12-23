@@ -2,7 +2,6 @@ import { type ReactNode, useId, useLayoutEffect, useRef } from 'react'
 import type { ChildrenProps } from '../_lib/children-props.model'
 
 type DialogProps = {
-  role?: 'dialog' | 'alertdialog'
   title: string
   description: string
   pending: boolean
@@ -12,7 +11,6 @@ type DialogProps = {
 }
 
 export function Dialog({
-  role = 'dialog',
   title,
   description,
   pending,
@@ -32,7 +30,6 @@ export function Dialog({
   return (
     <dialog
       ref={element}
-      role={role}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}
       onCancel={(event) => {
@@ -40,7 +37,7 @@ export function Dialog({
         if (!pending) onDismiss()
       }}
       onClose={() => element.current?.showModal()}
-      className="mx-0 mt-auto mb-0 w-full max-w-none rounded-t-3xl border border-rule bg-page text-ink backdrop:bg-black/50 sm:m-auto sm:max-w-md sm:rounded-3xl"
+      className="mx-0 mt-auto mb-0 w-full max-w-none rounded-t-3xl border border-rule bg-page text-ink backdrop:bg-black/50 motion-safe:animate-rise sm:m-auto sm:max-w-md sm:rounded-3xl"
     >
       <form
         noValidate
@@ -66,8 +63,4 @@ export function Dialog({
 
 export function DialogActions({ children }: ChildrenProps) {
   return <div className="grid grid-cols-2 gap-3">{children}</div>
-}
-
-export function DialogChoices({ children }: ChildrenProps) {
-  return <div className="grid grid-cols-3 gap-2.5">{children}</div>
 }
