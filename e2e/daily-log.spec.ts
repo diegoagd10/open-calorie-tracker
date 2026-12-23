@@ -12,6 +12,7 @@ import {
   postsFrom,
   test,
 } from './auth'
+import { Problem } from './problem.model'
 import type { RequestHeaders } from './request-headers.model'
 import { WaterEntry } from './water-entry.model'
 
@@ -563,22 +564,51 @@ test.describe('daily log', () => {
       }
     })
 
-    for (const { problem, data, headers } of [
-      { problem: 'no water', data: { amount: 0 }, headers: newRequest() },
-      { problem: 'too much water', data: { amount: 128.1 }, headers: newRequest() },
-      { problem: 'two decimals', data: { amount: 8.25 }, headers: newRequest() },
-      { problem: 'an amount that is text', data: { amount: '8' }, headers: newRequest() },
+    for (const { problem, data, headers, field } of [
+      { problem: 'no water', data: { amount: 0 }, headers: newRequest(), field: 'amount' },
+      {
+        problem: 'too much water',
+        data: { amount: 128.1 },
+        headers: newRequest(),
+        field: 'amount',
+      },
+      { problem: 'two decimals', data: { amount: 8.25 }, headers: newRequest(), field: 'amount' },
+      {
+        problem: 'an amount that is text',
+        data: { amount: '8' },
+        headers: newRequest(),
+        field: 'amount',
+      },
+      {
+        problem: 'an unknown field',
+        data: { amount: 8, note: 'hi' },
+        headers: newRequest(),
+        field: 'body',
+      },
+      {
+        problem: 'a body that is not JSON',
+        data: Buffer.from('glass'),
+        headers: newRequest(),
+        field: 'body',
+      },
       {
         problem: 'a malformed request id',
         data: { amount: 8 },
         headers: { 'Idempotency-Key': 'glass' },
+        field: 'Idempotency-Key',
       },
-      { problem: 'no request id', data: { amount: 8 }, headers: {} },
+      { problem: 'no request id', data: { amount: 8 }, headers: {}, field: 'Idempotency-Key' },
     ]) {
       test(`answers 400 to a new entry with ${problem}`, async ({ page }) => {
         const answer = await page.request.post('/api/water-entries', { data, headers })
 
         expect(answer.status()).toBe(400)
+        expect(answer.headers()['content-type']).toBe('application/problem+json')
+        expect(Problem.parse(await answer.json())).toMatchObject({
+          status: 400,
+          code: 'invalid_input',
+          errors: [{ field }],
+        })
         await page.reload()
         await expect(total(page, '0')).toBeVisible()
       })
@@ -593,6 +623,12 @@ test.describe('daily log', () => {
       })
 
       expect(answer.status()).toBe(400)
+      expect(answer.headers()['content-type']).toBe('application/problem+json')
+      expect(Problem.parse(await answer.json())).toMatchObject({
+        status: 400,
+        code: 'invalid_input',
+        errors: [{ field: 'amount' }],
+      })
       await page.reload()
       await expect(total(page, '8')).toBeVisible()
     })
@@ -604,8 +640,14 @@ test.describe('daily log', () => {
         const edit = await page.request.patch(path, { data: { amount: 8 }, headers: newRequest() })
         const deletion = await page.request.delete(path, { headers: newRequest() })
 
-        expect(edit.status()).toBe(404)
-        expect(deletion.status()).toBe(404)
+        for (const answer of [edit, deletion]) {
+          expect(answer.status()).toBe(404)
+          expect(answer.headers()['content-type']).toBe('application/problem+json')
+          expect(Problem.parse(await answer.json())).toMatchObject({
+            status: 404,
+            code: 'not_found',
+          })
+        }
       })
     }
   })

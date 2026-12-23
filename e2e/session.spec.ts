@@ -1,4 +1,3 @@
-import { Message } from './message.model'
 import type { Page } from '@playwright/test'
 import {
   PROTECTED_PAGES,
@@ -16,6 +15,7 @@ import {
   tamperSession,
   test,
 } from './auth'
+import { Problem } from './problem.model'
 
 import type { PrivatePage } from './pages.model'
 
@@ -88,7 +88,12 @@ test.describe('session', () => {
       const answer = await request.get('/api/reports', { maxRedirects: 0 })
 
       expect(answer.status()).toBe(401)
-      expect(Message.parse(await answer.json())).toEqual({ message: 'Sign in first' })
+      expect(answer.headers()['content-type']).toBe('application/problem+json')
+      expect(Problem.parse(await answer.json())).toEqual({
+        status: 401,
+        code: 'signed_out',
+        detail: 'Sign in first',
+      })
     })
 
     for (const [method, path] of [
@@ -102,7 +107,12 @@ test.describe('session', () => {
         const answer = await request.fetch(path, { method, maxRedirects: 0 })
 
         expect(answer.status()).toBe(401)
-        expect(Message.parse(await answer.json())).toEqual({ message: 'Sign in first' })
+        expect(answer.headers()['content-type']).toBe('application/problem+json')
+        expect(Problem.parse(await answer.json())).toEqual({
+          status: 401,
+          code: 'signed_out',
+          detail: 'Sign in first',
+        })
       })
     }
   })
