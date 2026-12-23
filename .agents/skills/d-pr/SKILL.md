@@ -25,7 +25,7 @@ Read the latest body first. Keep one copy of each applicable section in this ord
 
 ### Show what changed
 
-Adapt the [show-me guidance](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md) to the question the reviewer needs to answer. Put the visual next to a short explanation of the outcome. Keep only the context needed to understand ownership and order.
+Adapt the [show-me guidance](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md) to the question the reviewer needs to answer. Put the visual next to a short explanation of the outcome. Keep only the context needed to understand ownership and order. For APIs show the exact empty response when a missing value and a missing resource differ. Identify the status of each relevant failure.
 
 - Show decisions and state transitions as pseudocode, execution order as a call tree and UI structure as a component tree.
 - Use a shallow file tree for changes in responsibility or a Mermaid sequence diagram for interactions across components. Leave schema details to Database changes.
@@ -38,6 +38,12 @@ Run `node scripts/pr-door.ts <base> <head>` for the exact proposed commits. Omit
 Write **Door** · 🔴 One-way door with the operation, affected resource, why reverting code is insufficient and the recovery step for any finding. Also inspect effects outside SQL, such as permanently deleting stored files, sending irreversible external requests or writing data the previous version cannot read. Escalate the assessment for these even when the automated migration scan is clean. Otherwise write **Door** · 🟢 Two-way door and explain why the previous version still works.
 
 Write **Blast Radius** followed by one word naming the affected area, such as `Registration`, `Storage` or `CI`. Add one concrete consequence when useful. Assess scope independently of reversibility. A change that is easy to revert can still affect every user.
+
+### Choose evidence
+
+Make Verification readable with the test details collapsed. Name the rejected input and the observed result. For writes show the status and a short response or the changed fields. Choose observations that distinguish the promised behavior, such as two entries in insertion order or an initial value followed by two replacements. Keep extra manual probes separate from the E2E diff.
+
+When new tests ran against an older build, identify the application revision and the test revision separately. State what failed and what already passed. Only claim the scope actually run. Record the final head with the matching result.
 
 ### Attach evidence
 
@@ -81,4 +87,4 @@ Prefix every line of an added case with `+` and every line of a removed case wit
 
 ## Verify
 
-Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description and verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
+Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Split setup, actions and checks into separate lines even when they come from a single helper. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description and verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
