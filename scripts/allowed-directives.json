@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "file": "app/(daily-log)/_lib/use-water-log.ts",
+    "directive": "oxlint-disable-next-line react/set-state-in-effect",
+    "reason": "Taps and deletions that were not saved live in localStorage, which the server cannot read, so they are restored once after hydration and before the first paint."
+  }
+]
