@@ -3,7 +3,7 @@ name: d-pr
 description: Use when creating a pull request, drafting or updating its description, or pushing changes to an open PR. Summarize every changed Playwright case as an English pseudocode diff in the PR body.
 ---
 
-# E2E test changes
+# Pull request descriptions
 
 Use the same workflow for a direct PR request and for d-implement. For multiple commands follow [composition](../../references/composition.md) first. Follow AGENTS.md. Respect the caller's publication scope. For a draft requested only as text, return the prepared Markdown without publishing.
 
@@ -15,7 +15,59 @@ Use the same workflow for a direct PR request and for d-implement. For multiple 
 
 ## Write the description
 
-Insert one `## E2E test changes` section after the summary, before implementation details. For an existing PR, read its latest body and replace only that section up to the next peer heading. Preserve unrelated content and edits. Keep the section in the description, never in a review comment.
+Read the latest body first. Keep one copy of each applicable section in this order. Preserve unrelated text and reviewer edits. Start directly with Why. Write in English using the terms in `GLOSSARY.md` when available. Keep prose to one sentence or a few short bullets per section.
+
+1. `## Why` — Use the request or linked issue to explain the problem, who it affects and the consequence in at most two sentences. Distinguish documented intent from observed effects. Never invent a motivation.
+2. `## What changed` — Show the change using the smallest useful visual below. End with the door and blast radius on separate lines.
+3. `## Database changes` — Include only for database changes. Describe data effects briefly. For schema changes, include a fenced Mermaid `erDiagram` of the affected tables and immediate neighbors. Show changed columns, PK, FK, UK and actual relationship cardinality using the schema and migrations. Identify additions, removals and renames in prose. Show the prior relationship for a removal. Never invent a relationship for a standalone table.
+4. `## E2E test changes` — Keep the pseudocode diff format below, including zero counts.
+5. `## Verification` — Pair **Before** and **After** for the same action or input. Apply every relevant UI, API and terminal section below. For documentation alone, show a worked example of the revised instructions. Identify simulations. If a baseline was never captured, say so. Never invent evidence or include screenshots of CI checks.
+
+### Show what changed
+
+Use the local [visual guide](../../references/pr-visuals.md) to choose the smallest sketch that answers the reviewer's question. Place it next to a short explanation of the outcome. For APIs show the exact empty response when a missing value and a missing resource differ. Identify the status of each relevant failure.
+
+### Assess rollback and impact
+
+Run `node scripts/pr-door.ts <base> <head>` for the exact proposed commits. Omit the head for local work including untracked migrations. CI displays the migration classification as a check and lists the findings in the job summary. A failed scan is unknown. Never infer safety from it.
+
+Write **Door** · 🔴 One-way door with the operation, affected resource, why reverting code is insufficient and the recovery step for any finding. Also inspect effects outside SQL, such as permanently deleting stored files, sending irreversible external requests or writing data the previous version cannot read. Escalate the assessment for these even when the automated migration scan is clean. Otherwise write **Door** · 🟢 Two-way door and explain why the previous version still works.
+
+Write **Blast Radius** followed by one word naming the affected area, such as `Registration`, `Storage` or `CI`. Add one concrete consequence when useful. Assess scope independently of reversibility. A change that is easy to revert can still affect every user.
+
+### Choose evidence
+
+Group evidence under UI, API and Terminal as applicable. For a change spanning several surfaces, show each one. Put a labeled PNG, short GIF or playable clip directly in Verification for each affected surface. Use screenshots for static results and a continuous GIF or video when timing or order matters. Keep the outcome visible with transcripts and test details collapsed. Name the rejected input and the observed result. For writes show the status and a short response or the changed fields. Choose observations that distinguish the promised behavior, such as two entries in insertion order or an initial value followed by two replacements. Keep extra manual probes separate from the E2E diff.
+
+When new tests ran against an older build, identify the application revision and the test revision separately. State what failed and what already passed. Only claim the scope actually run. Record the final head with the matching result.
+
+### Demonstrate UI behavior
+
+Run the app in a browser with test data. Repeat the same action at the same viewport before and after the change. Show the starting state, the action and the visible result. For example, capture an empty list, add a food and show the new row after reload. Include the affected mobile layout when responsive behavior changes.
+
+Capture a relevant failure too, such as a rejected quantity. Show the message and whether existing data stayed intact. Use paired PNGs for a layout change. For a multi-step flow, embed a short continuous GIF or video from the first interaction through the result. Check that labels and errors remain readable during playback.
+
+### Demonstrate API behavior
+
+For every changed endpoint, put a readable screenshot or short GIF of real curl commands and replies directly in Verification. Include a collapsed, copyable transcript with the same commands, HTTP statuses and response bodies. Show the method, URL, payload, relevant content type and whether a session was used. Keep the URL and cookie file as named variables. Never print credentials. State which headers were omitted.
+
+Exercise a valid write and read, both signed-out operations for private endpoints, invalid data and unsupported content types where applicable. Use a rejected value different from the stored one so an unintended write would be visible. Read again after rejection. Show the empty response and distinguish it from a missing resource. Tie success and error statuses to their methods in What changed. Label code paths that were not exercised. A passing test count or prose alone cannot establish API behavior.
+
+Keep the before result and identify which revision ran. Report curl observations separately from Playwright assertions. If only documentation changed after capture, verify the diff and identify the tested revision. Repeat the probe after behavior changes.
+
+### Demonstrate terminal behavior
+
+Run the actual command in an isolated workspace. Show the input, command, relevant stdout and stderr, and exit status in a terminal PNG or short GIF. Include a copyable transcript. Exercise a valid input and a rejected input. For commands that write files, show the resulting diff or verify that rejection left the files unchanged.
+
+For an informational check, show both classifications and a genuine execution error. For example, a new table and an altered table can both exit successfully while a missing base must fail. See the [terminal example](../../references/pr-visuals.md#terminal-example).
+
+### Attach evidence
+
+Use test data and keep media outside the checkout. In the GitHub description editor drop a small PNG, GIF or video, wait for the attachment URL and retain the generated Markdown. Verify the saved preview and reviewer access. Reuse working attachments on edits. Never create an evidence branch. If native upload is unavailable and the scope permits a versioned documentation example, use a small sanitized example image on the existing PR branch, pinned to the exact commit. Keep logs and reports outside the checkout. Otherwise deliver the image separately and flag verification as incomplete. Never insert a local path, invented URL or expiring CI download as an inline image.
+
+### E2E test changes
+
+Replace only the E2E section up to the next peer heading when refreshing test coverage. Keep it in the description, never in a review comment.
 
 Start with all three counts. When there are no changes, write **0 added · 0 modified · 0 removed** and stop the section there. Otherwise use one collapsed GitHub details block per file, sorted by path. Nest another block for each actual `test.describe` in source order, preserving its exact title and depth. Leave top-level tests directly under the file. Use the old location for deleted cases. Show file change counts and suite case counts.
 
@@ -51,4 +103,4 @@ Prefix every line of an added case with `+` and every line of a removed case wit
 
 ## Verify
 
-Reconcile the diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description and verify the section appears once, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.
+Check the sketch against the actual diff, both risk lines against the affected behavior and the evidence against recorded results. Split setup, actions and checks into separate lines even when they come from a single helper. Reconcile the E2E diff blocks with the affected cases and totals. Run `node scripts/english-only.ts` with the draft title and description file paths. Include the section in the initial PR body. On later authorized updates, refresh stale content and skip identical writes. Read back the saved description. Open every published image and play each GIF or video. Match UI states, curl exchanges and terminal output to the recorded results, including failures. Check remote asset bytes and Markdown targets. Verify the applicable sections appear once in order, all cases are present and unrelated text is intact. If publication is unavailable, provide the prepared description and explain the blocker.

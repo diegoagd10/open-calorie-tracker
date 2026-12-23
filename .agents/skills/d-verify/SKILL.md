@@ -13,7 +13,11 @@ What each feature must do lives in the specs in `e2e/`. This skill tells you how
 
 Read .agents/references/evidence.md before starting. Preserve any failing screenshots captured during implementation. For a standalone verification, report missing baseline evidence explicitly.
 
-For tooling or documentation only, exercise the affected workflow on valid and invalid examples, report the results using .agents/references/html-report.md and skip the application walkthrough.
+For tooling or documentation only, exercise the affected workflow on valid and invalid examples, report the results using .agents/references/html-report.md and skip the application walkthrough. For mixed changes, capture each affected surface.
+
+### Capture terminal behavior
+
+Run the command in an isolated workspace. Record a terminal PNG or short GIF and a copyable transcript with inputs, stdout, stderr and exit status for success and rejection. Show any changed files. For advisory checks, also demonstrate a warning with a successful exit and a separate execution failure.
 
 Run from the repo root in one shell. Use an available port per run and retry on a port conflict. Don't use `pnpm dev` here, because `next dev` rewrites `AGENTS.md`.
 
@@ -106,6 +110,16 @@ node "$VERIFY_DIR/verify.mjs"
 
 Use `curl -si` for the HTTP side, such as an API route with and without the session cookie you get from `context.cookies()`.
 
+### Capture UI behavior
+
+Use matching test data and viewport sizes for before and after screenshots. Include the visible outcome of a successful action and a relevant failure. Reload to check persisted changes. Record multi-step interactions continuously as a GIF or video and verify playback.
+
+### Capture API exchanges
+
+For an API change, run curl against a production build and a fresh test database. Capture the actual commands, HTTP status lines and bodies in a terminal screenshot or short GIF and a matching text transcript. Use a private temporary cookie file for the authenticated requests. Omit response headers containing secrets, disable tracing and never expose cookie values. Inspect every frame or screenshot before sharing.
+
+Pair valid writes with reads. Try the same operations without a session, invalid payloads and wrong media types where supported. Use distinguishable values for rejected updates. Check each status and body and read back the stored data after rejection. Capture the initial and final state. Record the tested revision and distinguish observed curl output from E2E assertions. Include the image and transcript in the PR following [d-pr](../d-pr/SKILL.md).
+
 ## 5. Try something that must fail
 
 Every run needs at least one case the app must reject, to prove it refuses instead of quietly accepting. Pick the ones that fit the change, for example:
@@ -129,6 +143,6 @@ Expect `server stopped`.
 
 ## 7. Report
 
-Deliver verification.html following .agents/references/html-report.md. Include screenshots for states and a continuous video for each multi-step user journey you verify.
+Deliver verification.html following .agents/references/html-report.md. Include screenshots for states and a continuous GIF or video for each multi-step user journey you verify.
 
 Show the commands you ran and their real output, not a summary of it, and attach or link the screenshots. Say which spec each check comes from. If a step didn't do what you expected, say so plainly and show `"$VERIFY_DIR/server.log"`. If you couldn't run a step, for example because no browser could be installed, say which one and why. Don't report it as passed.

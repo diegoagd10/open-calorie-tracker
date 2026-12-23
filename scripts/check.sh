@@ -38,6 +38,7 @@ run "shared UI contract" node scripts/check-design.ts
 run "private functions with a single direct call" node scripts/check-single-use-functions.ts
 run "explicit models" pnpm models
 run "strict TypeScript" pnpm exec tsc --noEmit --incremental false
+run "migration rollback classification" bash scripts/check-pr-door.sh
 run "no hand-written SQL (scripts/no-raw-sql.ts)" node scripts/no-raw-sql.ts
 run "specs written before the implementation (scripts/e2e-guard.ts from main)" e2e_guard
 run "unused files and exports" pnpm exec fallow dead-code --only-rules unused-file,unused-export,unused-type,unused-class-member --fail-on-issues
