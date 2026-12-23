@@ -297,6 +297,28 @@ test.describe('daily log', () => {
       })
     }
 
+    test('asks to check the amount when the server refuses it', async ({ page }) => {
+      await routeWater(page, 'POST', (route) =>
+        route.fulfill({
+          status: 400,
+          contentType: 'application/problem+json',
+          json: {
+            status: 400,
+            code: 'invalid_input',
+            detail: 'Some of the input is not valid',
+            errors: [{ field: 'amount', detail: 'Too big' }],
+          },
+        }),
+      )
+      const dialog = await openOther(page)
+      await amountField(dialog).fill('12')
+
+      await button(dialog, 'Add').click()
+
+      await expect(dialog.getByRole('alert')).toHaveText('Check what you entered and try again.')
+      await expect(amountField(dialog)).toHaveValue('12')
+    })
+
     test.describe('when the answer is lost after the server saved the entry', () => {
       test.beforeEach(async ({ page }) => {
         const failing = await routeWater(page, 'POST', loseAnswer)
@@ -387,6 +409,21 @@ test.describe('daily log', () => {
         await expect(total(page, '24')).toBeVisible()
       })
     }
+
+    test('says that an entry deleted somewhere else no longer exists', async ({ page }) => {
+      const { id } = await createEntry(page, 4)
+      await page.reload()
+      const dialog = await openEdit(page, '4')
+      await amountField(dialog).fill('10')
+      expect(await deleteEntry(page, id)).toBe(204)
+
+      await button(dialog, 'Save').click()
+
+      await expect(dialog.getByRole('alert')).toHaveText('This item no longer exists.')
+      await button(dialog, 'Cancel').click()
+      await expect(rows(page)).toHaveCount(2)
+      await expect(total(page, '24')).toBeVisible()
+    })
 
     test.describe('when the answer to an edit is lost after the server saved it', () => {
       test.beforeEach(async ({ page }) => {
@@ -504,6 +541,26 @@ test.describe('daily log', () => {
     await expect(total(page, '8')).toBeVisible()
 
     await page.clock.fastForward(DAY_MS)
+
+    await expect(page.getByText(longDate(opened + DAY_MS))).toBeVisible()
+    await expect(total(page, '0')).toBeVisible()
+    await expect(rows(page)).toHaveCount(0)
+  })
+
+  test('starts an empty log when the day changes while the page loads', async ({ page }) => {
+    const opened = Date.now()
+    await createEntry(page, 8)
+    await page.clock.install({ time: opened })
+    const { promise: midnight, resolve: runScripts } = Promise.withResolvers<void>()
+    await page.route('**/_next/static/**/*.js', async (route) => {
+      await midnight
+      await route.continue()
+    })
+    await page.reload({ waitUntil: 'commit' })
+    await expect(total(page, '8')).toBeVisible()
+
+    await page.clock.fastForward(DAY_MS)
+    runScripts()
 
     await expect(page.getByText(longDate(opened + DAY_MS))).toBeVisible()
     await expect(total(page, '0')).toBeVisible()
