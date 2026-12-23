@@ -14,13 +14,12 @@ export function ConnectButtons() {
   const answer = async (picked: 'allow' | 'cancel'): Promise<void> => {
     setChoice(picked)
     setFailed(false)
-    const result = await authClient.oauth2
-      .consent({ accept: picked === 'allow' })
-      .catch((failure: unknown) => {
-        Sentry.captureException(failure)
-        return null
-      })
-    if (result && result.error === null) return
+    try {
+      const result = await authClient.oauth2.consent({ accept: picked === 'allow' })
+      if (result.error === null) return
+    } catch (failure) {
+      Sentry.captureException(failure)
+    }
     setFailed(true)
     setChoice(undefined)
   }
