@@ -1,1 +1,1 @@
-export type SeparateApp = AsyncDisposable & { url: string; database: string }
+export type SeparateApp = AsyncDisposable & { url: string; database: string; logs: () => string }

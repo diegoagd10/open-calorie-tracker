@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { drizzle } from 'drizzle-orm/libsql'
-import { expect, homeTitle, loginPage, registrationPage, test } from './auth'
+import {
+  REQUEST_FAILURES,
+  expect,
+  homeTitle,
+  logIn,
+  loginPage,
+  registrationPage,
+  test,
+} from './auth'
+import { AccountSession } from './account-session.model'
 import { Problem } from './problem.model'
 import { startSeparateApp } from './separate-app'
 import { startTemps } from './temps'
@@ -11,6 +20,9 @@ const UNEXPECTED: Problem = {
   code: 'unexpected',
   detail: 'Something went wrong. Please try again later.',
 }
+
+const BROWSER_EVENT = /"type":"event"[^\n]*\n[^\n]*"platform":"javascript"/g
+const SERVER_EVENT = /"type":"event"[^\n]*\n[^\n]*"platform":"node"/
 
 test.describe('error reporting', () => {
   test('sends an uncaught browser error to Temps', async ({ page }) => {
@@ -41,6 +53,70 @@ test.describe('error reporting', () => {
     expect(temps.received()).not.toContain('private-session-value')
   })
 
+  for (const [name, fail] of REQUEST_FAILURES) {
+    test(`reports a tap that is not saved because its request ${name}`, async ({ page }) => {
+      await using temps = await startTemps()
+      await logIn(page)
+      await page.route('**/api/water-entries', fail)
+
+      await page.getByRole('button', { name: 'Glass 8 fl oz' }).click()
+
+      await expect(page.getByText('Not saved')).toBeVisible()
+      await expect.poll(temps.received).toMatch(BROWSER_EVENT)
+    })
+
+    test(`reports an amount that is not saved because its request ${name}`, async ({ page }) => {
+      await using temps = await startTemps()
+      await logIn(page)
+      await page.route('**/api/water-entries', fail)
+      await page.getByRole('button', { name: 'Other amount' }).click()
+      await page.getByRole('textbox', { name: 'Amount (fl oz)' }).fill('12')
+
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
+
+      await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(UNEXPECTED.detail)
+      await expect.poll(temps.received).toMatch(BROWSER_EVENT)
+    })
+  }
+
+  test('reports a tap made without a connection once the page opens with one', async ({
+    page,
+    context,
+  }) => {
+    await using temps = await startTemps()
+    await logIn(page)
+    await context.setOffline(true)
+    await page.getByRole('button', { name: 'Glass 8 fl oz' }).click()
+    await expect(page.getByText('Not saved')).toBeVisible()
+
+    await context.setOffline(false)
+    await page.reload()
+
+    await expect.poll(temps.received).toMatch(BROWSER_EVENT)
+  })
+
+  test('does not report a request that the server refuses with a known problem', async ({
+    page,
+  }) => {
+    await using temps = await startTemps()
+    await logIn(page)
+    const refusal: Problem = { status: 404, code: 'not_found', detail: 'No such water entry' }
+    await page.route('**/api/water-entries', (route) =>
+      route.fulfill({ status: 404, contentType: 'application/problem+json', json: refusal }),
+    )
+    await page.getByRole('button', { name: 'Glass 8 fl oz' }).click()
+    await expect(page.getByText('Not saved')).toBeVisible()
+
+    await page.evaluate(() => {
+      setTimeout(() => {
+        throw new Error('Temps marker')
+      })
+    })
+
+    await expect.poll(temps.received).toContain('Temps marker')
+    expect(temps.received().match(BROWSER_EVENT)).toHaveLength(1)
+  })
+
   test.describe('in an app with its own database', () => {
     test.use({ storedPasskey: false })
 
@@ -64,6 +140,34 @@ test.describe('error reporting', () => {
       await expect.poll(temps.received).toMatch(/"type":"event"[^\n]*\n[^\n]*"platform":"node"/)
       const saved = await page.request.post(`${app.url}/api/water-entries`, save)
       expect(saved.status()).toBe(201)
+    })
+
+    test('keeps the account, the address and the amount out of the report and the logs', async ({
+      page,
+    }, testInfo) => {
+      await using temps = await startTemps()
+      await using app = await startSeparateApp(testInfo.outputPath('app.sqlite'))
+      await page.goto(`${app.url}/register`)
+      await registrationPage(page).create.click()
+      await expect(homeTitle(page)).toBeVisible()
+      const address = '203.0.113.77'
+      const amount = 123.4
+      const session = await page.request.get(`${app.url}/api/auth/get-session`)
+      const account = AccountSession.parse(await session.json()).user.id
+
+      await drizzle(app.database).transaction(async () => {
+        const failed = await page.request.post(`${app.url}/api/water-entries`, {
+          data: { amount },
+          headers: { 'Idempotency-Key': randomUUID(), 'x-forwarded-for': address },
+        })
+        expect(failed.status()).toBe(500)
+        await expect.poll(temps.received).toMatch(SERVER_EVENT)
+      })
+
+      for (const text of [temps.received(), app.logs()]) {
+        expect(text).toContain('database is locked')
+        for (const value of [account, address, String(amount)]) expect(text).not.toContain(value)
+      }
     })
   })
 })
