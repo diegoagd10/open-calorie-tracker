@@ -1,7 +1,7 @@
 import { databaseFile, rules } from './sql-rules.ts'
 import type { Rule, Violation } from './sql.model.ts'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { extname } from 'node:path'
 import ts from 'typescript'
 
@@ -19,7 +19,9 @@ const driverModules = new Set([
 ])
 const sqlTagModules = /^(drizzle-orm|kysely)(\/|$)/
 const alwaysRaw = new Set(['prepare', 'exec'])
-const stringRunners = new Set(['run', 'all', 'values', 'query', 'execute', 'iterate'])
+const runners = new Set(['run', 'all', 'query', 'execute', 'executeMultiple', 'iterate'])
+const databaseRunners = /\/drizzle-orm\/sqlite-core\/db\.d\.c?ts$/
+const databaseMethods = new Set(['run', 'all', 'get', 'values'])
 const statementLike =
   /\bSELECT\b[\s\S]*\bFROM\b|\bSELECT\s+(\d|\*)|\bINSERT\s+(OR\s+[A-Z]+\s+)?INTO\b|\bUPDATE\s+[`"[\w.]+\s+SET\b|\bDELETE\s+FROM\b|\b(CREATE|ALTER|DROP)\s+(TEMP\s+|TEMPORARY\s+|UNIQUE\s+|VIRTUAL\s+)?(TABLE|INDEX|VIEW|TRIGGER)\b|\bPRAGMA\s+\w|\bBEGIN\s+(IMMEDIATE|EXCLUSIVE|DEFERRED|TRANSACTION)\b|^\s*(BEGIN|COMMIT|ROLLBACK|VACUUM)\s*;?\s*$|\bON\s+CONFLICT\b/
 
@@ -78,10 +80,19 @@ function moduleSpecifiers(node: ts.Node): string[] {
   return []
 }
 
-function fileViolations(file: string): Violation[] {
-  const text = readFileSync(file, 'utf8')
-  const kind = file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind)
+const memberName = (node: ts.Node): ts.Node | undefined => {
+  if (ts.isPropertyAccessExpression(node)) return node.name
+  if (ts.isElementAccessExpression(node)) return node.argumentExpression
+  return undefined
+}
+
+const nameText = (node?: ts.Node): string =>
+  node && (ts.isIdentifier(node) || ts.isStringLiteralLike(node)) ? node.text : ''
+
+function fileViolations(file: string, program: ts.Program): Violation[] {
+  const source = program.getSourceFile(file)
+  if (!source) throw new Error(`Cannot read ${file}`)
+  const checker = program.getTypeChecker()
   const violations: Violation[] = []
   const regexNames = new Set<string>()
   const collectRegexNames = (node: ts.Node): void => {
@@ -100,6 +111,13 @@ function fileViolations(file: string): Violation[] {
   const isRegexReceiver = (receiver: ts.Expression): boolean =>
     receiver.kind === ts.SyntaxKind.RegularExpressionLiteral ||
     (ts.isIdentifier(receiver) && regexNames.has(receiver.text))
+  const isPromise = (receiver: ts.Expression): boolean =>
+    ts.isIdentifier(receiver) && receiver.text === 'Promise'
+  const isDatabaseRunner = (name: string, symbol?: ts.Symbol): boolean =>
+    databaseMethods.has(name) &&
+    !!symbol?.declarations?.some((declaration) =>
+      databaseRunners.test(declaration.getSourceFile().fileName),
+    )
   const report = (node: ts.Node, rule: Rule, detail: string): void => {
     violations.push({
       file,
@@ -139,14 +157,32 @@ function fileViolations(file: string): Violation[] {
       if (node.name.text === '$client') report(node, 'driver-client', node.getText(source))
     }
 
-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
-      const method = node.expression.name.text
+    const member = memberName(node)
+    if (member && isDatabaseRunner(nameText(member), checker.getSymbolAtLocation(member))) {
+      report(node, 'driver-call', node.getText(source))
+    }
+
+    if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
+      const name = nameText(node.propertyName ?? node.name)
+      const property = checker.getTypeAtLocation(node.parent).getProperty(name)
+      if (isDatabaseRunner(name, property)) report(node, 'driver-call', node.getText(source))
+    }
+
+    if (
+      ts.isCallExpression(node) &&
+      (ts.isPropertyAccessExpression(node.expression) ||
+        ts.isElementAccessExpression(node.expression))
+    ) {
+      const method = nameText(memberName(node.expression))
       const receiver = node.expression.expression
-      const firstArgument = node.arguments[0]?.getText(source).split('\n')[0] ?? ''
+      const [argument] = node.arguments
       const raw =
         (alwaysRaw.has(method) && !isRegexReceiver(receiver)) ||
-        (stringRunners.has(method) && isStringLike(node.arguments[0]))
-      if (raw) report(node, 'driver-call', `.${method}(${firstArgument})`)
+        (runners.has(method) && argument && !isPromise(receiver)) ||
+        (method === 'values' && isStringLike(argument))
+      if (raw) {
+        report(node, 'driver-call', `.${method}(${argument?.getText(source).split('\n')[0] ?? ''})`)
+      }
     }
 
     const literal = literalText(node)
@@ -182,7 +218,19 @@ if (process.argv.includes('--rules')) {
 }
 
 const files = listFiles(process.argv.slice(2)).filter((file) => codeExtensions.has(extname(file)))
-const violations = files.flatMap(fileViolations)
+const project = ts.getParsedCommandLineOfConfigFile(
+  'tsconfig.json',
+  {},
+  {
+    ...ts.sys,
+    onUnRecoverableConfigFileDiagnostic(error: ts.Diagnostic): never {
+      throw new Error(String(error.messageText))
+    },
+  },
+)
+if (!project) throw new Error('Cannot load tsconfig.json')
+const program = ts.createProgram(files, project.options)
+const violations = files.flatMap((file) => fileViolations(file, program))
 
 if (violations.length > 0) {
   console.error(`Hand-written SQL check failed with ${violations.length} violation(s):`)
