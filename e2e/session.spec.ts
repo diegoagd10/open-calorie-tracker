@@ -92,7 +92,8 @@ test.describe('session', () => {
     })
 
     for (const [method, path] of [
-      ['GET', '/api/water-entries?date=2026-12-22&timeZone=UTC'],
+      ['GET', '/api/docs'],
+      ['GET', '/api/openapi.json'],
       ['POST', '/api/water-entries'],
       ['PATCH', '/api/water-entries/1'],
       ['DELETE', '/api/water-entries/1'],
@@ -146,7 +147,6 @@ test.describe('session', () => {
     }) => {
       const [session] = await sessionCookies(context)
       if (!session) throw new Error('Missing session cookie')
-      await page.getByRole('button', { name: 'Add water' }).click()
       await context.addCookies([{ ...session, expires: 1 }])
 
       await page.getByRole('button', { name: 'Glass' }).click()
