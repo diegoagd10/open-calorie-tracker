@@ -1,3 +1,4 @@
 import { z } from 'zod'
 
-export const GoalInput = z.strictObject({ targetGrams: z.number().int().positive().max(1000000) })
+export const GoalInput = z.strictObject({ targetGrams: z.number() })
+export type GoalInput = z.infer<typeof GoalInput>
