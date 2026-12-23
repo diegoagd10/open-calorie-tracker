@@ -112,6 +112,22 @@ test.describe('connecting an outside app', () => {
     expect((await readDay(page, request, token)).entries).toHaveLength(1)
   })
 
+  test('answers a repeated request with the entry as it is now', async ({ page, request }) => {
+    const { access_token: token } = await connect(page, request, CLAUDE)
+    const requestId = randomUUID()
+    const { text } = await logWater(request, token, 8, requestId)
+    const { id } = WaterEntry.parse(JSON.parse(text))
+
+    await callTool(request, token, 'update_water_entry', { id, amount: 12.5 })
+    const changed = await logWater(request, token, 8, requestId)
+    expect(WaterEntry.parse(JSON.parse(changed.text))).toMatchObject({ id, amount: 12.5 })
+
+    await callTool(request, token, 'delete_water_entry', { id })
+    const missing = await logWater(request, token, 8, requestId)
+    expect(missing).toEqual({ failed: true, text: 'This entry does not exist' })
+    expect((await readDay(page, request, token)).entries).toEqual([])
+  })
+
   test('refuses an amount over the limit and saves nothing', async ({ page, request }) => {
     const { access_token: token } = await connect(page, request, CLAUDE)
 
