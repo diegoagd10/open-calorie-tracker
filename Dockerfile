@@ -19,7 +19,8 @@ ENV NODE_ENV=production \
     PORT=3000 \
     DATABASE_URL=file:/data/sqlite.db
 COPY --from=build /app/.next/standalone ./
-RUN install -d -o node -g node -m 700 /data /app/.next/cache
+RUN install -d -o node -g node -m 700 /data /app/.next/cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
