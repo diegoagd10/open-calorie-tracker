@@ -1,5 +1,7 @@
 {
   "supportEntry": [
+    "orval.config.ts",
+    "scripts/check-api.ts",
     "scripts/e2e-guard.ts",
     "scripts/tool-versions.ts",
     "scripts/english-only.ts",

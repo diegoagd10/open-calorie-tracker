@@ -1,0 +1,125 @@
+openapi: 3.1.1
+info:
+  title: Open Calorie Tracker
+  version: 1.0.0
+tags:
+  - name: Water
+    x-why-api: quick-repeats
+paths:
+  /api/water-entries:
+    post:
+      operationId: createWaterEntry
+      summary: Log water
+      description: Repeating an Idempotency-Key returns the first answer without saving again.
+      tags: [Water]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewWaterEntry' }
+      responses:
+        201:
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WaterEntry' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+  /api/water-entries/{id}:
+    patch:
+      operationId: updateWaterEntry
+      summary: Change the amount
+      tags: [Water]
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WaterEntryEdit' }
+      responses:
+        200:
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WaterEntry' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        404: { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteWaterEntry
+      summary: Delete an entry
+      tags: [Water]
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        204: { description: Deleted }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        404: { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    EntryId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    RequestId:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    WaterAmount:
+      description: Fluid ounces
+      type: number
+      minimum: 0.1
+      maximum: 128
+      multipleOf: 0.1
+      example: 8
+    NewWaterEntry:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount: { $ref: '#/components/schemas/WaterAmount' }
+    WaterEntryEdit:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount: { $ref: '#/components/schemas/WaterAmount' }
+    WaterEntry:
+      type: object
+      additionalProperties: false
+      required: [id, loggedAt, amount]
+      properties:
+        id: { type: integer, minimum: 1 }
+        loggedAt: { type: string, format: date-time }
+        amount: { type: number }
+    MessageResponse:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message: { type: string }
+  responses:
+    InvalidInput:
+      description: Invalid input
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/MessageResponse' }
+    SignedOut:
+      description: Signed out
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/MessageResponse' }
+    NotFound:
+      description: The entry does not exist
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/MessageResponse' }

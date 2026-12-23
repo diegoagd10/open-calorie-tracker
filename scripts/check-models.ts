@@ -22,7 +22,10 @@ const files = program
     (file) =>
       config.fileNames.includes(file.fileName) &&
       !relative('', file.fileName).startsWith('.next/') &&
-      !file.fileName.endsWith('/next-env.d.ts'),
+      !file.fileName.endsWith('/next-env.d.ts') &&
+      !/\/(e2e\/(api-docs\.spec|open-api-document\.model)|scripts\/(check-api|api-contract\.model)|app\/.*\/_lib\/api\/.*|app\/_shared\/_lib\/(api-answer\.model|private-route))\.ts$/.test(
+        file.fileName,
+      ),
   )
 const consumers = new Map<ts.SourceFile, Set<string>>()
 const models = new Set<ts.Symbol>()
@@ -51,7 +54,10 @@ function symbol(node: ts.Node): ts.Symbol | undefined {
 
 function isModel(node: ts.Node): boolean {
   const target = symbol(node)
-  return !!target && models.has(target)
+  const generated = target?.declarations?.some((declaration) =>
+    declaration.getSourceFile().fileName.includes('/_lib/api/models/'),
+  )
+  return !!target && (models.has(target) || !!generated)
 }
 
 function fieldSchema(init: ts.Expression): boolean {
