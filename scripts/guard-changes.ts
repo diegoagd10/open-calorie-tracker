@@ -38,6 +38,7 @@ if (process.env.OWNER_APPROVED === 'true') {
 
 console.error(
   `Guard check failed. Only the owner approves this, by adding the label ${APPROVAL} on GitHub.` +
+    ' A label that an app adds does not count.' +
     ' The approval covers one commit: after a new push, remove the label and add it again.',
 )
 process.exit(1)

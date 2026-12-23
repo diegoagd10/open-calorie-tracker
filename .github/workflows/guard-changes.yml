@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 
 jobs:
   guard-changes:
@@ -14,7 +16,6 @@ jobs:
     timeout-minutes: 5
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      OWNER_APPROVED: ${{ github.event.action == 'labeled' && github.event.label.name == 'guard-change-approved' && github.event.sender.login == github.repository_owner }}
     steps:
       - name: Check out main, never the pull request
         uses: actions/checkout@v7
@@ -28,4 +29,17 @@ jobs:
 
       - run: git fetch origin "$HEAD_SHA"
 
+      - name: Find out whether an app added the label for the owner
+        id: label
+        if: github.event.action == 'labeled' && github.event.label.name == 'guard-change-approved' && github.event.sender.login == github.repository_owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/events?per_page=100
+        run: |
+          app=$(gh api --paginate "$EVENTS" --jq '.[] | select(.event == "labeled" and .label.name == "guard-change-approved") | .performed_via_github_app.slug // "none"' | tail -1)
+          echo "App that added the label: $app"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+
       - run: node scripts/guard-changes.ts "$HEAD_SHA"
+        env:
+          OWNER_APPROVED: ${{ steps.label.outputs.app == 'none' }}
