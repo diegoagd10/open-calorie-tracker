@@ -1,9 +1,10 @@
+import { AppBar } from '../_shared/_components/app-bar'
+import { Heading } from '../_shared/_components/heading'
 import { NavigationLink } from '../_shared/_components/navigation-link'
 import { PageFrame } from '../_shared/_components/page-frame'
-import { AppBar } from '../_shared/_components/app-bar'
-import { HelloMessage } from './_components/hello-message'
+import { DailyLog } from './_components/daily-log'
 
-export default function Home() {
+export default function DailyLogPage() {
   return (
     <>
       <AppBar>
@@ -11,8 +12,9 @@ export default function Home() {
           Settings
         </NavigationLink>
       </AppBar>
-      <PageFrame>
-        <HelloMessage />
+      <PageFrame variant="detail">
+        <Heading>Daily Log</Heading>
+        <DailyLog />
       </PageFrame>
     </>
   )

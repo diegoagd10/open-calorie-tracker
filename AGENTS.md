@@ -46,7 +46,7 @@ Before reviewing a pull request, read and follow [REVIEW.md](REVIEW.md) from the
 
 ## Architecture
 
-Each feature is a route group in `app/`, like `app/(hello)/`, holding its pages and `api/` handlers. Every other file lives in a `_components/` folder (React components, `.tsx`) or a `_lib/` folder (logic, `.ts`). Where that folder sits says who uses the code: `app/_shared/` the whole app, `app/(domain)/_shared/` the features of one domain, `app/(feature)/` that feature only, for example `app/_shared/_lib/database.ts` and `app/(settings)/_components/log-out-button.tsx`. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
+Each feature is a route group in `app/`, like `app/(daily-log)/`, holding its pages and `api/` handlers. Every other file lives in a `_components/` folder (React components, `.tsx`) or a `_lib/` folder (logic, `.ts`). Where that folder sits says who uses the code: `app/_shared/` the whole app, `app/(domain)/_shared/` the features of one domain, `app/(feature)/` that feature only, for example `app/_shared/_lib/database.ts` and `app/(settings)/_components/log-out-button.tsx`. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
 
 In `app/` and `proxy.ts`, inline a private top-level function when its only runtime reference is a direct call. The check ignores type references and excludes recursive functions, exports and functions passed as values. Run `node scripts/check-single-use-functions.ts` to see the definition and call locations. This check is required by `scripts/check.sh` and CI.
 
@@ -54,7 +54,7 @@ In `app/` and `proxy.ts`, inline a private top-level function when its only runt
 
 Declare concrete parameter and return types on named functions and methods. Callbacks can use concrete contextual types and React components can infer JSX returns. Put named data models in the nearest shared owner's `.model.ts` file. A private `Props` or `ComponentNameProps` type or interface can stay in the component's `.tsx` file when its only reference is the first parameter of that React component. Move it to a model file when it is exported or reused. Use TypeScript for internal models and validate incoming JSON with a named Zod schema. Keep E2E models in `e2e/`, separate from application code. Only model files in E2E may import Zod there.
 
-Run `pnpm models` to check signatures and model placement, or `pnpm models --audit` to generate a searchable `signature-audit.html`. Generate a model with `pnpm model MessageResponse message:string --for 'app/(hello)/api/hello/route.ts' proxy.ts`, passing the actual consumer paths. Use `pnpm model --internal` for a TypeScript model without runtime validation. The generator never overwrites a file.
+Run `pnpm models` to check signatures and model placement, or `pnpm models --audit` to generate a searchable `signature-audit.html`. Generate a model with `pnpm model MessageResponse message:string --for app/_shared/_lib/private-route.ts proxy.ts`, passing the actual consumer paths. Use `pnpm model --internal` for a TypeScript model without runtime validation. The generator never overwrites a file.
 
 ## Database
 

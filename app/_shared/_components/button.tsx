@@ -1,24 +1,34 @@
 import { Spinner } from './spinner'
 
 type ButtonProps = {
-  variant?: 'primary' | 'secondary'
-  icon?: 'passkey' | 'log-out'
+  type?: 'button' | 'submit'
+  variant?: 'primary' | 'secondary' | 'danger'
+  icon?: 'passkey' | 'log-out' | 'add'
   pending: boolean
-  onClick: () => void
+  onClick?: () => void
   children: string
 }
 
-export function Button({ variant = 'primary', icon, pending, onClick, children }: ButtonProps) {
+export function Button({
+  type = 'button',
+  variant = 'primary',
+  icon,
+  pending,
+  onClick,
+  children,
+}: ButtonProps) {
   return (
     <button
-      type="button"
+      type={type}
       aria-busy={pending}
       disabled={pending}
       onClick={onClick}
       className={
         variant === 'primary'
           ? 'flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-action px-4 text-[15px] font-semibold text-on-action transition-colors enabled:hover:bg-action-hover disabled:opacity-80 sm:text-base'
-          : 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft disabled:text-muted'
+          : variant === 'secondary'
+            ? 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft disabled:text-muted'
+            : 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-error px-5 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg disabled:opacity-80'
       }
     >
       {pending ? (
@@ -27,9 +37,62 @@ export function Button({ variant = 'primary', icon, pending, onClick, children }
         <PasskeyIcon />
       ) : icon === 'log-out' ? (
         <LogOutIcon />
+      ) : icon === 'add' ? (
+        <AddIcon />
       ) : null}
       {children}
     </button>
+  )
+}
+
+type ChoiceButtonProps = { label: string; detail: string; pending: boolean; onClick: () => void }
+
+export function ChoiceButton({ label, detail, pending, onClick }: ChoiceButtonProps) {
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={onClick}
+      className="flex min-h-18 flex-col items-center justify-center rounded-xl border border-muted px-2 transition-colors hover:bg-soft disabled:text-muted"
+    >
+      <span className="text-[15px] font-semibold">{label}</span>{' '}
+      <span className="text-sm text-muted">{detail}</span>
+    </button>
+  )
+}
+
+type EntryButtonProps = { title: string; value: string; time: string; onClick: () => void }
+
+export function EntryButton({ title, value, time, onClick }: EntryButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={`${title}, ${value}, ${time}`}
+      onClick={onClick}
+      className="flex min-h-16 w-full items-center justify-between gap-4 rounded-lg px-2 py-3 text-left transition-colors hover:bg-soft"
+    >
+      <span>
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm text-muted">{time}</span>
+      </span>
+      <span className="font-serif text-[22px]">{value}</span>
+    </button>
+  )
+}
+
+function AddIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-5"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      fill="none"
+      strokeLinecap="round"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
   )
 }
 

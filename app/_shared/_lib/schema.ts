@@ -2,8 +2,10 @@ import {
   type SQLiteTimestampBuilderInitial,
   index,
   integer,
+  real,
   sqliteTable,
   text,
+  uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
 
 const timestamp = (name: string): SQLiteTimestampBuilderInitial<string> =>
@@ -98,3 +100,20 @@ export const instance = sqliteTable('instance', {
   id: integer('id').primaryKey(),
   authSecret: text('auth_secret').notNull(),
 })
+
+export const waterEntry = sqliteTable(
+  'water_entry',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    loggedAt: timestamp('logged_at').notNull(),
+    amount: real('amount').notNull(),
+    requestId: text('request_id').notNull(),
+  },
+  (table) => [
+    index('water_entry_user_logged_at_idx').on(table.userId, table.loggedAt),
+    uniqueIndex('water_entry_user_request_unique').on(table.userId, table.requestId),
+  ],
+)
