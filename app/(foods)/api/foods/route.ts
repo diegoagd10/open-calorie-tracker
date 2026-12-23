@@ -1,5 +1,5 @@
 import type { MessageResponse } from '../../../_shared/_lib/message-response.model'
-import type { FoodResponse } from '../../_lib/food-response.model'
+import { FoodResponse } from '../../_lib/food-response.model'
 import { eq } from 'drizzle-orm'
 import { currentSession } from '../../../_shared/_lib/current-session'
 import { database } from '../../../_shared/_lib/database'
@@ -16,7 +16,7 @@ export async function GET(): Promise<Response> {
     .from(food)
     .where(eq(food.userId, session.user.id))
     .orderBy(food.id)
-  return Response.json({ foods: rows } satisfies FoodResponse)
+  return Response.json(FoodResponse.parse({ foods: rows }) satisfies FoodResponse)
 }
 
 export async function POST(request: Request): Promise<Response> {
