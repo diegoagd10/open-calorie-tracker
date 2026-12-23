@@ -13,5 +13,12 @@ export function HelloMessage() {
       .catch(() => setMessage('Could not reach the API'))
   }, [])
 
-  return <h1>{message}</h1>
+  return (
+    <h1
+      aria-live="polite"
+      className="font-serif text-[42px] leading-tight tracking-[-0.035em] sm:text-[54px]"
+    >
+      {message}
+    </h1>
+  )
 }

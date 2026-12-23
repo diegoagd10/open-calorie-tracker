@@ -7,7 +7,7 @@ export default function RegisterPage() {
   return (
     <AuthPage
       title="Create account"
-      description="Set up the only account of this app with a passkey on this device."
+      description="Use a passkey on this device to set up the tracker’s only account."
     >
       <CreateAccountButton />
     </AuthPage>
