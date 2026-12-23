@@ -43,24 +43,27 @@ export function WaterLog({ entries, timeZone }: WaterLogProps) {
         title="Today"
         label="Entries"
         empty="No entries today"
-        entries={rows.map(({ key, amount, loggedAt, state, entry, retry, undo }, index) => ({
-          key,
-          title: 'Water',
-          value: formatAmount(amount),
-          time: formatTime(loggedAt, timeZone),
-          note: {
-            saved: `${soFar[index]} so far`,
-            saving: 'Saving…',
-            'not-saved': 'Not saved',
-            removed: '',
-            deleting: '',
-            'not-deleted': 'Not deleted',
-          }[state],
-          removed: state === 'removed' || state === 'deleting',
-          onOpen: entry && (() => setEditing(entry)),
-          onRetry: state === 'not-saved' || state === 'not-deleted' ? retry : undefined,
-          onUndo: state === 'removed' ? undo : undefined,
-        }))}
+        entries={rows.map(
+          ({ key, amount, loggedAt, state, entry, retry, dismiss, undo }, index) => ({
+            key,
+            title: 'Water',
+            value: formatAmount(amount),
+            time: formatTime(loggedAt, timeZone),
+            note: {
+              saved: `${soFar[index]} so far`,
+              saving: 'Saving…',
+              'not-saved': 'Not saved',
+              removed: '',
+              deleting: '',
+              'not-deleted': 'Not deleted',
+            }[state],
+            removed: state === 'removed' || state === 'deleting',
+            onOpen: entry && (() => setEditing(entry)),
+            onRetry: state === 'not-saved' || state === 'not-deleted' ? retry : undefined,
+            onDismiss: state === 'not-saved' ? dismiss : undefined,
+            onUndo: state === 'removed' ? undo : undefined,
+          }),
+        )}
       />
       {adding && <AddWaterDialog onClose={() => setAdding(false)} />}
       {editing && (

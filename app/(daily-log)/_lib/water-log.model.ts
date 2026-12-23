@@ -23,6 +23,7 @@ export type WaterRow = {
   state: 'saved' | 'saving' | 'not-saved' | 'removed' | 'deleting' | 'not-deleted'
   entry: WaterEntry | undefined
   retry: () => void
+  dismiss: () => void
   undo: () => void
 }
 
