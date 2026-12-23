@@ -17,6 +17,7 @@ import { ClientData } from './client-data.model'
 import { PasskeyRequest } from './passkey-request.model'
 import { Credential } from './credential.model'
 
+const DEVICE_DAY_COOKIE = 'today'
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
 
 export const SIGN_IN_FAILED_MESSAGE = 'We couldn’t sign you in with a passkey. Please try again.'
@@ -180,7 +181,9 @@ export const holdPosts = async (page: Page): Promise<() => void> => {
 const lastsMoreThanADay = (expires: number): boolean => expires > Date.now() / 1000 + 24 * 60 * 60
 
 export const sessionCookies = async (context: BrowserContext): Promise<Cookie[]> =>
-  (await context.cookies()).filter((cookie) => lastsMoreThanADay(cookie.expires))
+  (await context.cookies()).filter(
+    ({ name, expires }) => name !== DEVICE_DAY_COOKIE && lastsMoreThanADay(expires),
+  )
 
 export const expectSessionCookie = async (
   context: BrowserContext,
