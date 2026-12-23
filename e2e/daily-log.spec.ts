@@ -414,7 +414,9 @@ test.describe('daily log', () => {
         const dialog = page.getByRole('dialog')
         const failing = await routeWater(page, 'PATCH', loseAnswer)
         await amountField(dialog).fill('20')
+        const lost = page.waitForEvent('requestfailed')
         await button(dialog, 'Add').click()
+        await lost
         await expect(dialog.getByRole('alert')).toHaveText(FAILED_MESSAGE)
         await failing.dispose()
         await amountField(dialog).fill('12')
@@ -540,7 +542,9 @@ test.describe('daily log', () => {
           await (amount === 12 ? route.abort() : route.fulfill({ response }))
         })
         await amountField(dialog).fill('12')
+        const lost = page.waitForEvent('requestfailed')
         await button(dialog, 'Save').click()
+        await lost
         await expect(dialog.getByRole('alert')).toHaveText(FAILED_MESSAGE)
         await failing.dispose()
         await amountField(dialog).fill('10')
