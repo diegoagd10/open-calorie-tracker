@@ -4,6 +4,7 @@ import { passkeyClient } from '@better-auth/passkey/client'
 import { createAuthClient } from 'better-auth/react'
 import { useState } from 'react'
 import { TextField } from '../../../_shared/_components/text-field'
+import { PASSKEY_FAILED_MESSAGE } from '../../../_shared/_lib/messages'
 import { PasskeyButton } from '../../_shared/_components/passkey-button'
 
 type CreateAccountButtonProps = { needsSetupCode: boolean }
@@ -29,7 +30,7 @@ export function CreateAccountButton({ needsSetupCode }: CreateAccountButtonProps
         failure={
           needsSetupCode
             ? 'We couldn’t create your account. Check the setup code and try again.'
-            : 'We couldn’t create your passkey. Please try again.'
+            : PASSKEY_FAILED_MESSAGE
         }
         ceremony={createAccount}
       />

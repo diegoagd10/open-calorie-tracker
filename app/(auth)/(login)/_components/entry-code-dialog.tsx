@@ -5,7 +5,7 @@ import { Button } from '../../../_shared/_components/button'
 import { Dialog, DialogActions } from '../../../_shared/_components/dialog'
 import { TextField } from '../../../_shared/_components/text-field'
 import { authClient } from '../../../_shared/_lib/auth-client'
-import { GENERIC_ERROR_MESSAGE } from '../../../_shared/_lib/messages'
+import { GENERIC_ERROR_MESSAGE, PASSKEY_FAILED_MESSAGE } from '../../../_shared/_lib/messages'
 
 type EntryCodeDialogProps = { destination: '/' | '/settings'; onClose: () => void }
 
@@ -17,14 +17,17 @@ export function EntryCodeDialog({ destination, onClose }: EntryCodeDialogProps) 
 
   const leave = (): void => window.location.replace(destination)
 
-  const attempt = async (request: () => Promise<string | undefined>): Promise<void> => {
+  const attempt = async (
+    request: () => Promise<string | undefined>,
+    unanswered: string,
+  ): Promise<void> => {
     setPending(true)
     setError(undefined)
     try {
       setError(await request())
     } catch (failure) {
       Sentry.captureException(failure)
-      setError(GENERIC_ERROR_MESSAGE)
+      setError(unanswered)
     }
     setPending(false)
   }
@@ -41,7 +44,7 @@ export function EntryCodeDialog({ destination, onClose }: EntryCodeDialogProps) 
   const createPasskey = async (): Promise<string | undefined> => {
     const { error: refusal } = await authClient.passkey.addPasskey()
     if (refusal === null) leave()
-    else return 'We couldn’t create your passkey. Please try again.'
+    else return PASSKEY_FAILED_MESSAGE
   }
 
   if (signedIn)
@@ -52,7 +55,7 @@ export function EntryCodeDialog({ destination, onClose }: EntryCodeDialogProps) 
         description="You’re signed in. With a passkey you won’t need a code here again."
         pending={pending}
         onDismiss={leave}
-        onSubmit={() => void attempt(createPasskey)}
+        onSubmit={() => void attempt(createPasskey, PASSKEY_FAILED_MESSAGE)}
       >
         {error && <Alert>{error}</Alert>}
         <DialogActions>
@@ -73,7 +76,7 @@ export function EntryCodeDialog({ destination, onClose }: EntryCodeDialogProps) 
       description="Create it in Settings, where you’re already signed in."
       pending={pending}
       onDismiss={onClose}
-      onSubmit={() => void attempt(enter)}
+      onSubmit={() => void attempt(enter, GENERIC_ERROR_MESSAGE)}
     >
       <TextField
         label="Entry code"

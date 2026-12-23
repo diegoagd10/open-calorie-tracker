@@ -28,15 +28,14 @@ const accountExistsIn = async (db: LibSQLDatabase<typeof schema>): Promise<boole
 
 const requireOpenRegistration = async (
   db: LibSQLDatabase<typeof schema>,
-  headers: Headers | undefined,
+  setupCode: string,
 ): Promise<void> => {
   if (await accountExistsIn(db))
     throw new APIError('FORBIDDEN', { message: 'The account already exists. Sign in instead.' })
   const access = registrationAccess()
-  const typed = headers?.get('x-setup-code') ?? ''
   if (
     access === 'closed' ||
-    (access === 'setup-code' && !constantTimeEqual(typed, process.env.SETUP_CODE ?? ''))
+    (access === 'setup-code' && !constantTimeEqual(setupCode, process.env.SETUP_CODE ?? ''))
   )
     throw new APIError('FORBIDDEN', { message: 'The setup code is missing or wrong.' })
 }
@@ -71,12 +70,12 @@ export const auth = lazy(async (): Promise<AuthService> => {
         registration: {
           requireSession: false,
           resolveUser: async ({ ctx }) => {
-            await requireOpenRegistration(db, ctx.headers)
+            await requireOpenRegistration(db, ctx.headers?.get('x-setup-code') ?? '')
             return { id: randomBytes(16).toString('base64url'), name: OWNER.name }
           },
           afterVerification: async ({ ctx }) => {
             if (ctx.context.session !== null) return
-            await requireOpenRegistration(db, ctx.headers)
+            await requireOpenRegistration(db, ctx.headers?.get('x-setup-code') ?? '')
             const owner = await ctx.context.internalAdapter.createUser(OWNER, { method: 'passkey' })
             return { userId: owner.id }
           },

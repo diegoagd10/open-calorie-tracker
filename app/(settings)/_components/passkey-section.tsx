@@ -7,7 +7,7 @@ import { Button } from '../../_shared/_components/button'
 import { Note } from '../../_shared/_components/note'
 import { Section } from '../../_shared/_components/section'
 import { authClient } from '../../_shared/_lib/auth-client'
-import { GENERIC_ERROR_MESSAGE } from '../../_shared/_lib/messages'
+import { PASSKEY_FAILED_MESSAGE } from '../../_shared/_lib/messages'
 
 export function PasskeySection() {
   const [pending, startTransition] = useTransition()
@@ -25,11 +25,11 @@ export function PasskeySection() {
           setError(
             'code' in refusal && refusal.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED'
               ? 'This device already has a passkey for this address.'
-              : 'We couldn’t create your passkey. Please try again.',
+              : PASSKEY_FAILED_MESSAGE,
           )
       } catch (failure) {
         Sentry.captureException(failure)
-        setError(GENERIC_ERROR_MESSAGE)
+        setError(PASSKEY_FAILED_MESSAGE)
       }
     })
 
