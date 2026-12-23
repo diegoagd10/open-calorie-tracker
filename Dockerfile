@@ -5,6 +5,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")" \
  && pnpm install --frozen-lockfile
 COPY . .
+ARG NEXT_PUBLIC_SENTRY_DSN
 RUN DOCKER_BUILD=1 pnpm build \
  && cp -r .next/static .next/standalone/.next/static \
  && chmod -R u=rwX,go=rX .next/standalone
