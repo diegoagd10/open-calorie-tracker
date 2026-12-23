@@ -91,11 +91,19 @@ test.describe('session', () => {
       expect(Message.parse(await answer.json())).toEqual({ message: 'Sign in first' })
     })
 
-    test('the hello API answers 401', async ({ request }) => {
-      const answer = await request.get('/api/hello')
+    for (const [method, path] of [
+      ['GET', '/api/water-entries?date=2026-12-22&timeZone=UTC'],
+      ['POST', '/api/water-entries'],
+      ['PATCH', '/api/water-entries/1'],
+      ['DELETE', '/api/water-entries/1'],
+    ] as const) {
+      test(`answers 401 to ${method} ${path}`, async ({ request }) => {
+        const answer = await request.fetch(path, { method, maxRedirects: 0 })
 
-      expect(answer.status()).toBe(401)
-    })
+        expect(answer.status()).toBe(401)
+        expect(Message.parse(await answer.json())).toEqual({ message: 'Sign in first' })
+      })
+    }
   })
 
   test.describe('with a session', () => {
@@ -131,6 +139,20 @@ test.describe('session', () => {
         })
       }
     }
+
+    test('sends the user to the login page when the session expires before adding water', async ({
+      page,
+      context,
+    }) => {
+      const [session] = await sessionCookies(context)
+      if (!session) throw new Error('Missing session cookie')
+      await page.getByRole('button', { name: 'Add water' }).click()
+      await context.addCookies([{ ...session, expires: 1 }])
+
+      await page.getByRole('button', { name: 'Glass' }).click()
+
+      await signInAndExpectPage(page, { path: '/', title: 'Daily Log' })
+    })
 
     test('opens the home page in a new tab without logging in again', async ({ context }) => {
       const tab = await context.newPage()

@@ -24,7 +24,7 @@ export const REGISTRATION_FAILED_MESSAGE = 'We couldn’t create your passkey. P
 export const LOG_OUT_FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 
 export const PROTECTED_PAGES: PrivatePage[] = [
-  { path: '/', title: 'Hello, world!' },
+  { path: '/', title: 'Daily Log' },
   { path: '/settings', title: 'Settings' },
 ]
 export const PROTECTED_PATHS = PROTECTED_PAGES.map(({ path }) => path)
@@ -100,7 +100,7 @@ export const header = (page: Page): Header => {
 export const logOutButton = (page: Page): Locator => page.getByRole('button', { name: 'Log out' })
 
 export const homeTitle = (page: Page): Locator =>
-  page.getByRole('heading', { level: 1, name: 'Hello, world!' })
+  page.getByRole('heading', { level: 1, name: 'Daily Log' })
 
 export const settingsTitle = (page: Page): Locator =>
   page.getByRole('heading', { level: 1, name: 'Settings' })
