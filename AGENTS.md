@@ -26,7 +26,7 @@ The check uses English and Spanish dictionaries for individual words and languag
 
 ## Comments
 
-Don't write comments in code, scripts, workflows or config. Names and structure should explain the code, and the why belongs in the commit message or PR description, where reviewers read it. Only keep what tools need: shebangs and directives like `@ts-expect-error` or `eslint-disable`. `scripts/no-comments.ts` fails `scripts/check.sh` and CI on any other comment.
+Don't write comments in code, scripts, workflows or config. Names and structure should explain the code, and the why belongs in the commit message or PR description, where reviewers read it. Only keep what tools need: shebangs, `/// <reference>` and `@vitest-environment`. `scripts/no-comments.ts` fails `scripts/check.sh` and CI on any other comment, including directives that hide errors, such as `@ts-expect-error` or `eslint-disable`. Exceptions live in `scripts/allowed-directives.json`.
 
 ## Skills
 
@@ -79,7 +79,7 @@ Run `pnpm models` to check signatures and model placement, or `pnpm models --aud
 
 ## Database
 
-The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/_lib/database.ts` opens the driver, the schema lives in `app/_shared/_lib/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, `prepare()` and `exec()` calls, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
+The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/_lib/database.ts` opens the driver, the schema lives in `app/_shared/_lib/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, driver calls such as `run()`, `all()`, `prepare()` and `exec()`, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
 
 `DATABASE_URL` is optional. Without it the app uses `file:data/sqlite.db` and creates `data/`, which git ignores, so `pnpm dev`, the verify skill and cloud sessions need no setup. The Docker image sets `DATABASE_URL=file:/data/sqlite.db`. Mount a persistent volume at `/data`. The app applies the migrations in `drizzle/` when it first opens the database.
 
