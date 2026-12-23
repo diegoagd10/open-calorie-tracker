@@ -41,6 +41,7 @@ run "API contract and data flow (scripts/check-api.ts)" node scripts/check-api.t
 run "strict TypeScript" pnpm exec tsc --noEmit --incremental false
 run "migration rollback classification" bash scripts/check-pr-door.sh
 run "no hand-written SQL (scripts/no-raw-sql.ts)" node scripts/no-raw-sql.ts
+run "writes limited to the current user (scripts/check-scoped-writes.ts)" node scripts/check-scoped-writes.ts
 run "specs written before the implementation (scripts/e2e-guard.ts from main)" e2e_guard
 run "unused files and exports" pnpm exec fallow dead-code --only-rules unused-file,unused-export,unused-type,unused-class-member --fail-on-issues
 run "unused E2E helper properties" node scripts/check-unused-properties.ts
