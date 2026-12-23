@@ -54,7 +54,7 @@ for (let i = 0; i < files.length; i += 2) {
   }
 }
 
-const door = findings.length ? 'One-way door' : 'Two-way door'
+const door = findings.length ? '🔴 One-way door' : '🟢 Two-way door'
 const report = [
   '## ' + door,
   ...findings.map((reason) => '- ' + reason),

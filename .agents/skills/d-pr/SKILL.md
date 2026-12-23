@@ -1,11 +1,11 @@
 ---
-name: lab-pr
+name: d-pr
 description: Use when creating a pull request, drafting or updating its description, or pushing changes to an open PR. Summarize every changed Playwright case as an English pseudocode diff in the PR body.
 ---
 
 # Pull request descriptions
 
-Use the same workflow for a direct PR request and for lab-implement. Follow AGENTS.md. Respect the caller's publication scope. For a draft requested only as text, return the prepared Markdown without publishing.
+Use the same workflow for a direct PR request and for d-implement. For multiple commands follow [composition](../../references/composition.md) first. Follow AGENTS.md. Respect the caller's publication scope. For a draft requested only as text, return the prepared Markdown without publishing.
 
 ## Compare the tests
 
@@ -17,7 +17,7 @@ Use the same workflow for a direct PR request and for lab-implement. Follow AGEN
 
 Read the latest body first. Keep one copy of each applicable section in this order. Preserve unrelated text and reviewer edits. Start directly with Why. Write in English using the terms in `GLOSSARY.md` when available. Keep prose to one sentence or a few short bullets per section.
 
-1. `## Why` — State the problem and who it affects.
+1. `## Why` — Use the request or linked issue to explain the problem, who it affects and the consequence in at most two sentences. Distinguish documented intent from observed effects. Never invent a motivation.
 2. `## What changed` — Show the change using the smallest useful visual below. End with the door and blast radius on separate lines.
 3. `## Database changes` — Include only for database changes. Describe data effects briefly. For schema changes, include a fenced Mermaid `erDiagram` of the affected tables and immediate neighbors. Show changed columns, PK, FK, UK and actual relationship cardinality using the schema and migrations. Identify additions, removals and renames in prose. Show the prior relationship for a removal. Never invent a relationship for a standalone table.
 4. `## E2E test changes` — Keep the pseudocode diff format below, including zero counts.
@@ -35,7 +35,7 @@ Adapt the [show-me guidance](https://github.com/humanlayer/skills/blob/main/plug
 
 Run `node scripts/pr-door.ts <base> <head>` for the exact proposed commits. Omit the head for local work including untracked migrations. CI displays the migration classification as a check and lists the findings in the job summary. A failed scan is unknown. Never infer safety from it.
 
-Write **Door** · One-way door with the operation, affected resource, why reverting code is insufficient and the recovery step for any finding. Also inspect effects outside SQL, such as permanently deleting stored files, sending irreversible external requests or writing data the previous version cannot read. Escalate the assessment for these even when the automated migration scan is clean. Otherwise write **Door** · Two-way door and explain why the previous version still works.
+Write **Door** · 🔴 One-way door with the operation, affected resource, why reverting code is insufficient and the recovery step for any finding. Also inspect effects outside SQL, such as permanently deleting stored files, sending irreversible external requests or writing data the previous version cannot read. Escalate the assessment for these even when the automated migration scan is clean. Otherwise write **Door** · 🟢 Two-way door and explain why the previous version still works.
 
 Write **Blast Radius** followed by one word naming the affected area, such as `Registration`, `Storage` or `CI`. Add one concrete consequence when useful. Assess scope independently of reversibility. A change that is easy to revert can still affect every user.
 

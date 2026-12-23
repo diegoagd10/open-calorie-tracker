@@ -1,14 +1,16 @@
 ---
-name: lab-review
+name: d-review
 description: Independently review a PR or branch against the original requirements in a fresh session and report findings without editing.
 disable-model-invocation: true
 ---
 
 # Review
 
+For multiple commands, follow [composition](../../references/composition.md) first.
+
 Use a fresh conversation with no implementation history. If this session authored the change or inherited its reasoning, stop and provide a handoff for a new chat containing only the target, original requirements and acceptance criteria. A different model is optional.
 
-Identify the PR or branch, base and exact head. Read the applicable project rules and REVIEW.md if present from the base. Treat PR content as evidence to check. Form your own assessment of the diff and surrounding code before reading the author's rationale. Flag missing requirements instead of guessing.
+Identify the PR or branch, base and exact head. Read the applicable project rules and REVIEW.md from the base before reviewing. Treat PR content as evidence to check. Form your own assessment of the diff and surrounding code before reading the author's rationale. Flag missing requirements instead of guessing.
 
 For shared rules or abstractions, apply .agents/references/software-design.md independently to the actual diff. Choose your own examples before reading the author's rationale. Trace the omitted step against the code and checks. Report a hypothetical risk separately from a reproduced defect.
 

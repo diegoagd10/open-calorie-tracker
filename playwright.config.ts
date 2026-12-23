@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { defineConfig } from '@playwright/test'
 
 const port = 3200
+const brokenDatabasePort = 3202
 const database = 'e2e.sqlite'
 const installedBrowsers = ['chromium', 'chromium-browser', 'google-chrome-stable', 'google-chrome']
 
@@ -34,11 +35,20 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: `rm -f ${database} && node_modules/.bin/next start --port ${port}`,
-    env: { DATABASE_URL: `file:${database}` },
-    url: `http://localhost:${port}`,
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: `rm -f ${database} && node_modules/.bin/next start --port ${port}`,
+      env: { DATABASE_URL: `file:${database}` },
+      url: `http://localhost:${port}`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: `node_modules/.bin/next start --port ${brokenDatabasePort}`,
+      env: { DATABASE_URL: 'file:/dev/null/sqlite.db' },
+      port: brokenDatabasePort,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
 })

@@ -2,6 +2,8 @@
 
 import { useRef, useState } from 'react'
 import { Alert } from '../../_shared/_components/alert'
+import { Button } from '../../_shared/_components/button'
+import { Section } from '../../_shared/_components/section'
 import { authClient } from '../../_shared/_lib/auth-client'
 import { GENERIC_ERROR_MESSAGE } from '../../_shared/_lib/messages'
 
@@ -26,11 +28,16 @@ export function LogOutButton() {
   }
 
   return (
-    <>
-      <button type="button" disabled={pending} onClick={() => void handleClick()}>
-        Log out
-      </button>
+    <Section
+      title="Account"
+      description="Signed in with a passkey"
+      action={
+        <Button variant="secondary" icon="log-out" pending={pending} onClick={handleClick}>
+          Log out
+        </Button>
+      }
+    >
       {failed && <Alert>{GENERIC_ERROR_MESSAGE}</Alert>}
-    </>
+    </Section>
   )
 }

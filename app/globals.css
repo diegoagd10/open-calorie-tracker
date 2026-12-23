@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: var(--sans), sans-serif;
+  --font-serif: var(--serif), serif;
+  --color-page: light-dark(#faf9f5, #101917);
+  --color-ink: light-dark(#172e29, #f5f4e9);
+  --color-muted: light-dark(#596760, #acbeb7);
+  --color-rule: light-dark(#d8dcd4, #34453f);
+  --color-soft: light-dark(#ebeee7, #23362f);
+  --color-accent: light-dark(#175c4c, #a6dfc8);
+  --color-action: light-dark(#12493e, #b4e6d3);
+  --color-on-action: light-dark(#ffffff, #10312a);
+  --color-action-hover: light-dark(#0a352d, #d2f6e6);
+  --color-error: light-dark(#962f21, #ffb7a8);
+  --color-error-bg: light-dark(#ffede4, #432520);
+  --color-forest: light-dark(#103f36, #173d35);
+  --color-gold: #ffcf80;
+  --color-water: #91defb;
+}
+
+@theme {
+  --animate-reveal: reveal 400ms ease-out both;
+
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 4px;
+  }
+
+  button:enabled,
+  label:has(input[type='radio']) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: wait;
+  }
+}

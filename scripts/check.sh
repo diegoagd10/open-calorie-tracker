@@ -34,6 +34,7 @@ run "English only (scripts/english-only.ts)" node scripts/english-only.ts
 run "no comments (scripts/no-comments.ts)" node scripts/no-comments.ts
 run "skills shared by Claude and Codex (scripts/skills-in-sync.ts)" node scripts/skills-in-sync.ts
 run "feature architecture (scripts/check-architecture.ts)" node scripts/check-architecture.ts
+run "shared UI contract" node scripts/check-design.ts
 run "private functions with a single direct call" node scripts/check-single-use-functions.ts
 run "explicit models" pnpm models
 run "strict TypeScript" pnpm exec tsc --noEmit --incremental false
@@ -42,7 +43,7 @@ run "specs written before the implementation (scripts/e2e-guard.ts from main)" e
 run "unused files and exports" pnpm exec fallow dead-code --only-rules unused-file,unused-export,unused-type,unused-class-member --fail-on-issues
 run "unused E2E helper properties" node scripts/check-unused-properties.ts
 run "format, lint and types (vp check)" pnpm check
-run "production build (next build)" pnpm build
+run "production build (next build)" env NEXT_PUBLIC_SENTRY_DSN=http://test@127.0.0.1:3201/1 pnpm build
 run "end-to-end tests (playwright, e2e/)" pnpm test
 
 echo

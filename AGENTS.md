@@ -30,11 +30,19 @@ Don't write comments in code, scripts, workflows or config. Names and structure 
 
 ## Skills
 
+When /d-in-your-own-words appears anywhere in a request, read only [that guide](.agents/skills/d-in-your-own-words/SKILL.md) and wait for confirmation before opening any other skill, inspecting the project or executing the task.
+
 Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claude/skills` is a symlink to that folder so Claude reads the same files, which means a skill created or edited through either path is shared automatically. Never replace the symlink with a real folder or keep a second copy, because the two agents would drift apart. `scripts/skills-in-sync.ts` fails `scripts/check.sh` and CI when a skill is visible to only one of them.
+
+Use `node scripts/skills-in-sync.ts --catalog` to discover D-Stack commands. For a broad goal use [/dstack](.agents/skills/dstack/SKILL.md). Direct commands bypass coordination. For multiple commands open one guide at a time, finish its deliverable before reading the next guide and follow [composition](.agents/references/composition.md) before starting. Run [the evaluation](.agents/evals/scenarios.md) when changing orchestration.
 
 ## Pull requests
 
-Before creating any PR, including a draft, or updating its description or branch, follow [.agents/skills/lab-pr/SKILL.md](.agents/skills/lab-pr/SKILL.md). Include the E2E test changes in the PR body even when all counts are zero. This applies to direct PR requests as well as lab-implement.
+Before creating any PR, including a draft, or updating its description or branch, follow [.agents/skills/d-pr/SKILL.md](.agents/skills/d-pr/SKILL.md). Include the E2E test changes in the PR body even when all counts are zero. This applies to direct PR requests as well as d-implement.
+
+## Review guidelines
+
+Before reviewing a pull request, read and follow [REVIEW.md](REVIEW.md) from the PR's base revision.
 
 ## Architecture
 
@@ -63,6 +71,12 @@ Pages are private by default. New pages need no registration or session check in
 - `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use.
 - `BETTER_AUTH_SECRET` is optional. Without it the app generates a random secret on first start and keeps it in the database.
 
+## Error tracking
+
+The app reports errors to Temps through the Sentry SDK, from the browser in `instrumentation-client.ts` and from the server in `instrumentation.ts`. Both read `NEXT_PUBLIC_SENTRY_DSN` and report nothing without it. Never hardcode the DSN. Next.js copies the value into the browser code during `pnpm build`, so the build needs it too. Temps passes it to the build and to the running app when the project uses its Next.js preset. For local development put it in `.env`, which git ignores.
+
+`e2e/error-reporting.spec.ts` starts a stand-in for Temps on port 3201, so its build needs that address. `scripts/check.sh` sets it. To run the specs by hand, build with `NEXT_PUBLIC_SENTRY_DSN=http://test@127.0.0.1:3201/1 pnpm build` first.
+
 ## Tests
 
 Every test is an end-to-end Playwright spec in `e2e/`, run by `pnpm test` against the production build from `pnpm build`. There are no unit tests, and the architecture check rejects them.
@@ -70,3 +84,7 @@ Every test is an end-to-end Playwright spec in `e2e/`, run by `pnpm test` agains
 Specs come first, so the owner can review them at the end and see how each one changed. For a new feature, write its specs, adjusting existing ones if the feature changes what they expect, and commit them on their own. Then implement until they pass, without waiting for a review. When a spec fails, change the app. If the spec itself is wrong, fix it in its own commit whose message explains why, then keep implementing. A commit never mixes specs with other files, and a refactor or bug fix never changes specs. `scripts/e2e-guard.ts` fails `scripts/check.sh` and CI when a commit mixes them or when specs change in a branch that didn't start with them. Agents can't edit `playwright.config.ts`.
 
 Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed as `DATABASE_URL`. `e2e/registration.spec.ts` runs first and registers the passkey, in Chromium's virtual authenticator, that the other specs sign in with.
+
+## Shared UI
+
+Follow [DESIGN.md](DESIGN.md) when adding UI. Run `node scripts/check-design.ts` to verify component boundaries and approved presentation.

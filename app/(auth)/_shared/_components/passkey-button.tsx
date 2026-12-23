@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Alert } from '../../../_shared/_components/alert'
+import { Button } from '../../../_shared/_components/button'
 
 type PasskeyButtonProps = {
   destination?: '/' | '/settings'
@@ -29,9 +30,9 @@ export function PasskeyButton({ destination = '/', label, failure, ceremony }: P
   return (
     <>
       {failed && <Alert>{failure}</Alert>}
-      <button type="button" disabled={pending} onClick={() => void handleClick()}>
+      <Button icon="passkey" pending={pending} onClick={handleClick}>
         {label}
-      </button>
+      </Button>
     </>
   )
 }
