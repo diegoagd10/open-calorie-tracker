@@ -37,7 +37,7 @@
       "span className=\"text-[15px] text-muted\"",
       "span className=\"font-serif text-[22px]\"",
       "span className=\"text-sm text-muted\"",
-      "button className={\n        tone === 'accent'\n          ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'\n          : 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg'\n      }",
+      "button className={\n        tone === 'accent'\n          ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'\n          : tone === 'error'\n            ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg'\n            : 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-muted transition-colors hover:bg-soft'\n      }",
       "svg className=\"mb-1.5 size-8 text-accent\"",
       "svg fill=\"none\"",
       "svg stroke=\"currentColor\"",
@@ -152,11 +152,12 @@
       "li className={first.has(key) ? undefined : 'motion-safe:animate-reveal'}",
       "div className=\"flex min-h-16 items-center justify-between gap-4\"",
       "p className=\"text-[15px] text-muted\"",
-      "div className=\"flex items-center\"",
-      "p className=\"grid min-h-16 min-w-0 flex-1 grid-cols-[5.25rem_1fr_auto] items-center gap-2\"",
+      "div className=\"flex flex-wrap items-center\"",
+      "p className=\"grid min-h-16 min-w-48 flex-1 grid-cols-[5.25rem_1fr_auto] items-center gap-2\"",
       "span className=\"text-[15px] text-muted\"",
       "span className=\"font-serif text-[22px]\"",
       "span className=\"text-sm text-muted\"",
+      "div className=\"ml-auto flex items-center\"",
       "p className=\"text-sm font-semibold text-error\""
     ],
     "app/_shared/_components/decimal-field.tsx": [

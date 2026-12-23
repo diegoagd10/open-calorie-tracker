@@ -106,11 +106,30 @@ In the browser, pass every caught failure that people see as a message to `Sentr
 
 ## Tests
 
-Every test is an end-to-end Playwright spec in `e2e/`, run by `pnpm test` against the production build from `pnpm build`. There are no unit tests, and the architecture check rejects them.
+There are two kinds of tests and no unit tests, which the architecture check rejects.
+
+| Kind        | Folder         | Command        | Answers                                                              |
+| ----------- | -------------- | -------------- | -------------------------------------------------------------------- |
+| End-to-end  | `e2e/`         | `pnpm test`    | Does the app do this for a person in the browser or for a caller?    |
+| Exploration | `exploration/` | `pnpm explore` | Does this promise hold in every order in which the network can fail? |
+
+Write an end-to-end spec for every behavior. Add an exploration scenario when a feature changes data, because a request can be lost, an answer can be lost after the server saved, and the user can press again. When exploration finds a broken order, write that order as an end-to-end spec too, so the fix is checked on the screen.
+
+### End-to-end
+
+Every spec in `e2e/` runs with `pnpm test` against the production build from `pnpm build`.
 
 Specs come first, so the owner can review them at the end and see how each one changed. For a new feature, write its specs, adjusting existing ones if the feature changes what they expect, and commit them on their own. Then implement until they pass, without waiting for a review. When a spec fails, change the app. If the spec itself is wrong, fix it in its own commit whose message explains why, then keep implementing. A commit never mixes specs with other files, and a refactor or bug fix never changes specs. `scripts/e2e-guard.ts` fails `scripts/check.sh` and CI when a commit mixes them or when specs change in a branch that didn't start with them. Agents can't edit `playwright.config.ts`.
 
 Each test run starts the app on an empty SQLite database at `e2e.sqlite`, passed as `DATABASE_URL`. `e2e/registration.spec.ts` runs first and registers the passkey, in Chromium's virtual authenticator, that the other specs sign in with.
+
+### Exploration
+
+`pnpm explore` runs the app's real request functions, routes, Server Actions and database code in one process, with an in-memory SQLite database and no browser. Each request is answered, loses its answer after the server handled it, or never arrives. The runner repeats every scenario until it has tried every combination for up to four presses, and prints the shortest one that breaks the rule. Only the network, the session, Sentry and the Next.js request functions are stand-ins.
+
+To cover a feature, add `exploration/<feature>.scenarios.ts` and export `scenarios`. Each one has a name, the rule in a sentence, and a `run` that does what the user does. Call `choose` for each thing the user can decide, wrap each request in `succeeds`, and return a sentence when the rule is broken. Nothing else changes: the runner finds the file, the routes and the Server Actions, and fails when one of them has no scenario. Keep feature code out of the other files in that folder.
+
+Exploration doesn't run React, so check what the screen shows with an end-to-end spec. It also doesn't cover time, two requests running at once or a server restart.
 
 ## Shared UI
 

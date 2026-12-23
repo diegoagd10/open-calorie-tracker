@@ -9,12 +9,12 @@ export function modelFolder(consumers: string[]): string {
     if (
       !existsSync(path) ||
       !statSync(path).isFile() ||
-      !/^(app|e2e|scripts)\/.*\.tsx?$/.test(path)
+      !/^(app|e2e|exploration|scripts)\/.*\.tsx?$/.test(path)
     ) {
-      throw new Error('Expected a TypeScript consumer in app, scripts or e2e')
+      throw new Error('Expected a TypeScript consumer in app, scripts, exploration or e2e')
     }
     const [root, domain, feature] = path.split('/')
-    if (root === 'scripts' || root === 'e2e') return root
+    if (root === 'scripts' || root === 'exploration' || root === 'e2e') return root
     if (!domain?.startsWith('(')) return 'app/_shared/_lib'
     if (feature === '_shared' || feature?.startsWith('(')) return `app/${domain}/${feature}/_lib`
     return `app/${domain}/_lib`

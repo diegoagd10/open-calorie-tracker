@@ -7,6 +7,7 @@ import ts from 'typescript'
 
 const appDir = 'app'
 const e2eDir = 'e2e'
+const explorationDir = 'exploration'
 const rootLayout = 'app/layout.tsx'
 const globalStyles = 'app/globals.css'
 const sharedDir = '_shared'
@@ -62,6 +63,7 @@ function classify(file: string, files: string[]): Classified {
       isSource(file) &&
       segments[0] !== 'scripts' &&
       segments[0] !== e2eDir &&
+      segments[0] !== explorationDir &&
       !rootSourceFile.test(file)
     return {
       owner: null,

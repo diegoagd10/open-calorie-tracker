@@ -10,7 +10,7 @@ paths:
     post:
       operationId: createWaterEntry
       summary: Log water
-      description: Repeating an Idempotency-Key returns the first answer without saving again.
+      description: Repeating an Idempotency-Key returns the first answer, marked with Idempotency-Replayed, without saving again.
       tags: [Water]
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -22,6 +22,8 @@ paths:
       responses:
         201:
           description: Saved
+          headers:
+            Idempotency-Replayed: { $ref: '#/components/headers/Replayed' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/WaterEntry' }
@@ -44,6 +46,8 @@ paths:
       responses:
         200:
           description: Updated
+          headers:
+            Idempotency-Replayed: { $ref: '#/components/headers/Replayed' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/WaterEntry' }
@@ -59,12 +63,19 @@ paths:
         - $ref: '#/components/parameters/EntryId'
         - $ref: '#/components/parameters/RequestId'
       responses:
-        204: { description: Deleted }
+        204:
+          description: Deleted
+          headers:
+            Idempotency-Replayed: { $ref: '#/components/headers/Replayed' }
         400: { $ref: '#/components/responses/InvalidInput' }
         401: { $ref: '#/components/responses/SignedOut' }
         404: { $ref: '#/components/responses/NotFound' }
         500: { $ref: '#/components/responses/Unexpected' }
 components:
+  headers:
+    Replayed:
+      description: Sent when this repeats the first answer to the Idempotency-Key. The data may have changed since then.
+      schema: { type: string, const: 'true' }
   parameters:
     EntryId:
       name: id
