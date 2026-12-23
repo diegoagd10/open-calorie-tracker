@@ -83,7 +83,7 @@ Link each one by the full hash of the commit that added it, with alternative tex
 
 GitHub keeps every commit of a PR, so the link survives a squash merge and a deleted branch, while the merged files stay clean. Never link a branch name, rewrite these commits, create a separate evidence branch, or insert a local path, invented URL or expiring CI download. Attachments a person already uploaded through GitHub's editor are fine to keep. Keep logs and reports outside the checkout.
 
-Before calling the PR ready, read the saved description back, request every image URL and confirm status 200 with an image content type. Confirm that each affected surface has its image under its own heading in Verification.
+Before calling the PR ready, read the saved description back, request every image URL and confirm status 200 with an image content type. Confirm that each affected surface has its image under its own heading in Verification. `scripts/check-pr-images.ts` fails CI when a page, an API route or a script changes without one. It cannot tell whether the image shows the change, so look at each one.
 
 ### E2E test changes
 

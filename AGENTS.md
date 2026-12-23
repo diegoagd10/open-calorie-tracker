@@ -38,7 +38,7 @@ Use `node scripts/skills-in-sync.ts --catalog` to discover D-Stack commands. For
 
 ## Pull requests
 
-Before creating any PR, including a draft, or updating its description or branch, follow [.agents/skills/d-pr/SKILL.md](.agents/skills/d-pr/SKILL.md). Include the E2E test changes in the PR body even when all counts are zero. This applies to direct PR requests as well as d-implement.
+Before creating any PR, including a draft, or updating its description or branch, follow [.agents/skills/d-pr/SKILL.md](.agents/skills/d-pr/SKILL.md). Include the E2E test changes in the PR body even when all counts are zero. This applies to direct PR requests as well as d-implement. CI runs `scripts/check-pr-images.ts`, which fails when a page, an API route or a script changes and its `### UI`, `### API` or `### Terminal` heading in Verification has no image that loads.
 
 ## Review guidelines
 
