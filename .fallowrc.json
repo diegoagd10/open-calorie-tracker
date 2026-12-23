@@ -15,6 +15,7 @@
     "scripts/skills-in-sync.ts",
     "scripts/check-architecture.ts",
     "scripts/check-design.ts",
+    "scripts/check-scoped-writes.ts",
     "scripts/check-single-use-functions.ts",
     "scripts/no-raw-sql.ts",
     "scripts/check-unused-properties.ts"
