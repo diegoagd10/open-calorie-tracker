@@ -87,6 +87,16 @@ Pages are private by default. New pages need no registration or session check in
 - `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use.
 - `BETTER_AUTH_SECRET` is optional. Without it the app generates a random secret on first start and keeps it in the database.
 
+## Vulnerabilities
+
+`scripts/check-vulnerabilities.ts` runs `pnpm audit` on the whole lockfile in `scripts/check.sh` and CI. When it reports a vulnerability, fix it in the change you are working on, in its own commit, even if you did not touch dependencies. Update the package that brings the vulnerable one. If that is not possible, `pnpm audit --fix` adds an override to `pnpm-workspace.yaml`.
+
+When no fix is published, replace the package. If the app is safe meanwhile, add the advisory to `accepted-vulnerabilities.json` with its `id`, `package`, a `reason` and an `until` date at most 14 days away, and say so in the PR. Malware is never accepted. The check also fails when an entry expires, a fix is published or the entry stops being needed. Without a connection it only warns, and CI fails.
+
+`.github/workflows/vulnerabilities.yml` repeats the check on `main` every day and scans the Docker image for high and critical vulnerabilities that have a fix. It keeps one open issue, "Vulnerabilities on main", and closes it when everything is clean. For the image, rebuilding on the latest base image is usually the fix.
+
+pnpm refuses versions published less than a day ago and versions with weaker proof of origin than earlier ones. Workflows pin each action to a full commit SHA, because a tag can be moved to malicious code.
+
 ## Error tracking
 
 The app reports errors to Temps through the Sentry SDK, from the browser in `instrumentation-client.ts` and from the server in `instrumentation.ts`. Both read `NEXT_PUBLIC_SENTRY_DSN` and report nothing without it. Never hardcode the DSN. Next.js copies the value into the browser code during `pnpm build`, so the build needs it too. Temps passes it to the build and to the running app when the project uses its Next.js preset. Two optional variables from Temps make reports arrive when the DSN has an address that only the Temps machine can use, such as `127.0.0.1`. `NEXT_PUBLIC_SENTRY_TUNNEL` is a path on the app's own address that the browser sends to, and the build needs it. `SENTRY_DSN` is the address for the server, read while the app runs. For local development put `NEXT_PUBLIC_SENTRY_DSN` in `.env`, which git ignores.
