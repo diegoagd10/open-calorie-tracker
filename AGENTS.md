@@ -85,6 +85,12 @@ Pages are private by default. New pages need no registration or session check in
 
 The app reports errors to Temps through the Sentry SDK, from the browser in `instrumentation-client.ts` and from the server in `instrumentation.ts`. Both read `NEXT_PUBLIC_SENTRY_DSN` and report nothing without it. Never hardcode the DSN. Next.js copies the value into the browser code during `pnpm build`, so the build needs it too. Temps passes it to the build and to the running app when the project uses its Next.js preset. Two optional variables from Temps make reports arrive when the DSN has an address that only the Temps machine can use, such as `127.0.0.1`. `NEXT_PUBLIC_SENTRY_TUNNEL` is a path on the app's own address that the browser sends to, and the build needs it. `SENTRY_DSN` is the address for the server, read while the app runs. For local development put `NEXT_PUBLIC_SENTRY_DSN` in `.env`, which git ignores.
 
+Reports show our own files and lines because `pnpm build` uploads the source maps to Temps when it has `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_URL`. `SENTRY_RELEASE` gives each report its version. Temps passes all five as build arguments, and the `Dockerfile` must declare each one with `ARG` or the build cannot read it.
+
+Reports and logs must not hold personal data. `app/_shared/_lib/reported-data.ts` lists what the SDK may collect, and TypeScript fails when an SDK update adds a kind of data that the list does not decide. `patches/drizzle-orm@0.45.4.patch` removes the values of a failed query from its error, because those include session tokens. When you update `drizzle-orm`, create the patch again for the new version.
+
+In the browser, pass every caught failure that people see as a message to `Sentry.captureException`. `instrumentation-client.ts` drops the known answers from the API, which are `ApiFailure` errors. Reports made without a connection wait in the browser until the app opens with one.
+
 `e2e/error-reporting.spec.ts` starts a stand-in for Temps on port 3201, so its build needs that address. `scripts/check.sh` sets it. To run the specs by hand, build with `NEXT_PUBLIC_SENTRY_DSN=http://test@127.0.0.1:3201/1 pnpm build` first.
 
 ## Tests
