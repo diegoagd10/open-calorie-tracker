@@ -1,6 +1,6 @@
 # Evidence
 
-Use test data. Exclude secrets, personal information and unrelated screen content. Keep raw artifacts, logs and reports outside the checkout. Only include a sanitized image as a versioned documentation example when authorized and native attachment is unavailable. Identify the command, environment, expected and observed result for each case.
+Use test data. Exclude secrets, personal information and unrelated screen content. Keep raw artifacts, logs and reports outside the checkout. For a pull request, publish the images in its description as [Attach evidence](../skills/d-pr/SKILL.md#attach-evidence) describes. Identify the command, environment, expected and observed result for each case.
 
 - For TDD, capture the runner showing the intended assertion failing before implementation and the same scenario passing afterward. Keep the test name visible. A setup failure is not red evidence. Never recreate a missing before state after the fact.
 - For checks, show the rejection of an invalid example and acceptance of a valid one in an isolated copy. For terminal commands, capture a PNG or short GIF with the input, command, output and exit status alongside a copyable transcript. Distinguish warnings from execution failures.

@@ -13,6 +13,7 @@ import {
   postsFrom,
   test,
 } from './auth'
+import { installClock } from './clock'
 import { Problem } from './problem.model'
 import type { RequestHeaders } from './request-headers.model'
 import type { Tap } from './tap.model'
@@ -135,7 +136,7 @@ const openOnAnotherDevice = async (page: Page): Promise<Page> => {
 }
 
 const openBeforeMidnight = async (page: Page): Promise<void> => {
-  await page.clock.install({ time: midnight(1) - SECONDS_LEFT * 1000 })
+  await installClock(page, midnight(1) - SECONDS_LEFT * 1000)
   await page.reload()
   await expect(page.getByText(longDate(Date.now()))).toBeVisible()
 }
@@ -342,7 +343,7 @@ test.describe('daily log', () => {
     })
 
     test('stays after Retry when the entry it saved was deleted', async ({ page }) => {
-      await page.clock.install()
+      await installClock(page)
       await page.reload()
       const failing = await routeWater(page, 'POST', loseAnswer)
       await button(page, 'Glass 8 fl oz').click()
@@ -536,7 +537,7 @@ test.describe('daily log', () => {
     test.beforeEach(async ({ page }) => {
       await createEntry(page, 8)
       await createEntry(page, 16)
-      await page.clock.install()
+      await installClock(page)
       await page.reload()
       await expect(total(page, '24')).toBeVisible()
     })
@@ -740,7 +741,7 @@ test.describe('daily log', () => {
   test('starts an empty log when the day changes on an open page', async ({ page }) => {
     const opened = Date.now()
     await createEntry(page, 8)
-    await page.clock.install({ time: opened })
+    await installClock(page, opened)
     await page.reload()
     await expect(total(page, '8')).toBeVisible()
 
@@ -754,7 +755,7 @@ test.describe('daily log', () => {
   test('starts an empty log when the day changes while the page loads', async ({ page }) => {
     const opened = Date.now()
     await createEntry(page, 8)
-    await page.clock.install({ time: opened })
+    await installClock(page, opened)
     const { promise: midnight, resolve: runScripts } = Promise.withResolvers<void>()
     await page.route('**/_next/static/**/*.js', async (route) => {
       await midnight
@@ -906,7 +907,7 @@ test.describe('daily log', () => {
     test(`keeps a tap in the day on the screen when the device is ${device} the server`, async ({
       page,
     }) => {
-      await page.clock.install({ time: now })
+      await installClock(page, now)
       await page.reload()
       await expect(page.getByText(longDate(now))).toBeVisible()
 

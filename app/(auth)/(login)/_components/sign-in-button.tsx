@@ -3,7 +3,7 @@
 import { authClient } from '../../../_shared/_lib/auth-client'
 import { PasskeyButton } from '../../_shared/_components/passkey-button'
 
-type SignInButtonProps = { destination: '/' | '/settings' }
+type SignInButtonProps = { destination: '/' | '/settings' | 'asked-by-app' }
 
 export function SignInButton({ destination }: SignInButtonProps) {
   return (

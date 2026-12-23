@@ -22,6 +22,7 @@ const UNEXPECTED: Problem = {
 }
 
 const BROWSER_EVENT = /"type":"event"[^\n]*\n[^\n]*"platform":"javascript"/g
+const REPORTED_SCRIPT = /app:\/\/(\/_next\/static\/[^"]+\.js)/g
 const SERVER_EVENT = /"type":"event"[^\n]*\n[^\n]*"platform":"node"/
 
 test.describe('error reporting', () => {
@@ -78,6 +79,23 @@ test.describe('error reporting', () => {
       await expect.poll(temps.received).toMatch(BROWSER_EVENT)
     })
   }
+
+  test('serves the source maps that name our file for a tap that is not saved', async ({
+    page,
+  }) => {
+    await using temps = await startTemps()
+    await logIn(page)
+    await page.route('**/api/water-entries', (route) => route.abort())
+    await page.getByRole('button', { name: 'Glass 8 fl oz' }).click()
+    await expect.poll(temps.received).toMatch(BROWSER_EVENT)
+
+    const scripts = new Set([...temps.received().matchAll(REPORTED_SCRIPT)].map(([, path]) => path))
+    const maps = await Promise.all(
+      [...scripts].map(async (path) => (await page.request.get(`${path}.map`)).text()),
+    )
+
+    expect(maps.join()).toContain('app/(daily-log)/_lib/use-water-log.ts')
+  })
 
   test('reports a tap made without a connection once the page opens with one', async ({
     page,
@@ -140,6 +158,28 @@ test.describe('error reporting', () => {
       await expect.poll(temps.received).toMatch(/"type":"event"[^\n]*\n[^\n]*"platform":"node"/)
       const saved = await page.request.post(`${app.url}/api/water-entries`, save)
       expect(saved.status()).toBe(201)
+    })
+
+    test('names our file and line in the report and the logs of a failed save', async ({
+      page,
+    }, testInfo) => {
+      await using temps = await startTemps()
+      await using app = await startSeparateApp(testInfo.outputPath('app.sqlite'))
+      await page.goto(`${app.url}/register`)
+      await registrationPage(page).create.click()
+      await expect(homeTitle(page)).toBeVisible()
+
+      await drizzle(app.database).transaction(async () => {
+        const failed = await page.request.post(`${app.url}/api/water-entries`, {
+          data: { amount: 8 },
+          headers: { 'Idempotency-Key': randomUUID() },
+        })
+        expect(failed.status()).toBe(500)
+        await expect.poll(temps.received).toMatch(SERVER_EVENT)
+      })
+
+      expect(temps.received()).toMatch(/_lib\/water-entries\.ts"[^}]*"lineno":\d+/)
+      expect(app.logs()).toMatch(/_lib\/water-entries\.ts:\d+:\d+/)
     })
 
     test('keeps the account, the address and the amount out of the report and the logs', async ({

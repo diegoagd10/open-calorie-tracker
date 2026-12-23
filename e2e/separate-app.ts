@@ -4,14 +4,18 @@ import { expect, request } from '@playwright/test'
 import type { SeparateApp } from './separate-app.model'
 
 const PORT = 3203
+export const SEPARATE_APP_URL = `http://localhost:${PORT}`
 
-export const startSeparateApp = async (databaseFile: string): Promise<SeparateApp> => {
-  const url = `http://localhost:${PORT}`
+export const startSeparateApp = async (
+  databaseFile: string,
+  publicUrl: string = '',
+): Promise<SeparateApp> => {
+  const url = SEPARATE_APP_URL
   const database = `file:${databaseFile}`
   const server = spawn(
     process.execPath,
     ['node_modules/next/dist/bin/next', 'start', '--port', String(PORT)],
-    { env: { ...process.env, DATABASE_URL: database } },
+    { env: { ...process.env, DATABASE_URL: database, BETTER_AUTH_URL: publicUrl } },
   )
   const output: string[] = []
   for (const stream of [server.stdout, server.stderr]) {

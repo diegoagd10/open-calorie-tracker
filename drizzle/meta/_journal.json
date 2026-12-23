@@ -15,6 +15,13 @@
       "when": 1798037596566,
       "tag": "0001_water_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798046665729,
+      "tag": "0002_striped_odin",
+      "breakpoints": true
     }
   ]
 }

@@ -1,12 +1,17 @@
 import { randomBytes } from 'node:crypto'
+import { cimd } from '@better-auth/cimd'
+import { mcp } from '@better-auth/mcp'
 import { passkey } from '@better-auth/passkey'
 import { type Auth, APIError, betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { jwt } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
 import type { AuthService } from './auth.model'
 import { database } from './database'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import { lazy } from './lazy'
+import { mcpUrl, readAppDocument } from './outside-apps'
+import { SCOPES } from './outside-scopes'
 import * as schema from './schema'
 
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
@@ -34,10 +39,12 @@ export const auth = lazy(async (): Promise<AuthService> => {
   }
 
   const url = process.env.BETTER_AUTH_URL || undefined
+  const resource = mcpUrl()
   return betterAuth({
     baseURL: url ?? LOCAL_BASE_URL,
     secret,
     database: drizzleAdapter(db, { provider: 'sqlite', schema, transaction: true }),
+    disabledPaths: ['/token'],
     session: { expiresIn: SESSION_LIFETIME_SECONDS },
     advanced: { defaultCookieAttributes: { secure: true, sameSite: 'strict' } },
     plugins: [
@@ -59,6 +66,21 @@ export const auth = lazy(async (): Promise<AuthService> => {
           },
         },
       }),
+      ...(resource
+        ? [
+            jwt({ disableSettingJwtHeader: true }),
+            mcp({
+              resource,
+              loginPage: '/login',
+              consentPage: '/connect',
+              scopes: [...SCOPES, 'offline_access'],
+            }),
+            cimd({
+              fetchClientMetadataResource: readAppDocument,
+              metadataProfile: 'mcp-2026-07-28',
+            }),
+          ]
+        : []),
     ],
   })
 })

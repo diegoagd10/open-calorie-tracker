@@ -5,7 +5,7 @@ import { Alert } from '../../../_shared/_components/alert'
 import { Button } from '../../../_shared/_components/button'
 
 type PasskeyButtonProps = {
-  destination?: '/' | '/settings'
+  destination?: '/' | '/settings' | 'asked-by-app'
   label: string
   failure: string
   ceremony: () => Promise<boolean>
@@ -20,7 +20,7 @@ export function PasskeyButton({ destination = '/', label, failure, ceremony }: P
     setFailed(false)
     const succeeded = await ceremony().catch(() => false)
     if (succeeded) {
-      window.location.replace(destination)
+      if (destination !== 'asked-by-app') window.location.replace(destination)
       return
     }
     setFailed(true)

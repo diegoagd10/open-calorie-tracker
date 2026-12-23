@@ -5,6 +5,7 @@
     "exploration/stand-ins.ts",
     "exploration/*.scenarios.ts",
     "scripts/check-api.ts",
+    "scripts/check-pr-images.ts",
     "scripts/pr-door.ts",
     "scripts/e2e-guard.ts",
     "scripts/guard-changes.ts",
