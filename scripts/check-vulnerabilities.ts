@@ -83,7 +83,7 @@ for (const advisory of report.advisories) {
     (candidate) =>
       candidate.id === advisory.github_advisory_id && candidate.package === advisory.module_name,
   )
-  if (entry && entry.until >= day(0) && !malware) continue
+  if (entry && entry.until >= day(0) && !malware && !advisory.patched_versions) continue
 
   const usedBy = advisory.findings.every((finding) => finding.dev) ? 'development' : 'production'
   let fix = `Fix: use ${advisory.module_name} ${advisory.patched_versions}. Update the package that brings it, or run "pnpm audit --fix" and "pnpm install".`

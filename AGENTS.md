@@ -85,7 +85,7 @@ Pages are private by default. New pages need no registration or session check in
 
 `scripts/check-vulnerabilities.ts` runs `pnpm audit` on the whole lockfile in `scripts/check.sh` and CI. When it reports a vulnerability, fix it in the change you are working on, in its own commit, even if you did not touch dependencies. Update the package that brings the vulnerable one. If that is not possible, `pnpm audit --fix` adds an override to `pnpm-workspace.yaml`.
 
-When no fix is published, replace the package. If the app is safe meanwhile, add the advisory to `accepted-vulnerabilities.json` with its `id`, `package`, a `reason` and an `until` date at most 14 days away, and say so in the PR. Malware is never accepted. The check also fails when an entry expires or stops being needed. Without a connection it only warns, and CI fails.
+When no fix is published, replace the package. If the app is safe meanwhile, add the advisory to `accepted-vulnerabilities.json` with its `id`, `package`, a `reason` and an `until` date at most 14 days away, and say so in the PR. Malware is never accepted. The check also fails when an entry expires, a fix is published or the entry stops being needed. Without a connection it only warns, and CI fails.
 
 `.github/workflows/vulnerabilities.yml` repeats the check on `main` every day and scans the Docker image for high and critical vulnerabilities that have a fix. It keeps one open issue, "Vulnerabilities on main", and closes it when everything is clean. For the image, rebuilding on the latest base image is usually the fix.
 
