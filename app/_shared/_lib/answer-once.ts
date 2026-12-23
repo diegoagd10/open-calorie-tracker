@@ -6,7 +6,8 @@ export const answerOnce = async (
   key: string,
   answer: () => Promise<Response>,
 ): Promise<Response> => {
-  const running = answers.get(key) ?? answer()
+  const first = answers.get(key)
+  const running = first ?? answer()
   answers.set(key, running)
   const [oldest] = answers.keys()
   if (oldest !== undefined && answers.size > MOST_KEPT) answers.delete(oldest)
@@ -14,7 +15,9 @@ export const answerOnce = async (
     const response = await running
     if (response.ok) setTimeout(() => answers.delete(key), KEPT_MS).unref()
     else answers.delete(key)
-    return response.clone()
+    const copy = response.clone()
+    if (first) copy.headers.set('Idempotency-Replayed', 'true')
+    return copy
   } catch (error) {
     answers.delete(key)
     throw error
