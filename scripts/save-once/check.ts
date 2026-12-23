@@ -84,19 +84,20 @@ try {
       ? `the code differs from the model after ${mismatch.steps.join(', ')}`
       : `the code did the same as the model in all ${plan.edges} steps, on ${plan.paths.length} paths`,
   )
-  if (mismatch)
+  if (mismatch) {
     for (const [name, state] of Object.entries({ model: mismatch.model, code: mismatch.real }))
       console.log(`        ${name} ${JSON.stringify(state)}`)
-
-  console.log('\nBroken copies of the real code that the replay must catch')
-  for (const broken of BROKEN_CODE) {
-    const caught = await replay(plan, broken)
-    report(
-      !!caught,
-      caught
-        ? `${broken.name} in ${broken.file} differs after ${caught.steps.join(', ')}`
-        : `${broken.name} in ${broken.file} was not caught`,
-    )
+  } else {
+    console.log('\nBroken copies of the real code that the replay must catch')
+    for (const broken of BROKEN_CODE) {
+      const caught = await replay(plan, broken)
+      report(
+        !!caught,
+        caught
+          ? `${broken.name} in ${broken.file} differs after ${caught.steps.join(', ')}`
+          : `${broken.name} in ${broken.file} was not caught`,
+      )
+    }
   }
 
   console.log(
