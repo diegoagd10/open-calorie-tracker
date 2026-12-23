@@ -8,7 +8,9 @@ const MESSAGES: Record<Problem['code'], string> = {
   unexpected: GENERIC_ERROR_MESSAGE,
 }
 
-export class ApiFailure extends Error {}
+export class ApiFailure extends Error {
+  override name = 'ApiFailure'
+}
 
 export const apiFailure = (data: Problem): Error => {
   const { code } = Problem.parse(data)

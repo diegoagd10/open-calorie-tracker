@@ -1,0 +1,32 @@
+diff --git a/errors.cjs b/errors.cjs
+index b593f0da263a7ad7904f44e89f1c0992c39c4aad..e95571139f11fc96b3275a44cae5c8ecb08d15a8 100644
+--- a/errors.cjs
++++ b/errors.cjs
+@@ -34,10 +34,8 @@ class DrizzleError extends Error {
+ }
+ class DrizzleQueryError extends Error {
+   constructor(query, params, cause) {
+-    super(`Failed query: ${query}
+-params: ${params}`);
++    super(`Failed query: ${query}`);
+     this.query = query;
+-    this.params = params;
+     this.cause = cause;
+     Error.captureStackTrace(this, DrizzleQueryError);
+     if (cause) this.cause = cause;
+diff --git a/errors.js b/errors.js
+index 6db8b6365e30f239bf2738504937ed81733e82dd..a12de422f8d4b33fd9fdffceb1b085349bfc69d4 100644
+--- a/errors.js
++++ b/errors.js
+@@ -9,10 +9,8 @@ class DrizzleError extends Error {
+ }
+ class DrizzleQueryError extends Error {
+   constructor(query, params, cause) {
+-    super(`Failed query: ${query}
+-params: ${params}`);
++    super(`Failed query: ${query}`);
+     this.query = query;
+-    this.params = params;
+     this.cause = cause;
+     Error.captureStackTrace(this, DrizzleQueryError);
+     if (cause) this.cause = cause;

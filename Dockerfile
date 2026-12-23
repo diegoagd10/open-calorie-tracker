@@ -2,11 +2,17 @@ FROM node:26-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
 RUN npm install --global "$(node -p "require('./package.json').packageManager")" \
  && pnpm install --frozen-lockfile
 COPY . .
 ARG NEXT_PUBLIC_SENTRY_DSN
 ARG NEXT_PUBLIC_SENTRY_TUNNEL
+ARG SENTRY_RELEASE
+ARG SENTRY_URL
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
+ARG SENTRY_AUTH_TOKEN
 RUN DOCKER_BUILD=1 pnpm build \
  && cp -r .next/static .next/standalone/.next/static \
  && chmod -R u=rwX,go=rX .next/standalone

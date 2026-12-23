@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import { useRouter } from 'next/navigation'
 import { startTransition, useState } from 'react'
 import type { WaterEntry } from './api/models'
@@ -24,7 +25,8 @@ export const useWaterLog = (entries: WaterEntry[]): WaterLog => {
         router.refresh()
         change({ ...saved, listed: true })
       })
-    } catch {
+    } catch (failure) {
+      Sentry.captureException(failure)
       change({ ...tap, failed: true })
     }
   }
@@ -41,7 +43,8 @@ export const useWaterLog = (entries: WaterEntry[]): WaterLog => {
         router.refresh()
         drop(removal.id)
       })
-    } catch {
+    } catch (failure) {
+      Sentry.captureException(failure)
       change('failed')
     }
   }
