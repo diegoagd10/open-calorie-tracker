@@ -292,12 +292,15 @@ test.describe('connecting an outside app', () => {
     await expect.poll(temps.received).toMatch(BROWSER_EVENT)
   })
 
-  test('shows and reports a disconnect that could not be sent', async ({ page, request }) => {
+  test('shows and reports a disconnect that the server could not save', async ({
+    page,
+    request,
+  }) => {
     await using temps = await startTemps()
     await connect(page, request, CLAUDE)
     await page.goto(`${SEPARATE_APP_URL}/settings`)
     await page.route('**/settings', (route) =>
-      route.request().method() === 'POST' ? route.abort() : route.fallback(),
+      route.request().method() === 'POST' ? route.fulfill({ status: 500 }) : route.fallback(),
     )
 
     await page.getByRole('button', { name: 'Disconnect' }).click()
@@ -305,6 +308,23 @@ test.describe('connecting an outside app', () => {
     await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Disconnect' })).toBeEnabled()
     await expect.poll(temps.received).toMatch(BROWSER_EVENT)
+  })
+
+  test('disconnects an app when the connection returns', async ({ page, request }) => {
+    const { access_token: token } = await connect(page, request, CLAUDE)
+    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    const disconnect = page.getByRole('button', { name: 'Disconnect' })
+    const refused = page.waitForEvent('requestfailed', (sent) => sent.method() === 'POST')
+    await page.context().setOffline(true)
+    await disconnect.click()
+    await refused
+    await expect(disconnect).toBeDisabled()
+    expect((await callMcp(request, token, 'tools/list')).status).toBe(200)
+
+    await page.context().setOffline(false)
+
+    await expect(disconnect).toHaveCount(0)
+    expect((await callMcp(request, token, 'tools/list')).status).toBe(401)
   })
 
   test('stops an app at once when the user disconnects it in Settings', async ({
