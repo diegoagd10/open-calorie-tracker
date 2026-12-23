@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { generateKeyPairSync, randomUUID, sign } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, logIn, openSettings, settingsTitle, test } from './auth'
 import { AuthorizationServer } from './authorization-server.model'
@@ -6,6 +6,7 @@ import {
   CLAUDE,
   CLAUDE_CODE,
   MCP_URL,
+  UNKNOWN_APP,
   accessRequest,
   callMcp,
   callTool,
@@ -188,27 +189,76 @@ test.describe('connecting an outside app', () => {
     expect(answer.get('code')).toBeNull()
   })
 
-  for (const [name, client] of [
-    ['an unknown app', { id: 'https://outside-app.example/client', redirect: CLAUDE.redirect }],
-    ['Claude with another return address', { ...CLAUDE, redirect: 'https://evil.example/back' }],
-  ] as const) {
-    test(`refuses ${name} without leaving the tracker`, async ({ page }) => {
-      await openFromApp(page, client, accessRequest(client).url)
+  test.describe('refusing access that the owner did not give', () => {
+    for (const [name, client] of [
+      ['an unknown app', { id: UNKNOWN_APP.id, redirect: CLAUDE.redirect }],
+      ['an unknown app with its own return address', UNKNOWN_APP],
+      ['Claude with another return address', { ...CLAUDE, redirect: UNKNOWN_APP.redirect }],
+    ] as const) {
+      test(`refuses ${name} without leaving the tracker`, async ({ page, request }) => {
+        const { url, verifier } = accessRequest(client)
+        await openFromApp(page, client, url)
+        await expect(page).toHaveURL((address) => address.origin === SEPARATE_APP_URL)
+        await expect(page).not.toHaveURL(/\/connect|[?&]code=/)
 
-      await expect(page).toHaveURL((url) => url.origin === SEPARATE_APP_URL)
-      await expect(page).not.toHaveURL(/\/connect/)
+        const answer = await requestTokens(request, {
+          grant_type: 'authorization_code',
+          client_id: client.id,
+          redirect_uri: client.redirect,
+          code: 'made-up',
+          code_verifier: verifier,
+        })
+        expect(answer.status).toBeGreaterThanOrEqual(400)
+        expect(answer.body).not.toContain('access_token')
+
+        await page.goto(`${SEPARATE_APP_URL}/settings`)
+        await expect(page.getByText(MCP_URL)).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveCount(0)
+      })
+    }
+
+    test('does not let an app register itself', async ({ request }) => {
+      const answer = await request.post(`${SEPARATE_APP_URL}/api/auth/oauth2/register`, {
+        data: {
+          client_name: 'Random',
+          redirect_uris: [UNKNOWN_APP.redirect],
+          token_endpoint_auth_method: 'none',
+        },
+      })
+
+      expect(answer.status()).toBe(403)
+      expect(await answer.text()).toContain('access_denied')
     })
-  }
 
-  test('does not offer to connect when the request was changed', async ({ page }) => {
-    await signInToConnect(page, CLAUDE, 'water:read')
-    const changed = new URL(page.url())
-    changed.searchParams.set('scope', 'water:read water:write')
+    test('refuses tokens the tracker did not issue', async ({ page, request }) => {
+      const { access_token: token } = await connect(page, request, CLAUDE)
+      const [header = '', claims = ''] = token.split('.')
+      const content = `${header}.${claims}`
+      const { privateKey } = generateKeyPairSync('ed25519')
+      const signature = sign(null, Buffer.from(content), privateKey).toString('base64url')
+      const unsigned = Buffer.from('{"alg":"none"}').toString('base64url')
 
-    await page.goto(changed.toString())
+      for (const forged of ['made-up', `${unsigned}.${claims}.`, `${content}.${signature}`]) {
+        const refused = await callMcp(request, forged, 'tools/call', {
+          name: 'log_water',
+          arguments: { amount: 8, requestId: randomUUID() },
+        })
+        expect(refused.status).toBe(401)
+      }
 
-    await expect(page.getByText('This request is not valid.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Allow' })).toHaveCount(0)
+      expect(await readDay(page, request, token)).toEqual({ entries: [], total: 0 })
+    })
+
+    test('does not offer to connect when the request was changed', async ({ page }) => {
+      await signInToConnect(page, CLAUDE, 'water:read')
+      const changed = new URL(page.url())
+      changed.searchParams.set('scope', 'water:read water:write')
+
+      await page.goto(changed.toString())
+
+      await expect(page.getByText('This request is not valid.')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Allow' })).toHaveCount(0)
+    })
   })
 
   test('stops an app at once when the user disconnects it in Settings', async ({
