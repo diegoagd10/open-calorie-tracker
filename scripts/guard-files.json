@@ -1,0 +1,14 @@
+[
+  ".claude/hooks/**",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".codex/**",
+  ".fallowrc.json",
+  ".github/workflows/**",
+  "playwright.config.ts",
+  "scripts/**",
+  "tsconfig.json",
+  "vite.config.js",
+  "vite.config.mjs",
+  "vite.config.ts"
+]

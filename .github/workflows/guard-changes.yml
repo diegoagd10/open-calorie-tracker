@@ -1,0 +1,31 @@
+name: Guard changes
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  guard-changes:
+    name: guard changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      OWNER_APPROVED: ${{ github.event.action == 'labeled' && github.event.label.name == 'guard-change-approved' && github.event.sender.login == github.repository_owner }}
+    steps:
+      - name: Check out main, never the pull request
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install node from mise.toml
+        uses: jdx/mise-action@v5
+
+      - run: git fetch origin "$HEAD_SHA"
+
+      - run: node scripts/guard-changes.ts "$HEAD_SHA"

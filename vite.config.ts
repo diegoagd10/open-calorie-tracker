@@ -29,11 +29,7 @@ export default defineConfig({
           'no-restricted-globals': ['error', ...requests],
           'no-restricted-properties': [
             'error',
-            ...['window', 'globalThis', 'self'].map((object) => ({
-              object,
-              property: 'fetch',
-              message: CHANGE,
-            })),
+            ...requests.map(({ name, message }) => ({ property: name, message })),
             { object: 'React', property: 'useEffect', message: READ },
           ],
           'no-restricted-imports': ['error', { paths: [effects, ...libraries] }],
