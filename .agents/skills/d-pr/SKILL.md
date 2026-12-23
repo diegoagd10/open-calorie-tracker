@@ -1,11 +1,11 @@
 ---
-name: lab-pr
+name: d-pr
 description: Use when creating a pull request, drafting or updating its description, or pushing changes to an open PR. Summarize every changed Playwright case as an English pseudocode diff in the PR body.
 ---
 
 # E2E test changes
 
-Use the same workflow for a direct PR request and for lab-implement. Follow AGENTS.md. Respect the caller's publication scope. For a draft requested only as text, return the prepared Markdown without publishing.
+Use the same workflow for a direct PR request and for d-implement. For multiple commands follow [composition](../../references/composition.md) first. Follow AGENTS.md. Respect the caller's publication scope. For a draft requested only as text, return the prepared Markdown without publishing.
 
 ## Compare the tests
 

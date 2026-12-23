@@ -1,10 +1,12 @@
 ---
-name: lab-implement
-description: Implement an approved change through verification and PR creation, leaving independent review and merge to the owner.
+name: d-implement
+description: Implement an approved change through verification and authorized delivery, leaving independent review and merge to the owner.
 disable-model-invocation: true
 ---
 
 # Implement
+
+For multiple commands, follow [composition](../../references/composition.md) first.
 
 Work from the approved requirements and acceptance criteria on a dedicated branch. Preserve unrelated changes. Read AGENTS.md and the relevant installed Next.js guide. Run node scripts/check-architecture.ts --rules before adding or moving files. Read .agents/references/evidence.md before changing behavior.
 
@@ -22,8 +24,8 @@ Before each commit, review file names, identifiers, strings, tests, documentatio
 
 ## Deliver
 
-Continue through verification without pausing between commits. Run bash scripts/check.sh and follow .agents/skills/verify/SKILL.md on the final change. Keep the original red evidence. Resolve failures in scope and disclose remaining gaps.
+Continue through verification without pausing between commits. Run bash scripts/check.sh and follow .agents/skills/d-verify/SKILL.md on the final change. Reuse that verification if explicitly requested in the same sequence. Keep the original red evidence. Resolve failures in scope and disclose remaining gaps.
 
-Prepare the HTML verification report and a brief handoff with the original requirements, acceptance criteria, base and head for a fresh reviewer. Follow [lab-pr](../lab-pr/SKILL.md) to prepare the description and verify the published E2E section on creation and subsequent updates. Unless the owner limits publication, push the feature branch and open a PR with the scope, decisions, tests and output, accessible evidence, risks and rollback. Respect repository permissions. If publication is unavailable, give the precise blocker and prepared PR text.
+Prepare the HTML verification report and a brief handoff with the original requirements, acceptance criteria, base and head for a fresh reviewer. Follow [d-pr](../d-pr/SKILL.md) to prepare the description and verify the published E2E section on creation and subsequent updates. Only when the owner authorizes publication, push the feature branch and open a PR with the scope, decisions, tests and output, accessible evidence, risks and rollback. Respect repository permissions. If publication is unavailable, give the precise blocker and prepared PR text.
 
-Leave review to a fresh session running lab-review. Never approve or merge your own change. Address confirmed findings in the implementation session and reverify affected behavior.
+Leave review to a fresh session running d-review. Never approve or merge your own change. Address confirmed findings in the implementation session and reverify affected behavior.
