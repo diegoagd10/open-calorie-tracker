@@ -6,6 +6,7 @@ import { Button } from '../../_shared/_components/button'
 import { Section } from '../../_shared/_components/section'
 import { authClient } from '../../_shared/_lib/auth-client'
 import { GENERIC_ERROR_MESSAGE } from '../../_shared/_lib/messages'
+import { forgetPending } from '../../_shared/_lib/pending'
 
 export function LogOutButton() {
   const [pending, setPending] = useState(false)
@@ -19,6 +20,7 @@ export function LogOutButton() {
     setFailed(false)
     const result = await authClient.signOut().catch(() => null)
     if (result && result.error === null) {
+      forgetPending()
       window.location.replace('/login')
       return
     }

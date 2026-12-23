@@ -1,4 +1,4 @@
-type NoteProps = { children: string; date?: string }
+type NoteProps = { children: string; date?: string | undefined }
 
 export function Note({ children, date }: NoteProps) {
   return (

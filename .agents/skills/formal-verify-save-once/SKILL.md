@@ -71,6 +71,7 @@ A lost request is one that never arrives. A lost answer needs no step, because t
 ## Scope
 
 - **Expiry and eviction are not in the model.** `answerOnce` forgets an answer after 10 minutes, or when 1000 newer requests arrive. A later repeat can then save again, as after a restart. A pass says nothing about those repeats. The owner accepted this.
+- **The replay sends requests without `tap`.** The water log sends `tap`, and `logTap` answers a repeated tap with the entry it already saved, also after a restart. So `OneEntry` breaks there only when the time of the tap was moved to the edge of its day. `NoResurrection` breaks as described. `pnpm explore` checks repeated taps after the answer is forgotten.
 - The replay calls the real route handlers in one process, with a SQLite file. The session, the Next.js request headers and Sentry are stand-ins. It holds the body of a request to decide when that request saves.
 - In the replay a restart loads the app's code again with empty memory and keeps the database. It does not end the process.
 - The app has one account today, so the second user exists only in this check.
