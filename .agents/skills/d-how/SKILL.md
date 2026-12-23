@@ -1,11 +1,13 @@
 ---
-name: how
+name: d-how
 description: Help the caller understand the current codebase well enough to reason about a contemplated change. Use only when explicitly invoked.
 user-invocable: true
 disable-model-invocation: true
 ---
 
 # How
+
+For multiple commands, follow [composition](../../references/composition.md) first.
 
 Build a usable mental model for an experienced developer who is new to the codebase. The caller's question and intended outcome define what matters. Success means they can explain the relevant behavior and justify which parts would need to change and which would not, without needing to rediscover the answer from the files.
 
@@ -33,4 +35,4 @@ Save a concise, machine-readable-in-practice Markdown document alongside the HTM
 - Evidence with source file/line references, observed inputs and outputs, and the distinction between executed, simulated, and inferred behavior.
 - Open questions with what evidence would resolve them and why they matter.
 
-Make the handoff usable by a fresh session without relying on this conversation. Keep it factual, not an implementation prescription; retain links to relevant code. A downstream skill should recheck the revision and resolve material unknowns before acting. Creating this handoff does not authorize implementation, publishing, or changes; stop after explaining and handing off. Offer more detail only on a meaningful remaining uncertainty or when the caller asks. Write both artifacts in English and answer in the caller's language in chat.
+Make the handoff usable by a fresh session without relying on this conversation. Keep it factual, not an implementation prescription; retain links to relevant code. A downstream skill should recheck the revision and resolve material unknowns before acting. Creating this handoff does not authorize implementation, publishing, or changes; end this stage after explaining and handing off. Offer more detail only on a meaningful remaining uncertainty or when the caller asks. Write both artifacts in English and answer in the caller's language in chat.

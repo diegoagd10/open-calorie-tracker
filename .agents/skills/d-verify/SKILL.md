@@ -1,9 +1,11 @@
 ---
-name: verify
-description: Check a change by really running the app the way a person would use it, with a production build, its own SQLite database, a headless browser with a virtual passkey authenticator, screenshots and curl, and show the output. Use it after every change before saying it works, including in cloud sessions from a fresh clone with no screen.
+name: d-verify
+description: Check a change by really running the app the way a person would use it, with a production build, its own SQLite database, a headless browser with a virtual passkey authenticator, screenshots and curl, and show the output. Use after product changes or to check the affected workflow for tooling changes.
 ---
 
 # Verify a change by running the app
+
+For multiple commands follow [composition](../../references/composition.md) first.
 
 `scripts/check.sh` proves the code builds and the specs pass. This skill proves the change works for someone using it: you start the real app on its own database, go through what changed in a browser, look at screenshots, and try at least one thing that must fail.
 
@@ -11,7 +13,9 @@ What each feature must do lives in the specs in `e2e/`. This skill tells you how
 
 Read .agents/references/evidence.md before starting. Preserve any failing screenshots captured during implementation. For a standalone verification, report missing baseline evidence explicitly.
 
-Run everything from the repo root. The app uses the production build on port 3100, so it doesn't clash with a `pnpm dev` on 3000. Don't use `pnpm dev` here, because `next dev` rewrites `AGENTS.md`.
+For tooling or documentation only, exercise the affected workflow on valid and invalid examples, report the results using .agents/references/html-report.md and skip the application walkthrough.
+
+Run from the repo root in one shell. Use an available port per run and retry on a port conflict. Don't use `pnpm dev` here, because `next dev` rewrites `AGENTS.md`.
 
 ## 1. Install and build
 
@@ -25,16 +29,18 @@ pnpm build
 Give each run an empty SQLite file, so earlier runs don't change what you see. The app creates the tables from `drizzle/` when it opens the database.
 
 ```sh
-rm -f /tmp/verify.sqlite
-DATABASE_URL=file:/tmp/verify.sqlite PORT=3100 node_modules/.bin/next start > /tmp/verify-server.log 2>&1 &
-echo $! > /tmp/verify-server.pid
-timeout 60 bash -c 'until curl -s -o /dev/null http://localhost:3100/; do sleep 1; done' \
-  && echo "server is up" || { echo "server did not start"; cat /tmp/verify-server.log; }
+export VERIFY_DIR=$(mktemp -d)
+export PORT=$(node -e "const server = require('node:net').createServer().listen(0, () => { console.log(server.address().port); server.close() })")
+export BASE_URL="http://localhost:$PORT"
+DATABASE_URL="file:$VERIFY_DIR/verify.sqlite" node_modules/.bin/next start > "$VERIFY_DIR/server.log" 2>&1 &
+export SERVER_PID=$!
+timeout 60 bash -c 'until curl -s -o /dev/null "$BASE_URL/"; do kill -0 "$SERVER_PID" || exit 1; sleep 1; done; kill -0 "$SERVER_PID"' \
+  && echo "server is up" || { echo "server did not start"; cat "$VERIFY_DIR/server.log"; }
 ```
 
 Start `next` directly, not through `pnpm start`. Some pnpm installs run the server as a child process, so the saved PID would be pnpm's and step 6 would leave the server running.
 
-To check what someone gets with no configuration at all, leave `DATABASE_URL` out: the app then uses `data/sqlite.db`. Delete `data/` afterwards if it didn't exist before.
+In a disposable checkout only, to test default configuration, leave `DATABASE_URL` out: the app then uses `data/sqlite.db`. Delete `data/` afterwards if it didn't exist before.
 
 ## 3. Find a headless browser
 
@@ -51,7 +57,7 @@ echo "browser: $CHROME_PATH"
 
 ## 4. Drive what changed
 
-Write a short Playwright script for this change in `/tmp`, outside the repo, and run it with Node from the repo root. Load `@playwright/test` through `createRequire`, because a script in `/tmp` can't resolve the repo's packages by itself.
+Write a short Playwright script for this change in `$VERIFY_DIR`, outside the repo, and run it with Node from the repo root. Load `@playwright/test` through `createRequire`, because a script in `$VERIFY_DIR` can't resolve the repo's packages by itself.
 
 The app signs in only with passkeys. A headless browser has no authenticator, so add Chromium's virtual one through CDP before the page asks for a passkey. It creates passkeys and signs with them without any prompt. Keep the same page, or save the credential with `WebAuthn.getCredentials` and add it to another page with `WebAuthn.addCredential`, to sign in again later in the run.
 
@@ -62,7 +68,7 @@ import { join } from 'node:path'
 const require = createRequire(join(process.cwd(), 'package.json'))
 const { chromium } = require('@playwright/test')
 
-const base = 'http://localhost:3100'
+const base = process.env.BASE_URL
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
 const context = await browser.newContext({ baseURL: base, viewport: { width: 1280, height: 800 } })
 const page = await context.newPage()
@@ -81,8 +87,8 @@ await cdp.send('WebAuthn.addVirtualAuthenticator', {
 })
 
 const shot = async (name) => {
-  await page.screenshot({ path: `/tmp/verify-${name}.png`, fullPage: true })
-  console.log(`screenshot /tmp/verify-${name}.png at ${page.url()}`)
+  await page.screenshot({ path: `${process.env.VERIFY_DIR}/${name}.png`, fullPage: true })
+  console.log(`screenshot ${process.env.VERIFY_DIR}/${name}.png at ${page.url()}`)
 }
 
 await page.goto('/')
@@ -95,7 +101,7 @@ await browser.close()
 Then add the steps your change needs, the way a person would take them: open the pages, click the buttons and links by their visible names, and after each step print the URL, the text that matters and the cookies or API answers that prove it worked. Take a screenshot at each state someone would see, and look at every one with the Read tool before you report: a page can pass its specs and still look broken.
 
 ```sh
-node /tmp/verify.mjs
+node "$VERIFY_DIR/verify.mjs"
 ```
 
 Use `curl -si` for the HTTP side, such as an API route with and without the session cookie you get from `context.cookies()`.
@@ -114,9 +120,9 @@ Show that it failed the right way: the status code, the page it ended on, the er
 ## 6. Stop the app
 
 ```sh
-kill "$(cat /tmp/verify-server.pid)"
+kill "$SERVER_PID"
 sleep 2
-curl -s -o /dev/null http://localhost:3100/ && echo "server still running" || echo "server stopped"
+curl -s -o /dev/null "$BASE_URL/" && echo "server still running" || echo "server stopped"
 ```
 
 Expect `server stopped`.
@@ -125,4 +131,4 @@ Expect `server stopped`.
 
 Deliver verification.html following .agents/references/html-report.md. Include screenshots for states and a continuous video for each multi-step user journey you verify.
 
-Show the commands you ran and their real output, not a summary of it, and attach or link the screenshots. Say which spec each check comes from. If a step didn't do what you expected, say so plainly and show `/tmp/verify-server.log`. If you couldn't run a step, for example because no browser could be installed, say which one and why. Don't report it as passed.
+Show the commands you ran and their real output, not a summary of it, and attach or link the screenshots. Say which spec each check comes from. If a step didn't do what you expected, say so plainly and show `"$VERIFY_DIR/server.log"`. If you couldn't run a step, for example because no browser could be installed, say which one and why. Don't report it as passed.

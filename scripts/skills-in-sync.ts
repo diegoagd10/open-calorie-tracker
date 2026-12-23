@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 
 const claudeSkills = '.claude/skills'
 const agentsSkills = '.agents/skills'
@@ -59,6 +59,95 @@ for (const name of new Set([...claudeNames, ...agentsNames])) {
       problems.push(`Skill "${name}" differs between ${claudeSkills} and ${agentsSkills}: ${file}`)
     }
   }
+}
+
+const required = [
+  'dstack',
+  'd-in-your-own-words',
+  'd-how',
+  'd-why',
+  'd-research',
+  'd-prototype',
+  'd-design',
+  'd-implement',
+  'd-verify',
+  'd-review',
+  'd-pr',
+]
+const catalog: string[] = []
+for (const name of required) {
+  if (!agentsNames.has(name)) problems.push(`Missing required command /${name}`)
+}
+
+for (const name of [...agentsNames].sort()) {
+  const folder = join(agentsSkills, name)
+  const file = join(folder, 'SKILL.md')
+  const source = readFileSync(file, 'utf8')
+  const header = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/)?.[1] ?? ''
+  const description = header.match(/^description: +(.+)$/m)?.[1]?.trim()
+  if (!header.split(/\r?\n/).includes(`name: ${name}`) || !description) {
+    problems.push(`${file} needs a matching name and a one-line description`)
+  }
+  if (required.includes(name)) {
+    const manual = name !== 'd-pr' && name !== 'd-verify'
+    const policy = join(folder, 'agents/openai.yaml')
+    const explicit =
+      existsSync(policy) &&
+      /^ +allow_implicit_invocation: false$/m.test(readFileSync(policy, 'utf8'))
+    if (manual !== /^disable-model-invocation: true$/m.test(header) || manual !== explicit) {
+      problems.push(`${file} has inconsistent invocation settings for Claude or Codex`)
+    }
+    if (!source.includes('](../../references/composition.md)')) {
+      problems.push(`${file} must link the shared composition rules`)
+    }
+  }
+  if (name !== 'dstack') catalog.push(`/${name} — ${description} (${file})`)
+}
+
+const coordinator = join(agentsSkills, 'dstack/SKILL.md')
+if (
+  existsSync(coordinator) &&
+  !readFileSync(coordinator, 'utf8').includes('scripts/skills-in-sync.ts --catalog')
+) {
+  problems.push('The coordinator must discover local commands through --catalog')
+}
+const documents = [
+  'AGENTS.md',
+  'CLAUDE.md',
+  ...filesUnder('.agents')
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => join('.agents', file)),
+]
+for (const file of documents) {
+  const source = readFileSync(file, 'utf8')
+  if (
+    (file === 'AGENTS.md' || file === 'CLAUDE.md') &&
+    !source.includes('](.agents/skills/d-in-your-own-words/SKILL.md)')
+  ) {
+    problems.push(`${file} needs the confirmation entry point`)
+  }
+  if (file === join(agentsSkills, 'd-prototype/SKILL.md')) {
+    for (const method of ['visual', 'measurement', 'systems']) {
+      if (!source.includes(`](playbooks/${method}.md)`))
+        problems.push(`${file} must link ${method}`)
+    }
+  }
+  const paths = new Set<string>()
+  for (const [, target] of source.matchAll(/\]\(([^)\s]+)\)/g)) {
+    if (!target || /^(?:[a-z]+:|#)/i.test(target)) continue
+    paths.add(join(dirname(file), target.replace(/#.*$/, '')))
+  }
+  for (const [target] of source.matchAll(/\.agents\/(?:skills|references|evals)\/[\w./-]+\.md\b/g))
+    paths.add(target)
+  for (const target of paths) {
+    if (!lstatSync(target, { throwIfNoEntry: false })?.isFile())
+      problems.push(`${file} points to missing file ${target}`)
+  }
+}
+
+if (problems.length === 0 && process.argv.includes('--catalog')) {
+  console.log(catalog.join('\n'))
+  process.exit(0)
 }
 
 if (problems.length === 0) {

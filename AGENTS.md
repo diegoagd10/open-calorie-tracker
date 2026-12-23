@@ -30,11 +30,15 @@ Don't write comments in code, scripts, workflows or config. Names and structure 
 
 ## Skills
 
+When /d-in-your-own-words appears anywhere in a request, read only [that guide](.agents/skills/d-in-your-own-words/SKILL.md) and wait for confirmation before opening any other skill, inspecting the project or executing the task.
+
 Skills live in `.agents/skills/<name>/SKILL.md`, where Codex reads them. `.claude/skills` is a symlink to that folder so Claude reads the same files, which means a skill created or edited through either path is shared automatically. Never replace the symlink with a real folder or keep a second copy, because the two agents would drift apart. `scripts/skills-in-sync.ts` fails `scripts/check.sh` and CI when a skill is visible to only one of them.
+
+Use `node scripts/skills-in-sync.ts --catalog` to discover D-Stack commands. For a broad goal use [/dstack](.agents/skills/dstack/SKILL.md). Direct commands bypass coordination. For multiple commands open one guide at a time, finish its deliverable before reading the next guide and follow [composition](.agents/references/composition.md) before starting. Run [the evaluation](.agents/evals/scenarios.md) when changing orchestration.
 
 ## Pull requests
 
-Before creating any PR, including a draft, or updating its description or branch, follow [.agents/skills/lab-pr/SKILL.md](.agents/skills/lab-pr/SKILL.md). Include the E2E test changes in the PR body even when all counts are zero. This applies to direct PR requests as well as lab-implement.
+Before creating any PR, including a draft, or updating its description or branch, follow [.agents/skills/d-pr/SKILL.md](.agents/skills/d-pr/SKILL.md). Include the E2E test changes in the PR body even when all counts are zero. This applies to direct PR requests as well as d-implement.
 
 ## Review guidelines
 
