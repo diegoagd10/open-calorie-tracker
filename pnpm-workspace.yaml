@@ -2,3 +2,7 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
   esbuild: false
+overrides:
+  esbuild@<=0.24.2: ^0.25.0
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
