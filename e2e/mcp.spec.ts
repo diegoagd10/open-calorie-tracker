@@ -234,6 +234,30 @@ test.describe('connecting an outside app', () => {
     expect(renewed.status).toBe(400)
   })
 
+  test('keeps old access closed when the user connects a disconnected app again', async ({
+    page,
+    request,
+  }) => {
+    const { access_token: before } = await connect(page, request, CLAUDE)
+    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    await page.getByRole('button', { name: 'Disconnect' }).click()
+    await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveCount(0)
+
+    const { access_token: after } = await connect(
+      page,
+      request,
+      CLAUDE,
+      'water:read offline_access',
+    )
+    const refused = await callMcp(request, before, 'tools/call', {
+      name: 'log_water',
+      arguments: { amount: 8, requestId: randomUUID() },
+    })
+
+    expect(refused.status).toBe(401)
+    expect((await readDay(page, request, after)).entries).toEqual([])
+  })
+
   test('keeps an app connected after the user logs out', async ({ page, request }) => {
     const { access_token: token } = await connect(page, request, CLAUDE)
     await page.goto(`${SEPARATE_APP_URL}/settings`)
