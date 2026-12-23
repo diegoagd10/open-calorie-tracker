@@ -1,5 +1,6 @@
 'use client'
 
+import * as Sentry from '@sentry/nextjs'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Alert } from '../../_shared/_components/alert'
@@ -21,7 +22,8 @@ export function ConnectedAppSection({ id, name, access }: ConnectedAppSectionPro
       try {
         await disconnectApp(id)
         router.refresh()
-      } catch {
+      } catch (failure) {
+        Sentry.captureException(failure)
         setFailed(true)
       }
     })
