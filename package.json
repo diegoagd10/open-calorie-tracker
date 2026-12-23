@@ -11,6 +11,7 @@
     "start": "next start",
     "check": "vp check",
     "explore": "orval && node exploration/explore.ts",
+    "save-once": "orval && node scripts/save-once/check.ts",
     "test": "playwright test"
   },
   "dependencies": {
