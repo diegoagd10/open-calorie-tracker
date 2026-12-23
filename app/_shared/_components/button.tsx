@@ -96,7 +96,7 @@ export function EntryButton({ title, value, time, note, onClick }: EntryButtonPr
   )
 }
 
-type TextButtonProps = { tone: 'accent' | 'error'; onClick: () => void; children: string }
+type TextButtonProps = { tone: 'accent' | 'error' | 'muted'; onClick: () => void; children: string }
 
 export function TextButton({ tone, onClick, children }: TextButtonProps) {
   return (
@@ -107,7 +107,9 @@ export function TextButton({ tone, onClick, children }: TextButtonProps) {
       className={
         tone === 'accent'
           ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'
-          : 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg'
+          : tone === 'error'
+            ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg'
+            : 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-muted transition-colors hover:bg-soft'
       }
     >
       {children}

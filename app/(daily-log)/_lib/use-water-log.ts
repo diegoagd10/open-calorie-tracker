@@ -62,6 +62,7 @@ export const useWaterLog = (entries: WaterEntry[]): WaterLog => {
       state,
       entry,
       retry: () => removal && void erase(removal),
+      dismiss: () => undefined,
       undo: () => {
         window.clearTimeout(removal?.timer)
         drop(entry.id)
@@ -78,6 +79,11 @@ export const useWaterLog = (entries: WaterEntry[]): WaterLog => {
       state: tap.failed ? 'not-saved' : tap.entry ? 'saved' : 'saving',
       entry: tap.entry,
       retry: () => void save({ ...tap, failed: false }),
+      dismiss: () =>
+        startTransition(() => {
+          router.refresh()
+          setTaps((all) => all.filter(({ requestId }) => requestId !== tap.requestId))
+        }),
       undo: () => undefined,
     }))
   const rows = [...entryRows, ...tapRows].reverse()
