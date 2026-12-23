@@ -30,6 +30,7 @@ e2e_guard() {
 }
 
 run "tool versions match mise.toml (scripts/tool-versions.ts)" node scripts/tool-versions.ts
+run "known vulnerabilities (scripts/check-vulnerabilities.ts)" node scripts/check-vulnerabilities.ts
 run "English only (scripts/english-only.ts)" node scripts/english-only.ts
 run "no comments (scripts/no-comments.ts)" node scripts/no-comments.ts
 run "skills shared by Claude and Codex (scripts/skills-in-sync.ts)" node scripts/skills-in-sync.ts
