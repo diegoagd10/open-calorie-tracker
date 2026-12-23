@@ -29,6 +29,18 @@ export const findWaterEntries = async (
   return rows.map(toWaterEntry)
 }
 
+export const findWaterEntry = async (
+  userId: string,
+  id: number,
+): Promise<WaterEntry | undefined> => {
+  const db = await database()
+  const [found] = await db
+    .select()
+    .from(waterEntry)
+    .where(and(eq(waterEntry.userId, userId), eq(waterEntry.id, id)))
+  return found && toWaterEntry(found)
+}
+
 export const createWaterEntry = async (
   userId: string,
   { amount }: NewWaterEntry,

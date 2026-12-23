@@ -3,12 +3,13 @@ import { z } from 'zod'
 import { answerOnce } from '../../../_shared/_lib/answer-once'
 import { answerTool } from '../../../_shared/_lib/answer-tool'
 import type { OutsideAccess } from '../../../_shared/_lib/outside-access.model'
-import { WaterAmount } from '../api/models'
+import { WaterAmount, WaterEntry } from '../api/models'
 import { dayRange } from '../day-range'
 import { totalWater } from '../water'
 import {
   createWaterEntry,
   findWaterEntries,
+  findWaterEntry,
   removeWaterEntry,
   updateWaterEntry,
 } from '../water-entries'
@@ -74,8 +75,11 @@ export const registerWaterTools = (server: McpServer, { userId, scopes }: Outsid
           `${userId} ${input.requestId}`,
           async () => new Response(JSON.stringify(await createWaterEntry(userId, input))),
         )
-        return saved.text()
-      }),
+        if (!saved.headers.has('Idempotency-Replayed')) return saved.text()
+        const { id: savedId } = WaterEntry.parse(await saved.json())
+        const entry = await findWaterEntry(userId, savedId)
+        return entry && JSON.stringify(entry)
+      }, NOT_FOUND),
   )
   const changes = {
     readOnlyHint: false,
