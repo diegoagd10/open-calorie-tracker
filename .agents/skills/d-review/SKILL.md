@@ -16,7 +16,7 @@ For shared rules or abstractions, apply .agents/references/software-design.md in
 
 Check correctness, regressions, architecture, unnecessary complexity, test coverage, spec changes and commit order. Inspect CI and verify important claims independently when feasible. Use an isolated copy for reproductions. Do not edit the branch, post comments, approve or merge.
 
-Check the published Verification section for every affected surface. Flag missing or unreadable media, failed playback and exposed secrets. A mixed change needs evidence for each surface.
+Check the published Verification section for every affected surface. Flag missing or unreadable media, failed playback and exposed secrets. A mixed change needs evidence for each surface. A changed surface with no image rendered under its heading is a blocking finding, even when the description says the images are elsewhere.
 
 - **UI** — Compare matching before and after screenshots. For multi-step flows, play the GIF or video and follow the action through the visible result. Check the failure state, persistence and affected viewport sizes where relevant.
 - **Terminal** — Match the screenshot or GIF to the transcript. Check the input, command, output, exit status and side effects for success and rejection. Distinguish an advisory warning from a failed command.
