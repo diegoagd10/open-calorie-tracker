@@ -1,3 +1,3 @@
 import { z } from 'zod'
 
-export const Result = z.strictObject({ title: z.string().trim().min(1).max(160) }).array()
+export const Result = z.strictObject({ tasks: z.strictObject({ title: z.string() }).array() })

@@ -10,7 +10,7 @@ test('saves and reads back a personal task', async ({ page }) => {
   expect(invalid.status()).toBe(400)
   const result = await page.request.get('/api/tasks')
   expect(result.status()).toBe(200)
-  expect(Result.parse(await result.json())).toEqual([data])
+  expect(Result.parse(await result.json())).toEqual({ tasks: [data] })
 })
 
 test('requires a session to write and read a personal task', async ({ page }) => {
