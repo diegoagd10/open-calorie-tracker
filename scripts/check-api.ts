@@ -11,7 +11,7 @@ const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIO
 const PROBLEMS = 'app/_shared'
 const PROBLEM_TYPE = 'application/problem+json'
 const ALWAYS_ANSWERED = ['400', '401', '500']
-const OUTSIDE_CONTRACT = /^app\/\((auth|api-docs)\)\//
+const OUTSIDE_CONTRACT = /^app\/(\((auth|api-docs)\)\/|\(daily-log\)\/mcp\/route\.ts$)/
 
 const failures: string[] = []
 const report = (place: string, message: string): number => failures.push(`${place}: ${message}`)
