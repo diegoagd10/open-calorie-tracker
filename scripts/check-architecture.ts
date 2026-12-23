@@ -7,6 +7,8 @@ import ts from 'typescript'
 
 const appDir = 'app'
 const e2eDir = 'e2e'
+const rootLayout = 'app/layout.tsx'
+const globalStyles = 'app/globals.css'
 const sharedDir = '_shared'
 const componentsDir = '_components'
 const libDir = '_lib'
@@ -228,6 +230,7 @@ function importViolations(files: string[]): Violation[] {
       }
       if (!fileName.startsWith('.')) continue
       const target = resolveImport(file, fileName)
+      if (file === rootLayout && target === globalStyles) continue
       const to = target.startsWith(appDir + '/') ? classify(target, files).owner : null
       if (importAllowed(from, to)) continue
       violations.push({
