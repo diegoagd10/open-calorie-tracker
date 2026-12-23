@@ -47,6 +47,7 @@ run "unused files and exports" pnpm exec fallow dead-code --only-rules unused-fi
 run "unused E2E helper properties" node scripts/check-unused-properties.ts
 run "format, lint and types (vp check)" pnpm check
 run "every order of network failures (exploration/)" pnpm explore
+run "save once, model replayed on the real API (scripts/save-once/)" pnpm save-once
 run "production build (next build)" env NEXT_PUBLIC_SENTRY_DSN=http://test@127.0.0.1:3201/1 pnpm build
 run "end-to-end tests (playwright, e2e/)" pnpm test
 
