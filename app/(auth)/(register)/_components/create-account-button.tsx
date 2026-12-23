@@ -1,16 +1,38 @@
 'use client'
 
-import { authClient } from '../../../_shared/_lib/auth-client'
+import { passkeyClient } from '@better-auth/passkey/client'
+import { createAuthClient } from 'better-auth/react'
+import { useState } from 'react'
+import { TextField } from '../../../_shared/_components/text-field'
 import { PasskeyButton } from '../../_shared/_components/passkey-button'
 
-export function CreateAccountButton() {
+type CreateAccountButtonProps = { needsSetupCode: boolean }
+
+export function CreateAccountButton({ needsSetupCode }: CreateAccountButtonProps) {
+  const [setupCode, setSetupCode] = useState('')
+
+  const createAccount = async (): Promise<boolean> => {
+    const client = createAuthClient({
+      plugins: [passkeyClient()],
+      fetchOptions: { headers: { 'x-setup-code': setupCode.trim() } },
+    })
+    return (await client.passkey.addPasskey({ createSession: true })).error === null
+  }
+
   return (
-    <PasskeyButton
-      label="Create account with passkey"
-      failure="We couldn’t create your passkey. Please try again."
-      ceremony={async () =>
-        (await authClient.passkey.addPasskey({ createSession: true })).error === null
-      }
-    />
+    <>
+      {needsSetupCode && (
+        <TextField label="Setup code" kind="code" value={setupCode} onChange={setSetupCode} />
+      )}
+      <PasskeyButton
+        label="Create account with passkey"
+        failure={
+          needsSetupCode
+            ? 'We couldn’t create your account. Check the setup code and try again.'
+            : 'We couldn’t create your passkey. Please try again.'
+        }
+        ceremony={createAccount}
+      />
+    </>
   )
 }

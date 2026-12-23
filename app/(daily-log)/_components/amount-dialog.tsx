@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Alert } from '../../_shared/_components/alert'
 import { Button } from '../../_shared/_components/button'
-import { DecimalField } from '../../_shared/_components/decimal-field'
 import { Dialog, DialogActions } from '../../_shared/_components/dialog'
+import { TextField } from '../../_shared/_components/text-field'
 import { WATER_AMOUNT_MESSAGE, parseWaterAmount } from '../_lib/water'
 
 type AmountDialogProps = {
@@ -43,7 +43,8 @@ export function AmountDialog({
         if (typed !== undefined) onSubmit(typed)
       }}
     >
-      <DecimalField
+      <TextField
+        kind="decimal"
         label="Amount (fl oz)"
         value={text}
         error={rejected && typed === undefined ? WATER_AMOUNT_MESSAGE : undefined}
