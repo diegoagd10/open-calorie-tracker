@@ -73,7 +73,7 @@ Pages are private by default. New pages need no registration or session check in
 
 ## Error tracking
 
-The app reports errors to Temps through the Sentry SDK, from the browser in `instrumentation-client.ts` and from the server in `instrumentation.ts`. Both read `NEXT_PUBLIC_SENTRY_DSN` and report nothing without it. Never hardcode the DSN. Next.js copies the value into the browser code during `pnpm build`, so the build needs it too. Temps passes it to the build and to the running app when the project uses its Next.js preset. For local development put it in `.env`, which git ignores.
+The app reports errors to Temps through the Sentry SDK, from the browser in `instrumentation-client.ts` and from the server in `instrumentation.ts`. Both read `NEXT_PUBLIC_SENTRY_DSN` and report nothing without it. Never hardcode the DSN. Next.js copies the value into the browser code during `pnpm build`, so the build needs it too. Temps passes it to the build and to the running app when the project uses its Next.js preset. Two optional variables from Temps make reports arrive when the DSN has an address that only the Temps machine can use, such as `127.0.0.1`. `NEXT_PUBLIC_SENTRY_TUNNEL` is a path on the app's own address that the browser sends to, and the build needs it. `SENTRY_DSN` is the address for the server, read while the app runs. For local development put `NEXT_PUBLIC_SENTRY_DSN` in `.env`, which git ignores.
 
 `e2e/error-reporting.spec.ts` starts a stand-in for Temps on port 3201, so its build needs that address. `scripts/check.sh` sets it. To run the specs by hand, build with `NEXT_PUBLIC_SENTRY_DSN=http://test@127.0.0.1:3201/1 pnpm build` first.
 
