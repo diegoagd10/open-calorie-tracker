@@ -35,7 +35,7 @@ export function EntryList({ title: heading, label, empty, entries }: EntryListPr
                   <div className="flex min-h-16 items-center justify-between gap-4">
                     <p role="status" className="text-[15px] text-muted">{`Removed ${value}`}</p>
                     {onUndo && (
-                      <TextButton tone="accent" onClick={onUndo}>
+                      <TextButton tone="accent" focused onClick={onUndo}>
                         Undo
                       </TextButton>
                     )}

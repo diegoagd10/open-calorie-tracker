@@ -3,7 +3,7 @@ info:
   title: Open Calorie Tracker
   version: 1.0.0
 tags:
-  - name: Water
+  - name: Daily log
     x-why-api: quick-repeats
 paths:
   /api/water-entries:
@@ -13,7 +13,7 @@ paths:
       description: >-
         Repeating an Idempotency-Key returns the first answer, marked with Idempotency-Replayed, without saving again.
         Repeating a tap returns the entry it already saved.
-      tags: [Water]
+      tags: [Daily log]
       parameters:
         - $ref: '#/components/parameters/RequestId'
       requestBody:
@@ -36,7 +36,7 @@ paths:
     patch:
       operationId: updateWaterEntry
       summary: Change the amount
-      tags: [Water]
+      tags: [Daily log]
       parameters:
         - $ref: '#/components/parameters/EntryId'
         - $ref: '#/components/parameters/RequestId'
@@ -60,7 +60,172 @@ paths:
     delete:
       operationId: deleteWaterEntry
       summary: Delete an entry
-      tags: [Water]
+      tags: [Daily log]
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        204:
+          description: Deleted
+          headers:
+            Idempotency-Replayed: { $ref: '#/components/headers/Replayed' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        404: { $ref: '#/components/responses/NotFound' }
+        500: { $ref: '#/components/responses/Unexpected' }
+  /api/meals:
+    post:
+      operationId: logMeal
+      summary: Log a meal
+      description: >-
+        The screen makes the id, so sending the same meal again never saves it twice.
+      tags: [Daily log]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewMeal' }
+            example:
+              id: 1f0c2a54-7b1e-4d3a-9c55-0a6f3d1e8b21
+              ingredients:
+                - {
+                    name: Tomato,
+                    servingSize: 1 slice,
+                    quantity: 2,
+                    calories: 4,
+                    protein: 0.2,
+                    carbohydrate: 0.8,
+                    fat: 0,
+                  }
+              tap: { at: '2026-12-24T18:02:00.000Z', date: '2026-12-24', timeZone: America/Chicago }
+      responses:
+        201:
+          description: Saved
+          headers:
+            Idempotency-Replayed: { $ref: '#/components/headers/Replayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Meal' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        500: { $ref: '#/components/responses/Unexpected' }
+  /api/meals/{id}:
+    delete:
+      operationId: deleteMeal
+      summary: Delete a meal
+      tags: [Daily log]
+      parameters:
+        - $ref: '#/components/parameters/MealId'
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        204:
+          description: Deleted
+          headers:
+            Idempotency-Replayed: { $ref: '#/components/headers/Replayed' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        404: { $ref: '#/components/responses/NotFound' }
+        500: { $ref: '#/components/responses/Unexpected' }
+  /api/meals/arrangement:
+    put:
+      operationId: arrangeMeals
+      summary: Say which ingredients go together
+      description: >-
+        Joins meals, splits them, takes one ingredient out, or undoes any of that. Send each meal that changes, as it
+        ends up. Only the ingredient ids travel, so a change of calories made elsewhere stays. Ingredients not listed
+        stay where they are, and a meal left empty goes away. Sending it again leaves the same result.
+      tags: [Daily log]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MealArrangement' }
+            examples:
+              join:
+                summary: Join a tomato, beef and cheese
+                value:
+                  meals:
+                    - id: 1f0c2a54-7b1e-4d3a-9c55-0a6f3d1e8b21
+                      name: Burger
+                      loggedAt: '2026-12-24T18:02:00.000Z'
+                      ingredientIds: [2, 3, 4]
+              undo:
+                summary: Undo it, each one with the time it had
+                value:
+                  meals:
+                    - id: 1f0c2a54-7b1e-4d3a-9c55-0a6f3d1e8b21
+                      name: null
+                      loggedAt: '2026-12-24T18:02:00.000Z'
+                      ingredientIds: [2]
+                    - id: 2a7d90b3-51c4-4e0f-8f6e-6b1f0c9d2e32
+                      name: null
+                      loggedAt: '2026-12-24T18:03:00.000Z'
+                      ingredientIds: [3]
+                    - id: 3b8ea1c4-62d5-4f10-9a7f-7c201dae3f43
+                      name: null
+                      loggedAt: '2026-12-24T18:05:00.000Z'
+                      ingredientIds: [4]
+              takeOut:
+                summary: Take the tomato out
+                value:
+                  meals:
+                    - id: 2a7d90b3-51c4-4e0f-8f6e-6b1f0c9d2e32
+                      name: Burger
+                      loggedAt: '2026-12-24T18:02:00.000Z'
+                      ingredientIds: [3, 4]
+                    - id: 1f0c2a54-7b1e-4d3a-9c55-0a6f3d1e8b21
+                      name: null
+                      loggedAt: '2026-12-24T18:02:00.000Z'
+                      ingredientIds: [2]
+      responses:
+        200:
+          description: Saved. The meals that were sent, as they are now.
+          headers:
+            Idempotency-Replayed: { $ref: '#/components/headers/Replayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MealList' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        404: { $ref: '#/components/responses/NotFound' }
+        500: { $ref: '#/components/responses/Unexpected' }
+  /api/meal-ingredients/{id}:
+    patch:
+      operationId: updateMealIngredient
+      summary: Change an ingredient
+      tags: [Daily log]
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IngredientEdit' }
+            example:
+              calories: 200
+      responses:
+        200:
+          description: Saved
+          headers:
+            Idempotency-Replayed: { $ref: '#/components/headers/Replayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MealIngredient' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        404: { $ref: '#/components/responses/NotFound' }
+        500: { $ref: '#/components/responses/Unexpected' }
+    delete:
+      operationId: deleteMealIngredient
+      summary: Delete an ingredient
+      description: >-
+        A meal that loses its last ingredient goes away.
+      tags: [Daily log]
       parameters:
         - $ref: '#/components/parameters/EntryId'
         - $ref: '#/components/parameters/RequestId'
@@ -84,6 +249,11 @@ components:
       in: path
       required: true
       schema: { type: integer, minimum: 1 }
+    MealId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     RequestId:
       name: Idempotency-Key
       in: header
@@ -138,6 +308,133 @@ components:
         id: { type: integer, minimum: 1 }
         loggedAt: { type: string, format: date-time }
         amount: { type: number }
+    MealName: { type: string, minLength: 1, maxLength: 120, example: Burger }
+    Quantity:
+      description: How many servings
+      type: number
+      minimum: 0.01
+      maximum: 100
+      multipleOf: 0.01
+      example: 1.5
+    PerServing:
+      description: In one serving. Grams, except calories (kcal) and sodium (mg).
+      type: number
+      minimum: 0
+      maximum: 100000
+      multipleOf: 0.01
+    PerServingOrEmpty:
+      description: In one serving. Empty (null) forgets the value.
+      type: [number, 'null']
+      minimum: 0
+      maximum: 100000
+      multipleOf: 0.01
+    Ingredient:
+      type: object
+      additionalProperties: false
+      required: [name, servingSize, quantity, calories, protein, carbohydrate, fat]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120, example: Beef }
+        servingSize: { type: string, minLength: 1, maxLength: 60, example: 100 g }
+        quantity: { $ref: '#/components/schemas/Quantity' }
+        calories: { $ref: '#/components/schemas/PerServing' }
+        protein: { $ref: '#/components/schemas/PerServing' }
+        carbohydrate: { $ref: '#/components/schemas/PerServing' }
+        fat: { $ref: '#/components/schemas/PerServing' }
+        fiber: { $ref: '#/components/schemas/PerServing' }
+        sugar: { $ref: '#/components/schemas/PerServing' }
+        sodium: { $ref: '#/components/schemas/PerServing' }
+    MealIngredient:
+      type: object
+      additionalProperties: false
+      required: [id, name, servingSize, quantity, calories, protein, carbohydrate, fat]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        servingSize: { type: string, minLength: 1, maxLength: 60 }
+        quantity: { $ref: '#/components/schemas/Quantity' }
+        calories: { $ref: '#/components/schemas/PerServing' }
+        protein: { $ref: '#/components/schemas/PerServing' }
+        carbohydrate: { $ref: '#/components/schemas/PerServing' }
+        fat: { $ref: '#/components/schemas/PerServing' }
+        fiber: { $ref: '#/components/schemas/PerServing' }
+        sugar: { $ref: '#/components/schemas/PerServing' }
+        sodium: { $ref: '#/components/schemas/PerServing' }
+    IngredientEdit:
+      description: Send only what changes
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        servingSize: { type: string, minLength: 1, maxLength: 60 }
+        quantity: { $ref: '#/components/schemas/Quantity' }
+        calories: { $ref: '#/components/schemas/PerServing' }
+        protein: { $ref: '#/components/schemas/PerServing' }
+        carbohydrate: { $ref: '#/components/schemas/PerServing' }
+        fat: { $ref: '#/components/schemas/PerServing' }
+        fiber: { $ref: '#/components/schemas/PerServingOrEmpty' }
+        sugar: { $ref: '#/components/schemas/PerServingOrEmpty' }
+        sodium: { $ref: '#/components/schemas/PerServingOrEmpty' }
+    NewMeal:
+      type: object
+      additionalProperties: false
+      required: [id, ingredients, tap]
+      properties:
+        id: { type: string, format: uuid }
+        name: { $ref: '#/components/schemas/MealName' }
+        ingredients:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/Ingredient' }
+        tap: { $ref: '#/components/schemas/Tap' }
+    MealArrangement:
+      type: object
+      additionalProperties: false
+      required: [meals]
+      properties:
+        meals:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/MealGroup' }
+    MealGroup:
+      description: A meal as it ends up. An id that does not exist yet makes a new meal.
+      type: object
+      additionalProperties: false
+      required: [id, name, loggedAt, ingredientIds]
+      properties:
+        id: { type: string, format: uuid }
+        name:
+          description: Empty (null) when it has no name
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 120
+        loggedAt: { type: string, format: date-time }
+        ingredientIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: integer, minimum: 1 }
+    MealList:
+      type: object
+      additionalProperties: false
+      required: [meals]
+      properties:
+        meals:
+          type: array
+          items: { $ref: '#/components/schemas/Meal' }
+    Meal:
+      type: object
+      additionalProperties: false
+      required: [id, name, loggedAt, ingredients]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        loggedAt: { type: string, format: date-time }
+        ingredients:
+          type: array
+          items: { $ref: '#/components/schemas/MealIngredient' }
     Problem:
       description: Every error answer, as RFC 9457 problem details. Read code to know which one it is.
       oneOf:

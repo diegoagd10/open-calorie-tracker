@@ -1,0 +1,99 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { Button, IngredientButton } from '../../_shared/_components/button'
+import { Heading } from '../../_shared/_components/heading'
+import { FormActions } from '../../_shared/_components/form'
+import { MealSummary } from '../../_shared/_components/meal-summary'
+import { Messages } from '../../_shared/_components/messages'
+import { ActionLink } from '../../_shared/_components/navigation-link'
+import { Note } from '../../_shared/_components/note'
+import { RowList } from '../../_shared/_components/stack'
+import type { Meal } from '../_lib/api/models'
+import type { FoodChange } from '../_lib/food-changes.model'
+import { formatTime } from '../_lib/format'
+import { splitMeal, takeOut, titleOf, withChanges } from '../_lib/meal-view'
+import { boxOf, formatServings, formatTotal, nutrientsOf } from '../_lib/nutrition'
+import { newPendingFood } from '../_lib/pending-food'
+import { useFoodChanges } from '../_lib/use-food-changes'
+import { IngredientForm } from './ingredient-form'
+
+type MealDetailsProps = { meal: Meal; timeZone: string }
+
+export function MealDetails({ meal: saved, timeZone }: MealDetailsProps) {
+  const router = useRouter()
+  const { changes, messages, start } = useFoodChanges([saved])
+  const [openId, setOpenId] = useState<number>()
+  const meal = withChanges([saved], changes).find(({ id }) => id === saved.id) ?? saved
+  const { ingredients } = meal
+  const name = titleOf(meal)
+  const several = ingredients.length > 1
+  const open = ingredients.find(({ id }) => id === openId)
+  const finish = (change: FoodChange): void => {
+    newPendingFood(change)
+    router.push('/')
+  }
+  const change = (next: FoodChange): void => {
+    setOpenId(undefined)
+    start(next)
+  }
+
+  return (
+    <>
+      <Heading>{name}</Heading>
+      <Note>{formatTime(meal.loggedAt, timeZone)}</Note>
+      <MealSummary
+        foods={boxOf(ingredients)}
+        calories={formatTotal(ingredients, 'calories')}
+        nutrients={nutrientsOf(ingredients).slice(0, 3)}
+      />
+      {open ? (
+        <IngredientForm
+          key={open.id}
+          ingredient={open}
+          onClose={() => setOpenId(undefined)}
+          onTakeOut={
+            several
+              ? () => change({ name: open.name, arrangement: takeOut(meal, open.id) })
+              : undefined
+          }
+          onDelete={() =>
+            several
+              ? change({ name: open.name, deletedIngredient: open.id })
+              : finish({ name, deletedMeal: meal.id })
+          }
+        />
+      ) : (
+        <>
+          <RowList>
+            {ingredients.map((ingredient) => (
+              <IngredientButton
+                key={ingredient.id}
+                name={ingredient.name}
+                servings={formatServings(ingredient)}
+                calories={formatTotal([ingredient], 'calories')}
+                onClick={() => setOpenId(ingredient.id)}
+              />
+            ))}
+          </RowList>
+          <FormActions>
+            <ActionLink href={`/meals/${meal.id}/join`}>Join with…</ActionLink>
+            {several && (
+              <Button
+                variant="secondary"
+                onClick={() => finish({ name, arrangement: splitMeal(meal) })}
+              >
+                Split the meal
+              </Button>
+            )}
+            <Button variant="danger" onClick={() => finish({ name, deletedMeal: meal.id })}>
+              Delete
+            </Button>
+          </FormActions>
+        </>
+      )}
+      <Messages messages={messages} />
+    </>
+  )
+}

@@ -3,6 +3,7 @@ import { useId } from 'react'
 type TextFieldProps = {
   label: string
   inputMode: 'decimal' | 'text'
+  maxLength?: number | undefined
   value: string
   error?: string | undefined
   disabled?: boolean
@@ -12,6 +13,7 @@ type TextFieldProps = {
 export function TextField({
   label,
   inputMode,
+  maxLength,
   value,
   error,
   disabled = false,
@@ -25,6 +27,7 @@ export function TextField({
         <input
           type="text"
           inputMode={inputMode}
+          maxLength={maxLength}
           autoCapitalize="none"
           spellCheck={false}
           autoComplete="off"
