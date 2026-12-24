@@ -4,17 +4,21 @@ import { mcp } from '@better-auth/mcp'
 import { passkey } from '@better-auth/passkey'
 import { type Auth, APIError, betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { jwt } from 'better-auth/plugins'
+import { constantTimeEqual } from 'better-auth/crypto'
+import { jwt, oneTimeToken } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
 import type { AuthService } from './auth.model'
 import { database } from './database'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
+import { createEntryCode, hashEntryCode } from './entry-code'
 import { lazy } from './lazy'
 import { mcpUrl, readAppDocument } from './outside-apps'
 import { SCOPES } from './outside-scopes'
+import { registrationAccess } from './registration-access'
 import * as schema from './schema'
 
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
+const ENTRY_CODE_LIFETIME_MINUTES = 30
 const OWNER = { name: 'Owner', email: 'owner@open-calorie-tracker.invalid' }
 
 const LOCAL_BASE_URL = { allowedHosts: ['localhost', 'localhost:*'], protocol: 'http' as const }
@@ -22,8 +26,19 @@ const LOCAL_BASE_URL = { allowedHosts: ['localhost', 'localhost:*'], protocol: '
 const accountExistsIn = async (db: LibSQLDatabase<typeof schema>): Promise<boolean> =>
   (await db.select({ id: schema.user.id }).from(schema.user).limit(1)).length > 0
 
-const onlyAccountClosed = (): APIError =>
-  new APIError('FORBIDDEN', { message: 'The account already exists. Sign in instead.' })
+const requireOpenRegistration = async (
+  db: LibSQLDatabase<typeof schema>,
+  setupCode: string,
+): Promise<void> => {
+  if (await accountExistsIn(db))
+    throw new APIError('FORBIDDEN', { message: 'The account already exists. Sign in instead.' })
+  const access = registrationAccess()
+  if (
+    access === 'closed' ||
+    (access === 'setup-code' && !constantTimeEqual(setupCode, process.env.SETUP_CODE ?? ''))
+  )
+    throw new APIError('FORBIDDEN', { message: 'The setup code is missing or wrong.' })
+}
 
 export const auth = lazy(async (): Promise<AuthService> => {
   const db = await database()
@@ -54,17 +69,22 @@ export const auth = lazy(async (): Promise<AuthService> => {
         authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
         registration: {
           requireSession: false,
-          resolveUser: async () => {
-            if (await accountExistsIn(db)) throw onlyAccountClosed()
+          resolveUser: async ({ ctx }) => {
+            await requireOpenRegistration(db, ctx.headers?.get('x-setup-code') ?? '')
             return { id: randomBytes(16).toString('base64url'), name: OWNER.name }
           },
           afterVerification: async ({ ctx }) => {
             if (ctx.context.session !== null) return
-            if (await accountExistsIn(db)) throw onlyAccountClosed()
+            await requireOpenRegistration(db, ctx.headers?.get('x-setup-code') ?? '')
             const owner = await ctx.context.internalAdapter.createUser(OWNER, { method: 'passkey' })
             return { userId: owner.id }
           },
         },
+      }),
+      oneTimeToken({
+        expiresIn: ENTRY_CODE_LIFETIME_MINUTES,
+        generateToken: async () => createEntryCode(),
+        storeToken: { type: 'custom-hasher', hash: hashEntryCode },
       }),
       ...(resource
         ? [

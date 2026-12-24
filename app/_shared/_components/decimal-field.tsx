@@ -1,14 +1,22 @@
 import { useId } from 'react'
 
-type DecimalFieldProps = {
+type TextFieldProps = {
   label: string
+  inputMode: 'decimal' | 'text'
   value: string
-  error: string | undefined
-  disabled: boolean
+  error?: string | undefined
+  disabled?: boolean
   onChange: (value: string) => void
 }
 
-export function DecimalField({ label, value, error, disabled, onChange }: DecimalFieldProps) {
+export function TextField({
+  label,
+  inputMode,
+  value,
+  error,
+  disabled = false,
+  onChange,
+}: TextFieldProps) {
   const errorId = useId()
   return (
     <div>
@@ -16,7 +24,9 @@ export function DecimalField({ label, value, error, disabled, onChange }: Decima
         {label}
         <input
           type="text"
-          inputMode="decimal"
+          inputMode={inputMode}
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="off"
           value={value}
           disabled={disabled}

@@ -93,9 +93,12 @@ Until the server confirms a change made with one tap, keep it on the device with
 
 Better Auth with its passkey plugin handles every part of authentication: challenges, verification, sessions and cookies. The app only wires it up in `app/_shared/_lib/auth.ts`: one account, created by the first passkey registered on `/register`, `proxy.ts` sending each request to the page its state allows, and the pages. Don't write authentication logic by hand.
 
+An entry code signs in without a passkey. Better Auth's one-time token plugin creates, stores and uses it: only its hash is in the database, it works once, for 30 minutes, and logging out where it was created cancels it. It continues the session that created it, so logging out in one place logs out the other.
+
 Pages are private by default. New pages need no registration or session check in the page component. Only `/login` and `/register` are available without a session, depending on whether an account exists. The proxy returns 401 for signed-out API requests outside Better Auth. Keep session checks at the point of access to private data and inside server actions.
 
-- `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use. It must start with `https://`, except on `localhost`.
+- `BETTER_AUTH_URL` sets the fixed public URL in production, for example `https://calories.example.com`. Passkeys are bound to its host name, so changing it later makes the existing passkeys stop working. Create an entry code in Settings before the change, and use it on `/login` at the new address to sign in and create a passkey there. Setting the old URL again makes the old passkeys work again. Without it the app only accepts requests to `localhost`, on any port, which is what dev and the tests use. It must start with `https://`, except on `localhost`.
+- `SETUP_CODE` is the secret that `/register` asks for, so that a stranger can't create the only account while the database is empty. Without it, registration is closed when `BETTER_AUTH_URL` is not on `localhost`, and open on `localhost`. Use a long random value, such as the one from `openssl rand -base64 24`. It has no use once the account exists.
 - `BETTER_AUTH_SECRET` is optional. Without it the app generates a random secret on first start and keeps it in the database.
 
 ## Vulnerabilities
