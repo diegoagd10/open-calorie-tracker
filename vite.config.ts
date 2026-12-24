@@ -15,12 +15,19 @@ const libraries = ['@tanstack/react-query', 'swr', 'axios', 'ky'].map((name) => 
   name,
   message: `${READ} ${CHANGE}`,
 }))
-const requests = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: CHANGE }))
+const requests = ['fetch', 'XMLHttpRequest', 'EventSource', 'WebSocket', 'sendBeacon'].map(
+  (name) => ({ name, message: CHANGE }),
+)
 
 const clockStarters = ['install', 'setFixedTime', 'setSystemTime'].map((property) => ({
   property,
   message:
     'Start the simulated clock with installClock(page, time) from e2e/clock.ts. Without it Sentry can cancel the timers of the app and the spec fails now and then.',
+}))
+
+const switchedOffTests = ['skip', 'fixme', 'fail'].map((property) => ({
+  property,
+  message: 'Fix the test or remove it. The owner approves a removed test.',
 }))
 
 const reactEffect = { object: 'React', property: 'useEffect', message: READ }
@@ -76,11 +83,18 @@ export default defineConfig({
       {
         files: ['e2e/**'],
         excludeFiles: ['e2e/clock.ts'],
-        rules: { 'no-restricted-properties': ['error', ...clockStarters] },
+        rules: {
+          'no-restricted-properties': ['error', ...clockStarters, ...switchedOffTests],
+        },
+      },
+      {
+        files: ['e2e/clock.ts'],
+        rules: { 'no-restricted-properties': ['error', ...switchedOffTests] },
       },
     ],
   },
   fmt: {
+    ignorePatterns: ['drizzle/meta/**'],
     semi: false,
     singleQuote: true,
     printWidth: 100,

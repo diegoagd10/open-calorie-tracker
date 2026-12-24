@@ -6,13 +6,17 @@ export const rules = {
   'domain-size':
     'A domain groups two or more features. With only one, drop the outer group and keep a single app/(feature)/.',
   'feature-contents':
-    "Outside _private folders a feature holds only URL folders, Next.js routing files (page, route, layout, template, loading, error, not-found, default, forbidden, unauthorized) and metadata images. Put components in the feature's _components/ and logic in its _lib/.",
+    "Outside _private folders a feature holds only URL folders, Next.js routing files (route.ts, and .tsx files for page, layout, template, loading, error, not-found, default, forbidden, unauthorized) and metadata images. Put components in the feature's _components/ and logic in its _lib/.",
   'code-folders':
     "Code that is not a Next.js routing or metadata file lives in a _components/ or a _lib/ folder placed right inside its owner: app/_shared/, a domain's _shared/ such as app/(auth)/_shared/, or a feature group such as app/(settings)/. For example app/(settings)/_components/log-out-button.tsx, not app/(settings)/settings/_lib/log-out-button.tsx nor a loose app/_shared/alert.tsx. Where the folder sits says who uses the code; its name says what the code is.",
   'components-contents':
     '_components/ holds only React components, in .tsx files. Move hooks, helpers, constants and server code to the _lib/ beside it.',
   'lib-contents':
     '_lib/ holds only logic, in .ts files without JSX. Move a file that renders JSX to the _components/ beside it.',
+  'typescript-only':
+    'app/, e2e/ and exploration/ hold only .ts and .tsx files, app/globals.css and metadata images. The type, model and data checks do not read JavaScript, and a configuration file inside these folders could switch off the linter.',
+  'ignored-files':
+    'A committed file may not be in .gitignore. The linter and the formatter skip ignored files, so nobody would check it. A committed node_modules/ would also replace the tools that run the checks.',
   'feature-nesting':
     'A feature may not contain route groups. To split it, turn it into a domain: app/(domain)/(feature-a)/ and app/(domain)/(feature-b)/.',
   'code-outside-app':

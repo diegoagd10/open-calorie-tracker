@@ -41,7 +41,11 @@ if (problems.length > 0) {
   console.error('e2e guard failed:')
   for (const problem of problems) console.error(`  - ${problem}`)
   console.error(
-    'Commit specs first, on their own. When a spec is wrong, fix it in its own commit that explains why.',
+    'Commit specs first, on their own. When a spec is wrong, fix it in its own commit that explains why.\n' +
+      'A commit that is already made cannot be repaired. Start again from main on a new branch:\n' +
+      '  git switch -c <new branch> origin/main && git merge --squash <this branch>\n' +
+      '  git commit -m "<specs>" -- e2e && git commit -m "<everything else>"\n' +
+      'Then open a pull request from the new branch and close the old one.',
   )
   process.exit(1)
 }

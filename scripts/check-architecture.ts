@@ -2,7 +2,7 @@ import { rules } from './architecture-rules.ts'
 import type { Rule, Violation, Owner, Problem, Classified } from './architecture.model.ts'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, extname, join, normalize, sep } from 'node:path'
+import { basename, dirname, extname, join, normalize, sep } from 'node:path'
 import ts from 'typescript'
 
 const appDir = 'app'
@@ -21,9 +21,10 @@ const appRootFile =
 const metadataFile =
   /^(opengraph-image|twitter-image|icon|apple-icon)\d*(\.alt\.txt|\.(tsx?|jsx?|png|jpe?g|gif|svg|ico))$/
 const routingFile =
-  /^(page|route|layout|template|loading|error|not-found|default|forbidden|unauthorized)\.(tsx?|jsx?)$/
+  /^(page|layout|template|loading|error|not-found|default|forbidden|unauthorized)\.tsx$|^route\.ts$/
 const rootSourceFile =
   /^[^/]+\.config\.(ts|mts|js|mjs|cjs)$|^next-env\.d\.ts$|^(proxy|instrumentation|instrumentation-client)\.(ts|js)$/
+const checkedFile = /\.tsx?$/
 const testFile = /\.(test|spec)\.[cm]?[jt]sx?$/
 const mcpRoute = 'app/(mcp)/mcp/route.ts'
 const mcpTools = /^app\/.+\/_lib\/mcp\/[\w-]+-tools\.ts$/
@@ -132,6 +133,30 @@ function placementViolations(files: string[]): Violation[] {
     const { problem } = classify(file, files)
     return problem ? [{ file, ...problem }] : []
   })
+}
+
+function fileTypeViolations(files: string[]): Violation[] {
+  const ignored = execFileSync('git', ['ls-files', '-z', '-ci', '--exclude-standard'], {
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter(Boolean)
+  return [
+    ...ignored.map((file) => ({
+      file,
+      rule: 'ignored-files' as const,
+      detail: 'committed, but .gitignore lists it',
+    })),
+    ...files
+      .filter((file) => [appDir, e2eDir, explorationDir].includes(file.split('/')[0] ?? ''))
+      .filter((file) => !checkedFile.test(file) && file !== globalStyles)
+      .filter((file) => !file.startsWith(appDir + '/') || !metadataFile.test(basename(file)))
+      .map((file) => ({
+        file,
+        rule: 'typescript-only' as const,
+        detail: 'not a .ts or .tsx file',
+      })),
+  ]
 }
 
 function ownerDir(owner: Owner): string[] {
@@ -325,6 +350,7 @@ if (process.argv.includes('--rules')) {
 const files = listFiles()
 const violations = [
   ...placementViolations(files),
+  ...fileTypeViolations(files),
   ...codeFolderViolations(files),
   ...domainSizeViolations(files),
   ...importViolations(files),
