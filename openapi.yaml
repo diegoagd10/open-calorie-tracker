@@ -35,7 +35,7 @@ paths:
   /api/water-entries/{id}:
     patch:
       operationId: updateWaterEntry
-      summary: Change the amount
+      summary: Change the amount, the time or the container
       tags: [Daily log]
       parameters:
         - $ref: '#/components/parameters/EntryId'
@@ -273,6 +273,12 @@ components:
       required: [amount]
       properties:
         amount: { $ref: '#/components/schemas/WaterAmount' }
+        containerId:
+          description: >-
+            The container it was drunk from. The entry keeps a copy of its name and shape. If it was deleted meanwhile,
+            the water is saved without a container.
+          type: string
+          format: uuid
         tap: { $ref: '#/components/schemas/Tap' }
     Tap:
       description: >-
@@ -295,19 +301,36 @@ components:
           type: string
           example: America/Chicago
     WaterEntryEdit:
+      description: Send only what changes, and at least one thing
       type: object
       additionalProperties: false
-      required: [amount]
       properties:
         amount: { $ref: '#/components/schemas/WaterAmount' }
+        loggedAt:
+          description: At most one day ahead of the server, because the clock of the device can differ
+          type: string
+          format: date-time
+        containerId: { type: string, format: uuid }
     WaterEntry:
       type: object
       additionalProperties: false
-      required: [id, loggedAt, amount]
+      required: [id, loggedAt, amount, container]
       properties:
         id: { type: integer, minimum: 1 }
         loggedAt: { type: string, format: date-time }
         amount: { type: number }
+        container:
+          description: What it was drunk from, as it was when it was logged
+          oneOf:
+            - $ref: '#/components/schemas/UsedContainer'
+            - type: 'null'
+    UsedContainer:
+      type: object
+      additionalProperties: false
+      required: [name, shape]
+      properties:
+        name: { type: string }
+        shape: { type: string, example: bottle }
     MealName: { type: string, minLength: 1, maxLength: 120, example: Burger }
     Quantity:
       description: How many servings

@@ -1,32 +1,26 @@
 import { createWaterEntry, deleteWaterEntry, updateWaterEntry } from './api/client'
 import { apiFailure } from '../../_shared/_lib/api-failure'
-import type { Tap, WaterEntry } from './api/models'
+import type { NewWaterEntry, WaterEntry, WaterEntryEdit } from './api/models'
 
-const saysNow = (entry: WaterEntry, headers: Headers, amount: number): boolean =>
-  entry.amount === amount && !headers.has('Idempotency-Replayed')
+const REPLAYED = 'Idempotency-Replayed'
 
 export const editWater = async (
   requestId: string,
   id: number,
-  amount: number,
+  edit: WaterEntryEdit,
 ): Promise<WaterEntry> => {
-  const answer = await updateWaterEntry(id, { amount }, { 'Idempotency-Key': requestId })
+  const answer = await updateWaterEntry(id, edit, { 'Idempotency-Key': requestId })
   if (answer.status !== 200) throw apiFailure(answer.data)
-  return saysNow(answer.data, answer.headers, amount)
-    ? answer.data
-    : editWater(crypto.randomUUID(), id, amount)
+  return answer.headers.has(REPLAYED) ? editWater(crypto.randomUUID(), id, edit) : answer.data
 }
 
-export const addWater = async (
-  requestId: string,
-  amount: number,
-  tap: Tap,
-): Promise<WaterEntry> => {
-  const answer = await createWaterEntry({ amount, tap }, { 'Idempotency-Key': requestId })
+export const addWater = async (requestId: string, drink: NewWaterEntry): Promise<WaterEntry> => {
+  const answer = await createWaterEntry(drink, { 'Idempotency-Key': requestId })
   if (answer.status !== 201) throw apiFailure(answer.data)
-  return saysNow(answer.data, answer.headers, amount)
+  const { id, amount } = answer.data
+  return amount === drink.amount && !answer.headers.has(REPLAYED)
     ? answer.data
-    : editWater(crypto.randomUUID(), answer.data.id, amount)
+    : editWater(crypto.randomUUID(), id, { amount: drink.amount })
 }
 
 export const deleteWater = async (requestId: string, id: number): Promise<void> => {

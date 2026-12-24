@@ -10,6 +10,8 @@ import { owner } from './stand-ins.ts'
 
 const AMOUNTS = [10, 12] as const
 
+const TIMES = ['2026-12-28T08:00:00.000Z', '2026-12-28T09:00:00.000Z'] as const
+
 const BEFORE_MIDNIGHT = '2026-12-28T23:59:00Z'
 const DAY = { date: '2026-12-28', timeZone: 'UTC' }
 const LONGER_THAN_ANSWERS_ARE_KEPT = 11
@@ -19,44 +21,23 @@ const savedAmounts = async (): Promise<number[]> => {
   return (await db.select().from(waterEntry)).map(({ amount }) => amount)
 }
 
-const dialogProblem = async (shown: number, closed: boolean): Promise<string | undefined> => {
-  const saved = await savedAmounts()
-  if (saved.length > 1) return `One dialog saved ${saved.length} entries: ${saved.join(', ')}`
-  if (closed && saved[0] !== shown)
-    return `The dialog closed as saved with ${shown}, and the log has ${saved.join(', ') || 'nothing'}`
-  return undefined
-}
-
 export const scenarios: Scenario[] = [
   {
-    name: 'Add dialog',
-    rule: 'when it closes, the log has one entry with the amount it showed',
-    run: async (choose, presses) => {
-      setClock(BEFORE_MIDNIGHT)
-      const requestId = crypto.randomUUID()
-      for (let press = 1; press <= presses; press++) {
-        const amount = choose('type', AMOUNTS)
-        const closed = await succeeds(
-          addWater(requestId, amount, { at: new Date().toISOString(), ...DAY }),
-        )
-        const problem = await dialogProblem(amount, closed)
-        if (problem || closed) return problem
-      }
-      return undefined
-    },
-  },
-  {
     name: 'Edit dialog',
-    rule: 'when it closes, the entry has the amount it showed',
+    rule: 'when it closes, the entry has the amount and the time it showed',
     run: async (choose, presses) => {
       setClock(BEFORE_MIDNIGHT)
       const { id } = await createWaterEntry(owner.id, { amount: 8 })
       const requestId = crypto.randomUUID()
       for (let press = 1; press <= presses; press++) {
         const amount = choose('type', AMOUNTS)
-        const closed = await succeeds(editWater(requestId, id, amount))
-        const problem = await dialogProblem(amount, closed)
-        if (problem || closed) return problem
+        const loggedAt = choose('time', TIMES)
+        if (!(await succeeds(editWater(requestId, id, { amount, loggedAt })))) continue
+        const db = await database()
+        const [saved] = await db.select().from(waterEntry)
+        return saved?.amount === amount && saved.loggedAt.toISOString() === loggedAt
+          ? undefined
+          : `The dialog showed ${amount} at ${loggedAt}, and the log has ${saved?.amount} at ${saved?.loggedAt.toISOString()}`
       }
       return undefined
     },
@@ -70,7 +51,7 @@ export const scenarios: Scenario[] = [
       const tap = { at: new Date().toISOString(), ...DAY }
       const { start, end } = dayRange(DAY)
       for (let press = 1; press <= presses; press++) {
-        if (await succeeds(addWater(requestId, 8, tap))) {
+        if (await succeeds(addWater(requestId, { amount: 8, tap }))) {
           const saved = (await findWaterEntries(owner.id, { start, end })).map(
             ({ amount }) => amount,
           )

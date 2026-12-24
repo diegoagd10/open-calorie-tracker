@@ -1,6 +1,8 @@
 import type { WaterEntry } from './api/models'
 import type { PendingTap } from './pending-tap.model'
 
+export type Drink = Pick<PendingTap, 'amount' | 'container'>
+
 export type WaterTap = PendingTap & {
   entry: WaterEntry | undefined
   listed: boolean
@@ -9,6 +11,7 @@ export type WaterTap = PendingTap & {
 export type WaterRow = {
   key: string
   amount: number
+  container: WaterEntry['container']
   loggedAt: string
   timeZone: string
   today: boolean
@@ -21,8 +24,7 @@ export type WaterRow = {
 
 export type WaterLog = {
   rows: WaterRow[]
-  soFar: number[]
   total: number
-  add: (amount: number) => void
+  add: (drink: Drink) => void
   remove: (entry: WaterEntry) => void
 }

@@ -97,7 +97,7 @@ export const registerWaterTools = (server: McpServer, { userId, scopes }: Outsid
     },
     (input) =>
       answerTool(async () => {
-        const entry = await updateWaterEntry(userId, input.id, input.amount)
+        const entry = await updateWaterEntry(userId, input.id, { amount: input.amount })
         return entry && JSON.stringify(entry)
       }, NOT_FOUND),
   )

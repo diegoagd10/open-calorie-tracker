@@ -41,7 +41,10 @@ export function Dialog({
     >
       <form
         noValidate
-        action={onSubmit}
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSubmit()
+        }}
         className="flex flex-col gap-6 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
         <div>
