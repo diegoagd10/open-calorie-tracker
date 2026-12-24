@@ -80,6 +80,7 @@ The owner can connect an app such as Claude, which then calls the tools at `/mcp
 - `app/_shared/_lib/outside-apps.ts` lists the apps that can ask for access, copied from the document each one publishes at its `client_id`. The app never downloads those documents.
 - A feature keeps its tools in `_lib/mcp/<name>-tools.ts`, for example `app/(daily-log)/_lib/mcp/water-tools.ts`. They return `answerTool(…)`, which reports an unexpected error and hides its details. Register a tool only when the app has its scope.
 - To give another feature tools, write that file, add its register function to `MODULES` in the route, and add its scopes with the text people read in `app/_shared/_lib/outside-scopes.ts`. The scopes are shared because sign-in, `/connect` and Settings use them. `scripts/check-architecture.ts` fails when tools live elsewhere, when the route misses a module, or when any other file imports another feature's tools.
+- Every tool that changes data needs a scenario in `exploration/` that calls it with `callTool()`. `scripts/check-tool-scenarios.ts` fails without one.
 - `withOutsideAccess` checks on every request that the app is still connected. Disconnecting in Settings stops its tokens at once, and connecting again doesn't bring them back. An app never gets more than the current consent allows.
 - All of this is on only when `BETTER_AUTH_URL` is set. Without it `/mcp` answers 404 and Settings shows nothing about it.
 
@@ -92,6 +93,8 @@ Run `pnpm models` to check signatures and model placement, or `pnpm models --aud
 ## Database
 
 The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/_lib/database.ts` opens the driver, the schema lives in `app/_shared/_lib/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/check-migrations.ts` fails when the schema has changes without a migration, or when a migration that main already has changes. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, driver calls such as `run()`, `all()`, `prepare()` and `exec()`, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
+
+Save every write of one change in a single `db.batch([…])`, so a failure never leaves half of it. `scripts/check-atomic-writes.ts` fails when a function writes more than once outside a batch, also in a transaction, because another write at the same time then fails with `SQLITE_BUSY`. It reads one function at a time, so it does not see two calls to functions that each write. Store decimals as integers in the smallest unit, such as hundredths, and round once, when you show them. `scripts/check-exact-numbers.ts` fails on a new `real` column. It does not look inside JSON columns.
 
 `DATABASE_URL` is optional. Without it the app uses `file:data/sqlite.db` and creates `data/`, which git ignores, so `pnpm dev`, the verify skill and cloud sessions need no setup. The Docker image sets `DATABASE_URL=file:/data/sqlite.db`. Mount a persistent volume at `/data`. The app applies the migrations in `drizzle/` when it first opens the database.
 
