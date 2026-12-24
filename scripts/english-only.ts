@@ -71,5 +71,10 @@ if (files.length) {
   }
 }
 
-if (failures) process.exit(1)
+if (failures) {
+  console.error(
+    'For a commit message, start again from main on a new branch: git switch -c <new branch> origin/main && git merge --squash <this branch>. Commit the specs first, on their own.',
+  )
+  process.exit(1)
+}
 console.log('English check passed.')

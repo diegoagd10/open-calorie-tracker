@@ -25,6 +25,15 @@
       "Edit(/.codex/**)",
       "Edit(/.fallowrc.json)",
       "Edit(/.github/workflows/**)",
+      "Edit(/.gitignore)",
+      "Edit(/exploration/app.ts)",
+      "Edit(/exploration/clock.ts)",
+      "Edit(/exploration/explore.ts)",
+      "Edit(/exploration/network.ts)",
+      "Edit(/exploration/stand-ins.ts)",
+      "Edit(/mise.toml)",
+      "Edit(/next.config.ts)",
+      "Edit(/patches/**)",
       "Edit(/playwright.config.ts)",
       "Edit(/scripts/**)",
       "Edit(/tsconfig.json)",
@@ -67,7 +76,7 @@
             "type": "command",
             "command": "bash",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"],
-            "timeout": 600
+            "timeout": 1200
           }
         ]
       }

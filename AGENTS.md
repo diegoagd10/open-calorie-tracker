@@ -22,7 +22,7 @@ Write repository content in English regardless of the conversation language. Thi
 
 Run `node scripts/english-only.ts` to check tracked and unignored files and branch commits against `origin/main`. Pass file paths to check only those files, including draft PR text or reports outside the checkout. CI also checks the PR title and description on edits and pushes. The check skips generated Drizzle files, the lockfile and binary contents.
 
-The check uses English and Spanish dictionaries for individual words and language detection for longer passages. Review short or ambiguous text manually. For a false positive, verify the spelling and add only the specific approved term to `projectTerms` in the script. Explain exceptions in the PR.
+The check uses English and Spanish dictionaries for individual words and language detection for longer passages. Review short or ambiguous text manually. For a false positive, verify the spelling and add only the specific term to `projectTerms` in the script and explain it in the PR. That file is a guard, so the owner approves the term. A commit message that fails cannot be repaired: the check prints how to start again on a new branch.
 
 ## Comments
 
@@ -44,6 +44,18 @@ Before creating any PR, including a draft, or updating its description or branch
 
 Before reviewing a pull request, read and follow [REVIEW.md](REVIEW.md) from the PR's base revision.
 
+## What needs the owner
+
+A pull request can merge without the owner when every check is green, including `guard changes`. That check runs main's copy of `scripts/guard-changes.ts`, so a pull request cannot change its own judge. It is red until the owner adds the label `guard-change-approved` when a pull request does any of these:
+
+- It changes a file in `scripts/guard-files.json`, which decide what the checks do. In `orval.config.ts` and `pnpm-workspace.yaml` you can change the lines that `scripts/guard-free-lines.json` describes: one line per feature, and one version per override.
+- It changes `package.json` beyond package versions, or brings a package from outside the registry or under another name.
+- It adds a file outside `app/`, `e2e/`, `drizzle/`, `.agents/` and the scenarios and models in `exploration/`.
+- It has a migration that `scripts/pr-door.ts` calls a one-way door.
+- It changes or removes a line in an existing spec or scenario, because that changes what the app promises. New specs need no approval.
+
+Never add that label yourself. Ask for it once, when the pull request is final, because it covers one commit.
+
 ## Architecture
 
 Each feature is a route group in `app/`, like `app/(daily-log)/`, holding its pages and `api/` handlers. Every other file lives in a `_components/` folder (React components, `.tsx`) or a `_lib/` folder (logic, `.ts`). Where that folder sits says who uses the code: `app/_shared/` the whole app, `app/(domain)/_shared/` the features of one domain, `app/(feature)/` that feature only, for example `app/_shared/_lib/database.ts` and `app/(settings)/_components/log-out-button.tsx`. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
@@ -52,7 +64,7 @@ In `app/` and `proxy.ts`, inline a private top-level function when its only runt
 
 ## API and data flow
 
-Read data in a Server Component and refresh it with `router.refresh()`. Never load it with `useEffect`, a handwritten `fetch`, a query library or a GET route. Change data with a Server Action in `_lib/<name>-actions.ts`. Use an API route instead only for a reason that `openapi.yaml` states in `x-why-api` on the feature's tag. `quick-repeats` means people save several times in a row, and Next.js sends Server Actions one at a time. `outside-client` means something other than our pages calls it. A feature uses Server Actions or the API, never both.
+Read data in a Server Component and refresh it with `router.refresh()`. Never load it with `useEffect`, a handwritten `fetch`, `EventSource`, `WebSocket` or `sendBeacon`, a query library or a GET route. Change data with a Server Action in `_lib/<name>-actions.ts`. Use an API route instead only for a reason that `openapi.yaml` states in `x-why-api` on the feature's tag. `quick-repeats` means people save several times in a row, and Next.js sends Server Actions one at a time. `outside-client` means something other than our pages calls it. A feature uses Server Actions or the API, never both.
 
 `openapi.yaml` is the source of the API, so change it first. `pnpm generate` runs orval, which writes each feature's client and models to `app/(feature)/_lib/api/` from the tag listed for it in `orval.config.ts`. `dev`, `build` and `models` run it too. Git ignores that folder and nobody edits it by hand. A route takes its input from those models and only returns `privateChange<operationIdResponse>(…, Model)`, where `Model` is the generated model of its answer, or nothing for a 204. It checks the session, checks each answer against that model before sending it, and answers a repeated `Idempotency-Key` with the first answer, from memory, for 10 minutes. `/api/docs` shows the contract.
 
@@ -79,7 +91,7 @@ Run `pnpm models` to check signatures and model placement, or `pnpm models --aud
 
 ## Database
 
-The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/_lib/database.ts` opens the driver, the schema lives in `app/_shared/_lib/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, driver calls such as `run()`, `all()`, `prepare()` and `exec()`, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
+The app reads and writes SQLite only through Drizzle, never with hand-written SQL, so every query is built and parameterized by the ORM. Only `app/_shared/_lib/database.ts` opens the driver, the schema lives in `app/_shared/_lib/schema.ts`, and `pnpm exec drizzle-kit generate` writes migrations into `drizzle/`. `scripts/check-migrations.ts` fails when the schema has changes without a migration, or when a migration that main already has changes. `scripts/no-raw-sql.ts` fails `scripts/check.sh` and CI on raw SQL strings, driver calls such as `run()`, `all()`, `prepare()` and `exec()`, the `sql` tag and driver imports anywhere else; `node scripts/no-raw-sql.ts --rules` lists them.
 
 `DATABASE_URL` is optional. Without it the app uses `file:data/sqlite.db` and creates `data/`, which git ignores, so `pnpm dev`, the verify skill and cloud sessions need no setup. The Docker image sets `DATABASE_URL=file:/data/sqlite.db`. Mount a persistent volume at `/data`. The app applies the migrations in `drizzle/` when it first opens the database.
 
@@ -103,7 +115,7 @@ Pages are private by default. New pages need no registration or session check in
 
 ## Vulnerabilities
 
-`scripts/check-vulnerabilities.ts` runs `pnpm audit` on the whole lockfile in `scripts/check.sh` and CI. When it reports a vulnerability, fix it in the change you are working on, in its own commit, even if you did not touch dependencies. Update the package that brings the vulnerable one. If that is not possible, `pnpm audit --fix` adds an override to `pnpm-workspace.yaml`.
+`scripts/check-vulnerabilities.ts` runs `pnpm audit` on the whole lockfile in `scripts/check.sh` and CI. When it reports a vulnerability, fix it in the change you are working on, in its own commit, even if you did not touch dependencies. When the change also has specs, commit the specs first. Update the package that brings the vulnerable one. If that is not possible, `pnpm audit --fix` adds an override to `pnpm-workspace.yaml`.
 
 When no fix is published, replace the package. If the app is safe meanwhile, add the advisory to `accepted-vulnerabilities.json` with its `id`, `package`, a `reason` and an `until` date at most 14 days away, and say so in the PR. Malware is never accepted. The check also fails when an entry expires, a fix is published or the entry stops being needed. Without a connection it only warns, and CI fails.
 
@@ -138,7 +150,7 @@ Write an end-to-end spec for every behavior. Add an exploration scenario when a 
 
 Every spec in `e2e/` runs with `pnpm test` against the production build from `pnpm build`.
 
-Specs come first, so the owner can review them at the end and see how each one changed. For a new feature, write its specs, adjusting existing ones if the feature changes what they expect, and commit them on their own. Then implement until they pass, without waiting for a review. When a spec fails, change the app. If the spec itself is wrong, fix it in its own commit whose message explains why, then keep implementing. A commit never mixes specs with other files, and a refactor or bug fix never changes specs. `scripts/e2e-guard.ts` fails `scripts/check.sh` and CI when a commit mixes them or when specs change in a branch that didn't start with them. Agents can't edit `playwright.config.ts`.
+Specs come first, so the owner can review them at the end and see how each one changed. For a new feature, write its specs, adjusting existing ones if the feature changes what they expect, and commit them on their own. Then implement until they pass, without waiting for a review. When a spec fails, change the app. If the spec itself is wrong, fix it in its own commit whose message explains why, then keep implementing. A commit never mixes specs with other files, and a refactor or bug fix never changes specs. `scripts/e2e-guard.ts` fails `scripts/check.sh` and CI when a commit mixes them or when specs change in a branch that didn't start with them. A revert doesn't repair a mixed commit, and agents can't rewrite history, so the guard prints how to start again on a new branch. Agents can't edit `playwright.config.ts`.
 
 Start a simulated clock with `installClock` from `e2e/clock.ts`, never with `page.clock.install`. Playwright gives the same timer ids to the page and to the hidden frame that Sentry uses, so Sentry could cancel a timer of the app. Real browsers don't do this.
 

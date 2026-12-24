@@ -35,9 +35,14 @@ jobs:
     steps:
       - run: echo "See the classify job summary for migration findings."
 
-  check:
+  part:
+    name: checks (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [code, failures, app]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -47,4 +52,31 @@ jobs:
       - name: Install node and pnpm from mise.toml
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
 
-      - run: bash scripts/check.sh
+      - run: bash scripts/check.sh ${{ matrix.part }}
+
+  image:
+    name: Docker image starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: docker build --tag app:check .
+      - run: docker run --detach --name app --publish 3000:3000 app:check
+      - run: curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/register
+      - if: always()
+        run: docker logs app
+
+  check:
+    needs: [part, image]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PARTS: ${{ needs.part.result }}
+      IMAGE: ${{ needs.image.result }}
+    steps:
+      - run: |
+          echo "Checks: $PARTS. Docker image: $IMAGE."
+          [ "$PARTS" = success ] && [ "$IMAGE" = success ]

@@ -154,6 +154,14 @@ function fileViolations(file: string, program: ts.Program): Violation[] {
     }
 
     if (ts.isPropertyAccessExpression(node)) {
+      const imported =
+        node.name.text === 'sql' &&
+        checker
+          .getSymbolAtLocation(node.name)
+          ?.declarations?.some((declaration) =>
+            declaration.getSourceFile().fileName.includes('/drizzle-orm/'),
+          )
+      if (imported) report(node, 'sql-tag', node.getText(source))
       if (node.name.text === '$client') report(node, 'driver-client', node.getText(source))
     }
 

@@ -2,7 +2,7 @@ import { relative } from 'node:path'
 import ts from 'typescript'
 
 const TEST_FOLDERS = /^(e2e|exploration|scripts)\//
-const WRITES = new Set(['delete', 'update'])
+const WRITES = new Set(['delete', 'update', 'onConflictDoUpdate'])
 const SESSION_READERS = new Set(['currentSession', 'sessionFor'])
 
 const project = ts.getParsedCommandLineOfConfigFile(
@@ -163,6 +163,25 @@ function chainedConditions(write: ts.CallExpression): ts.Expression[] {
   return conditions
 }
 
+function insertedTable(upsert: ts.CallExpression): ts.Expression | undefined {
+  let call: ts.Expression = upsert
+  while (ts.isCallExpression(call) && ts.isPropertyAccessExpression(call.expression)) {
+    if (call.expression.name.text === 'insert') return call.arguments[0]
+    call = call.expression.expression
+  }
+  return undefined
+}
+
+function upsertConditions(upsert: ts.CallExpression): ts.Expression[] {
+  const [config] = upsert.arguments
+  if (!config || !ts.isObjectLiteralExpression(config)) return []
+  return config.properties.flatMap((property) =>
+    ts.isPropertyAssignment(property) && property.name.getText() === 'setWhere'
+      ? [property.initializer]
+      : [],
+  )
+}
+
 const failures: string[] = []
 let writes = 0
 
@@ -175,14 +194,16 @@ for (const file of program.getSourceFiles()) {
     const operation = drizzleWrite(node)
     if (!operation) return
     writes++
-    const [target] = node.arguments
+    const isUpsert = operation === 'onConflictDoUpdate'
+    const target = isUpsert ? insertedTable(node) : node.arguments[0]
     const name = target && ts.isPropertyAccessExpression(target) ? target.name : target
     const table = name && declarationOf(name)
-    const conditions = chainedConditions(node)
+    const conditions = isUpsert ? upsertConditions(node) : chainedConditions(node)
+    const filter = isUpsert ? 'setWhere' : '.where()'
     const problem = !conditions.length
-      ? 'has no .where() in the same statement, so it changes every row'
+      ? `has no ${filter} in the same statement, so it changes rows of any user`
       : !table || !conditions.every((condition) => limitsToUser(condition, table))
-        ? 'has a .where() that does not limit it to the current user'
+        ? `has a ${filter} that does not limit it to the current user`
         : undefined
     if (!problem) return
     const position = ts.isPropertyAccessExpression(node.expression) ? node.expression.name : node
@@ -196,7 +217,7 @@ if (failures.length) {
   console.error(`Scoped writes check failed with ${failures.length} violation(s):`)
   for (const failure of failures) console.error(`  - ${failure}`)
   console.error(
-    '\nLimit the rows with .where(and(eq(table.userId, userId), …)) in the same statement. Take userId from the session, or from a parameter named userId outside a "use server" file.',
+    '\nLimit the rows with .where(and(eq(table.userId, userId), …)) in the same statement, or with setWhere in .onConflictDoUpdate(). Take userId from the session, or from a parameter named userId outside a "use server" file.',
   )
   process.exit(1)
 }

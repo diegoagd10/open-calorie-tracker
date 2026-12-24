@@ -11,7 +11,14 @@ const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIO
 const PROBLEMS = 'app/_shared'
 const PROBLEM_TYPE = 'application/problem+json'
 const ALWAYS_ANSWERED = ['400', '401', '500']
-const OUTSIDE_CONTRACT = /^app\/(\((auth|api-docs)\)\/|\(mcp\)\/mcp\/route\.ts$)/
+const OUTSIDE_CONTRACT = new Set([
+  'app/(api-docs)/api/docs/route.ts',
+  'app/(api-docs)/api/openapi.json/route.ts',
+  'app/(auth)/(endpoints)/.well-known/oauth-authorization-server/api/auth/route.ts',
+  'app/(auth)/(endpoints)/.well-known/oauth-protected-resource/[[...path]]/route.ts',
+  'app/(auth)/(endpoints)/api/auth/[...all]/route.ts',
+  'app/(mcp)/mcp/route.ts',
+])
 
 const failures: string[] = []
 const report = (place: string, message: string): number => failures.push(`${place}: ${message}`)
@@ -96,7 +103,7 @@ for (const file of committed.split('\n').filter(Boolean)) report(file, 'do not c
 
 const answered = new Set<string>()
 for (const file of globSync('app/**/route.ts')) {
-  if (OUTSIDE_CONTRACT.test(file)) continue
+  if (OUTSIDE_CONTRACT.has(file)) continue
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
   const path = file.replace(/^app|\/\([^)]+\)|\/route\.ts$/g, '').replace(/\[(\w+)\]/g, '{$1}')
   for (const statement of source.statements) {
@@ -139,6 +146,8 @@ for (const file of globSync('app/**/*.{ts,tsx}')) {
   if (!/['"]use server['"]/.test(text)) continue
   if (!/^['"]use server['"]/.test(text) || !/\/_lib\/[\w-]+-actions\.ts$/.test(file))
     report(file, "put 'use server' at the top of _lib/<name>-actions.ts")
+  if (/^export\s*(\{|\*|default\b|function\b)/m.test(text))
+    report(file, 'export each action as async function name(), so exploration/ finds it')
   const api = [...features].find(([, folder]) => file.startsWith(`${folder}/`))
   if (api && existsSync(api[1])) report(file, `${api[0]} already changes data through the API`)
 }
