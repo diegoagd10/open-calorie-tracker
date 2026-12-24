@@ -19,6 +19,20 @@ const { entries } = MigrationJournal.parse(JSON.parse(readFileSync(JOURNAL, 'utf
 const base = git('merge-base', 'HEAD', 'origin/main').trim()
 const { entries: applied } = MigrationJournal.parse(JSON.parse(git('show', `${base}:${JOURNAL}`)))
 
+const edited = git(
+  'diff',
+  '--no-renames',
+  '--name-only',
+  '--diff-filter=a',
+  '-z',
+  base,
+  '--',
+  FOLDER,
+)
+  .split('\0')
+  .filter((file) => file.endsWith('.sql'))
+for (const file of edited)
+  problems.push(`${file}: undo the change and add a migration, because databases already ran it`)
 for (const [index, { tag, when }] of applied.entries())
   if (entries[index]?.tag !== tag || entries[index].when !== when)
     problems.push(`${JOURNAL}: keep ${tag} as it is on main, because databases already ran it`)
