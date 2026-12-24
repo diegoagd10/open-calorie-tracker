@@ -18,6 +18,7 @@ import {
 import { Problem } from './problem.model'
 
 import type { PrivatePage } from './pages.model'
+import { typeWater } from './water'
 
 const expectPrivatePage = async (page: Page, { path, title }: PrivatePage): Promise<void> => {
   await expect(page).toHaveURL(path)
@@ -159,7 +160,7 @@ test.describe('session', () => {
       if (!session) throw new Error('Missing session cookie')
       await context.addCookies([{ ...session, expires: 1 }])
 
-      await page.getByRole('button', { name: 'Glass' }).click()
+      await typeWater(page, '8 oz')
 
       await signInAndExpectPage(page, { path: '/', title: 'Daily Log' })
     })

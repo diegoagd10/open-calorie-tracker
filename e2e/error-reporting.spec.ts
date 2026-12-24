@@ -13,6 +13,7 @@ import { AccountSession } from './account-session.model'
 import { Problem } from './problem.model'
 import { startSeparateApp } from './separate-app'
 import { startTemps } from './temps'
+import { typeWater } from './water'
 
 const BROKEN_DATABASE_URL = 'http://localhost:3202'
 const UNEXPECTED: Problem = {
@@ -60,7 +61,7 @@ test.describe('error reporting', () => {
       await logIn(page)
       await page.route('**/api/water-entries', fail)
 
-      await page.getByRole('button', { name: 'Glass 8 fl oz' }).click()
+      await typeWater(page, '8 oz')
 
       await expect(page.getByText('Not saved')).toBeVisible()
       await expect.poll(temps.received).toMatch(BROWSER_EVENT)
@@ -86,7 +87,7 @@ test.describe('error reporting', () => {
     await using temps = await startTemps()
     await logIn(page)
     await page.route('**/api/water-entries', (route) => route.abort())
-    await page.getByRole('button', { name: 'Glass 8 fl oz' }).click()
+    await typeWater(page, '8 oz')
     await expect.poll(temps.received).toMatch(BROWSER_EVENT)
 
     const scripts = new Set([...temps.received().matchAll(REPORTED_SCRIPT)].map(([, path]) => path))
@@ -104,7 +105,7 @@ test.describe('error reporting', () => {
     await using temps = await startTemps()
     await logIn(page)
     await context.setOffline(true)
-    await page.getByRole('button', { name: 'Glass 8 fl oz' }).click()
+    await typeWater(page, '8 oz')
     await expect(page.getByText('Not saved')).toBeVisible()
 
     await context.setOffline(false)
@@ -122,7 +123,7 @@ test.describe('error reporting', () => {
     await page.route('**/api/water-entries', (route) =>
       route.fulfill({ status: 404, contentType: 'application/problem+json', json: refusal }),
     )
-    await page.getByRole('button', { name: 'Glass 8 fl oz' }).click()
+    await typeWater(page, '8 oz')
     await expect(page.getByText('Not saved')).toBeVisible()
 
     await page.evaluate(() => {

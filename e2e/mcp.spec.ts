@@ -94,8 +94,8 @@ test.describe('connecting an outside app', () => {
       const saved = WaterEntry.parse(JSON.parse((await logWater(request, token, 16)).text))
       expect(saved.amount).toBe(16)
 
-      await page.goto(SEPARATE_APP_URL)
-      const entries = page.getByRole('list', { name: 'Entries' }).getByRole('listitem')
+      await page.goto(`${SEPARATE_APP_URL}/water`)
+      const entries = page.getByRole('list', { name: 'Water you drank' }).getByRole('listitem')
       await expect(entries).toHaveCount(1)
       await expect(entries).toContainText('16 fl oz')
     })
