@@ -361,6 +361,19 @@ test.describe('food', () => {
       await expectFood(page, ['Burger'], '513')
     })
 
+    test('forgets the sodium when its field is cleared', async ({ page }) => {
+      await expect(field(page, 'Sodium (mg)')).toHaveValue('72')
+      await field(page, 'Sodium (mg)').fill('')
+
+      await button(page, 'Save').click()
+
+      await expect(button(page, 'Save')).toHaveCount(0)
+      await page.reload()
+      await button(page, 'Change Beef').click()
+      await expect(field(page, 'Sodium (mg)')).toHaveValue('')
+      await expect(field(page, 'Protein (g)')).toHaveValue('26')
+    })
+
     test('rejects an invalid number', async ({ page }) => {
       await field(page, 'Calories (kcal)').fill('-1')
 
@@ -641,6 +654,19 @@ test.describe('food', () => {
       expect(answer.status()).toBe(200)
       await page.reload()
       await expectFood(page, ['300 kcal'], '300')
+    })
+
+    test('answers 400 to an edit that changes nothing', async ({ page }) => {
+      const { ingredients } = await logMeal(page, [BEEF], 1)
+      const [beef] = ingredients
+      const answer = await page.request.patch(`/api/meal-ingredients/${beef?.id}`, {
+        data: {},
+        headers: newRequest(),
+      })
+
+      expect(answer.status()).toBe(400)
+      await page.reload()
+      await expectFood(page, ['375 kcal'], '375')
     })
 
     test('puts the ingredients of an arrangement in one meal', async ({ page }) => {
