@@ -2,6 +2,7 @@ import { globSync, readFileSync } from 'node:fs'
 import ts from 'typescript'
 
 const WRITES = new Set(['insert', 'update', 'delete'])
+const REPEATS = new Set(['map', 'flatMap', 'forEach', 'reduce', 'reduceRight', 'filter', 'from'])
 const failures: string[] = []
 let functions = 0
 
@@ -21,6 +22,22 @@ const isNamedFunction = (node: ts.Node): boolean =>
   ts.isMethodDeclaration(node) ||
   ((ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
     ts.isVariableDeclaration(node.parent))
+
+const isRepeatedCallback = (node: ts.Node): boolean =>
+  (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
+  ts.isCallExpression(node.parent) &&
+  ts.isPropertyAccessExpression(node.parent.expression) &&
+  REPEATS.has(node.parent.expression.name.text)
+
+const isRepeated = (node: ts.Node, owner: ts.Node): boolean =>
+  enclosing(
+    node,
+    (parent) =>
+      parent === owner || ts.isIterationStatement(parent, false) || isRepeatedCallback(parent),
+  ) !== owner
+
+const isReturnedToRepeat = (node: ts.Node): boolean =>
+  ts.isReturnStatement(node) && isRepeatedCallback(enclosing(node, ts.isFunctionLike) ?? node)
 
 function endsInReturn(branch: ts.Statement): boolean {
   const last = ts.isBlock(branch) ? branch.statements.at(-1) : branch
@@ -53,16 +70,17 @@ for (const file of globSync('app/**/*.{ts,tsx}').sort()) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
   const tables = new Set<string>()
   const namespaces = new Set<string>()
-  const units = new Map<ts.Node, Set<ts.Node>>()
+  const units = new Map<ts.Node, Map<ts.Node, ts.Node[]>>()
 
   const isTable = (node?: ts.Expression): boolean =>
     node !== undefined &&
     (tables.has(node.getText()) ||
       (ts.isPropertyAccessExpression(node) && namespaces.has(node.expression.getText())))
 
-  const add = (node: ts.Node, owner: ts.Node): void => {
-    const writes = units.get(owner) ?? new Set()
-    writes.add(enclosing(node, isBatch) ?? node)
+  const add = (query: ts.Node, runsAt: ts.Node, owner: ts.Node): void => {
+    const writes = units.get(owner) ?? new Map<ts.Node, ts.Node[]>()
+    const batch = enclosing(runsAt, isBatch)
+    writes.set(batch ?? runsAt, batch ? [batch] : [...(writes.get(runsAt) ?? []), query])
     units.set(owner, writes)
   }
 
@@ -82,17 +100,21 @@ for (const file of globSync('app/**/*.{ts,tsx}').sort()) {
       const owner = enclosing(node, isNamedFunction)
       const saved = enclosing(
         node,
-        (parent) => ts.isVariableDeclaration(parent) || ts.isStatement(parent) || isBatch(parent),
+        (parent) =>
+          ts.isVariableDeclaration(parent) ||
+          isBatch(parent) ||
+          (ts.isStatement(parent) && !ts.isBlock(parent) && !isReturnedToRepeat(parent)),
       )
       const runsNow = enclosing(node, (parent) => ts.isAwaitExpression(parent) || parent === saved)
       if (owner && saved && ts.isVariableDeclaration(saved) && runsNow === saved) {
         const name = saved.name.getText()
         const findUses = (use: ts.Node): void => {
-          if (ts.isIdentifier(use) && use.text === name && use.parent !== saved) add(use, owner)
+          if (ts.isIdentifier(use) && use.text === name && use.parent !== saved)
+            add(node, use, owner)
           ts.forEachChild(use, findUses)
         }
         findUses(owner)
-      } else if (owner) add(node, owner)
+      } else if (owner) add(node, node, owner)
     }
     ts.forEachChild(node, visit)
   }
@@ -100,14 +122,19 @@ for (const file of globSync('app/**/*.{ts,tsx}').sort()) {
 
   for (const [owner, owned] of units) {
     functions++
-    const writes = [...owned].sort((one, other) => one.end - other.end)
+    const writes = [...owned].sort(([one], [other]) => one.end - other.end)
     const again = writes.find(
-      (write, index) =>
-        enclosing(write, (parent) => parent === owner || ts.isIterationStatement(parent, false)) !==
-          owner || writes.slice(0, index).some((earlier) => !exclusive(earlier, write)),
+      ([runsAt, queries], index) =>
+        isRepeated(runsAt, owner) ||
+        queries.some(
+          (query, position) =>
+            isRepeated(query, owner) ||
+            queries.slice(0, position).some((earlier) => !exclusive(earlier, query)),
+        ) ||
+        writes.slice(0, index).some(([earlier]) => !exclusive(earlier, runsAt)),
     )
     if (!again) continue
-    const line = source.getLineAndCharacterOfPosition(again.end).line + 1
+    const line = source.getLineAndCharacterOfPosition(again[0].end).line + 1
     failures.push(`${file}:${line} writes more than once in the same function`)
   }
 }
