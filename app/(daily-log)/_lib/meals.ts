@@ -98,12 +98,18 @@ export const logMeal = async (
   const saved = await findMeal(userId, id)
   if (saved) return saved
   const db = await database()
-  await db.batch([
-    db.insert(meal).values({ id, userId, name, loggedAt }),
-    db
-      .insert(mealIngredient)
-      .values(ingredients.map((ingredient) => ({ ...ingredient, mealId: id, userId }))),
-  ])
+  try {
+    await db.batch([
+      db.insert(meal).values({ id, userId, name, loggedAt }),
+      db
+        .insert(mealIngredient)
+        .values(ingredients.map((ingredient) => ({ ...ingredient, mealId: id, userId }))),
+    ])
+  } catch (failure) {
+    const savedMeanwhile = await findMeal(userId, id)
+    if (!savedMeanwhile) throw failure
+    return savedMeanwhile
+  }
   return findMeal(userId, id)
 }
 
