@@ -48,3 +48,17 @@ export function NavigationLink({ href, icon, children }: NavigationLinkProps) {
     </Link>
   )
 }
+
+type ActionLinkProps = { href: string; children: string }
+
+export function ActionLink({ href, children }: ActionLinkProps) {
+  return (
+    <Link
+      prefetch={false}
+      href={href}
+      className="flex min-h-12 items-center justify-center rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft"
+    >
+      {children}
+    </Link>
+  )
+}

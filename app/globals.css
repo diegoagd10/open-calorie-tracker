@@ -29,6 +29,16 @@
   --color-forest: light-dark(#103f36, #173d35);
   --color-gold: #ffcf80;
   --color-water: #91defb;
+  --color-kcal: light-dark(#d6451f, #e8623c);
+  --color-protein: light-dark(#3f66c8, #6c8ee8);
+  --color-carbs: light-dark(#b98000, #c08a1c);
+  --color-fat: light-dark(#a8327c, #c95c9f);
+  --color-fiber: light-dark(#5f7f22, #8fae48);
+  --color-sugar: light-dark(#b8447f, #dd7fae);
+  --color-sodium: light-dark(#5c6b78, #9fb0bd);
+  --color-outline: light-dark(#43352c, #1a1410);
+  --color-tray: light-dark(#cdd9d0, #37514a);
+  --color-tray-edge: light-dark(#a5bdb3, #517268);
   --color-pour: light-dark(#91defb, #91defb73);
 }
 
@@ -48,6 +58,14 @@
     from {
       opacity: 0;
       transform: translateY(40px);
+    }
+  }
+
+  --animate-settle: settle 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+
+  @keyframes settle {
+    from {
+      scale: 0.72;
     }
   }
 

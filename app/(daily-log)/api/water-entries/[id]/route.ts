@@ -2,14 +2,13 @@ import type { NextRequest } from 'next/server'
 import type { deleteWaterEntryResponse, updateWaterEntryResponse } from '../../../_lib/api/client'
 import { WaterEntry, WaterEntryEdit } from '../../../_lib/api/models'
 import { notFound, privateChange, readBody } from '../../../../_shared/_lib/private-route'
+import { itemId } from '../../../_lib/item-id'
 import { removeWaterEntry, updateWaterEntry } from '../../../_lib/water-entries'
 
 const NOT_FOUND = 'This entry does not exist'
 
-const entryId = async ({ params }: RouteContext<'/api/water-entries/[id]'>): Promise<number> => {
-  const { id } = await params
-  return /^\d{1,15}$/.test(id) ? Number(id) : 0
-}
+const entryId = async ({ params }: RouteContext<'/api/water-entries/[id]'>): Promise<number> =>
+  itemId((await params).id)
 
 export async function PATCH(
   request: NextRequest,

@@ -20,5 +20,5 @@ const generate = (folder: string, tags: string[], schemas?: string[]): Options =
 
 export default defineConfig({
   problems: generate('app/_shared', [], ['Problem']),
-  water: generate('app/(daily-log)', ['Water']),
+  dailyLog: generate('app/(daily-log)', ['Daily log']),
 })

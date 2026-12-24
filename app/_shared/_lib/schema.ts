@@ -1,5 +1,7 @@
 import {
   type SQLiteTimestampBuilderInitial,
+  customType,
+  foreignKey,
   index,
   integer,
   real,
@@ -112,6 +114,55 @@ export const waterEntry = sqliteTable(
     amount: real('amount').notNull(),
   },
   (table) => [index('water_entry_user_logged_at_idx').on(table.userId, table.loggedAt)],
+)
+
+const hundredths = customType<{ data: number; driverData: number }>({
+  dataType: () => 'integer',
+  toDriver: (value) => Math.round(value * 100),
+  fromDriver: (value) => value / 100,
+})
+
+export const meal = sqliteTable(
+  'meal',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name'),
+    loggedAt: timestamp('logged_at').notNull(),
+    isNew: integer('is_new', { mode: 'boolean' }).notNull().default(false),
+  },
+  (table) => [
+    uniqueIndex('meal_id_user_id_uidx').on(table.id, table.userId),
+    index('meal_user_id_logged_at_idx').on(table.userId, table.loggedAt),
+  ],
+)
+
+export const mealIngredient = sqliteTable(
+  'meal_ingredient',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    mealId: text('meal_id').notNull(),
+    userId: text('user_id').notNull(),
+    name: text('name').notNull(),
+    servingSize: text('serving_size').notNull(),
+    quantity: hundredths('quantity').notNull(),
+    calories: hundredths('calories').notNull(),
+    protein: hundredths('protein').notNull(),
+    carbohydrate: hundredths('carbohydrate').notNull(),
+    fat: hundredths('fat').notNull(),
+    fiber: hundredths('fiber'),
+    sugar: hundredths('sugar'),
+    sodium: hundredths('sodium'),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.mealId, table.userId],
+      foreignColumns: [meal.id, meal.userId],
+    }).onDelete('cascade'),
+    index('meal_ingredient_meal_id_user_id_idx').on(table.mealId, table.userId),
+  ],
 )
 
 export const jwks = sqliteTable('jwks', {

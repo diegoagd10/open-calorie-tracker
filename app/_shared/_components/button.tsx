@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
+import { FoodArt } from './food-art'
 import { Spinner } from './spinner'
 
 type ButtonProps = {
@@ -96,13 +97,18 @@ export function EntryButton({ title, value, time, note, onClick }: EntryButtonPr
   )
 }
 
-type TextButtonProps = { tone: 'accent' | 'error' | 'muted'; onClick: () => void; children: string }
+type TextButtonProps = {
+  tone: 'accent' | 'error' | 'muted'
+  focused?: boolean
+  onClick: () => void
+  children: string
+}
 
-export function TextButton({ tone, onClick, children }: TextButtonProps) {
+export function TextButton({ tone, focused = false, onClick, children }: TextButtonProps) {
   return (
     <button
       type="button"
-      autoFocus={tone === 'accent'}
+      autoFocus={focused}
       onClick={onClick}
       className={
         tone === 'accent'
@@ -113,6 +119,104 @@ export function TextButton({ tone, onClick, children }: TextButtonProps) {
       }
     >
       {children}
+    </button>
+  )
+}
+
+type IngredientButtonProps = {
+  name: string
+  servings: string
+  calories: string
+  onClick: () => void
+}
+
+export function IngredientButton({ name, servings, calories, onClick }: IngredientButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={`Change ${name}`}
+      onClick={onClick}
+      className="flex min-h-17 w-full items-center gap-3.5 text-left transition-colors hover:bg-soft"
+    >
+      <FoodArt name={name} size="row" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-medium">{name}</span>
+        <span className="text-sm text-muted">{servings}</span>
+      </span>
+      <span className="text-sm text-muted">
+        <span className="font-serif text-[21px] text-ink">{calories}</span> kcal
+      </span>
+    </button>
+  )
+}
+
+type SuggestionButtonProps = {
+  food: string | undefined
+  title: string
+  detail: string
+  onClick: () => void
+}
+
+export function SuggestionButton({ food, title, detail, onClick }: SuggestionButtonProps) {
+  return (
+    <button
+      type="button"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className="flex min-h-16 w-full items-center gap-3.5 rounded-2xl px-2 text-left transition-colors hover:bg-soft"
+    >
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-soft text-accent">
+        {food === undefined ? <AddIcon /> : <FoodArt name={food} size="icon" />}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-base font-semibold">{title}</span>
+        <span className="text-sm text-muted">{detail}</span>
+      </span>
+    </button>
+  )
+}
+
+type PickButtonProps = { label: string; picked: boolean; onClick: () => void; children: ReactNode }
+
+export function PickButton({ label, picked, onClick, children }: PickButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={picked}
+      aria-label={label}
+      onClick={onClick}
+      className="group w-full text-sm leading-5 font-semibold"
+    >
+      <span className="mb-2.5 block rounded-2xl outline-accent group-aria-pressed:outline-3 group-aria-pressed:outline-offset-3">
+        {children}
+      </span>
+      {label}
+    </button>
+  )
+}
+
+type SendButtonProps = { label: string; disabled: boolean }
+
+export function SendButton({ label, disabled }: SendButtonProps) {
+  return (
+    <button
+      type="submit"
+      aria-label={label}
+      disabled={disabled}
+      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-action text-on-action transition-colors enabled:hover:bg-action-hover disabled:cursor-default disabled:opacity-35"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="size-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M12 19V5M6 11l6-6 6 6" />
+      </svg>
     </button>
   )
 }

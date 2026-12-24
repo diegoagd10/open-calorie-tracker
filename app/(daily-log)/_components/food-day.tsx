@@ -1,0 +1,91 @@
+'use client'
+
+import { useState } from 'react'
+import { DayTotals } from '../../_shared/_components/day-totals'
+import { MealGrid } from '../../_shared/_components/meal-grid'
+import { Messages } from '../../_shared/_components/messages'
+import type { Day } from '../../_shared/_lib/day.model'
+import { dateIn } from '../../_shared/_lib/follow-today'
+import type { Ingredient, Meal } from '../_lib/api/models'
+import type { ShownMeal } from '../_lib/food-changes.model'
+import { formatTime, formatTimeOn } from '../_lib/format'
+import { joinMeals, titleOf, withChanges } from '../_lib/meal-view'
+import { boxOf, formatTotal, nutrientsOf } from '../_lib/nutrition'
+import { useFoodChanges } from '../_lib/use-food-changes'
+import { FoodComposer } from './food-composer'
+import { JoinDialog } from './join-dialog'
+
+type FoodDayProps = { meals: Meal[]; eatenBefore: Ingredient[]; day: Day }
+
+export function FoodDay({ meals: saved, eatenBefore, day }: FoodDayProps) {
+  const { changes, messages, start, retry, dismiss } = useFoodChanges(saved)
+  const [joining, setJoining] = useState<ShownMeal[]>()
+  const meals = withChanges(saved, changes)
+  const isToday = ({ loggedAt, pending }: ShownMeal): boolean =>
+    (pending?.newMeal?.tap.date ?? dateIn(new Date(loggedAt), day.timeZone)) === day.date
+  const eaten = meals
+    .filter((meal) => !meal.pending?.failed && isToday(meal))
+    .flatMap(({ ingredients }) => ingredients)
+  const join = (joined: Meal[], name: string): void =>
+    start({ name, arrangement: joinMeals(joined, name) })
+
+  return (
+    <>
+      <DayTotals
+        label="Calories and nutrients"
+        calories={formatTotal(eaten, 'calories')}
+        nutrients={nutrientsOf(eaten)}
+      />
+      <MealGrid
+        title="Food"
+        hint="Hold one and drag it onto another to join them."
+        label="Meals"
+        empty="No food yet."
+        meals={meals.map((meal) => {
+          const { id, loggedAt, ingredients, pending } = meal
+          return {
+            key: id,
+            href: pending ? undefined : `/meals/${id}`,
+            title: titleOf(meal),
+            calories: formatTotal(ingredients, 'calories'),
+            time: (isToday(meal) ? formatTime : formatTimeOn)(
+              loggedAt,
+              pending?.newMeal?.tap.timeZone ?? day.timeZone,
+            ),
+            foods: boxOf(ingredients),
+            note: pending ? (pending.failed ? 'Not saved' : 'Saving…') : '',
+            onRetry: pending?.failed ? () => retry(pending) : undefined,
+            onDismiss: pending?.failed ? () => dismiss(pending) : undefined,
+          }
+        })}
+        onJoin={(dragged, target) => {
+          const joined = meals.filter(({ id }) => id === dragged || id === target)
+          const onto = joined.find(({ id }) => id === target)
+          if (onto?.name && onto.ingredients.length > 1) join(joined, onto.name)
+          else setJoining(joined)
+        }}
+      />
+      {joining && (
+        <JoinDialog
+          meals={joining}
+          onClose={() => setJoining(undefined)}
+          onJoin={(name) => join(joining, name)}
+        />
+      )}
+      <Messages messages={messages} />
+      <FoodComposer
+        foods={eatenBefore}
+        onLog={(food) =>
+          start({
+            name: food.name,
+            newMeal: {
+              id: crypto.randomUUID(),
+              ingredients: [food],
+              tap: { at: new Date().toISOString(), ...day },
+            },
+          })
+        }
+      />
+    </>
+  )
+}
