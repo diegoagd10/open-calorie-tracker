@@ -4,6 +4,7 @@ import guards from './guard-files.json' with { type: 'json' }
 import freeLines from './guard-free-lines.json' with { type: 'json' }
 
 const APPROVAL = 'guard-change-approved'
+const SHOWN = 20
 const OPEN_PLACES =
   /^(app|drizzle|e2e|\.agents)\/|^exploration\/[\w-]+\.(scenarios|model)\.ts$|^pnpm-lock\.yaml$/
 const PROMISES = ['e2e', 'exploration/*.scenarios.ts']
@@ -52,7 +53,13 @@ const names = (...options: string[]): string[] =>
     .filter(Boolean)
 
 const listed = (title: string, lines: string[]): string[] =>
-  lines.length ? [title, ...lines.map((line) => `    ${JSON.stringify(line)}`)] : []
+  lines.length
+    ? [
+        title,
+        ...lines.slice(0, SHOWN).map((line) => `    ${JSON.stringify(line)}`),
+        ...(lines.length > SHOWN ? [`    and ${lines.length - SHOWN} more`] : []),
+      ]
+    : []
 
 const door = execFileSync(
   process.execPath,
