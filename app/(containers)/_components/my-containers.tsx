@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Alert } from '../../_shared/_components/alert'
 import { Button } from '../../_shared/_components/button'
 import { ContainerList } from '../../_shared/_components/container-list'
-import { FormActions } from '../../_shared/_components/form'
 import { Note } from '../../_shared/_components/note'
 import { useSubmission } from '../../_shared/_lib/use-submission'
 import type { WaterContainer } from '../../_shared/_lib/water-container.model'
@@ -22,6 +21,11 @@ export function MyContainers({ containers }: MyContainersProps) {
       <ContainerList
         containers={containers}
         disabled={pending}
+        action={
+          <Button icon="add" onClick={() => setOpen('new')}>
+            Add container
+          </Button>
+        }
         onMove={(from, to) => {
           const ids = containers.map(({ id }) => id)
           ids.splice(to, 0, ...ids.splice(from, 1))
@@ -30,11 +34,6 @@ export function MyContainers({ containers }: MyContainersProps) {
         onEdit={setOpen}
       />
       {error && <Alert>{error}</Alert>}
-      <FormActions>
-        <Button icon="add" onClick={() => setOpen('new')}>
-          Add container
-        </Button>
-      </FormActions>
       <Note>Changing or deleting one never changes water you already logged.</Note>
       {open && (
         <ContainerDialog

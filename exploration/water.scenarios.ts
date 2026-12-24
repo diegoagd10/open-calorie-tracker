@@ -10,8 +10,6 @@ import { owner } from './stand-ins.ts'
 
 const AMOUNTS = [10, 12] as const
 
-const TIMES = ['2026-12-28T08:00:00.000Z', '2026-12-28T09:00:00.000Z'] as const
-
 const BEFORE_MIDNIGHT = '2026-12-28T23:59:00Z'
 const DAY = { date: '2026-12-28', timeZone: 'UTC' }
 const LONGER_THAN_ANSWERS_ARE_KEPT = 11
@@ -31,7 +29,7 @@ export const scenarios: Scenario[] = [
       const requestId = crypto.randomUUID()
       for (let press = 1; press <= presses; press++) {
         const amount = choose('type', AMOUNTS)
-        const loggedAt = choose('time', TIMES)
+        const loggedAt = `2026-12-28T${amount}:00:00.000Z`
         if (!(await succeeds(editWater(requestId, id, { amount, loggedAt })))) continue
         const db = await database()
         const [saved] = await db.select().from(waterEntry)

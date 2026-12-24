@@ -69,7 +69,7 @@ export function EntryList({ label, empty, entries }: EntryListProps) {
                       scale={0.58}
                     />
                   </span>
-                  <span className="ml-3 min-w-0 flex-1">
+                  <span className="ml-3 min-w-36 flex-1">
                     <span className="block truncate text-[17px] leading-6 font-medium">
                       {title}
                     </span>

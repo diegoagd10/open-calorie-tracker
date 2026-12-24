@@ -168,7 +168,7 @@
       "p className=\"text-[15px] text-muted\"",
       "div className=\"flex min-h-18 flex-wrap items-center\"",
       "span className=\"flex w-9 justify-center\"",
-      "span className=\"ml-3 min-w-0 flex-1\"",
+      "span className=\"ml-3 min-w-36 flex-1\"",
       "span className=\"block truncate text-[17px] leading-6 font-medium\"",
       "span className=\"block text-sm whitespace-nowrap text-muted\"",
       "div className=\"ml-auto flex items-center\"",
@@ -369,7 +369,8 @@
       "span className=\"flex w-12 shrink-0 justify-center\"",
       "span className=\"ml-3 min-w-0 flex-1\"",
       "span className=\"line-clamp-2 text-[17px] leading-6 font-semibold\"",
-      "span className=\"block text-sm text-muted\""
+      "span className=\"block text-sm text-muted\"",
+      "div className=\"mt-6 mb-5\""
     ],
     "app/_shared/_components/container-picker.tsx": [
       "div className=\"-mx-6 flex gap-2 overflow-x-auto px-6 py-1 [scrollbar-width:none]\"",
