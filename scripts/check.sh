@@ -53,6 +53,9 @@ if [ "$part" = all ] || [ "$part" = code ]; then
   run "migrations match the schema (scripts/check-migrations.ts)" node scripts/check-migrations.ts
   run "no hand-written SQL (scripts/no-raw-sql.ts)" node scripts/no-raw-sql.ts
   run "writes limited to the current user (scripts/check-scoped-writes.ts)" node scripts/check-scoped-writes.ts
+  run "numbers saved without losing decimals (scripts/check-exact-numbers.ts)" node scripts/check-exact-numbers.ts
+  run "one change, one write (scripts/check-atomic-writes.ts)" node scripts/check-atomic-writes.ts
+  run "a scenario for every tool that changes data (scripts/check-tool-scenarios.ts)" node scripts/check-tool-scenarios.ts
   run "specs written before the implementation (scripts/e2e-guard.ts from main)" e2e_guard
   run "unused files and exports" pnpm exec fallow dead-code --only-rules unused-file,unused-export,unused-type,unused-class-member --fail-on-issues
   run "unused E2E helper properties" node scripts/check-unused-properties.ts
