@@ -226,23 +226,25 @@ test.describe('water containers', () => {
     }
 
     for (const lost of ['request', 'answer']) {
-      test(`saves a container once when its ${lost} is lost and the user tries again`, async ({
+      test(`saves a container once when its ${lost} is lost and the connection returns`, async ({
         page,
       }) => {
+        const { promise: lostOnce, resolve: loseOnce } = Promise.withResolvers<void>()
         const failing = await routePosts(page, async (route) => {
           if (lost === 'answer') await route.fetch()
           await route.abort()
+          loseOnce()
         })
         await button(page, 'Add container').click()
         const dialog = containerDialog(page, 'New container')
         await fillContainer(dialog, GLASS)
         await button(dialog, 'Save').click()
-        await expect(dialog.getByRole('alert')).toHaveText(FAILED_MESSAGE)
+        await lostOnce
+        await expect(button(dialog, 'Save')).toBeDisabled()
+
         await failing.dispose()
 
-        await button(dialog, 'Save').click()
-
-        await expect(dialog).toHaveCount(0)
+        await expect(dialog).toHaveCount(0, { timeout: 15_000 })
         for (const reload of [false, true]) {
           if (reload) await page.reload()
           await expect(containers(page)).toHaveCount(1)
@@ -251,9 +253,26 @@ test.describe('water containers', () => {
       })
     }
 
+    test('says when a container could not be saved, and saves it on another try', async ({
+      page,
+    }) => {
+      const failing = await routePosts(page, (route) => route.fulfill({ status: 500 }))
+      await button(page, 'Add container').click()
+      const dialog = containerDialog(page, 'New container')
+      await fillContainer(dialog, GLASS)
+      await button(dialog, 'Save').click()
+      await expect(dialog.getByRole('alert')).toHaveText(FAILED_MESSAGE)
+      await failing.dispose()
+
+      await button(dialog, 'Save').click()
+
+      await expect(dialog).toHaveCount(0)
+      await expect(containers(page)).toContainText(['Glass'])
+    })
+
     test('says when the order could not be saved', async ({ page }) => {
       for (const one of [GLASS, BOTTLE]) await addContainer(page, one)
-      const failing = await routePosts(page, (route) => route.abort())
+      const failing = await routePosts(page, (route) => route.fulfill({ status: 500 }))
 
       await button(page, 'Move Bottle up').click()
 
