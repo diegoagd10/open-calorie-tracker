@@ -17,6 +17,12 @@ const libraries = ['@tanstack/react-query', 'swr', 'axios', 'ky'].map((name) => 
 }))
 const requests = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: CHANGE }))
 
+const clockStarters = ['install', 'setFixedTime', 'setSystemTime'].map((property) => ({
+  property,
+  message:
+    'Start the simulated clock with installClock(page, time) from e2e/clock.ts. Without it Sentry can cancel the timers of the app and the spec fails now and then.',
+}))
+
 const reactEffect = { object: 'React', property: 'useEffect', message: READ }
 
 export default defineConfig({
@@ -66,6 +72,11 @@ export default defineConfig({
           ],
           'no-restricted-exports': ['error', { restrictedNamedExports: ['GET', 'HEAD'] }],
         },
+      },
+      {
+        files: ['e2e/**'],
+        excludeFiles: ['e2e/clock.ts'],
+        rules: { 'no-restricted-properties': ['error', ...clockStarters] },
       },
     ],
   },
