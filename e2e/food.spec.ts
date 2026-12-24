@@ -630,6 +630,17 @@ test.describe('food', () => {
       await expectFood(page, ['Oatmeal'], '228')
     })
 
+    test('saves a meal once when its requests overlap', async ({ page }) => {
+      const id = randomUUID()
+      const [first, ...others] = await Promise.all(
+        Array.from({ length: 8 }, () => logMeal(page, [OATMEAL], 1, undefined, id)),
+      )
+
+      for (const other of others) expect(other).toEqual(first)
+      await page.reload()
+      await expectFood(page, ['Oatmeal'], '228')
+    })
+
     test('adds up two decimals without losing any', async ({ page }) => {
       const tenth = { ...TOMATO, quantity: 0.1, calories: 0.1 }
       await logMeal(
