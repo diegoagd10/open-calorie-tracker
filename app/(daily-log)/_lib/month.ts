@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { dateIn } from '../../_shared/_lib/follow-today'
 import { calorieGoalsUntil } from '../../_shared/_lib/goals'
 import type { Day } from '../../_shared/_lib/day.model'
 import { dayRange } from './day-range'
@@ -33,6 +32,9 @@ export const findMonth = async (
     start: dayRange({ date: first.toString(), timeZone }).start,
     end: dayRange({ date: last.toString(), timeZone }).end,
   })
+  const mealsByDate = Map.groupBy(meals, ({ loggedAt }) =>
+    Temporal.Instant.from(loggedAt).toZonedDateTimeISO(timeZone).toPlainDate().toString(),
+  )
   const goals = await calorieGoalsUntil(userId, last.toString())
   const pathTo = (months: number): string =>
     calendarPath(shown, today, month.add({ months }).toString())
@@ -44,9 +46,7 @@ export const findMonth = async (
     days: Array.from(Array(month.daysInMonth).keys(), (index) => {
       const day = first.add({ days: index })
       const date = day.toString()
-      const eaten = meals
-        .filter(({ loggedAt }) => dateIn(new Date(loggedAt), timeZone) === date)
-        .flatMap(({ ingredients }) => ingredients)
+      const eaten = (mealsByDate.get(date) ?? []).flatMap(({ ingredients }) => ingredients)
       const goal = goals.findLast(({ startDate }) => startDate <= date)
       const progress = progressOf(eaten, 'calories', goal ? [goal] : [])
       return {
