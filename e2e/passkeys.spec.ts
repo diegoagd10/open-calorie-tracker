@@ -1,7 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import {
   LOG_OUT_FAILED_MESSAGE,
-  REQUEST_FAILURES,
   SIGN_IN_FAILED_MESSAGE,
   expect,
   homeTitle,
@@ -108,23 +107,44 @@ test.describe('passkeys', () => {
       await expect(savedPasskeys(oldDevice).getByRole('button')).toHaveCount(0)
     })
 
-    for (const [name, fail] of REQUEST_FAILURES)
-      test(`shows an error when the request ${name}, and deletes it on the next try`, async ({
+    test('says when it could not be deleted, and deletes it on another try', async ({
+      page: oldDevice,
+    }, testInfo) => {
+      await using app = await startSeparateApp(testInfo.outputPath('app.sqlite'))
+      const newDevice = await addPasskeyOnEachDevice(oldDevice, app.url)
+      await askToDelete(savedPasskeys(newDevice).first())
+      const failing = await routePosts(newDevice, (route) => route.fulfill({ status: 500 }))
+      await confirmDelete(newDevice)
+      await expect(newDevice.getByRole('dialog').getByRole('alert')).toHaveText(
+        LOG_OUT_FAILED_MESSAGE,
+      )
+      await failing.dispose()
+
+      await confirmDelete(newDevice)
+
+      await expect(newDevice.getByRole('dialog')).toBeHidden()
+      await expect(savedPasskeys(newDevice)).toHaveCount(1)
+    })
+
+    for (const lost of ['request', 'answer'])
+      test(`waits for the connection when the ${lost} is lost, and then deletes it`, async ({
         page: oldDevice,
       }, testInfo) => {
         await using app = await startSeparateApp(testInfo.outputPath('app.sqlite'))
         const newDevice = await addPasskeyOnEachDevice(oldDevice, app.url)
         await askToDelete(savedPasskeys(newDevice).first())
-        const failing = await routePosts(newDevice, fail)
-
+        const { promise: lostOnce, resolve: loseOnce } = Promise.withResolvers<void>()
+        const failing = await routePosts(newDevice, async (route) => {
+          if (lost === 'answer') await route.fetch()
+          await route.abort()
+          loseOnce()
+        })
         await confirmDelete(newDevice)
+        await lostOnce
 
-        await expect(newDevice.getByRole('dialog').getByRole('alert')).toHaveText(
-          LOG_OUT_FAILED_MESSAGE,
-        )
         await failing.dispose()
-        await confirmDelete(newDevice)
-        await expect(newDevice.getByRole('dialog')).toBeHidden()
+
+        await expect(newDevice.getByRole('dialog')).toBeHidden({ timeout: 15_000 })
         await expect(savedPasskeys(newDevice)).toHaveCount(1)
       })
   })
