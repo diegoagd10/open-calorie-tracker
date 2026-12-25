@@ -11,7 +11,7 @@ import {
   logIn,
   logOut,
   loginPage,
-  openSettings,
+  openPasskeys,
   registrationPage,
   routePosts,
   test,
@@ -30,6 +30,7 @@ const dialogAlert = (page: Page): Locator => page.getByRole('dialog').getByRole(
 
 const createCode = async (page: Page): Promise<string> => {
   await header(page).settings.click()
+  await page.getByRole('link', { name: /^Passkeys/ }).click()
   await page.getByRole('button', { name: 'Create entry code' }).click()
   return page.getByText(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/).innerText()
 }
@@ -86,13 +87,13 @@ test.describe('entry code', () => {
       await expectPasskeyToSignIn(page)
     })
 
-    test('can leave the passkey for later and add it in Settings', async ({ page }, testInfo) => {
+    test('can leave the passkey for later and add it in Passkeys', async ({ page }, testInfo) => {
       await using _app = await enterCodeAtNewAddress(page, testInfo)
       await page.getByRole('button', { name: 'Not now' }).click()
       await expect(page).toHaveURL(`${NEW_ADDRESS}/`)
       await expect(glassOfWater(page)).toBeVisible()
 
-      await page.goto(`${NEW_ADDRESS}/settings`)
+      await page.goto(`${NEW_ADDRESS}/passkeys`)
       await page.getByRole('button', { name: 'Add passkey' }).click()
 
       await expect(page.getByText('Passkey added.')).toBeVisible()
@@ -133,6 +134,7 @@ test.describe('entry code', () => {
   test('stops working when the person who created it logs out', async ({ page, context }) => {
     await logIn(page)
     const code = await createCode(page)
+    await page.getByRole('link', { name: 'Back' }).click()
     await logOut(page)
 
     await enterCode(page, code)
@@ -166,9 +168,9 @@ test.describe('entry code', () => {
       await expectNoSession(context)
     })
 
-    test(`shows an error in Settings when creating the code ${name}`, async ({ page }) => {
+    test(`shows an error in Passkeys when creating the code ${name}`, async ({ page }) => {
       await logIn(page)
-      await openSettings(page)
+      await openPasskeys(page)
       await page.route('**/api/auth/one-time-token/generate', fail)
 
       await page.getByRole('button', { name: 'Create entry code' }).click()
@@ -192,9 +194,9 @@ test.describe('entry code', () => {
     await expect(homeTitle(page)).toBeVisible()
   })
 
-  test('says so in Settings when the device already has a passkey', async ({ page }) => {
+  test('says so in Passkeys when the device already has a passkey', async ({ page }) => {
     await logIn(page)
-    await openSettings(page)
+    await openPasskeys(page)
 
     await page.getByRole('button', { name: 'Add passkey' }).click()
 

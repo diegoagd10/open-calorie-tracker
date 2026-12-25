@@ -89,7 +89,7 @@
       "span className=\"size-4 rounded-full border border-muted group-has-checked:border-[5px] group-has-checked:border-accent\""
     ],
     "app/_shared/_components/heading.tsx": [
-      "h1 className={\n        variant === 'intro'\n          ? 'font-serif text-[clamp(2.25rem,10vw,3.25rem)] leading-[1.12] tracking-[-0.035em]'\n          : variant === 'divided'\n            ? 'mt-3 mb-7 border-b border-ink/60 pb-6 font-serif text-[42px] leading-tight tracking-[-0.035em] sm:mt-5 sm:mb-9 sm:text-[54px]'\n            : 'font-serif text-[42px] leading-tight tracking-[-0.035em] sm:text-[54px]'\n      }"
+      "h1 className={\n        variant === 'hidden'\n          ? 'sr-only'\n          : variant === 'intro'\n            ? 'font-serif text-[clamp(2.25rem,10vw,3.25rem)] leading-[1.12] tracking-[-0.035em]'\n            : variant === 'divided'\n              ? 'mt-3 mb-7 border-b border-ink/60 pb-6 font-serif text-[42px] leading-tight tracking-[-0.035em] sm:mt-5 sm:mb-9 sm:text-[54px]'\n              : 'font-serif text-[42px] leading-tight tracking-[-0.035em] sm:text-[54px]'\n      }"
     ],
     "app/_shared/_components/intro.tsx": [
       "div className=\"my-12 flex items-center gap-6 text-accent before:h-px before:flex-1 before:bg-rule after:h-px after:flex-1 after:bg-rule\"",
@@ -495,6 +495,68 @@
       "span className=\"flex h-7 w-12 items-center rounded-full border border-muted bg-soft px-1 outline-accent transition-colors peer-checked:justify-end peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3\"",
       "span className={on ? 'size-5 rounded-full bg-page' : 'size-5 rounded-full bg-muted'}",
       "span className=\"mt-1.5 text-[13px] font-semibold\""
-    ]
+    ],
+    "app/_shared/_components/day-tabs.tsx": [
+      "nav className=\"mx-auto grid max-w-md grid-cols-[1fr_auto_1fr] items-center\"",
+      "Link className=\"flex min-h-14 w-18 flex-col items-center justify-center rounded-2xl text-muted transition-colors hover:bg-soft\"",
+      "span className=\"text-[15px] font-medium\"",
+      "span className=\"text-[13px]\"",
+      "Link className=\"flex flex-col items-center rounded-2xl px-4 py-1.5 transition-colors hover:bg-soft\"",
+      "span className=\"font-serif text-[34px] leading-9 tracking-[-0.03em]\"",
+      "span className=\"mt-0.5 flex items-center gap-1 text-sm text-muted\"",
+      "svg className=\"size-3.5\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\"",
+      "span className=\"flex min-h-14 w-18 flex-col items-center justify-center justify-self-end text-muted opacity-40\"",
+      "span className=\"text-[15px] font-medium\"",
+      "span className=\"text-[13px]\"",
+      "Link className=\"flex min-h-14 w-18 flex-col items-center justify-center justify-self-end rounded-2xl text-muted transition-colors hover:bg-soft\"",
+      "span className=\"text-[15px] font-medium\"",
+      "span className=\"text-[13px]\""
+    ],
+    "app/_shared/_components/month-calendar.tsx": [
+      "section className=\"mx-auto mt-5 max-w-md motion-safe:animate-reveal\"",
+      "div className=\"mb-3 grid grid-cols-7 items-center\"",
+      "h2 className=\"col-span-5 text-center text-[17px] font-semibold\"",
+      "ul className=\"mb-3 grid grid-cols-7 text-center text-[13px] text-muted\"",
+      "ul className=\"grid grid-cols-7 gap-y-3\"",
+      "span className=\"relative mx-auto flex size-11 items-center justify-center text-[15px] opacity-35\"",
+      "span className=\"relative\"",
+      "Link className={\n                  selected\n                    ? 'relative mx-auto flex size-11 items-center justify-center rounded-full text-[15px] font-bold'\n                    : 'relative mx-auto flex size-11 items-center justify-center rounded-full text-[15px]'\n                }",
+      "span className=\"relative\"",
+      "svg className=\"absolute inset-0 -rotate-90\"",
+      "svg fill=\"none\"",
+      "svg strokeWidth=\"3\"",
+      "circle className={selected ? 'fill-soft stroke-soft' : 'stroke-soft'}",
+      "circle className={over ? 'stroke-error' : 'stroke-kcal'}",
+      "Link className=\"mx-auto flex size-11 items-center justify-center rounded-full transition-colors hover:bg-soft\"",
+      "svg className=\"size-5\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\""
+    ],
+    "app/_shared/_components/settings-links.tsx": [
+      "ul className=\"mb-9 divide-y divide-rule border-y border-rule\"",
+      "Link className=\"flex min-h-20 items-center gap-4 transition-colors hover:bg-soft\"",
+      "span className=\"min-w-0 flex-1\"",
+      "span className=\"block text-lg font-semibold\"",
+      "span className=\"block text-sm text-muted\"",
+      "svg className=\"mr-1 size-5\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\"",
+      "ul className=\"my-5 divide-y divide-rule border-b border-rule\"",
+      "li className=\"flex min-h-18 items-center gap-3.5\"",
+      "span className=\"min-w-0 flex-1\"",
+      "span className=\"block text-[17px] font-semibold\"",
+      "span className=\"block text-sm text-muted\"",
+      "span className=\"flex size-12 shrink-0 items-center justify-center rounded-full bg-soft\"",
+      "svg className=\"size-6\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\""
+    ],
+    "app/_shared/_components/today.tsx": []
   }
 }

@@ -1,15 +1,17 @@
 'use client'
 
 import * as Sentry from '@sentry/nextjs'
+import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Alert } from '../../_shared/_components/alert'
 import { Button } from '../../_shared/_components/button'
+import { IntroActions } from '../../_shared/_components/intro'
 import { Note } from '../../_shared/_components/note'
-import { Section } from '../../_shared/_components/section'
 import { authClient } from '../../_shared/_lib/auth-client'
 import { PASSKEY_FAILED_MESSAGE } from '../../_shared/_lib/messages'
 
-export function PasskeySection() {
+export function AddPasskey() {
+  const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [added, setAdded] = useState(false)
   const [error, setError] = useState<string>()
@@ -20,8 +22,10 @@ export function PasskeySection() {
       setError(undefined)
       try {
         const { error: refusal } = await authClient.passkey.addPasskey()
-        if (refusal === null) setAdded(true)
-        else
+        if (refusal === null) {
+          setAdded(true)
+          router.refresh()
+        } else
           setError(
             'code' in refusal && refusal.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED'
               ? 'This device already has a passkey for this address.'
@@ -34,17 +38,12 @@ export function PasskeySection() {
     })
 
   return (
-    <Section
-      title="Passkeys"
-      description="A passkey only works at the address where you created it."
-      action={
-        <Button variant="secondary" pending={pending} onClick={add}>
-          Add passkey
-        </Button>
-      }
-    >
+    <IntroActions>
+      <Button icon="passkey" pending={pending} onClick={add}>
+        Add passkey
+      </Button>
       {added && <Note live>Passkey added.</Note>}
       {error && <Alert>{error}</Alert>}
-    </Section>
+    </IntroActions>
   )
 }

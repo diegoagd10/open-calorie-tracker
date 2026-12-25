@@ -31,7 +31,7 @@ export const openDeviceOnAnotherDay = async (
   const time = Date.now() + days * DAY_MS
   await installClock(device, time)
   await device.goto('/')
-  const day = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone }).format(time)
-  await expect(device.getByText(day)).toBeVisible()
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone }).format(time)
+  await expect(device.locator(`time[datetime="${day}"]`)).toBeVisible()
   return device
 }

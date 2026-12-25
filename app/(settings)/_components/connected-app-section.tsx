@@ -32,8 +32,8 @@ export function ConnectedAppSection({ id, name, areas }: ConnectedAppSectionProp
 
   return (
     <Section
-      title={name}
-      description={`You say yes in the chat with ${name}. Here you choose what it can reach.`}
+      title={`What ${name} can reach`}
+      description="A change counts at once."
       action={
         <Button variant="secondary" pending={pending} onClick={() => save(() => disconnectApp(id))}>
           Disconnect

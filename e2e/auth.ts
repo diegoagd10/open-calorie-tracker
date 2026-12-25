@@ -135,6 +135,12 @@ export const openSettings = async (page: Page): Promise<void> => {
   await expect(settingsTitle(page)).toBeVisible()
 }
 
+export const openPasskeys = async (page: Page): Promise<void> => {
+  await openSettings(page)
+  await page.getByRole('link', { name: /^Passkeys/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Passkeys' })).toBeVisible()
+}
+
 export const logOut = async (page: Page): Promise<void> => {
   await logOutButton(page).click()
   await expect(page).toHaveURL('/login')

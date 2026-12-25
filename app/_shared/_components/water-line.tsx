@@ -4,6 +4,7 @@ import { ContainerButton } from './button'
 import { WaterBar } from './goal-progress'
 
 type WaterLineProps = {
+  href: string
   amount: string
   value: number
   goal: number
@@ -11,7 +12,7 @@ type WaterLineProps = {
   onAdd: (container: WaterContainer) => void
 }
 
-export function WaterLine({ amount, value, goal, container, onAdd }: WaterLineProps) {
+export function WaterLine({ href, amount, value, goal, container, onAdd }: WaterLineProps) {
   return (
     <section
       aria-label="Water"
@@ -19,7 +20,7 @@ export function WaterLine({ amount, value, goal, container, onAdd }: WaterLinePr
     >
       <Link
         prefetch={false}
-        href="/water"
+        href={href}
         aria-label={`Water, ${amount}. See and edit`}
         className="flex min-h-15 min-w-0 flex-1 items-center gap-3 rounded-2xl px-3.5 transition-colors hover:bg-soft"
       >
