@@ -1,7 +1,9 @@
 'use client'
 
+import * as Sentry from '@sentry/nextjs'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffectEvent, useLayoutEffect, useState } from 'react'
+import { Alert } from '../../_shared/_components/alert'
 import { Button, IngredientButton } from '../../_shared/_components/button'
 import { Heading } from '../../_shared/_components/heading'
 import { FormActions } from '../../_shared/_components/form'
@@ -10,14 +12,20 @@ import { Messages } from '../../_shared/_components/messages'
 import { ActionLink } from '../../_shared/_components/navigation-link'
 import { Note } from '../../_shared/_components/note'
 import { RowList } from '../../_shared/_components/stack'
+import { ApiFailure } from '../../_shared/_lib/api-failure'
+import { useSubmission } from '../../_shared/_lib/use-submission'
 import type { Meal } from '../_lib/api/models'
 import type { FoodChange } from '../_lib/food-changes.model'
+import { markMealSeen } from '../_lib/food-requests'
 import { formatTime } from '../_lib/format'
 import { splitMeal, takeOut, titleOf, withChanges } from '../_lib/meal-view'
 import { boxOf, formatServings, formatTotal, nutrientsOf } from '../_lib/nutrition'
 import { newPendingFood } from '../_lib/pending-food'
+import { saveMealAsRecipe } from '../../_shared/_lib/recipes-actions'
 import { useFoodChanges } from '../_lib/use-food-changes'
 import { IngredientForm } from './ingredient-form'
+
+const LONGEST_NAME = 120
 
 type MealDetailsProps = { meal: Meal; timeZone: string }
 
@@ -28,6 +36,8 @@ export function MealDetails({ meal: saved, timeZone }: MealDetailsProps) {
   const meal = withChanges([saved], changes).find(({ id }) => id === saved.id) ?? saved
   const { ingredients } = meal
   const name = titleOf(meal)
+  const [isRecipe, setIsRecipe] = useState(false)
+  const { pending, error, submit } = useSubmission(() => undefined)
   const several = ingredients.length > 1
   const open = ingredients.find(({ id }) => id === openId)
   const finish = (change: FoodChange): void => {
@@ -37,6 +47,26 @@ export function MealDetails({ meal: saved, timeZone }: MealDetailsProps) {
   const change = (next: FoodChange): void => {
     setOpenId(undefined)
     start(next)
+  }
+
+  const seen = useEffectEvent(async () => {
+    if (!saved.isNew) return
+    try {
+      await markMealSeen(saved.id)
+      router.refresh()
+    } catch (failure) {
+      Sentry.captureException(failure)
+    }
+  })
+  useLayoutEffect(() => void seen(), [])
+
+  const saveAsRecipe = (): void => {
+    setIsRecipe(false)
+    void submit(async () => {
+      if ((await saveMealAsRecipe(meal.id, name.slice(0, LONGEST_NAME))) === 'no such meal')
+        throw new ApiFailure('This meal no longer exists.')
+      setIsRecipe(true)
+    })
   }
 
   return (
@@ -87,10 +117,15 @@ export function MealDetails({ meal: saved, timeZone }: MealDetailsProps) {
                 Split the meal
               </Button>
             )}
+            <Button variant="secondary" pending={pending} onClick={saveAsRecipe}>
+              Save as a recipe
+            </Button>
             <Button variant="danger" onClick={() => finish({ name, deletedMeal: meal.id })}>
               Delete
             </Button>
           </FormActions>
+          {isRecipe && <Note live>{`${name} is one of your recipes.`}</Note>}
+          {error && <Alert>{error}</Alert>}
         </>
       )}
       <Messages messages={messages} />

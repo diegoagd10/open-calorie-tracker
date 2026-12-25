@@ -1,8 +1,11 @@
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server'
+import { registerFoodTools } from '../../(daily-log)/_lib/mcp/food-tools'
 import { registerWaterTools } from '../../(daily-log)/_lib/mcp/water-tools'
+import { registerGoalTools } from '../../(goals)/_lib/mcp/goal-tools'
+import { registerWeightTools } from '../../(weight)/_lib/mcp/weight-tools'
 import { withOutsideAccess } from '../_lib/outside-access'
 
-const MODULES = [registerWaterTools]
+const MODULES = [registerFoodTools, registerWaterTools, registerWeightTools, registerGoalTools]
 
 export async function POST(request: Request): Promise<Response> {
   return withOutsideAccess(request, (verified, access) =>

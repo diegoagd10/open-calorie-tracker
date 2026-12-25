@@ -41,6 +41,11 @@
       "svg fill=\"none\"",
       "svg stroke=\"currentColor\"",
       "svg strokeWidth=\"1.7\"",
+      "button className=\"min-h-12 shrink-0 rounded-full bg-action px-6 font-semibold text-on-action transition-colors hover:bg-action-hover\"",
+      "button className=\"flex size-12 shrink-0 items-center justify-center rounded-full bg-page transition-colors enabled:hover:bg-soft disabled:cursor-default disabled:opacity-35\"",
+      "svg className=\"size-5\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\"",
       "button className={\n        tone === 'accent'\n          ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'\n          : tone === 'error'\n            ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg'\n            : 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-muted transition-colors hover:bg-soft'\n      }",
       "button className=\"flex min-h-17 w-full items-center gap-3.5 text-left transition-colors hover:bg-soft\"",
       "span className=\"min-w-0 flex-1\"",
@@ -114,10 +119,6 @@
       "main className=\"grid min-h-svh place-items-center px-6 py-12\"",
       "div className=\"w-full max-w-[390px] pb-[6vh] text-center motion-safe:animate-reveal\"",
       "main className={\n        variant === 'detail'\n          ? 'mx-auto max-w-3xl px-5 pt-5 pb-12 sm:px-8 sm:pt-10'\n          : 'mx-auto max-w-292 px-5 py-10 sm:px-8 sm:py-16'\n      }"
-    ],
-    "app/_shared/_components/ruled-list.tsx": [
-      "ul className=\"mb-4 divide-y divide-rule border-y border-rule text-center\"",
-      "li className=\"py-4 text-[15px] text-muted sm:text-base\""
     ],
     "app/_shared/_components/section.tsx": [
       "div className=\"mt-7 border-t border-rule pt-7 sm:mt-10 sm:pt-9\"",
@@ -200,13 +201,28 @@
     ],
     "app/_shared/_components/day-totals.tsx": [
       "section className=\"mt-8\"",
+      "div className=\"relative mx-auto max-w-66\"",
+      "svg className=\"w-full\"",
+      "svg fill=\"none\"",
+      "svg strokeWidth=\"15\"",
+      "path className=\"stroke-soft\"",
+      "path className={\n                  goal.over\n                    ? 'stroke-error transition-[stroke-dasharray] duration-500'\n                    : 'stroke-kcal transition-[stroke-dasharray] duration-500'\n                }",
+      "p className=\"absolute inset-x-0 bottom-1 text-center\"",
+      "span className=\"block font-serif text-[46px] leading-none tracking-[-0.04em]\"",
+      "span className=\"mt-1 block text-[15px] text-muted\"",
       "p className=\"text-center text-[17px] text-muted\"",
       "span className=\"font-serif text-[64px] leading-none tracking-[-0.035em] text-ink\"",
+      "p className=\"mt-2 text-center text-sm text-muted\"",
       "ul className=\"mt-6 grid grid-cols-3 gap-2.5\"",
-      "li className={\n              tone === 'protein'\n                ? 'rounded-2xl bg-protein/13 px-3.5 py-3 text-[13px]'\n                : tone === 'carbs'\n                  ? 'rounded-2xl bg-carbs/13 px-3.5 py-3 text-[13px]'\n                  : tone === 'fat'\n                    ? 'rounded-2xl bg-fat/13 px-3.5 py-3 text-[13px]'\n                    : tone === 'fiber'\n                      ? 'rounded-2xl bg-fiber/13 px-3.5 py-3 text-[13px]'\n                      : tone === 'sugar'\n                        ? 'rounded-2xl bg-sugar/13 px-3.5 py-3 text-[13px]'\n                        : 'rounded-2xl bg-sodium/13 px-3.5 py-3 text-[13px]'\n            }",
+      "li className={[\n              'relative overflow-hidden rounded-2xl px-3.5 py-3 text-[13px]',\n              aim?.over\n                ? 'bg-error/13'\n                : tone === 'protein'\n                  ? 'bg-protein/13'\n                  : tone === 'carbs'\n                    ? 'bg-carbs/13'\n                    : tone === 'fat'\n                      ? 'bg-fat/13'\n                      : tone === 'fiber'\n                        ? 'bg-fiber/13'\n                        : tone === 'sugar'\n                          ? 'bg-sugar/13'\n                          : 'bg-sodium/13',\n            ].join(' ')}",
       "span className=\"flex items-center gap-1.5 font-semibold\"",
       "span className=\"mt-1 block font-serif text-2xl leading-7\"",
       "span className=\"font-sans text-[13px] text-muted\"",
+      "span className={aim.over ? 'font-semibold text-error' : 'text-muted'}",
+      "svg className=\"absolute inset-x-0 bottom-0 h-1 w-full\"",
+      "rect width={Math.min(1, aim.share) * 100}",
+      "rect height=\"4\"",
+      "rect className={\n                      aim.over\n                        ? 'fill-error'\n                        : tone === 'protein'\n                          ? 'fill-protein'\n                          : tone === 'carbs'\n                            ? 'fill-carbs'\n                            : tone === 'fat'\n                              ? 'fill-fat'\n                              : tone === 'fiber'\n                                ? 'fill-fiber'\n                                : tone === 'sugar'\n                                  ? 'fill-sugar'\n                                  : 'fill-sodium'\n                    }",
       "span className={\n        tone === 'kcal'\n          ? 'size-2 shrink-0 rounded-full bg-kcal'\n          : tone === 'protein'\n            ? 'size-2 shrink-0 rounded-full bg-protein'\n            : tone === 'carbs'\n              ? 'size-2 shrink-0 rounded-full bg-carbs'\n              : tone === 'fat'\n                ? 'size-2 shrink-0 rounded-full bg-fat'\n                : tone === 'fiber'\n                  ? 'size-2 shrink-0 rounded-full bg-fiber'\n                  : tone === 'sugar'\n                    ? 'size-2 shrink-0 rounded-full bg-sugar'\n                    : 'size-2 shrink-0 rounded-full bg-sodium'\n      }"
     ],
     "app/_shared/_components/food-art.tsx": [
@@ -297,7 +313,8 @@
       "div className=\"flex items-center justify-between gap-3\"",
       "h2 className=\"flex min-w-0 items-center gap-2.5 text-xl font-semibold\"",
       "p className=\"shrink-0 font-serif text-2xl\"",
-      "p className=\"mt-1 text-sm text-muted\""
+      "p className=\"mt-1 text-sm text-muted\"",
+      "h2 className=\"text-lg font-semibold\""
     ],
     "app/_shared/_components/lunch-box.tsx": [
       "span className={\n        size === 'small'\n          ? 'grid h-20 w-full grid-cols-12 gap-[3px] rounded-2xl border border-b-3 border-tray-edge bg-tray p-[3px]'\n          : 'grid w-full grid-cols-12 gap-[7px] rounded-[26px] border border-b-4 border-tray-edge bg-tray p-[7px]'\n      }",
@@ -310,14 +327,15 @@
       "p className=\"mt-1 text-sm text-muted\"",
       "p className=\"py-10 text-center text-muted\"",
       "ul className=\"mt-4 grid grid-cols-2 gap-x-4 gap-y-6\"",
-      "span className={\n                    target\n                      ? 'block rounded-[26px] outline-3 outline-offset-4 outline-accent'\n                      : 'block'\n                  }",
+      "span className=\"absolute -top-2.5 left-4 z-1 rounded-full bg-ink px-2.5 py-1 text-[13px] font-semibold text-page\"",
+      "span className={\n                      target\n                        ? 'block rounded-[26px] outline-3 outline-offset-4 outline-accent'\n                        : 'block'\n                    }",
       "span className={beside ? 'block' : 'mt-2.5 block px-1'}",
       "span className=\"block text-lg leading-6 font-semibold text-balance\"",
       "span className=\"block text-sm leading-5 text-muted\"",
       "strong className=\"font-semibold text-ink\"",
-      "li className={\n                  foods.length > 1 || beside\n                    ? 'col-span-2 min-w-0 motion-safe:animate-reveal'\n                    : 'min-w-0 motion-safe:animate-reveal'\n                }",
+      "li className={\n                    foods.length > 1 || beside\n                      ? 'col-span-2 min-w-0 motion-safe:animate-reveal'\n                      : 'min-w-0 motion-safe:animate-reveal'\n                  }",
       "div className={beside ? 'grid grid-cols-2 items-center gap-4' : 'block'}",
-      "Link className={\n                      beside\n                        ? 'grid grid-cols-2 items-center gap-4 rounded-[26px] select-none [-webkit-touch-callout:none]'\n                        : 'block rounded-[26px] select-none [-webkit-touch-callout:none]'\n                    }",
+      "Link className={\n                        beside\n                          ? 'relative grid grid-cols-2 items-center gap-4 rounded-[26px] select-none [-webkit-touch-callout:none]'\n                          : 'relative block rounded-[26px] select-none [-webkit-touch-callout:none]'\n                      }",
       "div className=\"flex flex-wrap items-center px-1\"",
       "p className=\"text-sm font-semibold text-error\"",
       "p className=\"px-1 text-sm text-muted\""
@@ -392,6 +410,91 @@
       "span className=\"flex items-baseline justify-between gap-2 text-[15px] whitespace-nowrap\"",
       "span className=\"font-semibold\"",
       "span className=\"text-sm text-muted\""
+    ],
+    "app/_shared/_components/goal-card.tsx": [
+      "li className={[\n        'flex flex-col justify-between gap-5 rounded-3xl p-5 transition-colors',\n        !following\n          ? 'border border-rule'\n          : tone === 'kcal'\n            ? 'border border-transparent bg-kcal/14'\n            : tone === 'drink'\n              ? 'border border-transparent bg-drink/14'\n              : tone === 'protein'\n                ? 'border border-transparent bg-protein/14'\n                : tone === 'carbs'\n                  ? 'border border-transparent bg-carbs/14'\n                  : tone === 'fat'\n                    ? 'border border-transparent bg-fat/14'\n                    : tone === 'fiber'\n                      ? 'border border-transparent bg-fiber/14'\n                      : tone === 'sugar'\n                        ? 'border border-transparent bg-sugar/14'\n                        : 'border border-transparent bg-sodium/14',\n      ].join(' ')}",
+      "div className=\"flex items-center gap-3\"",
+      "h3 className=\"flex min-w-0 flex-1 items-center gap-2.5 text-lg font-semibold\"",
+      "span className={\n              tone === 'kcal'\n                ? 'size-3.5 shrink-0 rounded-full bg-kcal'\n                : tone === 'drink'\n                  ? 'size-3.5 shrink-0 rounded-full bg-drink'\n                  : tone === 'protein'\n                    ? 'size-3.5 shrink-0 rounded-full bg-protein'\n                    : tone === 'carbs'\n                      ? 'size-3.5 shrink-0 rounded-full bg-carbs'\n                      : tone === 'fat'\n                        ? 'size-3.5 shrink-0 rounded-full bg-fat'\n                        : tone === 'fiber'\n                          ? 'size-3.5 shrink-0 rounded-full bg-fiber'\n                          : tone === 'sugar'\n                            ? 'size-3.5 shrink-0 rounded-full bg-sugar'\n                            : 'size-3.5 shrink-0 rounded-full bg-sodium'\n            }",
+      "p className=\"w-20 text-center\"",
+      "span className={\n              following\n                ? 'block font-serif text-[27px] leading-7'\n                : 'block font-serif text-[27px] leading-7 text-muted'\n            }",
+      "span className=\"mt-0.5 block text-[13px] leading-4 text-muted\""
+    ],
+    "app/_shared/_components/goal-group.tsx": [
+      "section className=\"mt-9\"",
+      "h2 className=\"text-xl font-semibold\"",
+      "p className=\"mt-0.5 text-[15px] text-muted\"",
+      "ul className=\"mt-4 grid gap-4 lg:grid-cols-2\""
+    ],
+    "app/_shared/_components/recipe-list.tsx": [
+      "p className=\"py-10 text-center text-muted\"",
+      "ul className=\"mt-6 grid gap-9\"",
+      "div className=\"mt-3 flex items-center gap-2 pl-1\"",
+      "div className=\"min-w-0 flex-1\"",
+      "h2 className=\"text-[17px] font-semibold text-balance\"",
+      "p className=\"text-sm text-muted\""
+    ],
+    "app/_shared/_components/ruler.tsx": [
+      "div className=\"mt-4\"",
+      "p className=\"text-center\"",
+      "span className=\"font-serif text-[76px] leading-none tracking-[-0.045em]\"",
+      "span className=\"text-lg text-muted\"",
+      "div className=\"relative -mx-5 mt-4 sm:mx-0\"",
+      "span className=\"pointer-events-none absolute top-0 left-1/2 z-1 h-15 w-1 -translate-x-1/2 rounded-full bg-kcal\"",
+      "div className=\"overflow-x-auto border-y border-rule [scrollbar-width:none]\"",
+      "div className=\"w-max px-[50%]\"",
+      "div className=\"flex h-20 w-[113880px] bg-[linear-gradient(90deg,var(--color-ink)_2px,transparent_2px),linear-gradient(90deg,var(--color-muted)_1px,transparent_1px)] bg-[length:120px_34px,12px_20px] bg-repeat-x\"",
+      "span className=\"flex w-30 shrink-0 -translate-x-1/2 items-end justify-center pb-2 text-[15px] text-muted\"",
+      "p className=\"my-2 text-center text-sm text-muted\""
+    ],
+    "app/_shared/_components/shortcut-cards.tsx": [
+      "ul className=\"mb-9 grid grid-cols-3 gap-3\"",
+      "Link className={\n              icon === 'weight'\n                ? 'flex h-38 flex-col justify-between rounded-3xl bg-accent/15 p-3.5 transition-colors hover:bg-accent/25'\n                : icon === 'goals'\n                  ? 'flex h-38 flex-col justify-between rounded-3xl bg-kcal/15 p-3.5 transition-colors hover:bg-kcal/25'\n                  : 'flex h-38 flex-col justify-between rounded-3xl bg-fat/15 p-3.5 transition-colors hover:bg-fat/25'\n            }",
+      "span className={\n                icon === 'weight'\n                  ? 'flex size-11 items-center justify-center rounded-full bg-accent text-page'\n                  : icon === 'goals'\n                    ? 'flex size-11 items-center justify-center rounded-full bg-kcal text-page'\n                    : 'flex size-11 items-center justify-center rounded-full bg-fat text-page'\n              }",
+      "svg className=\"size-6\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\"",
+      "span className=\"block font-serif text-[22px] leading-7\"",
+      "span className=\"block text-sm whitespace-nowrap text-muted\""
+    ],
+    "app/_shared/_components/weight-path.tsx": [
+      "section className=\"mt-10\"",
+      "h2 className=\"text-xl font-semibold tracking-[-0.03em]\"",
+      "div className=\"mt-3 grid grid-cols-[1fr_auto] items-center gap-4 sm:mx-auto sm:max-w-md\"",
+      "svg className=\"w-full\"",
+      "svg fill=\"none\"",
+      "path className=\"stroke-soft\"",
+      "path strokeWidth=\"13\"",
+      "path className=\"stroke-accent\"",
+      "path strokeWidth=\"13\"",
+      "circle className=\"fill-page\"",
+      "text className=\"fill-muted\"",
+      "circle className=\"fill-kcal stroke-page\"",
+      "circle strokeWidth=\"3\"",
+      "path className=\"fill-gold stroke-ink\"",
+      "path strokeWidth=\"2.5\"",
+      "text className=\"fill-ink\"",
+      "dl className=\"grid gap-5 pr-2 text-right\"",
+      "dt className=\"text-sm text-muted\"",
+      "dd className=\"font-serif text-3xl leading-8\""
+    ],
+    "app/_shared/_components/access-list.tsx": [
+      "ul className=\"grid gap-3 text-left\"",
+      "li className={\n            !on\n              ? 'rounded-3xl border border-rule'\n              : area === 'food'\n                ? 'rounded-3xl border border-transparent bg-kcal/15'\n                : area === 'water'\n                  ? 'rounded-3xl border border-transparent bg-drink/15'\n                  : area === 'weight'\n                    ? 'rounded-3xl border border-transparent bg-accent/15'\n                    : 'rounded-3xl border border-transparent bg-fat/15'\n          }",
+      "label className=\"flex min-h-26 items-center gap-3 px-4.5 py-4\"",
+      "span className=\"min-w-0 flex-1\"",
+      "span className=\"flex items-center gap-2.5 text-lg font-semibold\"",
+      "svg className=\"size-5\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\"",
+      "span className=\"mt-1 block text-sm leading-5 text-pretty text-muted\"",
+      "span className=\"flex shrink-0 flex-col items-center\"",
+      "input className=\"peer absolute size-12 cursor-pointer opacity-0\"",
+      "span className=\"flex h-7 w-12 items-center rounded-full border border-muted bg-soft px-1 outline-accent transition-colors peer-checked:justify-end peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3\"",
+      "span className={on ? 'size-5 rounded-full bg-page' : 'size-5 rounded-full bg-muted'}",
+      "span className=\"mt-1.5 text-[13px] font-semibold\""
     ]
   }
 }

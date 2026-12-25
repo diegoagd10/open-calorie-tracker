@@ -173,6 +173,51 @@ export function IconButton({ label, icon, disabled = false, onClick }: IconButto
   )
 }
 
+type LogButtonProps = { label: string; onClick: () => void; children: string }
+
+export function LogButton({ label, onClick, children }: LogButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="min-h-12 shrink-0 rounded-full bg-action px-6 font-semibold text-on-action transition-colors hover:bg-action-hover"
+    >
+      {children}
+    </button>
+  )
+}
+
+type StepButtonProps = {
+  label: string
+  icon: 'less' | 'more'
+  disabled: boolean
+  onClick: () => void
+}
+
+export function StepButton({ label, icon, disabled, onClick }: StepButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-page transition-colors enabled:hover:bg-soft disabled:cursor-default disabled:opacity-35"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="size-5"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      >
+        <path d={icon === 'less' ? 'M5 12h14' : 'M12 5v14M5 12h14'} />
+      </svg>
+    </button>
+  )
+}
+
 type TextButtonProps = {
   tone: 'accent' | 'error' | 'muted'
   focused?: boolean
