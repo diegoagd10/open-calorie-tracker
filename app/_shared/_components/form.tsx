@@ -44,3 +44,9 @@ export function FormTitle({ food, detail, calories }: FormTitleProps) {
     </div>
   )
 }
+
+type FormHeadingProps = { children: string }
+
+export function FormHeading({ children }: FormHeadingProps) {
+  return <h2 className="text-lg font-semibold">{children}</h2>
+}

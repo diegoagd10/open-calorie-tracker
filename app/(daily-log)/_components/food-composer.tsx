@@ -1,21 +1,32 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Composer } from '../../_shared/_components/composer'
+import { parsePounds } from '../../_shared/_lib/pounds'
 import { formatAmount, parseWaterAmount } from '../../_shared/_lib/water-amount'
 import type { WaterContainer } from '../../_shared/_lib/water-container.model'
 import type { Ingredient } from '../_lib/api/models'
 import { searchFoods } from '../_lib/food-search'
+import type { Recipe } from '../_lib/recipe.model'
 import { formatServings, formatTotal } from '../_lib/nutrition'
 import type { Drink } from '../_lib/water-log.model'
 
 type FoodComposerProps = {
   foods: Ingredient[]
   containers: WaterContainer[]
-  onLog: (food: Ingredient) => void
+  recipes: Recipe[]
+  onLog: (name: string, ingredients: Ingredient[]) => void
   onDrink: (drink: Drink) => void
+  onWeigh: (weight: number) => void
 }
 
-export function FoodComposer({ foods, containers, onLog, onDrink }: FoodComposerProps) {
+export function FoodComposer({
+  foods,
+  containers,
+  recipes,
+  onLog,
+  onDrink,
+  onWeigh,
+}: FoodComposerProps) {
   const router = useRouter()
   const [text, setText] = useState('')
   const name = text.trim()
@@ -47,8 +58,32 @@ export function FoodComposer({ foods, containers, onLog, onDrink }: FoodComposer
     container: undefined,
     title: food.name,
     detail: `${formatServings(food)} · ${formatTotal([food], 'calories')} kcal`,
-    onPick: (): void => onLog(food),
+    onPick: (): void => onLog(food.name, [food]),
   }))
+  const saved = recipes
+    .filter(({ name: title }) => title.toLowerCase().includes(name.toLowerCase()))
+    .map(({ id, name: title, ingredients }) => ({
+      key: id,
+      food: ingredients[0]?.name,
+      container: undefined,
+      title,
+      detail: `Recipe · ${formatTotal(ingredients, 'calories')} kcal`,
+      onPick: (): void => onLog(title, ingredients),
+    }))
+  const weight = parsePounds(name.replace(/\s*lbs?$/i, ''))
+  const weighIns =
+    weight === undefined
+      ? []
+      : [
+          {
+            key: 'weight',
+            food: undefined,
+            container: undefined,
+            title: `${weight} lb`,
+            detail: 'Save as today’s weight',
+            onPick: (): void => onWeigh(weight),
+          },
+        ]
   const other = {
     key: 'new food',
     food: undefined,
@@ -59,17 +94,19 @@ export function FoodComposer({ foods, containers, onLog, onDrink }: FoodComposer
   }
   return (
     <Composer
-      label="Add food or water"
-      placeholder="Beef, 2 eggs, 16 oz…"
+      label="Add food, water or weight"
+      placeholder="Beef, 16 oz, 177.6 lb…"
       value={text}
       suggestions={
         amount !== undefined
           ? drinks.length
-            ? drinks.slice(0, 1)
-            : [plainWater]
-          : name
-            ? [...drinks, ...known, other]
-            : known
+            ? [...drinks.slice(0, 1), ...weighIns]
+            : [plainWater, ...weighIns]
+          : weighIns.length
+            ? weighIns
+            : name
+              ? [...drinks, ...saved, ...known, other]
+              : [...saved, ...known]
       }
       onChange={setText}
     />

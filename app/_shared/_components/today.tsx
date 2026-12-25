@@ -5,7 +5,7 @@ import { useLayoutEffect } from 'react'
 import { followToday } from '../_lib/follow-today'
 import { Note } from './note'
 
-type TodayProps = { date?: string; timeZone?: string; children: string }
+type TodayProps = { date?: string | undefined; timeZone?: string | undefined; children: string }
 
 export function Today({ date, timeZone, children }: TodayProps) {
   const router = useRouter()

@@ -1,17 +1,27 @@
 import * as Sentry from '@sentry/nextjs'
 import { GENERIC_ERROR_MESSAGE } from './messages'
-import type { ToolAnswer } from './outside-access.model'
+import type { ToolAnswer, ToolOutput } from './outside-access.model'
+import { ToolRefusal } from './tool-refusal'
 
-export const answerTool = async (
-  run: () => Promise<string | undefined>,
+export const answerTool = async <Output extends ToolOutput>(
+  run: () => Promise<Output | undefined>,
   missing: string = '',
-): Promise<ToolAnswer> => {
+): Promise<ToolAnswer<Output>> => {
+  let refusal = missing
   try {
-    const text = await run()
-    return { content: [{ type: 'text', text: text ?? missing }], isError: text === undefined }
+    const output = await run()
+    if (output)
+      return {
+        content: [{ type: 'text', text: JSON.stringify(output) }],
+        structuredContent: output,
+        isError: false,
+      }
   } catch (error) {
-    console.error(error)
-    Sentry.captureException(error)
-    return { content: [{ type: 'text', text: GENERIC_ERROR_MESSAGE }], isError: true }
+    refusal = error instanceof ToolRefusal ? error.message : GENERIC_ERROR_MESSAGE
+    if (!(error instanceof ToolRefusal)) {
+      console.error(error)
+      Sentry.captureException(error)
+    }
   }
+  return { content: [{ type: 'text', text: refusal }], isError: true }
 }

@@ -69,7 +69,7 @@ export const container = (page: Page, name: string): Locator =>
   page.getByRole('button', { name: new RegExp(`^Add ${name}, `) })
 
 export const composer = (page: Page): Locator =>
-  page.getByRole('textbox', { name: 'Add food or water' })
+  page.getByRole('textbox', { name: 'Add food, water or weight' })
 
 export const typeWater = async (page: Page, text: string): Promise<void> => {
   await composer(page).fill(text)

@@ -6,6 +6,7 @@ import { Appearance } from '../_components/appearance'
 import { ConnectedApps } from '../_components/connected-apps'
 import { EntryCodeSection } from '../_components/entry-code-section'
 import { LogOutButton } from '../_components/log-out-button'
+import { Shortcuts } from '../_components/shortcuts'
 import { PasskeySection } from '../_components/passkey-section'
 
 export const metadata = { title: 'Settings · Open Calorie Tracker' }
@@ -19,6 +20,7 @@ export default function SettingsPage() {
           Back to home
         </NavigationLink>
         <Heading variant="divided">Settings</Heading>
+        <Shortcuts />
         <Appearance />
         <ConnectedApps />
         <PasskeySection />

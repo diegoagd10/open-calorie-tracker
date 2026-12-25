@@ -26,11 +26,13 @@ export const withChanges = (saved: Meal[], changes: PendingFood[]): ShownMeal[] 
     const all = meals.flatMap(({ id, ingredients }) =>
       ingredients.map((ingredient) => ({ ingredient, home: moved.get(ingredient.id) ?? id })),
     )
+    const shown = meals
     meals = [...meals.filter(({ id }) => !groups.some((group) => group.id === id)), ...groups].map(
       ({ id, name, loggedAt }) => ({
         id,
         name,
         loggedAt,
+        isNew: shown.some((meal) => meal.id === id && meal.isNew),
         ingredients: all.flatMap(({ ingredient, home }) => (home === id ? [ingredient] : [])),
       }),
     )
@@ -44,12 +46,13 @@ export const withChanges = (saved: Meal[], changes: PendingFood[]): ShownMeal[] 
   const waiting = changes.flatMap((pending) => {
     const { newMeal } = pending
     if (!newMeal || saved.some(({ id }) => id === newMeal.id)) return []
-    const { id, ingredients, tap } = newMeal
+    const { id, name = null, ingredients, tap } = newMeal
     return [
       {
         id,
-        name: null,
+        name,
         loggedAt: tap.at,
+        isNew: false,
         ingredients: ingredients.map((one, index) => ({ id: -index, ...one })),
         pending,
       },

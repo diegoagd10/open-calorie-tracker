@@ -6,40 +6,16 @@ import type {
   Ingredient,
   IngredientEdit,
   Meal,
+  MealEdit,
   MealGroup,
   MealIngredient,
   NewMeal,
 } from './api/models'
 import type { MealSearch } from './meal-search.model'
 import { tapTime } from './tap-time'
+import { toIngredient } from './to-ingredient'
 
 const MOST_REMEMBERED = 500
-
-const toIngredient = ({
-  id,
-  name,
-  servingSize,
-  quantity,
-  calories,
-  protein,
-  carbohydrate,
-  fat,
-  fiber,
-  sugar,
-  sodium,
-}: typeof mealIngredient.$inferSelect): MealIngredient => ({
-  id,
-  name,
-  servingSize,
-  quantity,
-  calories,
-  protein,
-  carbohydrate,
-  fat,
-  ...(fiber !== null && { fiber }),
-  ...(sugar !== null && { sugar }),
-  ...(sodium !== null && { sodium }),
-})
 
 export const findMeals = async (
   userId: string,
@@ -61,9 +37,15 @@ export const findMeals = async (
     .orderBy(asc(meal.loggedAt), asc(meal.id), asc(mealIngredient.id))
   const meals = new Map<string, Meal>()
   for (const { meal: found, meal_ingredient: ingredient } of rows) {
-    const { id, name, loggedAt } = found
-    const known = meals.get(id) ?? { id, name, loggedAt: loggedAt.toISOString(), ingredients: [] }
-    known.ingredients.push(toIngredient(ingredient))
+    const { id, name, loggedAt, isNew } = found
+    const known = meals.get(id) ?? {
+      id,
+      name,
+      loggedAt: loggedAt.toISOString(),
+      isNew,
+      ingredients: [],
+    }
+    known.ingredients.push({ id: ingredient.id, ...toIngredient(ingredient) })
     meals.set(id, known)
   }
   return [...meals.values()]
@@ -82,7 +64,7 @@ export const findFoodsEatenBefore = async (userId: string): Promise<Ingredient[]
     .limit(MOST_REMEMBERED)
   const latest = new Map<string, Ingredient>()
   for (const row of rows) {
-    const { id: _, ...food } = toIngredient(row)
+    const food = toIngredient(row)
     const name = food.name.toLowerCase()
     if (!latest.has(name)) latest.set(name, food)
   }
@@ -113,7 +95,7 @@ export const logMeal = async (
   return findMeal(userId, id)
 }
 
-const removeEmptyMeals = (
+export const removeEmptyMeals = (
   db: Awaited<ReturnType<typeof database>>,
   userId: string,
 ): BatchItem<'sqlite'> => {
@@ -162,6 +144,19 @@ export const arrangeMeals = async (
   return findMeals(userId, { ids: groups.map(({ id }) => id) })
 }
 
+export const updateMeal = async (
+  userId: string,
+  id: string,
+  { loggedAt, ...edit }: MealEdit,
+): Promise<Meal | undefined> => {
+  const db = await database()
+  await db
+    .update(meal)
+    .set({ ...edit, ...(loggedAt !== undefined && { loggedAt: new Date(loggedAt) }) })
+    .where(and(eq(meal.userId, userId), eq(meal.id, id)))
+  return findMeal(userId, id)
+}
+
 export const removeMeal = async (userId: string, id: string): Promise<boolean> => {
   const db = await database()
   const removed = await db
@@ -182,7 +177,7 @@ export const updateIngredient = async (
     .set(edit)
     .where(and(eq(mealIngredient.userId, userId), eq(mealIngredient.id, id)))
     .returning()
-  return updated && toIngredient(updated)
+  return updated && { id: updated.id, ...toIngredient(updated) }
 }
 
 export const removeIngredient = async (userId: string, id: number): Promise<boolean> => {

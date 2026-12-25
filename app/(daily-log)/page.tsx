@@ -6,11 +6,13 @@ import { ComposerSpace } from '../_shared/_components/stack'
 import { Today } from '../_shared/_components/today'
 import { findContainers } from '../_shared/_lib/containers'
 import { currentDay } from '../_shared/_lib/current-day'
+import { goalsOn } from '../_shared/_lib/goals'
 import { ownerId } from '../_shared/_lib/owner-id'
 import { DayLog } from './_components/day-log'
 import { dayRange } from './_lib/day-range'
 import { formatDate } from './_lib/format'
 import { findFoodsEatenBefore, findMeals } from './_lib/meals'
+import { findRecipes } from './_lib/recipes'
 import { findWaterEntries } from './_lib/water-entries'
 
 export default async function DailyLogPage() {
@@ -39,6 +41,8 @@ export default async function DailyLogPage() {
               eatenBefore={await findFoodsEatenBefore(userId)}
               water={await findWaterEntries(userId, dayRange(day))}
               containers={await findContainers(userId)}
+              goals={await goalsOn(userId, day.date)}
+              recipes={await findRecipes(userId)}
               day={day}
             />
           </ComposerSpace>

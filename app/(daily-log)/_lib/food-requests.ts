@@ -4,6 +4,7 @@ import {
   deleteMeal,
   deleteMealIngredient,
   logMeal,
+  updateMeal,
   updateMealIngredient,
 } from './api/client'
 import type { IngredientEdit, MealGroup, NewMeal } from './api/models'
@@ -21,6 +22,11 @@ const arrange = async (requestId: string, meals: MealGroup[]): Promise<void> => 
   const answer = await arrangeMeals({ meals }, { 'Idempotency-Key': requestId })
   if (answer.status !== 200) throw apiFailure(answer.data)
   if (answer.headers.has(REPLAYED)) await arrange(crypto.randomUUID(), meals)
+}
+
+export const markMealSeen = async (id: string): Promise<void> => {
+  const answer = await updateMeal(id, { isNew: false }, { 'Idempotency-Key': crypto.randomUUID() })
+  if (answer.status !== 200 && answer.status !== 404) throw apiFailure(answer.data)
 }
 
 export const editIngredient = async (

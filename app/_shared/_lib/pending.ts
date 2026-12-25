@@ -14,6 +14,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pageshow', () => (leaving = false))
 }
 
+export const isLeaving = (): boolean => leaving
+
 export const allPending = (kind: string): string[] => {
   return Object.keys(device ?? {})
     .filter((key) => key.startsWith(`${PREFIX}${kind}:`))

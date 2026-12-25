@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
-import { expect, homeTitle, logIn, routePosts, test } from './auth'
+import { expect, homeTitle, routePosts, test, useSharedSession } from './auth'
 import { installClock } from './clock'
 import type { Container } from './container.model'
 import { Problem } from './problem.model'
@@ -91,7 +91,7 @@ const clearEntries = async (page: Page): Promise<void> => {
 
 test.describe('water containers', () => {
   test.beforeEach(async ({ page }) => {
-    await logIn(page)
+    await useSharedSession(page)
     await clearEntries(page)
   })
 

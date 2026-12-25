@@ -10,16 +10,16 @@ import type { WaterContainer } from '../../_shared/_lib/water-container.model'
 import type { WaterEntry } from '../_lib/api/models'
 import { formatTime, formatTimeOn } from '../_lib/format'
 import { useWaterLog } from '../_lib/use-water-log'
-import { DAILY_WATER_GOAL, totalWater } from '../_lib/water'
+import { totalWater } from '../_lib/water'
 import { EditWaterDialog } from './edit-water-dialog'
 
-type WaterLogProps = { entries: WaterEntry[]; containers: WaterContainer[]; day: Day }
+type WaterLogProps = { entries: WaterEntry[]; containers: WaterContainer[]; goal: number; day: Day }
 
-export function WaterLog({ entries, containers, day }: WaterLogProps) {
+export function WaterLog({ entries, containers, goal, day }: WaterLogProps) {
   const { rows, total, add, remove } = useWaterLog(entries, day)
   const [editing, setEditing] = useState<WaterEntry>()
   const [first] = containers
-  const left = totalWater([DAILY_WATER_GOAL, -total])
+  const left = totalWater([goal, -total])
   const counted = rows.filter(({ today, state }) => today && state !== 'removed')
 
   return (
@@ -27,7 +27,7 @@ export function WaterLog({ entries, containers, day }: WaterLogProps) {
       <GoalProgress
         label="Water"
         value={total}
-        goal={DAILY_WATER_GOAL}
+        goal={goal}
         unit="fl oz"
         hint={
           left <= 0

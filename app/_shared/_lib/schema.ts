@@ -4,6 +4,7 @@ import {
   foreignKey,
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -168,22 +169,26 @@ export const meal = sqliteTable(
   ],
 )
 
+const ingredientColumns = {
+  name: text('name').notNull(),
+  servingSize: text('serving_size').notNull(),
+  quantity: hundredths('quantity').notNull(),
+  calories: hundredths('calories').notNull(),
+  protein: hundredths('protein').notNull(),
+  carbohydrate: hundredths('carbohydrate').notNull(),
+  fat: hundredths('fat').notNull(),
+  fiber: hundredths('fiber'),
+  sugar: hundredths('sugar'),
+  sodium: hundredths('sodium'),
+}
+
 export const mealIngredient = sqliteTable(
   'meal_ingredient',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     mealId: text('meal_id').notNull(),
     userId: text('user_id').notNull(),
-    name: text('name').notNull(),
-    servingSize: text('serving_size').notNull(),
-    quantity: hundredths('quantity').notNull(),
-    calories: hundredths('calories').notNull(),
-    protein: hundredths('protein').notNull(),
-    carbohydrate: hundredths('carbohydrate').notNull(),
-    fat: hundredths('fat').notNull(),
-    fiber: hundredths('fiber'),
-    sugar: hundredths('sugar'),
-    sodium: hundredths('sodium'),
+    ...ingredientColumns,
   },
   (table) => [
     foreignKey({
@@ -193,6 +198,71 @@ export const mealIngredient = sqliteTable(
     index('meal_ingredient_meal_id_user_id_idx').on(table.mealId, table.userId),
   ],
 )
+
+export const recipe = sqliteTable(
+  'recipe',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: uniqueName('name').notNull(),
+  },
+  (table) => [uniqueIndex('recipe_user_id_name_uidx').on(table.userId, table.name)],
+)
+
+export const recipeIngredient = sqliteTable(
+  'recipe_ingredient',
+  {
+    recipeId: text('recipe_id')
+      .notNull()
+      .references(() => recipe.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    ...ingredientColumns,
+  },
+  (table) => [primaryKey({ columns: [table.recipeId, table.position] })],
+)
+
+export const goalMeasure = sqliteTable('goal_measure', { name: text('name').primaryKey() })
+
+export const goalType = sqliteTable('goal_type', { name: text('name').primaryKey() })
+
+export const dailyGoal = sqliteTable(
+  'daily_goal',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    measure: text('measure')
+      .notNull()
+      .references(() => goalMeasure.name),
+    startDate: text('start_date').notNull(),
+    type: text('type')
+      .notNull()
+      .references(() => goalType.name),
+    amount: hundredths('amount').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.measure, table.startDate] })],
+)
+
+export const weighIn = sqliteTable(
+  'weigh_in',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(),
+    weight: hundredths('weight').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.date] })],
+)
+
+export const weightGoal = sqliteTable('weight_goal', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  goalWeight: hundredths('goal_weight').notNull(),
+})
 
 export const jwks = sqliteTable('jwks', {
   id: text('id').primaryKey(),

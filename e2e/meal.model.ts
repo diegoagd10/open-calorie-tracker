@@ -4,6 +4,7 @@ export const Meal = z.strictObject({
   id: z.string(),
   name: z.string().nullable(),
   loggedAt: z.string(),
+  isNew: z.boolean(),
   ingredients: z
     .strictObject({
       id: z.number(),

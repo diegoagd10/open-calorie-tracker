@@ -118,6 +118,17 @@ export const logIn = async (page: Page): Promise<void> => {
   await expect(homeTitle(page)).toBeVisible()
 }
 
+let sharedSession: Cookie[] = []
+
+export const useSharedSession = async (page: Page): Promise<void> => {
+  await page.context().addCookies(sharedSession)
+  await page.goto('/')
+  if (new URL(page.url()).pathname === '/') return expect(homeTitle(page)).toBeVisible()
+  await logIn(page)
+  const cookies = await page.context().cookies()
+  sharedSession = cookies.filter(({ name }) => name.endsWith('session_token'))
+}
+
 export const openSettings = async (page: Page): Promise<void> => {
   await header(page).settings.click()
   await expect(page).toHaveURL('/settings')
