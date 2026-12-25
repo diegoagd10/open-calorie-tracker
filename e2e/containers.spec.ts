@@ -24,6 +24,8 @@ import {
 import { WaterEntry } from './water-entry.model'
 
 const TIME_ZONE = 'America/Chicago'
+const SPRING_FORWARD = '2026-03-08'
+const SPRING_NOON = '2026-03-08T17:00:00.000Z'
 const HOUR_MS = 60 * 60 * 1000
 const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 const AMOUNT_MESSAGE = 'Enter 0.1 to 128 fl oz with up to one decimal place.'
@@ -430,6 +432,62 @@ test.describe('water containers', () => {
       await expect((await editDialog(page, 'Bottle')).getByLabel('Bottle')).toBeChecked()
     })
 
+    test('saves what the dialog shows when the user goes back after a lost answer', async ({
+      page,
+    }) => {
+      const dialog = await editDialog(page, '12 fl oz')
+      await dialog.getByRole('radio', { name: 'Glass' }).check()
+      await button(dialog, 'Save').click()
+      await expect(dialog).toHaveCount(0)
+      await editDialog(page, 'Glass')
+      const failing = await page.route('**/api/water-entries/*', async (route) => {
+        await route.fetch()
+        await route.abort()
+      })
+      await dialog.getByRole('radio', { name: 'Bottle' }).check()
+      await dialog.getByLabel('Time').fill('10:30')
+      await button(dialog, 'Save').click()
+      await expect(dialog.getByRole('alert')).toHaveText(FAILED_MESSAGE)
+      await failing.dispose()
+      await dialog.getByRole('radio', { name: 'Glass' }).check()
+      await dialog.getByLabel('Time').fill('08:00')
+
+      await button(dialog, 'Save').click()
+
+      await expect(dialog).toHaveCount(0)
+      for (const reload of [false, true]) {
+        if (reload) await page.reload()
+        await expect(rows(page)).toContainText(['20 fl oz · 9:00 AM', '8 fl oz · 8:00 AM'])
+        await expect(rows(page)).toContainText(['Water', 'Glass'])
+      }
+    })
+
+    test('offers only containers it can save after a lost answer', async ({ page }) => {
+      const dialog = await editDialog(page, '12 fl oz')
+      await dialog.getByRole('radio', { name: 'Glass' }).check()
+      await button(dialog, 'Save').click()
+      await expect(dialog).toHaveCount(0)
+      await haveContainers(page, [BOTTLE])
+      await openWater(page)
+      await editDialog(page, 'Glass')
+      await expect(dialog.getByRole('radio', { name: 'Glass' })).toBeChecked()
+      const failing = await page.route('**/api/water-entries/*', async (route) => {
+        await route.fetch()
+        await route.abort()
+      })
+      await dialog.getByRole('radio', { name: 'Bottle' }).check()
+      await button(dialog, 'Save').click()
+      await expect(dialog.getByRole('alert')).toHaveText(FAILED_MESSAGE)
+      await failing.dispose()
+
+      await expect(dialog.getByRole('radio', { name: 'Glass' })).toHaveCount(0)
+
+      await button(dialog, 'Save').click()
+      await expect(dialog).toHaveCount(0)
+      await expect(rows(page)).toContainText(['20 fl oz · 9:00 AM', '16 fl oz · 8:00 AM'])
+      await expect(rows(page)).toContainText(['Water', 'Bottle'])
+    })
+
     test('shows the last four until the user asks for all', async ({ page }) => {
       for (const hour of [3, 4, 5]) await logAt(page, 1, hour)
       await page.reload()
@@ -441,6 +499,29 @@ test.describe('water containers', () => {
       await button(page, 'Show fewer').click()
       await expect(rows(page)).toHaveCount(4)
     })
+  })
+
+  test('rejects a time that the clocks skipped that day', async ({ page }) => {
+    const answer = await page.request.post('/api/water-entries', {
+      data: {
+        amount: 8,
+        tap: { at: SPRING_NOON, date: SPRING_FORWARD, timeZone: TIME_ZONE },
+      },
+      headers: newRequest(),
+    })
+    expect(answer.status()).toBe(201)
+    await installClock(page, new Date(SPRING_NOON).getTime())
+    await openWater(page)
+    const dialog = await editDialog(page, '8 fl oz')
+    await dialog.getByLabel('Time').fill('02:30')
+
+    await button(dialog, 'Save').click()
+
+    await expect(dialog.getByText('The clocks skipped that time that day.')).toBeVisible()
+    await dialog.getByLabel('Time').fill('03:30')
+    await button(dialog, 'Save').click()
+    await expect(dialog).toHaveCount(0)
+    await expect(rows(page)).toContainText(['8 fl oz · 3:30 AM'])
   })
 
   test.describe('water entries API', () => {
