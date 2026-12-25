@@ -12,7 +12,7 @@ import {
   parseWaterAmount,
 } from '../../_shared/_lib/water-amount'
 import type { WaterContainer } from '../../_shared/_lib/water-container.model'
-import type { WaterEntry } from '../_lib/api/models'
+import type { WaterEntry, WaterEntryEdit } from '../_lib/api/models'
 import { atClockTime, clockTime, isStillToCome } from '../_lib/clock-time'
 import { formatTime } from '../_lib/format'
 import { editWater } from '../_lib/water-requests'
@@ -40,6 +40,7 @@ export function EditWaterDialog({ entry, containers, timeZone, onClose }: EditWa
   const [text, setText] = useState(String(entry.amount))
   const [time, setTime] = useState(() => clockTime(loggedAt, timeZone))
   const [rejected, setRejected] = useState(false)
+  const [sent, setSent] = useState<WaterEntryEdit>({})
 
   const container = containers.find((one) => one.id === chosen)
   const amount = parseWaterAmount(text)
@@ -50,9 +51,13 @@ export function EditWaterDialog({ entry, containers, timeZone, onClose }: EditWa
   const timeProblem =
     time === ''
       ? 'Enter a time.'
-      : moved !== undefined && isStillToCome(moved)
-        ? 'That time is still to come.'
-        : undefined
+      : moved === undefined
+        ? undefined
+        : clockTime(moved, timeZone) !== time
+          ? 'The clocks skipped that time that day.'
+          : isStillToCome(moved)
+            ? 'That time is still to come.'
+            : undefined
   const options = containers.map((one) => ({ ...one, value: one.id, label: one.name }))
 
   return (
@@ -65,12 +70,15 @@ export function EditWaterDialog({ entry, containers, timeZone, onClose }: EditWa
         const problem = amount === undefined || timeProblem !== undefined
         setRejected(problem)
         if (problem) return
+        const edit = {
+          amount,
+          ...((moved ?? sent.loggedAt) !== undefined && { loggedAt: moved ?? loggedAt }),
+          ...(container &&
+            (chosen !== before || sent.containerId !== undefined) && { containerId: container.id }),
+        }
+        setSent({ ...sent, ...edit })
         void submit(async (requestId) => {
-          await editWater(requestId, id, {
-            amount,
-            ...(moved !== undefined && { loggedAt: moved }),
-            ...(container && chosen !== before && { containerId: container.id }),
-          })
+          await editWater(requestId, id, edit)
         })
       }}
     >
@@ -78,7 +86,7 @@ export function EditWaterDialog({ entry, containers, timeZone, onClose }: EditWa
         <ContainerPicker
           label="Container"
           options={
-            used && !listed
+            used && !listed && sent.containerId === undefined
               ? [
                   { value: AS_LOGGED, label: used.name, shape: used.shape, size: entry.amount },
                   ...options,
