@@ -26,6 +26,7 @@ export const withOutsideAccess = async (
       return allowed && iat >= Math.floor(allowed.createdAt.getTime() / 1000)
         ? answer(verified, {
             userId,
+            clientId: azp,
             scopes: SCOPES.filter(
               (name) => scope.split(' ').includes(name) && allowed.scopes.includes(name),
             ),

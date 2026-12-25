@@ -9,6 +9,7 @@ export const PendingFood = z.strictObject({
   newMeal: z
     .strictObject({
       id: z.string(),
+      name: z.string().optional(),
       ingredients: z
         .strictObject({
           name: z.string(),

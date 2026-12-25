@@ -10,3 +10,7 @@ export type MeasureText = {
 export type NutrientText = MeasureText & { value: string }
 
 export type BoxFood = { key: number; name: string; calories: number }
+
+export type GoalText = { text: string; note: string; share: number; over: boolean }
+
+export type Totals = Record<Measure, number>

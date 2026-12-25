@@ -1,10 +1,12 @@
 import { dayRange } from '../app/(daily-log)/_lib/day-range.ts'
-import { editIngredient, sendFood } from '../app/(daily-log)/_lib/food-requests.ts'
+import { editIngredient, markMealSeen, sendFood } from '../app/(daily-log)/_lib/food-requests.ts'
 import { joinMeals } from '../app/(daily-log)/_lib/meal-view.ts'
 import { findMeals, logMeal } from '../app/(daily-log)/_lib/meals.ts'
+import { findRecipes } from '../app/(daily-log)/_lib/recipes.ts'
 import type { Ingredient, Meal } from '../app/(daily-log)/_lib/api/models/index.ts'
 import { database } from '../app/_shared/_lib/database.ts'
-import { mealIngredient } from '../app/_shared/_lib/schema.ts'
+import { deleteRecipe, saveMealAsRecipe } from '../app/_shared/_lib/recipes-actions.ts'
+import { meal, mealIngredient } from '../app/_shared/_lib/schema.ts'
 import { letTimePass, setClock } from './clock.ts'
 import { succeeds } from './network.ts'
 import type { Scenario } from './scenario.model.ts'
@@ -142,6 +144,45 @@ export const scenarios: Scenario[] = [
         const left = (await db.select().from(mealIngredient)).map(({ name }) => name).join(', ')
         return left === (whole ? '' : 'Ham') ? undefined : `The database keeps ${left}`
       }
+      return undefined
+    },
+  },
+  {
+    name: 'Open a new meal',
+    rule: 'when the mark goes away, the meal is no longer new and has the same food',
+    run: async (_, presses) => {
+      setClock(BEFORE_MIDNIGHT)
+      const { id } = await saveMeal('Egg')
+      const db = await database()
+      await db.update(meal).set({ isNew: true })
+      const before = await day()
+      for (let press = 1; press <= presses; press++) {
+        if (!(await succeeds(markMealSeen(id)))) continue
+        const [seen] = await findMeals(owner.id, {})
+        if (seen?.isNew) return 'The mark went away and the meal is still new'
+        return (await day()) === before ? undefined : 'Opening the meal changed it'
+      }
+      return undefined
+    },
+  },
+  {
+    name: 'Save as a recipe and Delete',
+    rule: 'when the page says it is saved there is one recipe, and after Delete there is none',
+    run: async (_, presses) => {
+      setClock(BEFORE_MIDNIGHT)
+      const { id } = await saveMeal('Egg', 'Ham')
+      let press = 1
+      while (press <= presses && !(await succeeds(saveMealAsRecipe(id, 'Breakfast')))) press++
+      if (press > presses) return undefined
+      const [recipe, ...others] = await findRecipes(owner.id)
+      if (!recipe || others.length) return `The recipe was saved ${others.length + 1} times`
+      if (recipe.ingredients.map(({ name }) => name).join(', ') !== 'Egg, Ham')
+        return 'The recipe lost an ingredient'
+      for (let again = 1; again < presses; again++)
+        if (await succeeds(deleteRecipe(recipe.id)))
+          return (await findRecipes(owner.id)).length
+            ? 'The page says it is deleted, and the list keeps it'
+            : undefined
       return undefined
     },
   },

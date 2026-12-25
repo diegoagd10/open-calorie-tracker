@@ -5,6 +5,7 @@ import { DayTotals } from '../../_shared/_components/day-totals'
 import { MealGrid } from '../../_shared/_components/meal-grid'
 import { Messages } from '../../_shared/_components/messages'
 import { WaterLine } from '../../_shared/_components/water-line'
+import type { DailyGoal } from '../../_shared/_lib/daily-goal.model'
 import type { Day } from '../../_shared/_lib/day.model'
 import { dateIn } from '../../_shared/_lib/follow-today'
 import { formatAmount } from '../../_shared/_lib/water-amount'
@@ -13,10 +14,13 @@ import type { Ingredient, Meal, WaterEntry } from '../_lib/api/models'
 import type { ShownMeal } from '../_lib/food-changes.model'
 import { formatTime, formatTimeOn } from '../_lib/format'
 import { joinMeals, titleOf, withChanges } from '../_lib/meal-view'
-import { boxOf, formatTotal, nutrientsOf } from '../_lib/nutrition'
+import { boxOf, formatTotal, nutrientsOf, progressOf } from '../_lib/nutrition'
+import type { Recipe } from '../_lib/recipe.model'
+import { mealFrom } from '../_lib/recipe-meal'
 import { useFoodChanges } from '../_lib/use-food-changes'
 import { useWaterLog } from '../_lib/use-water-log'
-import { DAILY_WATER_GOAL } from '../_lib/water'
+import { waterGoal } from '../_lib/water'
+import { useWeighIn } from '../_lib/use-weigh-in'
 import { FoodComposer } from './food-composer'
 import { JoinDialog } from './join-dialog'
 
@@ -25,13 +29,25 @@ type DayLogProps = {
   eatenBefore: Ingredient[]
   water: WaterEntry[]
   containers: WaterContainer[]
+  goals: DailyGoal[]
+  recipes: Recipe[]
   day: Day
 }
 
-export function DayLog({ meals: saved, eatenBefore, water, containers, day }: DayLogProps) {
+export function DayLog({
+  meals: saved,
+  eatenBefore,
+  water,
+  containers,
+  goals,
+  recipes,
+  day,
+}: DayLogProps) {
   const { rows, total, add } = useWaterLog(water, day)
   const { changes, messages, start, retry, dismiss } = useFoodChanges(saved)
   const [joining, setJoining] = useState<ShownMeal[]>()
+  const weighIn = useWeighIn(day.date)
+  const goal = waterGoal(goals)
   const meals = withChanges(saved, changes)
   const isToday = ({ loggedAt, pending }: ShownMeal): boolean =>
     (pending?.newMeal?.tap.date ?? dateIn(new Date(loggedAt), day.timeZone)) === day.date
@@ -57,12 +73,18 @@ export function DayLog({ meals: saved, eatenBefore, water, containers, day }: Da
       <DayTotals
         label="Calories and nutrients"
         calories={formatTotal(eaten, 'calories')}
-        nutrients={nutrientsOf(eaten)}
+        goal={progressOf(eaten, 'calories', goals)}
+        nutrients={nutrientsOf(eaten)
+          .filter(
+            ({ measure }) =>
+              !goals.some((one) => one.measure === measure && one.type === 'not_tracked'),
+          )
+          .map((nutrient) => ({ ...nutrient, goal: progressOf(eaten, nutrient.measure, goals) }))}
       />
       <WaterLine
-        amount={`${new Intl.NumberFormat('en-US').format(total)} of ${formatAmount(DAILY_WATER_GOAL)}`}
+        amount={`${new Intl.NumberFormat('en-US').format(total)} of ${formatAmount(goal)}`}
         value={total}
-        goal={DAILY_WATER_GOAL}
+        goal={goal}
         container={containers[0]}
         onAdd={({ size, ...container }) => add({ amount: size, container })}
       />
@@ -76,6 +98,7 @@ export function DayLog({ meals: saved, eatenBefore, water, containers, day }: Da
           return {
             key: id,
             href: pending ? undefined : `/meals/${id}`,
+            isNew: meal.isNew,
             title: titleOf(meal),
             calories: formatTotal(ingredients, 'calories'),
             time: (isToday(meal) ? formatTime : formatTimeOn)(
@@ -102,20 +125,15 @@ export function DayLog({ meals: saved, eatenBefore, water, containers, day }: Da
           onJoin={(name) => join(joining, name)}
         />
       )}
-      <Messages messages={[...messages, ...unsavedWater]} />
+      <Messages messages={[...messages, ...unsavedWater, ...weighIn.messages]} />
       <FoodComposer
         foods={eatenBefore}
         containers={containers}
         onDrink={add}
-        onLog={(food) =>
-          start({
-            name: food.name,
-            newMeal: {
-              id: crypto.randomUUID(),
-              ingredients: [food],
-              tap: { at: new Date().toISOString(), ...day },
-            },
-          })
+        recipes={recipes}
+        onWeigh={weighIn.save}
+        onLog={(name, ingredients) =>
+          start({ name, newMeal: mealFrom({ name, ingredients }, day) })
         }
       />
     </>

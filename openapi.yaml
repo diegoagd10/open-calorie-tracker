@@ -112,6 +112,32 @@ paths:
         401: { $ref: '#/components/responses/SignedOut' }
         500: { $ref: '#/components/responses/Unexpected' }
   /api/meals/{id}:
+    patch:
+      operationId: updateMeal
+      summary: Change the name or the time, or mark it as seen
+      tags: [Daily log]
+      parameters:
+        - $ref: '#/components/parameters/MealId'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MealEdit' }
+            example:
+              name: Lunch
+      responses:
+        200:
+          description: Saved
+          headers:
+            Idempotency-Replayed: { $ref: '#/components/headers/Replayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Meal' }
+        400: { $ref: '#/components/responses/InvalidInput' }
+        401: { $ref: '#/components/responses/SignedOut' }
+        404: { $ref: '#/components/responses/NotFound' }
+        500: { $ref: '#/components/responses/Unexpected' }
     delete:
       operationId: deleteMeal
       summary: Delete a meal
@@ -411,6 +437,15 @@ components:
           maxItems: 50
           items: { $ref: '#/components/schemas/Ingredient' }
         tap: { $ref: '#/components/schemas/Tap' }
+    MealEdit:
+      description: Send only what changes
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { $ref: '#/components/schemas/MealName' }
+        loggedAt: { type: string, format: date-time }
+        isNew: { type: boolean, enum: [false] }
     MealArrangement:
       type: object
       additionalProperties: false
@@ -450,11 +485,14 @@ components:
     Meal:
       type: object
       additionalProperties: false
-      required: [id, name, loggedAt, ingredients]
+      required: [id, name, loggedAt, isNew, ingredients]
       properties:
         id: { type: string, format: uuid }
         name: { type: [string, 'null'] }
         loggedAt: { type: string, format: date-time }
+        isNew:
+          description: An outside app logged it, and nobody has opened it yet
+          type: boolean
         ingredients:
           type: array
           items: { $ref: '#/components/schemas/MealIngredient' }
