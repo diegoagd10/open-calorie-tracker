@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, logIn, routePosts, test } from './auth'
+import { expect, routePosts, test, useSharedSession } from './auth'
 import { openDeviceOnAnotherDay } from './clock'
 import { clearMeals, logFood } from './meals'
 import { openWater, pageTitle } from './water'
@@ -35,7 +35,7 @@ const day = (page: Page): Locator => page.getByRole('region', { name: 'Calories 
 
 test.describe('daily goals', () => {
   test.beforeEach(async ({ page }) => {
-    await logIn(page)
+    await useSharedSession(page)
     await clearMeals(page)
   })
 

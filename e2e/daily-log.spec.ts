@@ -12,6 +12,7 @@ import {
   openSettings,
   postsFrom,
   test,
+  useSharedSession,
 } from './auth'
 import { installClock } from './clock'
 import { Problem } from './problem.model'
@@ -160,7 +161,7 @@ const loseAnswer = async (route: Route): Promise<void> => {
 
 test.describe('daily log', () => {
   test.beforeEach(async ({ page }) => {
-    await logIn(page)
+    await useSharedSession(page)
     await haveContainers(page, [GLASS, BOTTLE, GALLON])
     await clearEntries(page)
     await openWater(page)

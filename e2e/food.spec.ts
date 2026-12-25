@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Disposable, Locator, Page, Route } from '@playwright/test'
-import { REQUEST_FAILURES, expect, holdPosts, logIn, postsFrom, test } from './auth'
+import { REQUEST_FAILURES, expect, holdPosts, postsFrom, test, useSharedSession } from './auth'
 import { installClock } from './clock'
 import type { Ingredient } from './ingredient.model'
 import { Meal } from './meal.model'
@@ -173,7 +173,7 @@ const logAgain = async (page: Page): Promise<void> => {
 
 test.describe('food', () => {
   test.beforeEach(async ({ page }) => {
-    await logIn(page)
+    await useSharedSession(page)
     await clearMeals(page)
   })
 

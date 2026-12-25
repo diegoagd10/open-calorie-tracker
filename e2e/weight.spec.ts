@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, logIn, routePosts, test } from './auth'
+import { expect, routePosts, test, useSharedSession } from './auth'
 import { openDeviceOnAnotherDay } from './clock'
 import { composer, pageTitle } from './water'
 
@@ -38,7 +38,7 @@ const setGoal = async (page: Page, start: string, goal: string): Promise<void> =
 
 test.describe('weight', () => {
   test.beforeEach(async ({ page }) => {
-    await logIn(page)
+    await useSharedSession(page)
     await weigh(page, 180)
   })
 

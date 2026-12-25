@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
-import { expect, homeTitle, logIn, routePosts, test } from './auth'
+import { expect, homeTitle, routePosts, test, useSharedSession } from './auth'
 import { clearMeals, logFood } from './meals'
 import { composer, pageTitle } from './water'
 
@@ -60,7 +60,7 @@ const logBowl = async (page: Page): Promise<string> => {
 
 test.describe('recipes', () => {
   test.beforeEach(async ({ page }) => {
-    await logIn(page)
+    await useSharedSession(page)
     await clearRecipes(page)
     await clearMeals(page)
   })
