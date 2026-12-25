@@ -1,14 +1,10 @@
+import { mock } from 'node:test'
 import type { ServerClock } from './server-clock.model'
 
-const aheadMs = Number(process.env.SERVER_CLOCK_AHEAD_MINUTES ?? 0) * 60 * 1000
+const minutesAhead = Number(process.env.SERVER_CLOCK_AHEAD_MINUTES ?? 0)
 
-if (aheadMs > 0) {
-  const realNow = Date.now
-  Date.now = (): number => realNow() + aheadMs
-  globalThis.Date = new Proxy(Date, {
-    construct: (target, values, newTarget): object =>
-      Reflect.construct(target, values.length > 0 ? values : [Date.now()], newTarget),
-  })
+if (minutesAhead > 0) {
+  mock.timers.enable({ apis: ['Date'], now: Date.now() + minutesAhead * 60 * 1000 })
 }
 
 export const serverClockAhead = (minutes: number): ServerClock => ({
