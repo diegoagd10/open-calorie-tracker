@@ -157,8 +157,8 @@ const FAILURES: typeof REQUEST_FAILURES = [
 ]
 
 const type = async (page: Page, text: string): Promise<void> => {
-  await field(page, 'Add food or water').click()
-  await field(page, 'Add food or water').fill(text)
+  await field(page, 'Add food, water or weight').click()
+  await field(page, 'Add food, water or weight').fill(text)
 }
 
 const openMeal = async (page: Page, name: string): Promise<void> => {
@@ -678,6 +678,58 @@ test.describe('food', () => {
       expect(answer.status()).toBe(400)
       await page.reload()
       await expectFood(page, ['375 kcal'], '375')
+    })
+
+    test('changes the name and the time of a meal', async ({ page }) => {
+      const { id } = await logMeal(page, [BEEF, TOMATO], 1, 'Burger')
+
+      const answer = await page.request.patch(`/api/meals/${id}`, {
+        data: { name: 'Big burger', loggedAt: minuteOfToday(5) },
+        headers: newRequest(),
+      })
+
+      expect(answer.status()).toBe(200)
+      expect(Meal.parse(await answer.json())).toMatchObject({
+        id,
+        name: 'Big burger',
+        loggedAt: minuteOfToday(5),
+        isNew: false,
+      })
+      await page.reload()
+      await expectFood(page, ['Big burger383 kcal · 12:05 AM'], '383')
+    })
+
+    for (const { problem, data, status } of [
+      { problem: 'that changes nothing', data: {}, status: 400 },
+      { problem: 'without a name', data: { name: '' }, status: 400 },
+      { problem: 'that marks it as new', data: { isNew: true }, status: 400 },
+      {
+        problem: 'to a day that has not begun',
+        data: { loggedAt: new Date(Date.now() + 2 * DAY_MS).toISOString() },
+        status: 400,
+      },
+    ]) {
+      test(`answers ${status} to a meal edit ${problem}`, async ({ page }) => {
+        const { id } = await logMeal(page, [BEEF], 1)
+
+        const answer = await page.request.patch(`/api/meals/${id}`, {
+          data,
+          headers: newRequest(),
+        })
+
+        expect(answer.status()).toBe(status)
+        await page.reload()
+        await expectFood(page, ['Beef375 kcal · 12:01 AM'], '375')
+      })
+    }
+
+    test('answers 404 to an edit of a meal that does not exist', async ({ page }) => {
+      const answer = await page.request.patch(`/api/meals/${randomUUID()}`, {
+        data: { isNew: false },
+        headers: newRequest(),
+      })
+
+      expect(answer.status()).toBe(404)
     })
 
     test('puts the ingredients of an arrangement in one meal', async ({ page }) => {
