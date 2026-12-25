@@ -74,7 +74,8 @@ test.describe('error reporting', () => {
       await openWater(page)
       await page.route('**/api/water-entries/*', fail)
       await page
-        .getByRole('button', { name: /^Edit Water/ })
+        .getByRole('list', { name: 'Water you drank' })
+        .getByRole('button', { name: /^Edit/ })
         .first()
         .click()
       await page.getByRole('textbox', { name: 'Amount (fl oz)' }).fill('12')
