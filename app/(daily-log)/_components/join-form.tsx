@@ -13,9 +13,9 @@ import { boxOf } from '../_lib/nutrition'
 import { newPendingFood } from '../_lib/pending-food'
 import { MealNameField } from './meal-name-field'
 
-type JoinFormProps = { meals: Meal[]; picked: string }
+type JoinFormProps = { meals: Meal[]; picked: string; back: string }
 
-export function JoinForm({ meals, picked }: JoinFormProps) {
+export function JoinForm({ meals, picked, back }: JoinFormProps) {
   const router = useRouter()
   const [ids, setIds] = useState([picked])
   const [typed, setTyped] = useState<string>()
@@ -30,7 +30,7 @@ export function JoinForm({ meals, picked }: JoinFormProps) {
         if (!name.trim()) return
         const arrangement = joinMeals(joined, name.trim())
         newPendingFood({ name: name.trim(), arrangement })
-        router.push('/')
+        router.push(back)
       }}
     >
       <Note>Tap the ones that go in the same meal.</Note>

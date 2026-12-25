@@ -8,7 +8,7 @@ import type { ShownWeighIn, WeighInToday } from './use-weigh-in.model'
 
 const MESSAGE_MS = 5000
 
-export const useWeighIn = (today: string): WeighInToday => {
+export const useWeighIn = (shownDate: string, today: string): WeighInToday => {
   const [shown, setShown] = useState<ShownWeighIn[]>([])
 
   const hide = (hidden: PendingWeighIn): void =>
@@ -41,7 +41,7 @@ export const useWeighIn = (today: string): WeighInToday => {
   useLayoutEffect(() => resume(), [])
 
   return {
-    save: (weight) => save({ date: today, weight }),
+    save: (weight) => save({ date: shownDate, weight }),
     messages: shown.map(({ date, weight, state }) => {
       const failed = state === 'failed'
       const day = date === today ? 'as today’s weight' : `for ${formatDate(date)}`

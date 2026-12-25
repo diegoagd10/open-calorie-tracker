@@ -5,6 +5,7 @@ import { parsePounds } from '../../_shared/_lib/pounds'
 import { formatAmount, parseWaterAmount } from '../../_shared/_lib/water-amount'
 import type { WaterContainer } from '../../_shared/_lib/water-container.model'
 import type { Ingredient } from '../_lib/api/models'
+import { formatDate } from '../_lib/format'
 import { searchFoods } from '../_lib/food-search'
 import type { Recipe } from '../_lib/recipe.model'
 import { formatServings, formatTotal } from '../_lib/nutrition'
@@ -14,6 +15,7 @@ type FoodComposerProps = {
   foods: Ingredient[]
   containers: WaterContainer[]
   recipes: Recipe[]
+  day: string | undefined
   onLog: (name: string, ingredients: Ingredient[]) => void
   onDrink: (drink: Drink) => void
   onWeigh: (weight: number) => void
@@ -23,6 +25,7 @@ export function FoodComposer({
   foods,
   containers,
   recipes,
+  day,
   onLog,
   onDrink,
   onWeigh,
@@ -80,7 +83,7 @@ export function FoodComposer({
             food: undefined,
             container: undefined,
             title: `${weight} lb`,
-            detail: 'Save as today’s weight',
+            detail: day ? `Save for ${formatDate(day)}` : 'Save as today’s weight',
             onPick: (): void => onWeigh(weight),
           },
         ]
@@ -90,7 +93,8 @@ export function FoodComposer({
     container: undefined,
     title: `New food “${name}”`,
     detail: 'Type its label',
-    onPick: (): void => router.push(`/new-food?${new URLSearchParams({ name })}`),
+    onPick: (): void =>
+      router.push(`/new-food?${new URLSearchParams({ name, ...(day && { day }) })}`),
   }
   return (
     <Composer

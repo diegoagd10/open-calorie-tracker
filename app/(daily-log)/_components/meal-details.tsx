@@ -27,9 +27,9 @@ import { IngredientForm } from './ingredient-form'
 
 const LONGEST_NAME = 120
 
-type MealDetailsProps = { meal: Meal; timeZone: string }
+type MealDetailsProps = { meal: Meal; timeZone: string; back: string }
 
-export function MealDetails({ meal: saved, timeZone }: MealDetailsProps) {
+export function MealDetails({ meal: saved, timeZone, back }: MealDetailsProps) {
   const router = useRouter()
   const { changes, messages, start } = useFoodChanges([saved])
   const [openId, setOpenId] = useState<number>()
@@ -42,7 +42,7 @@ export function MealDetails({ meal: saved, timeZone }: MealDetailsProps) {
   const open = ingredients.find(({ id }) => id === openId)
   const finish = (change: FoodChange): void => {
     newPendingFood(change)
-    router.push('/')
+    router.push(back)
   }
   const change = (next: FoodChange): void => {
     setOpenId(undefined)

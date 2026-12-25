@@ -29,8 +29,8 @@ export function EntryCodeSection() {
 
   return (
     <Section
-      title="Entry code"
-      description="Signs you in where you don’t have a passkey yet."
+      title="No passkey on the other device?"
+      description="An entry code signs you in there once."
       action={
         <Button variant="secondary" pending={pending} onClick={create}>
           Create entry code

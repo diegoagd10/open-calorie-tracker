@@ -19,6 +19,7 @@ import type { Recipe } from '../_lib/recipe.model'
 import { mealFrom } from '../_lib/recipe-meal'
 import { useFoodChanges } from '../_lib/use-food-changes'
 import { useWaterLog } from '../_lib/use-water-log'
+import { pathOnDay } from '../_lib/shown-day'
 import { waterGoal } from '../_lib/water'
 import { useWeighIn } from '../_lib/use-weigh-in'
 import { FoodComposer } from './food-composer'
@@ -32,6 +33,7 @@ type DayLogProps = {
   goals: DailyGoal[]
   recipes: Recipe[]
   day: Day
+  today: string
 }
 
 export function DayLog({
@@ -42,17 +44,18 @@ export function DayLog({
   goals,
   recipes,
   day,
+  today,
 }: DayLogProps) {
   const { rows, total, add } = useWaterLog(water, day)
   const { changes, messages, start, retry, dismiss } = useFoodChanges(saved)
   const [joining, setJoining] = useState<ShownMeal[]>()
-  const weighIn = useWeighIn(day.date)
+  const weighIn = useWeighIn(day.date, today)
   const goal = waterGoal(goals)
   const meals = withChanges(saved, changes)
-  const isToday = ({ loggedAt, pending }: ShownMeal): boolean =>
+  const isOnDay = ({ loggedAt, pending }: ShownMeal): boolean =>
     (pending?.newMeal?.tap.date ?? dateIn(new Date(loggedAt), day.timeZone)) === day.date
   const eaten = meals
-    .filter((meal) => !meal.pending?.failed && isToday(meal))
+    .filter((meal) => !meal.pending?.failed && isOnDay(meal))
     .flatMap(({ ingredients }) => ingredients)
   const join = (joined: Meal[], name: string): void =>
     start({ name, arrangement: joinMeals(joined, name) })
@@ -82,6 +85,7 @@ export function DayLog({
           .map((nutrient) => ({ ...nutrient, goal: progressOf(eaten, nutrient.measure, goals) }))}
       />
       <WaterLine
+        href={pathOnDay('/water', day.date, today)}
         amount={`${new Intl.NumberFormat('en-US').format(total)} of ${formatAmount(goal)}`}
         value={total}
         goal={goal}
@@ -101,7 +105,7 @@ export function DayLog({
             isNew: meal.isNew,
             title: titleOf(meal),
             calories: formatTotal(ingredients, 'calories'),
-            time: (isToday(meal) ? formatTime : formatTimeOn)(
+            time: (isOnDay(meal) ? formatTime : formatTimeOn)(
               loggedAt,
               pending?.newMeal?.tap.timeZone ?? day.timeZone,
             ),
@@ -131,6 +135,7 @@ export function DayLog({
         containers={containers}
         onDrink={add}
         recipes={recipes}
+        day={day.date === today ? undefined : day.date}
         onWeigh={weighIn.save}
         onLog={(name, ingredients) =>
           start({ name, newMeal: mealFrom({ name, ingredients }, day) })

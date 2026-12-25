@@ -8,9 +8,9 @@ import { newPendingFood } from '../_lib/pending-food'
 import { useFoodDraft } from '../_lib/use-food-draft'
 import { FoodFields } from './food-fields'
 
-type NewFoodFormProps = { name: string; day: Day }
+type NewFoodFormProps = { name: string; day: Day; back: string }
 
-export function NewFoodForm({ name, day }: NewFoodFormProps) {
+export function NewFoodForm({ name, day, back }: NewFoodFormProps) {
   const router = useRouter()
   const { fields, submit } = useFoodDraft({ name, quantity: 1 })
   return (
@@ -26,7 +26,7 @@ export function NewFoodForm({ name, day }: NewFoodFormProps) {
               tap: { at: new Date().toISOString(), ...day },
             },
           })
-          router.push('/')
+          router.push(back)
         })
       }
     >
