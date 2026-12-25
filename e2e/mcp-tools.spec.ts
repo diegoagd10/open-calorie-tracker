@@ -131,6 +131,19 @@ test.describe('what Claude can do', () => {
     expect(await mealsOf(request, token)).toEqual([])
   })
 
+  test('reads a day with a serving of 100 characters', async ({ request }) => {
+    const servingSize = 'a'.repeat(100)
+    await saveFood(request, token, { newMeals: [{ ingredients: [{ ...EGG, servingSize }] }] })
+
+    const { failed, text } = await callTool(request, token, 'get_meals', {
+      date: day(0),
+      timeZone: TIME_ZONE,
+    })
+
+    expect(failed, text).toBe(false)
+    expect(text).toContain(`"servingSize":"${servingSize}"`)
+  })
+
   test('corrects, joins and moves food in one change', async ({ request }) => {
     const [egg, rice] = await saveFood(request, token, {
       newMeals: [
