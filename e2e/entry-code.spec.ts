@@ -62,6 +62,27 @@ const enterCodeAtNewAddress = async (page: Page, testInfo: TestInfo): Promise<Se
   return newAddress
 }
 
+const enterCodeAfter = async (
+  page: Page,
+  testInfo: TestInfo,
+  minutes: number,
+): Promise<SeparateApp> => {
+  const file = testInfo.outputPath('app.sqlite')
+  let code: string
+  {
+    await using app = await startSeparateApp(file)
+    await page.goto(`${app.url}/register`)
+    await registrationPage(page).create.click()
+    await expect(homeTitle(page)).toBeVisible()
+    code = await createCode(page)
+  }
+  await page.context().clearCookies()
+  const later = await startSeparateApp(file, '', '', minutes)
+  await page.goto(`${later.url}/login`)
+  await enterCode(page, code)
+  return later
+}
+
 const expectPasskeyToSignIn = async (page: Page): Promise<void> => {
   await page.goto(`${NEW_ADDRESS}/settings`)
   await page.getByRole('button', { name: 'Log out' }).click()
@@ -129,6 +150,23 @@ test.describe('entry code', () => {
 
     await expect(dialogAlert(page)).toHaveText(CODE_REFUSED_MESSAGE)
     await expectNoSession(context)
+  })
+
+  test.describe('as time passes', () => {
+    test.use({ storedPasskey: false })
+
+    test('still works 29 minutes after it was created', async ({ page }, testInfo) => {
+      await using _app = await enterCodeAfter(page, testInfo, 29)
+
+      await expect(createPasskey(page)).toBeVisible()
+    })
+
+    test('stops working 30 minutes after it was created', async ({ page, context }, testInfo) => {
+      await using _app = await enterCodeAfter(page, testInfo, 30)
+
+      await expect(dialogAlert(page)).toHaveText(CODE_REFUSED_MESSAGE)
+      await expectNoSession(context)
+    })
   })
 
   test('stops working when the person who created it logs out', async ({ page, context }) => {

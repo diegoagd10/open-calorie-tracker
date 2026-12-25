@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { expect, request } from '@playwright/test'
 import type { SeparateApp } from './separate-app.model'
+import { serverClockAhead } from './server-clock'
 
 const PORT = 3203
 export const SEPARATE_APP_URL = `http://localhost:${PORT}`
@@ -10,6 +11,7 @@ export const startSeparateApp = async (
   databaseFile: string,
   publicUrl: string = '',
   setupCode: string = '',
+  minutesAhead: number = 0,
 ): Promise<SeparateApp> => {
   const url = SEPARATE_APP_URL
   const database = `file:${databaseFile}`
@@ -22,6 +24,7 @@ export const startSeparateApp = async (
         DATABASE_URL: database,
         BETTER_AUTH_URL: publicUrl,
         SETUP_CODE: setupCode,
+        ...(minutesAhead > 0 && serverClockAhead(minutesAhead)),
       },
     },
   )
