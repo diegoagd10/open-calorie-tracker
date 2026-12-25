@@ -667,6 +667,22 @@ test.describe('food', () => {
       await expectFood(page, ['300 kcal'], '300')
     })
 
+    test('keeps a serving of up to 100 characters and refuses a longer one', async ({ page }) => {
+      const longest = 'a'.repeat(100)
+      const { ingredients } = await logMeal(page, [{ ...BEEF, servingSize: longest }], 1)
+      const [beef] = ingredients
+      expect(beef?.servingSize).toBe(longest)
+
+      const answer = await page.request.patch(`/api/meal-ingredients/${beef?.id}`, {
+        data: { servingSize: `${longest}a` },
+        headers: newRequest(),
+      })
+
+      expect(answer.status()).toBe(400)
+      await page.reload()
+      await expectFood(page, ['375 kcal'], '375')
+    })
+
     test('answers 400 to an edit that changes nothing', async ({ page }) => {
       const { ingredients } = await logMeal(page, [BEEF], 1)
       const [beef] = ingredients

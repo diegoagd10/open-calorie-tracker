@@ -383,7 +383,7 @@ components:
       required: [name, servingSize, quantity, calories, protein, carbohydrate, fat]
       properties:
         name: { type: string, minLength: 1, maxLength: 120, example: Beef }
-        servingSize: { type: string, minLength: 1, maxLength: 60, example: 100 g }
+        servingSize: { type: string, minLength: 1, maxLength: 100, example: 100 g }
         quantity: { $ref: '#/components/schemas/Quantity' }
         calories: { $ref: '#/components/schemas/PerServing' }
         protein: { $ref: '#/components/schemas/PerServing' }
@@ -399,7 +399,7 @@ components:
       properties:
         id: { type: integer, minimum: 1 }
         name: { type: string, minLength: 1, maxLength: 120 }
-        servingSize: { type: string, minLength: 1, maxLength: 60 }
+        servingSize: { type: string, minLength: 1, maxLength: 100 }
         quantity: { $ref: '#/components/schemas/Quantity' }
         calories: { $ref: '#/components/schemas/PerServing' }
         protein: { $ref: '#/components/schemas/PerServing' }
@@ -415,7 +415,7 @@ components:
       minProperties: 1
       properties:
         name: { type: string, minLength: 1, maxLength: 120 }
-        servingSize: { type: string, minLength: 1, maxLength: 60 }
+        servingSize: { type: string, minLength: 1, maxLength: 100 }
         quantity: { $ref: '#/components/schemas/Quantity' }
         calories: { $ref: '#/components/schemas/PerServing' }
         protein: { $ref: '#/components/schemas/PerServing' }
