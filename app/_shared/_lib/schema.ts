@@ -103,6 +103,38 @@ export const instance = sqliteTable('instance', {
   authSecret: text('auth_secret').notNull(),
 })
 
+const hundredths = customType<{ data: number; driverData: number }>({
+  dataType: () => 'integer',
+  toDriver: (value) => Math.round(value * 100),
+  fromDriver: (value) => value / 100,
+})
+
+const uniqueName = customType<{ data: string }>({ dataType: () => 'text COLLATE NOCASE' })
+
+export const waterContainerShape = sqliteTable('container_shape', {
+  name: text('name').primaryKey(),
+})
+
+export const waterContainer = sqliteTable(
+  'water_container',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: uniqueName('name').notNull(),
+    shape: text('shape')
+      .notNull()
+      .references(() => waterContainerShape.name),
+    size: hundredths('size').notNull(),
+    position: integer('position').notNull(),
+  },
+  (table) => [
+    uniqueIndex('water_container_user_id_name_uidx').on(table.userId, table.name),
+    uniqueIndex('water_container_user_id_position_uidx').on(table.userId, table.position),
+  ],
+)
+
 export const waterEntry = sqliteTable(
   'water_entry',
   {
@@ -112,15 +144,12 @@ export const waterEntry = sqliteTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     loggedAt: timestamp('logged_at').notNull(),
     amount: real('amount').notNull(),
+    containerId: text('container_id').references(() => waterContainer.id),
+    containerName: text('container_name'),
+    containerShape: text('container_shape').references(() => waterContainerShape.name),
   },
   (table) => [index('water_entry_user_logged_at_idx').on(table.userId, table.loggedAt)],
 )
-
-const hundredths = customType<{ data: number; driverData: number }>({
-  dataType: () => 'integer',
-  toDriver: (value) => Math.round(value * 100),
-  fromDriver: (value) => value / 100,
-})
 
 export const meal = sqliteTable(
   'meal',

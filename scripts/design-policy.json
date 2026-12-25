@@ -1,5 +1,5 @@
 {
-  "cssSha256": "bac7e60d2b97d3e8d3ebde7077a8d29e542278e9ef4116686b2c914a2f6114e3",
+  "cssSha256": "70b908a3d4ef15354a22e267d069d45cf7459e8420ce2d642e547b1192f62e2f",
   "presentation": {
     "app/layout.tsx": [
       "html className={`${sans.variable} ${serif.variable}`}",
@@ -30,13 +30,17 @@
     ],
     "app/_shared/_components/button.tsx": [
       "button className={\n        variant === 'primary'\n          ? 'flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-action px-4 text-[15px] font-semibold text-on-action transition-colors enabled:hover:bg-action-hover disabled:opacity-80 sm:text-base'\n          : variant === 'secondary'\n            ? 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft disabled:text-muted'\n            : 'flex min-h-12 items-center justify-center gap-2 rounded-full border border-error px-5 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg disabled:opacity-80'\n      }",
-      "button className=\"flex min-h-26 flex-col items-center justify-center rounded-xl border border-muted px-2 transition-colors hover:bg-soft\"",
-      "span className=\"text-[15px] font-semibold\"",
-      "span className=\"text-sm text-muted\"",
-      "button className=\"grid min-h-16 min-w-0 flex-1 grid-cols-[5.25rem_1fr_auto] items-center gap-2 rounded-lg text-left transition-colors hover:bg-soft\"",
-      "span className=\"text-[15px] text-muted\"",
-      "span className=\"font-serif text-[22px]\"",
-      "span className=\"text-sm text-muted\"",
+      "button className={\n        variant === 'card'\n          ? 'relative flex h-full w-full flex-col items-center rounded-3xl bg-drink/12 px-2 pt-4 pb-2.5 transition-transform active:scale-95'\n          : 'flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl bg-soft pr-3.5 pl-2.5 text-[15px] font-semibold transition-transform active:scale-95'\n      }",
+      "span className=\"absolute top-2 right-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-action px-1.5 text-sm font-semibold text-on-action motion-safe:animate-reveal\"",
+      "span className=\"flex h-21 items-end\"",
+      "span className=\"mt-2.5 line-clamp-1 text-[15px] leading-5 font-semibold break-all\"",
+      "span className=\"mt-2 flex min-h-8 w-full items-center justify-center gap-1 rounded-full bg-page text-sm font-semibold whitespace-nowrap\"",
+      "button className={\n        tone === 'soft'\n          ? 'min-h-11 shrink-0 rounded-full bg-soft px-4 text-[15px] font-semibold transition-colors hover:bg-rule'\n          : 'min-h-11 shrink-0 rounded-full bg-page px-4 text-[15px] font-semibold transition-colors hover:bg-soft'\n      }",
+      "button className={\n        icon === 'delete'\n          ? 'flex size-11 shrink-0 items-center justify-center rounded-full text-error transition-colors hover:bg-error-bg'\n          : 'flex size-11 shrink-0 items-center justify-center rounded-full transition-colors enabled:hover:bg-page disabled:cursor-default disabled:opacity-30'\n      }",
+      "svg className=\"size-5\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\"",
       "button className={\n        tone === 'accent'\n          ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'\n          : tone === 'error'\n            ? 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-error transition-colors hover:bg-error-bg'\n            : 'min-h-11 rounded-full px-3 text-[15px] font-semibold text-muted transition-colors hover:bg-soft'\n      }",
       "button className=\"flex min-h-17 w-full items-center gap-3.5 text-left transition-colors hover:bg-soft\"",
       "span className=\"min-w-0 flex-1\"",
@@ -56,14 +60,6 @@
       "svg fill=\"none\"",
       "svg stroke=\"currentColor\"",
       "svg strokeWidth=\"1.7\"",
-      "svg className=\"mb-1.5 size-8 text-accent\"",
-      "svg fill=\"none\"",
-      "svg stroke=\"currentColor\"",
-      "svg strokeWidth=\"1.5\"",
-      "g stroke=\"none\"",
-      "rect width=\"24\"",
-      "rect height=\"24\"",
-      "rect className={pouring ? 'fill-pour motion-safe:animate-pour' : 'fill-pour'}",
       "svg className=\"size-5\"",
       "svg stroke=\"currentColor\"",
       "svg strokeWidth=\"1.7\"",
@@ -112,7 +108,7 @@
       "svg stroke=\"currentColor\"",
       "svg strokeWidth=\"1.7\"",
       "span className=\"hidden sm:inline\"",
-      "Link className=\"flex min-h-12 items-center justify-center rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft\""
+      "Link className={\n        variant === 'text'\n          ? '-mr-2 flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'\n          : 'flex min-h-12 items-center justify-center rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft'\n      }"
     ],
     "app/_shared/_components/page-frame.tsx": [
       "main className=\"grid min-h-svh place-items-center px-6 py-12\"",
@@ -158,30 +154,33 @@
       "p className=\"mt-2 text-[15px] text-muted sm:text-base\""
     ],
     "app/_shared/_components/goal-progress.tsx": [
-      "h2 className=\"text-xl font-semibold tracking-[-0.035em]\"",
-      "p className=\"mt-3 flex items-baseline justify-between gap-4 text-muted\"",
-      "span className=\"font-serif text-[64px] leading-none tracking-[-0.035em] text-ink\"",
-      "span className=\"text-[15px]\"",
-      "progress className=\"mt-5 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-soft [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-soft [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent motion-safe:[&::-webkit-progress-value]:transition-[width] motion-safe:[&::-webkit-progress-value]:duration-400 motion-safe:[&::-webkit-progress-value]:ease-out\""
+      "section className=\"mt-7\"",
+      "p className=\"text-[17px] text-muted\"",
+      "span className=\"font-serif text-[40px] leading-10 tracking-[-0.03em] text-ink\"",
+      "p className=\"mt-2 text-sm text-muted\"",
+      "progress className={\n        size === 'line'\n          ? 'mt-1.5 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-soft [&::-moz-progress-bar]:bg-drink [&::-webkit-progress-bar]:bg-soft [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-drink motion-safe:[&::-webkit-progress-value]:transition-[width] motion-safe:[&::-webkit-progress-value]:duration-400'\n          : 'mt-3 block h-2.5 w-full appearance-none overflow-hidden rounded-full bg-soft [&::-moz-progress-bar]:bg-drink [&::-webkit-progress-bar]:bg-soft [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-drink motion-safe:[&::-webkit-progress-value]:transition-[width] motion-safe:[&::-webkit-progress-value]:duration-400'\n      }"
     ],
     "app/_shared/_components/entry-list.tsx": [
-      "h2 className=\"mb-3 text-xl font-semibold tracking-[-0.035em]\"",
-      "p className=\"border-y border-rule py-10 text-center text-muted\"",
-      "ul className=\"divide-y divide-rule border-y border-rule\"",
+      "p className=\"mt-1.5 border-y border-rule py-6 text-[15px] text-muted\"",
+      "ul className=\"mt-1.5 divide-y divide-rule border-y border-rule\"",
       "li className={first.has(key) ? undefined : 'motion-safe:animate-reveal'}",
-      "div className=\"flex min-h-16 items-center justify-between gap-4\"",
+      "div className=\"flex min-h-18 items-center justify-between gap-4\"",
       "p className=\"text-[15px] text-muted\"",
-      "div className=\"flex flex-wrap items-center\"",
-      "p className=\"grid min-h-16 min-w-48 flex-1 grid-cols-[5.25rem_1fr_auto] items-center gap-2\"",
-      "span className=\"text-[15px] text-muted\"",
-      "span className=\"font-serif text-[22px]\"",
-      "span className=\"text-sm text-muted\"",
+      "div className=\"flex min-h-18 flex-wrap items-center\"",
+      "span className=\"flex w-9 justify-center\"",
+      "span className=\"ml-3 min-w-36 flex-1\"",
+      "span className=\"block truncate text-[17px] leading-6 font-medium\"",
+      "span className=\"block text-sm whitespace-nowrap text-muted\"",
       "div className=\"ml-auto flex items-center\"",
-      "p className=\"text-sm font-semibold text-error\""
+      "p className=\"text-sm font-semibold text-error\"",
+      "span className=\"text-sm text-muted\""
     ],
     "app/_shared/_components/decimal-field.tsx": [
       "label className=\"block text-[15px] font-medium\"",
       "input className=\"mt-2 block h-13 w-full rounded-xl border border-muted bg-page px-4 text-lg aria-invalid:border-error disabled:text-muted\"",
+      "p className=\"mt-2 text-sm font-medium text-error\"",
+      "label className=\"block text-[15px] font-medium\"",
+      "input className=\"mt-2 block h-13 w-full min-w-0 appearance-none rounded-xl border border-muted bg-page px-4 text-left text-lg aria-invalid:border-error disabled:text-muted\"",
       "p className=\"mt-2 text-sm font-medium text-error\""
     ],
     "app/_shared/_components/dialog.tsx": [
@@ -190,13 +189,6 @@
       "h2 className=\"font-serif text-[32px] leading-tight tracking-[-0.035em]\"",
       "p className=\"mt-1.5 text-[15px] text-muted\"",
       "div className=\"grid grid-cols-2 gap-3\""
-    ],
-    "app/_shared/_components/columns.tsx": [
-      "div className=\"mt-8 grid gap-9 sm:grid-cols-2 sm:gap-12\""
-    ],
-    "app/_shared/_components/quick-actions.tsx": [
-      "div className=\"mt-6 grid gap-2.5\"",
-      "div className=\"grid grid-cols-3 gap-2.5\""
     ],
     "app/_shared/_components/composer.tsx": [
       "div className=\"fixed inset-0 z-10 bg-black/45\"",
@@ -348,6 +340,58 @@
       "div className=\"mt-5 grid grid-cols-3 items-start gap-x-4 gap-y-5\"",
       "div className=\"mt-7 divide-y divide-rule border-y border-rule\"",
       "div className=\"pb-24\""
+    ],
+    "app/_shared/_components/container-art.tsx": [
+      "svg width={(shown * width) / height}",
+      "svg height={shown}",
+      "svg className=\"shrink-0 text-drink\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.8\"",
+      "path className={shape === 'mug' ? 'fill-none' : 'fill-page'}",
+      "g stroke=\"none\"",
+      "rect width={width}",
+      "rect height={height}",
+      "rect className=\"fill-page\"",
+      "rect width={width}",
+      "rect height={height}",
+      "rect className={\n            sips > 0\n              ? 'fill-water transition-[y] duration-500 motion-safe:animate-sip'\n              : 'fill-water transition-[y] duration-500'\n          }"
+    ],
+    "app/_shared/_components/container-cards.tsx": [
+      "ul className=\"-mx-5 mt-4 flex gap-2.5 overflow-x-auto px-5 py-1 [scrollbar-width:none]\"",
+      "li className=\"max-w-60 min-w-25 flex-1\"",
+      "div className=\"mt-1.5 flex min-h-11 items-center justify-between gap-3\"",
+      "p className=\"text-sm text-muted\""
+    ],
+    "app/_shared/_components/container-list.tsx": [
+      "ul className=\"mt-5 grid gap-3\"",
+      "li className=\"flex min-h-24 items-center rounded-3xl bg-drink/12 py-2 pr-2.5 pl-3\"",
+      "span className=\"flex w-12 shrink-0 justify-center\"",
+      "span className=\"ml-3 min-w-0 flex-1\"",
+      "span className=\"line-clamp-2 text-[17px] leading-6 font-semibold\"",
+      "span className=\"block text-sm text-muted\"",
+      "div className=\"mt-6 mb-5\""
+    ],
+    "app/_shared/_components/container-picker.tsx": [
+      "div className=\"-mx-6 flex gap-2 overflow-x-auto px-6 py-1 [scrollbar-width:none]\"",
+      "label className=\"relative flex min-w-15 flex-1 flex-col items-center justify-end gap-2 rounded-2xl border-2 border-transparent bg-drink/12 px-1 pt-3 pb-2 text-sm font-semibold transition-colors has-checked:border-action has-focus-visible:outline-3 has-focus-visible:outline-accent\"",
+      "input className=\"absolute inset-0 size-full cursor-pointer opacity-0\"",
+      "span className=\"line-clamp-1 break-all\"",
+      "div className=\"grid grid-cols-3 gap-2\"",
+      "label className=\"relative flex min-h-11 items-center justify-center rounded-full bg-soft text-[15px] font-semibold transition-colors has-checked:bg-action has-checked:text-on-action has-focus-visible:outline-3 has-focus-visible:outline-accent\"",
+      "input className=\"absolute inset-0 size-full cursor-pointer opacity-0\""
+    ],
+    "app/_shared/_components/water-line.tsx": [
+      "section className=\"mt-4 flex items-center gap-2 rounded-2xl border border-rule pr-1.5\"",
+      "Link className=\"flex min-h-15 min-w-0 flex-1 items-center gap-3 rounded-2xl px-3.5 transition-colors hover:bg-soft\"",
+      "svg className=\"size-5 shrink-0 text-drink\"",
+      "svg fill=\"none\"",
+      "svg stroke=\"currentColor\"",
+      "svg strokeWidth=\"1.7\"",
+      "span className=\"min-w-0 flex-1\"",
+      "span className=\"flex items-baseline justify-between gap-2 text-[15px] whitespace-nowrap\"",
+      "span className=\"font-semibold\"",
+      "span className=\"text-sm text-muted\""
     ]
   }
 }

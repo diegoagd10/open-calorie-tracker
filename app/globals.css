@@ -39,13 +39,13 @@
   --color-outline: light-dark(#43352c, #1a1410);
   --color-tray: light-dark(#cdd9d0, #37514a);
   --color-tray-edge: light-dark(#a5bdb3, #517268);
-  --color-pour: light-dark(#91defb, #91defb73);
+  --color-drink: light-dark(#1d7ea6, #6cc6e8);
 }
 
 @theme {
   --animate-reveal: reveal 400ms ease-out both;
   --animate-rise: rise 260ms ease-out both;
-  --animate-pour: pour 500ms ease-out both;
+  --animate-sip: sip 1300ms cubic-bezier(0.45, 0, 0.3, 1) both;
 
   @keyframes reveal {
     from {
@@ -69,9 +69,10 @@
     }
   }
 
-  @keyframes pour {
-    from {
-      transform: translateY(12px);
+  @keyframes sip {
+    45%,
+    60% {
+      transform: translateY(100%);
     }
   }
 }

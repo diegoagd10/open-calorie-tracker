@@ -4,20 +4,32 @@ import { useState } from 'react'
 import { DayTotals } from '../../_shared/_components/day-totals'
 import { MealGrid } from '../../_shared/_components/meal-grid'
 import { Messages } from '../../_shared/_components/messages'
+import { WaterLine } from '../../_shared/_components/water-line'
 import type { Day } from '../../_shared/_lib/day.model'
 import { dateIn } from '../../_shared/_lib/follow-today'
-import type { Ingredient, Meal } from '../_lib/api/models'
+import { formatAmount } from '../../_shared/_lib/water-amount'
+import type { WaterContainer } from '../../_shared/_lib/water-container.model'
+import type { Ingredient, Meal, WaterEntry } from '../_lib/api/models'
 import type { ShownMeal } from '../_lib/food-changes.model'
 import { formatTime, formatTimeOn } from '../_lib/format'
 import { joinMeals, titleOf, withChanges } from '../_lib/meal-view'
 import { boxOf, formatTotal, nutrientsOf } from '../_lib/nutrition'
 import { useFoodChanges } from '../_lib/use-food-changes'
+import { useWaterLog } from '../_lib/use-water-log'
+import { DAILY_WATER_GOAL } from '../_lib/water'
 import { FoodComposer } from './food-composer'
 import { JoinDialog } from './join-dialog'
 
-type FoodDayProps = { meals: Meal[]; eatenBefore: Ingredient[]; day: Day }
+type DayLogProps = {
+  meals: Meal[]
+  eatenBefore: Ingredient[]
+  water: WaterEntry[]
+  containers: WaterContainer[]
+  day: Day
+}
 
-export function FoodDay({ meals: saved, eatenBefore, day }: FoodDayProps) {
+export function DayLog({ meals: saved, eatenBefore, water, containers, day }: DayLogProps) {
+  const { rows, total, add } = useWaterLog(water, day)
   const { changes, messages, start, retry, dismiss } = useFoodChanges(saved)
   const [joining, setJoining] = useState<ShownMeal[]>()
   const meals = withChanges(saved, changes)
@@ -29,12 +41,30 @@ export function FoodDay({ meals: saved, eatenBefore, day }: FoodDayProps) {
   const join = (joined: Meal[], name: string): void =>
     start({ name, arrangement: joinMeals(joined, name) })
 
+  const unsavedWater = rows
+    .filter(({ state }) => state === 'not-saved' || state === 'not-deleted')
+    .map(({ key, amount, state, retry: onRetry, dismiss: onDismiss }) => ({
+      key,
+      text: `${formatAmount(amount)} of water was not ${state === 'not-saved' ? 'saved' : 'deleted'}`,
+      failed: true,
+      onUndo: undefined,
+      onRetry,
+      onDismiss: state === 'not-saved' ? onDismiss : undefined,
+    }))
+
   return (
     <>
       <DayTotals
         label="Calories and nutrients"
         calories={formatTotal(eaten, 'calories')}
         nutrients={nutrientsOf(eaten)}
+      />
+      <WaterLine
+        amount={`${new Intl.NumberFormat('en-US').format(total)} of ${formatAmount(DAILY_WATER_GOAL)}`}
+        value={total}
+        goal={DAILY_WATER_GOAL}
+        container={containers[0]}
+        onAdd={({ size, ...container }) => add({ amount: size, container })}
       />
       <MealGrid
         title="Food"
@@ -72,9 +102,11 @@ export function FoodDay({ meals: saved, eatenBefore, day }: FoodDayProps) {
           onJoin={(name) => join(joining, name)}
         />
       )}
-      <Messages messages={messages} />
+      <Messages messages={[...messages, ...unsavedWater]} />
       <FoodComposer
         foods={eatenBefore}
+        containers={containers}
+        onDrink={add}
         onLog={(food) =>
           start({
             name: food.name,

@@ -49,14 +49,18 @@ export function NavigationLink({ href, icon, children }: NavigationLinkProps) {
   )
 }
 
-type ActionLinkProps = { href: string; children: string }
+type ActionLinkProps = { variant?: 'outlined' | 'text'; href: string; children: string }
 
-export function ActionLink({ href, children }: ActionLinkProps) {
+export function ActionLink({ variant = 'outlined', href, children }: ActionLinkProps) {
   return (
     <Link
       prefetch={false}
       href={href}
-      className="flex min-h-12 items-center justify-center rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft"
+      className={
+        variant === 'text'
+          ? '-mr-2 flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-accent transition-colors hover:bg-soft'
+          : 'flex min-h-12 items-center justify-center rounded-full border border-muted px-5 text-[15px] font-semibold transition-colors hover:bg-soft'
+      }
     >
       {children}
     </Link>

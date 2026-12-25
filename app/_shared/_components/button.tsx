@@ -1,4 +1,7 @@
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useState } from 'react'
+import { formatAmount } from '../_lib/water-amount'
+import type { WaterContainer } from '../_lib/water-container.model'
+import { ContainerArt } from './container-art'
 import { FoodArt } from './food-art'
 import { Spinner } from './spinner'
 
@@ -49,50 +52,123 @@ export function Button({
   )
 }
 
-type ChoiceButtonProps = {
-  label: string
-  detail: string
-  icon: 'glass' | 'bottle' | 'gallon'
+type ContainerButtonProps = {
+  variant: 'card' | 'line'
+  container: Omit<WaterContainer, 'id'>
+  count: number
   onClick: () => void
 }
 
-export function ChoiceButton({ label, detail, icon, onClick }: ChoiceButtonProps) {
-  const [taps, setTaps] = useState(0)
+export function ContainerButton({ variant, container, count, onClick }: ContainerButtonProps) {
+  const [sips, setSips] = useState(0)
+  const { name, shape, size } = container
   return (
     <button
       type="button"
+      aria-label={`Add ${name}, ${formatAmount(size)}${count > 0 ? `, ${count} today` : ''}`}
       onClick={() => {
-        setTaps(taps + 1)
+        setSips(sips + 1)
         onClick()
       }}
-      className="flex min-h-26 flex-col items-center justify-center rounded-xl border border-muted px-2 transition-colors hover:bg-soft"
+      className={
+        variant === 'card'
+          ? 'relative flex h-full w-full flex-col items-center rounded-3xl bg-drink/12 px-2 pt-4 pb-2.5 transition-transform active:scale-95'
+          : 'flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl bg-soft pr-3.5 pl-2.5 text-[15px] font-semibold transition-transform active:scale-95'
+      }
     >
-      <DrinkIcon key={taps} drink={icon} pouring={taps > 0} />
-      <span className="text-[15px] font-semibold">{label}</span>{' '}
-      <span className="text-sm text-muted">{detail}</span>
+      {variant === 'card' ? (
+        <>
+          {count > 0 && (
+            <span
+              key={count}
+              className="absolute top-2 right-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-action px-1.5 text-sm font-semibold text-on-action motion-safe:animate-reveal"
+            >
+              {count}
+            </span>
+          )}
+          <span className="flex h-21 items-end">
+            <ContainerArt shape={shape} size={size} scale={1} sips={sips} />
+          </span>
+          <span className="mt-2.5 line-clamp-1 text-[15px] leading-5 font-semibold break-all">
+            {name}
+          </span>
+          <span className="mt-2 flex min-h-8 w-full items-center justify-center gap-1 rounded-full bg-page text-sm font-semibold whitespace-nowrap">
+            + {formatAmount(size)}
+          </span>
+        </>
+      ) : (
+        <>
+          <ContainerArt shape={shape} size={size} scale={0.45} sips={sips} />+ {size}
+        </>
+      )}
     </button>
   )
 }
 
-type EntryButtonProps = {
-  title: string
-  value: string
-  time: string
-  note: string
+type RowButtonProps = {
+  label: string
+  tone: 'soft' | 'page'
   onClick: () => void
+  children: string
 }
 
-export function EntryButton({ title, value, time, note, onClick }: EntryButtonProps) {
+export function RowButton({ label, tone, onClick, children }: RowButtonProps) {
   return (
     <button
       type="button"
-      aria-label={`${title}, ${value}, ${time}`}
+      aria-label={label}
       onClick={onClick}
-      className="grid min-h-16 min-w-0 flex-1 grid-cols-[5.25rem_1fr_auto] items-center gap-2 rounded-lg text-left transition-colors hover:bg-soft"
+      className={
+        tone === 'soft'
+          ? 'min-h-11 shrink-0 rounded-full bg-soft px-4 text-[15px] font-semibold transition-colors hover:bg-rule'
+          : 'min-h-11 shrink-0 rounded-full bg-page px-4 text-[15px] font-semibold transition-colors hover:bg-soft'
+      }
     >
-      <span className="text-[15px] text-muted">{time}</span>
-      <span className="font-serif text-[22px]">{value}</span>
-      <span className="text-sm text-muted">{note}</span>
+      {children}
+    </button>
+  )
+}
+
+type IconButtonProps = {
+  label: string
+  icon: 'delete' | 'up' | 'down'
+  disabled?: boolean
+  onClick: () => void
+}
+
+export function IconButton({ label, icon, disabled = false, onClick }: IconButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={
+        icon === 'delete'
+          ? 'flex size-11 shrink-0 items-center justify-center rounded-full text-error transition-colors hover:bg-error-bg'
+          : 'flex size-11 shrink-0 items-center justify-center rounded-full transition-colors enabled:hover:bg-page disabled:cursor-default disabled:opacity-30'
+      }
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="size-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path
+          d={
+            icon === 'delete'
+              ? 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'
+              : icon === 'up'
+                ? 'm6 15 6-6 6 6'
+                : 'm6 9 6 6 6-6'
+          }
+        />
+      </svg>
     </button>
   )
 }
@@ -152,12 +228,19 @@ export function IngredientButton({ name, servings, calories, onClick }: Ingredie
 
 type SuggestionButtonProps = {
   food: string | undefined
+  container: Pick<WaterContainer, 'shape' | 'size'> | undefined
   title: string
   detail: string
   onClick: () => void
 }
 
-export function SuggestionButton({ food, title, detail, onClick }: SuggestionButtonProps) {
+export function SuggestionButton({
+  food,
+  container,
+  title,
+  detail,
+  onClick,
+}: SuggestionButtonProps) {
   return (
     <button
       type="button"
@@ -166,7 +249,13 @@ export function SuggestionButton({ food, title, detail, onClick }: SuggestionBut
       className="flex min-h-16 w-full items-center gap-3.5 rounded-2xl px-2 text-left transition-colors hover:bg-soft"
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-soft text-accent">
-        {food === undefined ? <AddIcon /> : <FoodArt name={food} size="icon" />}
+        {container ? (
+          <ContainerArt shape={container.shape} size={container.size} scale={0.45} />
+        ) : food === undefined ? (
+          <AddIcon />
+        ) : (
+          <FoodArt name={food} size="icon" />
+        )}
       </span>
       <span className="min-w-0">
         <span className="block text-base font-semibold">{title}</span>
@@ -218,51 +307,6 @@ export function SendButton({ label, disabled }: SendButtonProps) {
         <path d="M12 19V5M6 11l6-6 6 6" />
       </svg>
     </button>
-  )
-}
-
-type DrinkIconProps = { drink: 'glass' | 'bottle' | 'gallon'; pouring: boolean }
-
-function DrinkIcon({ drink, pouring }: DrinkIconProps) {
-  const clip = useId()
-  const { shape, details, level } = {
-    glass: { shape: 'M6 4h12l-1.4 16H7.4z', details: 'M6.6 11h10.8', level: 11 },
-    bottle: {
-      shape: 'M10 3h4v4c0 2 2.5 2.5 2.5 5v9h-9v-9c0-2.5 2.5-3 2.5-5z',
-      details: 'M7.5 13.5h9',
-      level: 13.5,
-    },
-    gallon: {
-      shape: 'M7 3h5v3.5l3.5 3.5v11h-12V10L7 6.5z',
-      details: 'M15.5 11c6 0 6 7.5 0 7.5M3.5 13h12',
-      level: 13,
-    },
-  }[drink]
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className="mb-1.5 size-8 text-accent"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <clipPath id={clip}>
-        <path d={shape} />
-      </clipPath>
-      <g clipPath={`url(#${clip})`} stroke="none">
-        <rect
-          y={level}
-          width="24"
-          height="24"
-          className={pouring ? 'fill-pour motion-safe:animate-pour' : 'fill-pour'}
-        />
-      </g>
-      <path d={shape} />
-      <path d={details} />
-    </svg>
   )
 }
 

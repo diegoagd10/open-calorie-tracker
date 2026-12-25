@@ -31,12 +31,20 @@ export const useWaterLog = (entries: WaterEntry[], day: Day): WaterLog => {
     setTaps((all) => [...all.filter(({ requestId }) => requestId !== next.requestId), next])
 
   const save = async (pending: PendingTap): Promise<void> => {
-    const { requestId, amount, tap } = pending
-    const saving = { requestId, amount, tap, failed: false, entry: undefined, listed: false }
-    keepTap({ requestId, amount, tap, failed: false })
+    const { requestId, amount, container, tap } = pending
+    const drink = { requestId, amount, container, tap }
+    const saving = { ...drink, failed: false, entry: undefined, listed: false }
+    keepTap({ ...drink, failed: false })
     changeTap(saving)
     try {
-      const saved = { ...saving, entry: await addWater(requestId, amount, tap) }
+      const saved = {
+        ...saving,
+        entry: await addWater(requestId, {
+          amount,
+          tap,
+          ...(container && { containerId: container.id }),
+        }),
+      }
       dropTap(requestId)
       changeTap(saved)
       startTransition(() => {
@@ -45,7 +53,7 @@ export const useWaterLog = (entries: WaterEntry[], day: Day): WaterLog => {
       })
     } catch (failure) {
       Sentry.captureException(failure)
-      keepTap({ requestId, amount, tap, failed: true })
+      keepTap({ ...drink, failed: true })
       changeTap({ ...saving, failed: true })
     }
   }
@@ -97,11 +105,13 @@ export const useWaterLog = (entries: WaterEntry[], day: Day): WaterLog => {
   // oxlint-disable-next-line react/set-state-in-effect
   useLayoutEffect(() => restore(), [])
 
-  const entryRow = (entry: WaterEntry): WaterRow => {
+  const entryRow = ({ container = null, ...listed }: PendingRemoval['entry']): WaterRow => {
+    const entry = { ...listed, container }
     const removal = removals.find((item) => item.entry.id === entry.id)
     return {
       key: taps.find((tap) => tap.entry?.id === entry.id)?.requestId ?? String(entry.id),
       amount: entry.amount,
+      container,
       loggedAt: entry.loggedAt,
       timeZone: day.timeZone,
       today: dateIn(new Date(entry.loggedAt), day.timeZone) === day.date,
@@ -128,6 +138,7 @@ export const useWaterLog = (entries: WaterEntry[], day: Day): WaterLog => {
       return {
         key: pending.requestId,
         amount: pending.amount,
+        container: pending.container ?? null,
         loggedAt: pending.tap.at,
         timeZone: pending.tap.timeZone,
         today,
@@ -145,19 +156,17 @@ export const useWaterLog = (entries: WaterEntry[], day: Day): WaterLog => {
       }
     })
   const rows = [...[...entries, ...unlisted].toReversed().map(entryRow), ...tapRows].reverse()
-  const totalOf = (some: WaterRow[]): number =>
-    totalWater(
-      some.filter(({ state, today }) => today && COUNTED.has(state)).map(({ amount }) => amount),
-    )
+  const total = totalWater(
+    rows.filter(({ state, today }) => today && COUNTED.has(state)).map(({ amount }) => amount),
+  )
 
   return {
     rows,
-    soFar: rows.map((_, index) => totalOf(rows.slice(index))),
-    total: totalOf(rows),
-    add: (amount) =>
+    total,
+    add: (drink) =>
       void save({
         requestId: crypto.randomUUID(),
-        amount,
+        ...drink,
         tap: { at: new Date().toISOString(), ...day },
         failed: false,
       }),

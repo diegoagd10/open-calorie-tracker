@@ -1,15 +1,39 @@
 import { and, desc, eq, gte, lt } from 'drizzle-orm'
 import { database } from '../../_shared/_lib/database'
-import { waterEntry } from '../../_shared/_lib/schema'
+import { waterContainer, waterEntry } from '../../_shared/_lib/schema'
 import type { DayRange } from './day-range.model'
-import type { NewWaterEntry, WaterEntry } from './api/models'
+import type { NewWaterEntry, WaterEntry, WaterEntryEdit } from './api/models'
 import { tapTime } from './tap-time'
+import type { UsedContainer } from './used-container.model'
 
-const toWaterEntry = ({ id, loggedAt, amount }: typeof waterEntry.$inferSelect): WaterEntry => ({
+const toWaterEntry = ({
+  id,
+  loggedAt,
+  amount,
+  containerName: name,
+  containerShape: shape,
+}: typeof waterEntry.$inferSelect): WaterEntry => ({
   id,
   loggedAt: loggedAt.toISOString(),
   amount,
+  container: name && shape ? { name, shape } : null,
 })
+
+const usedContainer = async (
+  userId: string,
+  containerId: string,
+): Promise<UsedContainer | undefined> => {
+  const db = await database()
+  const [found] = await db
+    .select({
+      containerId: waterContainer.id,
+      containerName: waterContainer.name,
+      containerShape: waterContainer.shape,
+    })
+    .from(waterContainer)
+    .where(and(eq(waterContainer.userId, userId), eq(waterContainer.id, containerId)))
+  return found
+}
 
 export const findWaterEntries = async (
   userId: string,
@@ -44,20 +68,24 @@ export const findWaterEntry = async (
 
 export const createWaterEntry = async (
   userId: string,
-  { amount }: Pick<NewWaterEntry, 'amount'>,
+  { amount, containerId }: Pick<NewWaterEntry, 'amount' | 'containerId'>,
   loggedAt: Date = new Date(),
 ): Promise<WaterEntry> => {
+  const container = containerId === undefined ? {} : await usedContainer(userId, containerId)
   const db = await database()
-  const [saved] = await db.insert(waterEntry).values({ userId, amount, loggedAt }).returning()
+  const [saved] = await db
+    .insert(waterEntry)
+    .values({ userId, amount, loggedAt, ...container })
+    .returning()
   if (!saved) throw new Error('Missing saved water entry')
   return toWaterEntry(saved)
 }
 
 export const logTap = async (
   userId: string,
-  { amount, tap }: NewWaterEntry,
+  { tap, ...drink }: NewWaterEntry,
 ): Promise<WaterEntry | undefined> => {
-  if (!tap) return createWaterEntry(userId, { amount })
+  if (!tap) return createWaterEntry(userId, drink)
   const loggedAt = tapTime(tap)
   if (!loggedAt) return undefined
   if (loggedAt.getTime() === new Date(tap.at).getTime()) {
@@ -68,18 +96,24 @@ export const logTap = async (
       .where(and(eq(waterEntry.userId, userId), eq(waterEntry.loggedAt, loggedAt)))
     if (saved) return toWaterEntry(saved)
   }
-  return createWaterEntry(userId, { amount }, loggedAt)
+  return createWaterEntry(userId, drink, loggedAt)
 }
 
 export const updateWaterEntry = async (
   userId: string,
   id: number,
-  amount: number,
+  { amount, loggedAt, containerId }: WaterEntryEdit,
 ): Promise<WaterEntry | undefined> => {
+  const container = containerId === undefined ? {} : await usedContainer(userId, containerId)
+  if (!container) return undefined
   const db = await database()
   const [updated] = await db
     .update(waterEntry)
-    .set({ amount })
+    .set({
+      ...(amount !== undefined && { amount }),
+      ...(loggedAt !== undefined && { loggedAt: new Date(loggedAt) }),
+      ...container,
+    })
     .where(and(eq(waterEntry.userId, userId), eq(waterEntry.id, id)))
     .returning()
   return updated && toWaterEntry(updated)

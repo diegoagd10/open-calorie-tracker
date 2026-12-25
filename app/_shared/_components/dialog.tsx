@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useLayoutEffect, useRef } from 'react'
+import { type ReactNode, type SyntheticEvent, useId, useLayoutEffect, useRef } from 'react'
 import type { ChildrenProps } from '../_lib/children-props.model'
 
 type DialogProps = {
@@ -41,7 +41,10 @@ export function Dialog({
     >
       <form
         noValidate
-        action={onSubmit}
+        onSubmit={(event: SyntheticEvent) => {
+          event.preventDefault()
+          onSubmit()
+        }}
         className="flex flex-col gap-6 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
         <div>

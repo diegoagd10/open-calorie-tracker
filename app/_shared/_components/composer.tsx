@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { WaterContainer } from '../_lib/water-container.model'
 import { SendButton, SuggestionButton } from './button'
 
 type ComposerProps = {
@@ -8,6 +9,7 @@ type ComposerProps = {
   suggestions: {
     key: string
     food: string | undefined
+    container: Pick<WaterContainer, 'shape' | 'size'> | undefined
     title: string
     detail: string
     onPick: () => void
@@ -41,10 +43,11 @@ export function Composer({ label, placeholder, value, suggestions, onChange }: C
         >
           {open && suggestions.length > 0 && (
             <ul aria-label="Suggestions" className="max-h-80 overflow-y-auto px-1 pt-1">
-              {suggestions.map(({ key, food, title, detail, onPick }) => (
+              {suggestions.map(({ key, food, container, title, detail, onPick }) => (
                 <li key={key}>
                   <SuggestionButton
                     food={food}
+                    container={container}
                     title={title}
                     detail={detail}
                     onClick={() => pick(onPick)}

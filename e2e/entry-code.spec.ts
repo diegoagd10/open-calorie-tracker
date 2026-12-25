@@ -18,12 +18,13 @@ import {
 } from './auth'
 import { startSeparateApp } from './separate-app'
 import type { SeparateApp } from './separate-app.model'
+import { typeWater } from './water'
 
 const NEW_ADDRESS = 'http://calories.localhost:3203'
 const CODE_REFUSED_MESSAGE = 'That code doesn’t work. Create a new one in Settings.'
 const PASSKEY_EXISTS_MESSAGE = 'This device already has a passkey for this address.'
 
-const glassOfWater = (page: Page): Locator => page.getByRole('button', { name: /^Water, 8 fl oz/ })
+const glassOfWater = (page: Page): Locator => page.getByText('8 of 64 fl oz', { exact: true })
 const createPasskey = (page: Page): Locator => page.getByRole('button', { name: 'Create passkey' })
 const dialogAlert = (page: Page): Locator => page.getByRole('dialog').getByRole('alert')
 
@@ -47,7 +48,7 @@ const enterCodeAtNewAddress = async (page: Page, testInfo: TestInfo): Promise<Se
     await page.goto(`${oldAddress.url}/register`)
     await registrationPage(page).create.click()
     await expect(homeTitle(page)).toBeVisible()
-    await page.getByRole('button', { name: 'Glass' }).click()
+    await typeWater(page, '8 oz')
     await expect(glassOfWater(page)).toBeVisible()
     code = await createCode(page)
   }
