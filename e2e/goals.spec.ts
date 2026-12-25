@@ -5,6 +5,7 @@ import { clearMeals, logFood } from './meals'
 import { openWater, pageTitle } from './water'
 
 const TIME_ZONE = 'America/Chicago'
+const DAY_MS = 24 * 60 * 60 * 1000
 const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 
 test.use({ timezoneId: TIME_ZONE })
@@ -21,10 +22,12 @@ const card = (page: Page, name: string): Locator =>
   page.getByRole('listitem', { name: new RegExp(`^${name}, `) })
 
 const pick = async (page: Page, name: string, option: string): Promise<void> => {
+  const radio = card(page, name).getByRole('radio', { name: option })
+  if (await radio.isChecked()) return
   const saved = page.waitForResponse(
     (answer) => answer.request().method() === 'POST' && answer.url().endsWith('/goals'),
   )
-  await card(page, name).getByRole('radio', { name: option }).check()
+  await radio.check()
   await saved
 }
 
@@ -134,6 +137,41 @@ test.describe('daily goals', () => {
     await other.context().close()
     await page.reload()
     await expect(card(page, 'Calories')).toContainText('2,200kcal')
+  })
+
+  test('saves a goal in the new day when the page stays open past midnight', async ({ page }) => {
+    await openGoals(page)
+    await pick(page, 'Calories', '2,200')
+    const night = await openDeviceOnAnotherDay(page, 0, TIME_ZONE)
+    await openGoals(night)
+    await expect(card(night, 'Calories')).toContainText('2,200kcal')
+    await night.clock.fastForward(DAY_MS)
+    const tomorrow = Temporal.Now.plainDateISO(TIME_ZONE).add({ days: 1 }).toString()
+    await expect(night.locator(`time[datetime="${tomorrow}"]`)).toBeVisible()
+
+    await pick(night, 'Calories', '2,000')
+
+    await expect(card(night, 'Calories')).toContainText('2,000kcal')
+    await night.context().close()
+    await page.reload()
+    await expect(card(page, 'Calories')).toContainText('2,200kcal')
+  })
+
+  test('saves a goal when the page closed before the request arrived', async ({ page }) => {
+    await openGoals(page)
+    await pick(page, 'Calories', '2,000')
+    const stuck = await routePosts(page, () => new Promise(() => undefined))
+    await card(page, 'Calories').getByRole('radio', { name: '2,200' }).check()
+    await expect(card(page, 'Calories')).toContainText('2,200kcal')
+
+    await page.goto('/settings')
+    await stuck.dispose()
+    await openGoals(page)
+
+    for (const reload of [false, true]) {
+      if (reload) await page.reload()
+      await expect(card(page, 'Calories')).toContainText('2,200kcal')
+    }
   })
 
   test('says when a goal was not saved and shows the one that counts', async ({ page }) => {

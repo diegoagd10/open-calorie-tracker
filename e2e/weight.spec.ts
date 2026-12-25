@@ -5,6 +5,7 @@ import { composer, pageTitle } from './water'
 
 const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 const RANGE_MESSAGE = 'Enter a weight from 50 to 999 lb.'
+const DAY_MS = 24 * 60 * 60 * 1000
 const TOO_HIGH = 'Your goal must be below your starting weight.'
 const TIME_ZONE = 'America/Chicago'
 
@@ -80,6 +81,24 @@ test.describe('weight', () => {
     await expect(field(page, 'Starting weight (lb)')).toHaveValue('180')
   })
 
+  test('saves a weight in the new day when the page stays open past midnight', async ({ page }) => {
+    const night = await openDeviceOnAnotherDay(page, -1, TIME_ZONE)
+    await weigh(night, 180)
+    await openWeight(night)
+    await night.clock.fastForward(DAY_MS)
+    const today = Temporal.Now.plainDateISO(TIME_ZONE).toString()
+    await expect(night.locator(`time[datetime="${today}"]`)).toBeVisible()
+    await ruler(night).press('ArrowLeft')
+
+    await button(night, 'Save 179.9 lb').click()
+
+    await expect(button(night, 'Saved today')).toBeDisabled()
+    await night.context().close()
+    await openWeight(page)
+    await expect(ruler(page)).toHaveAttribute('aria-valuenow', '179.9')
+    await expect(field(page, 'Starting weight (lb)')).toHaveValue('180')
+  })
+
   for (const { problem, start, goal, message } of [
     { problem: 'a goal above the start', start: '180', goal: '181', message: TOO_HIGH },
     { problem: 'a goal equal to the start', start: '180', goal: '180', message: TOO_HIGH },
@@ -123,5 +142,19 @@ test.describe('weight', () => {
     await expect(page.getByText('Saved 177.6 lb as today’s weight')).toBeVisible()
     await openWeight(page)
     await expect(ruler(page)).toHaveAttribute('aria-valuenow', '177.6')
+  })
+
+  test('saves a typed weight when the page closed before the request arrived', async ({ page }) => {
+    const stuck = await routePosts(page, () => new Promise(() => undefined))
+    await composer(page).fill('178.2')
+    await page.getByRole('list', { name: 'Suggestions' }).getByText('178.2 lb').click()
+    await expect(page.getByText('Saving 178.2 lb as today’s weight')).toBeVisible()
+
+    await page.reload()
+    await stuck.dispose()
+
+    await expect(page.getByText('Saved 178.2 lb as today’s weight')).toBeVisible()
+    await openWeight(page)
+    await expect(ruler(page)).toHaveAttribute('aria-valuenow', '178.2')
   })
 })

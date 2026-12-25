@@ -239,6 +239,16 @@ test.describe('what Claude can do', () => {
       change: { groupedMeals: [{ ingredientIds: [1] }, { ingredientIds: [1] }] },
       message: 'An ingredient can only be in one meal',
     },
+    {
+      problem: 'two edits of the same ingredient',
+      change: {
+        changedIngredients: [
+          { ingredientId: 1, edit: { calories: 100 } },
+          { ingredientId: 1, edit: { calories: 200 } },
+        ],
+      },
+      message: 'Send only one change for each meal and each ingredient',
+    },
   ]) {
     test(`refuses to preview ${problem}`, async ({ request }) => {
       const refused = await callTool(request, token, 'preview_food_change', {
