@@ -85,6 +85,24 @@ test.describe('session', () => {
       })
     }
 
+    for (const [use, rel, type] of [
+      ['browser tab', 'icon', 'image/svg+xml'],
+      ['iPhone home screen', 'apple-touch-icon', 'image/png'],
+    ] as const) {
+      test(`gives the ${use} icon to a signed-out device`, async ({ page, request }) => {
+        await page.goto('/login')
+        const link = page.locator(`link[rel="${rel}"]`)
+        await expect(link).toHaveCount(1)
+
+        const answer = await request.get((await link.getAttribute('href')) ?? '', {
+          maxRedirects: 0,
+        })
+
+        expect(answer.status()).toBe(200)
+        expect(answer.headers()['content-type']).toBe(type)
+      })
+    }
+
     test('requires a session before resolving an unknown API route', async ({ request }) => {
       const answer = await request.get('/api/reports', { maxRedirects: 0 })
 

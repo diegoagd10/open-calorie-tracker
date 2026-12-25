@@ -41,5 +41,7 @@ export const proxy = Sentry.wrapMiddlewareWithSentry(async function (
 })
 
 export const config = {
-  matcher: ['/((?!api/auth/|mcp$|\\.well-known/|_next/static/|_next/image$).*)'],
+  matcher: [
+    '/((?!api/auth/|mcp$|\\.well-known/|_next/static/|_next/image$|icon\\.svg$|apple-icon\\.png$).*)',
+  ],
 }
