@@ -28,6 +28,7 @@ export const LOG_OUT_FAILED_MESSAGE = 'Something went wrong. Please try again la
 export const PROTECTED_PAGES: PrivatePage[] = [
   { path: '/', title: 'Daily Log' },
   { path: '/settings', title: 'Settings' },
+  { path: '/passkeys', title: 'Passkeys' },
 ]
 export const PROTECTED_PATHS = PROTECTED_PAGES.map(({ path }) => path)
 
@@ -133,6 +134,12 @@ export const openSettings = async (page: Page): Promise<void> => {
   await header(page).settings.click()
   await expect(page).toHaveURL('/settings')
   await expect(settingsTitle(page)).toBeVisible()
+}
+
+export const openPasskeys = async (page: Page): Promise<void> => {
+  await openSettings(page)
+  await page.getByRole('link', { name: /^Passkeys/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Passkeys' })).toBeVisible()
 }
 
 export const logOut = async (page: Page): Promise<void> => {

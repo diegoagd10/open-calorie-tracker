@@ -6,11 +6,11 @@ import type { FoodFacts } from './food-facts.model'
 export const logFood = async (
   page: Page,
   calories: number,
-  { name = 'Rice', protein = 1, sugar = 1, hour = 0 }: FoodFacts = {},
+  { name = 'Rice', protein = 1, sugar = 1, hour = 0, daysAgo = 0 }: FoodFacts = {},
 ): Promise<string> => {
   const id = randomUUID()
   const zone = 'America/Chicago'
-  const date = Temporal.Now.plainDateISO(zone)
+  const date = Temporal.Now.plainDateISO(zone).subtract({ days: daysAgo })
   const at = date.toZonedDateTime({ timeZone: zone, plainTime: { hour, minute: 1 } })
   const answer = await page.request.post('/api/meals', {
     data: {
@@ -35,8 +35,8 @@ export const logFood = async (
   return id
 }
 
-export const clearMeals = async (page: Page): Promise<void> => {
-  await page.goto('/')
+export const clearMeals = async (page: Page, day: string = '/'): Promise<void> => {
+  await page.goto(day)
   const meals = page.getByRole('list', { name: 'Meals' })
   for (const link of await meals.getByRole('link').all()) {
     const id = (await link.getAttribute('href'))?.split('/').at(-1)

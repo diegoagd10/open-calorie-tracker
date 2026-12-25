@@ -44,6 +44,11 @@ test.use({ timezoneId: TIME_ZONE })
 const longDate = (instant: number, timeZone: string = TIME_ZONE): string =>
   new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone }).format(instant)
 
+const dayOnScreen = (page: Page, instant: number): Locator =>
+  page.locator(
+    `time[datetime="${new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(instant)}"]`,
+  )
+
 const midnight = (daysAhead: number): number =>
   Temporal.Now.plainDateISO(TIME_ZONE).add({ days: daysAhead }).toZonedDateTime(TIME_ZONE)
     .epochMilliseconds
@@ -149,7 +154,7 @@ const openOnAnotherDevice = async (page: Page): Promise<Page> => {
 const openBeforeMidnight = async (page: Page): Promise<void> => {
   await installClock(page, midnight(1) - SECONDS_LEFT * 1000)
   await page.reload()
-  await expect(page.getByText(longDate(Date.now()))).toBeVisible()
+  await expect(dayOnScreen(page, Date.now())).toBeVisible()
 }
 
 const passMidnight = (page: Page): Promise<void> => page.clock.fastForward(SECONDS_LEFT * 1000)
@@ -769,7 +774,7 @@ test.describe('daily log', () => {
 
       await passMidnight(page)
 
-      await expect(page.getByText(longDate(midnight(1)))).toBeVisible()
+      await expect(dayOnScreen(page, midnight(1))).toBeVisible()
       await expect(composer(page)).toHaveValue('12.5 oz')
       await composer(page).press('Enter')
       await expect(total(page, '12.5')).toBeVisible()
@@ -807,7 +812,7 @@ test.describe('daily log', () => {
 
       await page.goBack()
 
-      await expect(page.getByText(longDate(midnight(1)))).toBeVisible()
+      await expect(dayOnScreen(page, midnight(1))).toBeVisible()
       await expect(total(page, '0')).toBeVisible()
     })
   })

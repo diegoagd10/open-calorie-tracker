@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
-import { expect, logIn, openSettings, settingsTitle, test } from './auth'
+import { expect, logIn, openSettings, test } from './auth'
 import { AuthorizationServer } from './authorization-server.model'
 import {
   CLAUDE,
@@ -270,7 +270,7 @@ test.describe('connecting an outside app', () => {
         expect(answer.status).toBeGreaterThanOrEqual(400)
         expect(answer.body).not.toContain('access_token')
 
-        await page.goto(`${SEPARATE_APP_URL}/settings`)
+        await page.goto(`${SEPARATE_APP_URL}/claude`)
         await expect(page.getByText(MCP_URL)).toBeVisible()
         await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveCount(0)
       })
@@ -338,8 +338,8 @@ test.describe('connecting an outside app', () => {
   }) => {
     await using temps = await startTemps()
     await connect(page, request, CLAUDE)
-    await page.goto(`${SEPARATE_APP_URL}/settings`)
-    await page.route('**/settings', (route) =>
+    await page.goto(`${SEPARATE_APP_URL}/claude`)
+    await page.route('**/claude', (route) =>
       route.request().method() === 'POST' ? route.fulfill({ status: 500 }) : route.fallback(),
     )
 
@@ -352,7 +352,7 @@ test.describe('connecting an outside app', () => {
 
   test('disconnects an app when the connection returns', async ({ page, request }) => {
     const { access_token: token } = await connect(page, request, CLAUDE)
-    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    await page.goto(`${SEPARATE_APP_URL}/claude`)
     const disconnect = page.getByRole('button', { name: 'Disconnect' })
     const refused = page.waitForEvent('requestfailed', (sent) => sent.method() === 'POST')
     await page.context().setOffline(true)
@@ -365,6 +365,18 @@ test.describe('connecting an outside app', () => {
 
     await expect(disconnect).toHaveCount(0)
     expect((await callMcp(request, token, 'tools/list')).status).toBe(401)
+  })
+
+  test('says in Settings what Claude can reach', async ({ page, request }) => {
+    await connect(page, request, CLAUDE)
+    await page.goto(`${SEPARATE_APP_URL}/settings`)
+
+    await page.getByRole('link', { name: 'Claude Food, water, weight, goals: on' }).click()
+
+    await page.getByRole('switch', { name: 'Weight' }).click()
+    await expect(access(page, 'Claude').nth(2)).toContainText('can’t see or change your weight')
+    await page.getByRole('link', { name: 'Back' }).click()
+    await expect(page.getByRole('link', { name: 'Claude Food, water, goals: on' })).toBeVisible()
   })
 
   test('gives only the areas left on when connecting', async ({ page, request }) => {
@@ -384,7 +396,7 @@ test.describe('connecting an outside app', () => {
     const { access_token: token } = await allow(page, request, CLAUDE, verifier)
 
     expect((await listTools(request, token)).map(({ name }) => name)).toEqual(WATER_TOOLS)
-    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    await page.goto(`${SEPARATE_APP_URL}/claude`)
     await expect(access(page, 'Claude').first()).toContainText('Connect it again to allow it.')
     await expect(page.getByRole('switch', { name: 'Food' })).toHaveCount(0)
     await expect(page.getByRole('switch', { name: 'Water' })).toBeChecked()
@@ -392,7 +404,7 @@ test.describe('connecting an outside app', () => {
 
   test('turns an area off and on again without connecting again', async ({ page, request }) => {
     const { access_token: token } = await connect(page, request, CLAUDE)
-    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    await page.goto(`${SEPARATE_APP_URL}/claude`)
     const water = page.getByRole('switch', { name: 'Water' })
 
     await water.click()
@@ -420,9 +432,9 @@ test.describe('connecting an outside app', () => {
   test('shows and reports an area that could not be changed', async ({ page, request }) => {
     await using temps = await startTemps()
     const { access_token: token } = await connect(page, request, CLAUDE)
-    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    await page.goto(`${SEPARATE_APP_URL}/claude`)
     const water = page.getByRole('switch', { name: 'Water' })
-    const failing = await page.route('**/settings', (route) =>
+    const failing = await page.route('**/claude', (route) =>
       route.request().method() === 'POST' ? route.fulfill({ status: 500 }) : route.fallback(),
     )
 
@@ -437,17 +449,14 @@ test.describe('connecting an outside app', () => {
     await expect(water).not.toBeChecked()
   })
 
-  test('stops an app at once when the user disconnects it in Settings', async ({
-    page,
-    request,
-  }) => {
+  test('stops an app at once when the user disconnects it', async ({ page, request }) => {
     const tokens = await connect(page, request, CLAUDE)
     await logWater(request, tokens.access_token, 8)
 
-    await page.goto(`${SEPARATE_APP_URL}/settings`)
-    await expect(settingsTitle(page)).toBeVisible()
+    await page.goto(`${SEPARATE_APP_URL}/claude`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Claude' })).toBeVisible()
     await expect(page.getByText(MCP_URL)).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Claude', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What Claude can reach' })).toBeVisible()
     await page.getByRole('button', { name: 'Disconnect' }).click()
     await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveCount(0)
 
@@ -465,7 +474,7 @@ test.describe('connecting an outside app', () => {
     request,
   }) => {
     const { access_token: before } = await connect(page, request, CLAUDE)
-    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    await page.goto(`${SEPARATE_APP_URL}/claude`)
     await page.getByRole('button', { name: 'Disconnect' }).click()
     await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveCount(0)
 
@@ -486,7 +495,7 @@ test.describe('connecting an outside app', () => {
 
   test('keeps an app connected after the user logs out', async ({ page, request }) => {
     const { access_token: token } = await connect(page, request, CLAUDE)
-    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    await page.goto(`${SEPARATE_APP_URL}/claude`)
     await page.getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL(`${SEPARATE_APP_URL}/login`)
 
@@ -514,6 +523,8 @@ test.describe('without a public address', () => {
 
     await logIn(page)
     await openSettings(page)
-    await expect(page.getByText('Connected apps')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Claude/ })).toHaveCount(0)
+    await page.goto('/claude')
+    await expect(page).toHaveURL('/settings')
   })
 })
