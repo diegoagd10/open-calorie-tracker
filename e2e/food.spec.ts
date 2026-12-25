@@ -157,8 +157,8 @@ const FAILURES: typeof REQUEST_FAILURES = [
 ]
 
 const type = async (page: Page, text: string): Promise<void> => {
-  await field(page, 'Add food or water').click()
-  await field(page, 'Add food or water').fill(text)
+  await field(page, 'Add food, water or weight').click()
+  await field(page, 'Add food, water or weight').fill(text)
 }
 
 const openMeal = async (page: Page, name: string): Promise<void> => {
