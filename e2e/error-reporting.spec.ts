@@ -13,7 +13,7 @@ import { AccountSession } from './account-session.model'
 import { Problem } from './problem.model'
 import { startSeparateApp } from './separate-app'
 import { startTemps } from './temps'
-import { typeWater } from './water'
+import { openWater, typeWater } from './water'
 
 const BROKEN_DATABASE_URL = 'http://localhost:3202'
 const UNEXPECTED: Problem = {
@@ -70,11 +70,16 @@ test.describe('error reporting', () => {
     test(`reports an amount that is not saved because its request ${name}`, async ({ page }) => {
       await using temps = await startTemps()
       await logIn(page)
-      await page.route('**/api/water-entries', fail)
-      await page.getByRole('button', { name: 'Other amount' }).click()
+      await typeWater(page, '8 oz')
+      await openWater(page)
+      await page.route('**/api/water-entries/*', fail)
+      await page
+        .getByRole('button', { name: /^Edit Water/ })
+        .first()
+        .click()
       await page.getByRole('textbox', { name: 'Amount (fl oz)' }).fill('12')
 
-      await page.getByRole('button', { name: 'Add', exact: true }).click()
+      await page.getByRole('button', { name: 'Save', exact: true }).click()
 
       await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(UNEXPECTED.detail)
       await expect.poll(temps.received).toMatch(BROWSER_EVENT)
