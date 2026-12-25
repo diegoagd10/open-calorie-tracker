@@ -16,7 +16,9 @@ import { ToolAnswer } from './tool-answer.model'
 import { ToolList } from './tool-list.model'
 
 export const MCP_URL = `${SEPARATE_APP_URL}/mcp`
-const ALL_ACCESS = 'water:read water:write offline_access'
+const ALL_ACCESS =
+  'food:read food:write water:read water:write weight:read weight:write goals:read goals:write offline_access'
+export const TIME_ZONE = 'America/Chicago'
 
 export const CLAUDE: OutsideApp = {
   id: 'https://claude.ai/oauth/mcp-oauth-client-metadata',
@@ -94,13 +96,12 @@ export const requestTokens = async (
   return { status: answer.status(), challenge: '', body: await answer.text() }
 }
 
-export const connect = async (
+export const allow = async (
   page: Page,
   request: APIRequestContext,
   app: OutsideApp,
-  scope?: string,
+  verifier: string,
 ): Promise<Tokens> => {
-  const verifier = await signInToConnect(page, app, scope)
   await page.getByRole('button', { name: 'Allow' }).click()
   const code = (await returnedTo(page, app)).get('code')
   const answer = await requestTokens(request, {
@@ -113,6 +114,13 @@ export const connect = async (
   expect(answer.status).toBe(200)
   return Tokens.parse(JSON.parse(answer.body))
 }
+
+export const connect = async (
+  page: Page,
+  request: APIRequestContext,
+  app: OutsideApp,
+  scope?: string,
+): Promise<Tokens> => allow(page, request, app, await signInToConnect(page, app, scope))
 
 export const callMcp = async (
   request: APIRequestContext,
@@ -161,4 +169,5 @@ export const logWater = (
   token: string,
   amount: number,
   requestId: string = randomUUID(),
-): Promise<ToolResult> => callTool(request, token, 'log_water', { amount, requestId })
+): Promise<ToolResult> =>
+  callTool(request, token, 'log_water', { amount, requestId, timeZone: TIME_ZONE })

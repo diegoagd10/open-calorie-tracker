@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, logIn, routePosts, test } from './auth'
-import { installClock } from './clock'
+import { openDeviceOnAnotherDay } from './clock'
 import { clearMeals, logFood } from './meals'
 import { openWater, pageTitle } from './water'
 
@@ -124,19 +124,16 @@ test.describe('daily goals', () => {
   test('keeps the goal that an earlier day had', async ({ page }) => {
     await openGoals(page)
     await pick(page, 'Calories', '2,200')
-    const tomorrow = Date.now() + 24 * 60 * 60 * 1000
-    const other = await page.context().newPage()
-    await installClock(other, tomorrow)
+    const other = await openDeviceOnAnotherDay(page, 1, TIME_ZONE)
     await other.goto('/goals')
-    await expect(card(other, 'Calories')).toContainText('2,200')
+    await expect(card(other, 'Calories')).toContainText('2,200kcal')
 
     await pick(other, 'Calories', '1,800')
 
-    await expect(card(other, 'Calories')).toContainText('1,800')
-    await other.close()
-    const today = await page.context().newPage()
-    await today.goto('/goals')
-    await expect(card(today, 'Calories')).toContainText('2,200')
+    await expect(card(other, 'Calories')).toContainText('1,800kcal')
+    await other.context().close()
+    await page.reload()
+    await expect(card(page, 'Calories')).toContainText('2,200kcal')
   })
 
   test('says when a goal was not saved and shows the one that counts', async ({ page }) => {

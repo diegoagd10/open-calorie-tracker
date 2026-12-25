@@ -1,13 +1,14 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, logIn, routePosts, test } from './auth'
+import { openDeviceOnAnotherDay } from './clock'
 import { composer, pageTitle } from './water'
 
 const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 const RANGE_MESSAGE = 'Enter a weight from 50 to 999 lb.'
 const TOO_HIGH = 'Your goal must be below your starting weight.'
-const DAY_MS = 24 * 60 * 60 * 1000
+const TIME_ZONE = 'America/Chicago'
 
-test.use({ timezoneId: 'America/Chicago' })
+test.use({ timezoneId: TIME_ZONE })
 
 const openWeight = async (page: Page): Promise<void> => {
   await page.goto('/weight')
@@ -26,13 +27,6 @@ const weigh = async (page: Page, weight: number): Promise<void> => {
   await composer(page).fill(`${weight} lb`)
   await composer(page).press('Enter')
   await expect(page.getByText(`Saved ${weight} lb as today’s weight`)).toBeVisible()
-}
-
-const openDayAt = async (page: Page, time: number): Promise<void> => {
-  await page.goto('about:blank')
-  await page.context().clearCookies({ name: /today/ })
-  await page.clock.setSystemTime(time)
-  await page.goto('/')
 }
 
 const setGoal = async (page: Page, start: string, goal: string): Promise<void> => {
@@ -68,9 +62,9 @@ test.describe('weight', () => {
   })
 
   test('shows the way from the first weigh-in to the goal', async ({ page }) => {
-    await openDayAt(page, Date.now() - DAY_MS)
-    await weigh(page, 180)
-    await openDayAt(page, Date.now())
+    const device = await openDeviceOnAnotherDay(page, -1, TIME_ZONE)
+    await weigh(device, 180)
+    await device.context().close()
     await openWeight(page)
     await setGoal(page, '180', '170')
     const path = page.getByRole('region', { name: 'The way down' })

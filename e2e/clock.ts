@@ -1,4 +1,6 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export const installClock = async (page: Page, time: number = Date.now()): Promise<void> => {
   await page.clock.install({ time })
@@ -8,4 +10,28 @@ export const installClock = async (page: Page, time: number = Date.now()): Promi
       Object.assign(window, { setTimeout })
     }
   })
+}
+
+export const openDeviceOnAnotherDay = async (
+  page: Page,
+  days: number,
+  timeZone: string,
+): Promise<Page> => {
+  const { cookies, origins } = await page.context().storageState()
+  const context = await page
+    .context()
+    .browser()
+    ?.newContext({
+      baseURL: new URL(page.url()).origin,
+      timezoneId: timeZone,
+      storageState: { origins, cookies: cookies.filter(({ name }) => !name.includes('today')) },
+    })
+  if (!context) throw new Error('The browser is closed')
+  const device = await context.newPage()
+  const time = Date.now() + days * DAY_MS
+  await installClock(device, time)
+  await device.goto('/')
+  const day = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone }).format(time)
+  await expect(device.getByText(day)).toBeVisible()
+  return device
 }
