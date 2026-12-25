@@ -1,4 +1,7 @@
+'use client'
+
 import Link from 'next/link'
+import { IconButton } from './button'
 
 const DRAWINGS = {
   claude: 'M5 9h14v10H5zM9 13v2M15 13v2M9 9V5M15 9V5',
@@ -44,18 +47,24 @@ export function SettingsLinks({ label, links }: SettingsLinksProps) {
   )
 }
 
-type PasskeyListProps = { label: string; passkeys: { key: string; name: string; detail: string }[] }
+type PasskeyListProps = {
+  label: string
+  passkeys: { key: string; name: string; detail: string; onDelete: (() => void) | undefined }[]
+}
 
 export function PasskeyList({ label, passkeys }: PasskeyListProps) {
   return (
     <ul aria-label={label} className="my-5 divide-y divide-rule border-b border-rule">
-      {passkeys.map(({ key, name, detail }) => (
+      {passkeys.map(({ key, name, detail, onDelete }) => (
         <li key={key} className="flex min-h-18 items-center gap-3.5">
           <RowIcon icon="passkeys" />
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] font-semibold">{name}</span>
             <span className="block text-sm text-muted">{detail}</span>
           </span>
+          {onDelete && (
+            <IconButton label={`Delete ${name}, ${detail}`} icon="delete" onClick={onDelete} />
+          )}
         </li>
       ))}
     </ul>

@@ -59,7 +59,7 @@ export const auth = lazy(async (): Promise<AuthService> => {
     baseURL: url ?? LOCAL_BASE_URL,
     secret,
     database: drizzleAdapter(db, { provider: 'sqlite', schema, transaction: true }),
-    disabledPaths: ['/token'],
+    disabledPaths: ['/token', '/passkey/delete-passkey'],
     session: { expiresIn: SESSION_LIFETIME_SECONDS },
     advanced: { defaultCookieAttributes: { secure: true, sameSite: 'strict' } },
     plugins: [
