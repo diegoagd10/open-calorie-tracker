@@ -21,11 +21,10 @@ export default async function WeightPage() {
           Back
         </NavigationLink>
         <Heading>Weight</Heading>
-        {day ? (
-          <WeightLog key={day.date} weight={await findWeight(userId)} today={day.date} />
-        ) : (
-          <Today>Loading…</Today>
-        )}
+        <Today date={day?.date} timeZone={day?.timeZone}>
+          One weight for each day.
+        </Today>
+        {day && <WeightLog key={day.date} weight={await findWeight(userId)} today={day.date} />}
       </PageFrame>
     </>
   )

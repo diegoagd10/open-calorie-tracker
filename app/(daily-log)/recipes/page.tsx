@@ -1,5 +1,4 @@
 import { Heading } from '../../_shared/_components/heading'
-import { Note } from '../../_shared/_components/note'
 import { Today } from '../../_shared/_components/today'
 import { currentDay } from '../../_shared/_lib/current-day'
 import { ownerId } from '../../_shared/_lib/owner-id'
@@ -15,8 +14,10 @@ export default async function RecipesPage() {
   return (
     <FoodPage back="/settings">
       <Heading>Recipes</Heading>
-      <Note>Meals you save to log again with one tap.</Note>
-      {day ? <Recipes recipes={recipes} day={day} /> : <Today>Loading…</Today>}
+      <Today date={day?.date} timeZone={day?.timeZone}>
+        Meals you save to log again with one tap.
+      </Today>
+      {day && <Recipes recipes={recipes} day={day} />}
     </FoodPage>
   )
 }

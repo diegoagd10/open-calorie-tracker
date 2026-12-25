@@ -2,7 +2,6 @@ import { AppBar } from '../../_shared/_components/app-bar'
 import { GoalGroup } from '../../_shared/_components/goal-group'
 import { Heading } from '../../_shared/_components/heading'
 import { NavigationLink } from '../../_shared/_components/navigation-link'
-import { Note } from '../../_shared/_components/note'
 import { PageFrame } from '../../_shared/_components/page-frame'
 import { Today } from '../../_shared/_components/today'
 import { currentDay } from '../../_shared/_lib/current-day'
@@ -31,8 +30,10 @@ export default async function GoalsPage() {
           Back
         </NavigationLink>
         <Heading>Goals</Heading>
-        <Note>Each change is saved as you make it, and counts from today.</Note>
-        {day ? (
+        <Today date={day?.date} timeZone={day?.timeZone}>
+          Each change is saved as you make it, and counts from today.
+        </Today>
+        {day &&
           GROUPS.map(({ title, note, choices }) => (
             <GoalGroup key={title} title={title} note={note}>
               {choices.map((choice) => (
@@ -44,10 +45,7 @@ export default async function GoalsPage() {
                 />
               ))}
             </GoalGroup>
-          ))
-        ) : (
-          <Today>Loading…</Today>
-        )}
+          ))}
       </PageFrame>
     </>
   )

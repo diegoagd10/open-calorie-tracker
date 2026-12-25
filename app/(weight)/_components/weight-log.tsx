@@ -6,6 +6,7 @@ import { Button } from '../../_shared/_components/button'
 import { Ruler } from '../../_shared/_components/ruler'
 import { WeightPath } from '../../_shared/_components/weight-path'
 import { useSubmission } from '../../_shared/_lib/use-submission'
+import { dropWeighIn } from '../../_shared/_lib/pending-weigh-ins'
 import { logWeighIn } from '../../_shared/_lib/weigh-in-actions'
 import type { Weight } from '../_lib/weight.model'
 import { WeightGoalForm } from './weight-goal-form'
@@ -30,7 +31,12 @@ export function WeightLog({ weight: { weighIns, goalWeight }, today }: WeightLog
       <Button
         pending={pending}
         disabled={saved}
-        onClick={() => void submit(() => logWeighIn(today, shown))}
+        onClick={() =>
+          void submit(async () => {
+            await logWeighIn(today, shown)
+            dropWeighIn(today)
+          })
+        }
       >
         {saved ? 'Saved today' : `Save ${shown.toFixed(1)} lb`}
       </Button>

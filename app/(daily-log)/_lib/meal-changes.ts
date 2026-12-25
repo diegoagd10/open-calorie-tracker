@@ -40,6 +40,15 @@ export const planMealChange = async (
   const moved = request.groupedMeals.flatMap(({ ingredientIds }) => ingredientIds)
   if (new Set(moved).size < moved.length)
     throw new ToolRefusal('An ingredient can only be in one meal')
+  const targets = [
+    ...request.changedMeals.map(({ mealId }) => `change ${mealId}`),
+    ...request.changedIngredients.map(({ ingredientId }) => `ingredient ${ingredientId}`),
+    ...request.groupedMeals.flatMap(({ mealId }) =>
+      mealId === undefined ? [] : [`group ${mealId}`],
+    ),
+  ]
+  if (new Set(targets).size < targets.length)
+    throw new ToolRefusal('Send only one change for each meal and each ingredient')
   const mealIds = [
     ...request.newIngredients.map(({ mealId }) => mealId),
     ...request.changedMeals.map(({ mealId }) => mealId),

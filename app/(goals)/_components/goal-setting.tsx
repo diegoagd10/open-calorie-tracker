@@ -2,13 +2,16 @@
 
 import * as Sentry from '@sentry/nextjs'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useEffectEvent, useLayoutEffect, useState, useTransition } from 'react'
 import { Alert } from '../../_shared/_components/alert'
 import { GoalCard } from '../../_shared/_components/goal-card'
 import type { DailyGoal } from '../../_shared/_lib/daily-goal.model'
 import { GENERIC_ERROR_MESSAGE } from '../../_shared/_lib/messages'
+import { isLeaving } from '../../_shared/_lib/pending'
 import type { GoalChoice } from '../_lib/goal-choice.model'
 import { setDailyGoal } from '../_lib/goals-actions'
+import { dropGoal, keepGoal, pendingGoals } from '../_lib/pending-goals'
+import type { PendingGoal } from '../_lib/pending-goal.model'
 
 const MOST = 99_999
 const TYPES = [
@@ -31,21 +34,31 @@ export function GoalSetting({ choice, saved, date }: GoalSettingProps) {
   const following = always || (goal !== undefined && goal.type !== 'not_tracked')
   const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format
 
-  const save = (next: DailyGoal): void => {
-    setChanged(next)
-    startTransition(async () => {
-      try {
-        await setDailyGoal(date, next)
-        setFailed(false)
-        router.refresh()
-      } catch (failure) {
-        Sentry.captureException(failure)
-        setChanged(undefined)
-        setFailed(true)
-        router.refresh()
-      }
-    })
+  const send = async (pending: PendingGoal): Promise<void> => {
+    const { date: startDate, ...next } = pending
+    try {
+      await setDailyGoal(startDate, next)
+      setFailed(false)
+    } catch (failure) {
+      if (isLeaving()) return
+      Sentry.captureException(failure)
+      setChanged(undefined)
+      setFailed(true)
+    }
+    dropGoal(pending)
+    router.refresh()
   }
+  const save = (next: DailyGoal): void => {
+    const pending = { date, measure, type: next.type, amount: next.amount }
+    keepGoal(pending)
+    setChanged(next)
+    startTransition(() => send(pending))
+  }
+  const resume = useEffectEvent(() => {
+    for (const pending of pendingGoals(measure)) startTransition(() => send(pending))
+  })
+  useLayoutEffect(() => resume(), [])
+
   const saveAmount = (next: number): void =>
     save({
       measure,
