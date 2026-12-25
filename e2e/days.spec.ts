@@ -160,9 +160,12 @@ test.describe('other days', () => {
 
     await night.clock.fastForward(DAY_MS)
 
-    await night.getByRole('link', { name: /^Next day/ }).click()
+    const next = night.getByRole('link', { name: /^Next day/ })
+    await expect(next).toHaveAttribute('href', pathOf(daysAgo(1)))
+    await expect(shownDay(night, daysAgo(2))).toBeVisible()
+    await next.click()
     await expect(shownDay(night, daysAgo(1))).toBeVisible()
-    await night.getByRole('link', { name: /^Next day/ }).click()
+    await next.click()
     await expect(shownDay(night, daysAgo(0))).toBeVisible()
     await night.context().close()
   })

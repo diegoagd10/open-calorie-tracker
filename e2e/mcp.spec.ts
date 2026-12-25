@@ -495,7 +495,7 @@ test.describe('connecting an outside app', () => {
 
   test('keeps an app connected after the user logs out', async ({ page, request }) => {
     const { access_token: token } = await connect(page, request, CLAUDE)
-    await page.goto(`${SEPARATE_APP_URL}/claude`)
+    await page.goto(`${SEPARATE_APP_URL}/settings`)
     await page.getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL(`${SEPARATE_APP_URL}/login`)
 

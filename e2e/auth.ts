@@ -28,7 +28,6 @@ export const LOG_OUT_FAILED_MESSAGE = 'Something went wrong. Please try again la
 export const PROTECTED_PAGES: PrivatePage[] = [
   { path: '/', title: 'Daily Log' },
   { path: '/settings', title: 'Settings' },
-  { path: '/passkeys', title: 'Passkeys' },
 ]
 export const PROTECTED_PATHS = PROTECTED_PAGES.map(({ path }) => path)
 
