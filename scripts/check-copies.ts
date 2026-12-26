@@ -4,7 +4,8 @@ import ts from 'typescript'
 
 const AREAS = ['app', 'e2e', 'exploration']
 const GENERATED = '/_lib/api/'
-const FRAMEWORK_FILE = /\/(page|layout|route|template)\.tsx?$/
+const FRAMEWORK_FILE =
+  /^app\/(?!.*\/_(?:lib|components)\/)(?:.*\/)?(?:page|layout|route|template)\.tsx?$/
 
 const withoutTypes = (code: string, file: string): string =>
   ts
