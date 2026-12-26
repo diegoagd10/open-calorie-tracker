@@ -1,13 +1,12 @@
 import { z } from 'zod'
 import { calorieGoalsUntil } from '../../_shared/_lib/goals'
 import type { Day } from '../../_shared/_lib/day.model'
+import { formatDay } from '../../_shared/_lib/formatters'
 import { dayRange } from './day-range'
 import { findMeals } from './meals'
 import type { CalendarMonth } from '../../_shared/_lib/calendar-month.model'
 import { formatTotal, progressOf } from './nutrition'
 import { pathOnDay } from './shown-day'
-
-const LOCALE = 'en-US'
 
 export const calendarPath = (date: string, today: string, month: string): string => {
   const path = pathOnDay('/', date, today)
@@ -39,7 +38,7 @@ export const findMonth = async (
   const pathTo = (months: number): string =>
     calendarPath(shown, today, month.add({ months }).toString())
   return {
-    title: month.toPlainDate({ day: 1 }).toLocaleString(LOCALE, { month: 'long', year: 'numeric' }),
+    title: formatDay(first.toString(), 'monthYear'),
     daysBefore: first.dayOfWeek - 1,
     previous: pathTo(-1),
     next: month.equals(thisMonth) ? undefined : pathTo(1),
@@ -52,7 +51,7 @@ export const findMonth = async (
       return {
         date,
         number: day.day,
-        label: `${day.toLocaleString(LOCALE, { month: 'long', day: 'numeric' })}, ${formatTotal(eaten, 'calories')} kcal`,
+        label: `${formatDay(date, 'monthDay')}, ${formatTotal(eaten, 'calories')} kcal`,
         href: date > today ? undefined : pathOnDay('/', date, today),
         share: progress?.share ?? (eaten.length ? 1 : 0),
         over: progress?.over ?? false,

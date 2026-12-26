@@ -6,6 +6,7 @@ import { useEffectEvent, useLayoutEffect, useState, useTransition } from 'react'
 import { Alert } from '../../_shared/_components/alert'
 import { GoalCard } from '../../_shared/_components/goal-card'
 import type { DailyGoal } from '../../_shared/_lib/daily-goal.model'
+import { formatNumber } from '../../_shared/_lib/formatters'
 import { GENERIC_ERROR_MESSAGE } from '../../_shared/_lib/messages'
 import { isLeaving } from '../../_shared/_lib/pending'
 import type { GoalChoice } from '../_lib/goal-choice.model'
@@ -32,7 +33,6 @@ export function GoalSetting({ choice, saved, date }: GoalSettingProps) {
   const amount = goal?.amount ?? suggested
   const always = picks.length > 0
   const following = always || (goal !== undefined && goal.type !== 'not_tracked')
-  const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format
 
   const send = async (pending: PendingGoal): Promise<void> => {
     const { date: startDate, ...next } = pending
@@ -70,7 +70,7 @@ export function GoalSetting({ choice, saved, date }: GoalSettingProps) {
     <GoalCard
       label={label}
       tone={tone}
-      amount={goal?.type === 'not_tracked' ? 'Off' : format(amount)}
+      amount={goal?.type === 'not_tracked' ? 'Off' : formatNumber(amount, 2)}
       unit={
         goal?.type === 'not_tracked'
           ? 'not counted'
@@ -79,7 +79,11 @@ export function GoalSetting({ choice, saved, date }: GoalSettingProps) {
             : 'not set'
       }
       following={following}
-      options={always ? picks.map((pick) => ({ label: format(pick), value: String(pick) })) : TYPES}
+      options={
+        always
+          ? picks.map((pick) => ({ label: formatNumber(pick, 2), value: String(pick) }))
+          : TYPES
+      }
       value={always ? String(goal || measure === 'water' ? amount : '') : (goal?.type ?? '')}
       onLess={() => saveAmount(amount - step)}
       onMore={() => saveAmount(amount + step)}

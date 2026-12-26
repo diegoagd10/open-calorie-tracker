@@ -8,6 +8,7 @@ import { WaterLine } from '../../_shared/_components/water-line'
 import type { DailyGoal } from '../../_shared/_lib/daily-goal.model'
 import type { Day } from '../../_shared/_lib/day.model'
 import { dateIn } from '../../_shared/_lib/follow-today'
+import { formatNumber } from '../../_shared/_lib/formatters'
 import { formatAmount } from '../../_shared/_lib/water-amount'
 import type { WaterContainer } from '../../_shared/_lib/water-container.model'
 import type { Ingredient, Meal, WaterEntry } from '../_lib/api/models'
@@ -86,7 +87,7 @@ export function DayLog({
       />
       <WaterLine
         href={pathOnDay('/water', day.date, today)}
-        amount={`${new Intl.NumberFormat('en-US').format(total)} of ${formatAmount(goal)}`}
+        amount={`${formatNumber(total)} of ${formatAmount(goal)}`}
         value={total}
         goal={goal}
         container={containers[0]}

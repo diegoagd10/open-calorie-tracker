@@ -2,6 +2,7 @@ import { desc, eq } from 'drizzle-orm'
 import { ShortcutCards } from '../../_shared/_components/shortcut-cards'
 import { currentDay } from '../../_shared/_lib/current-day'
 import { database } from '../../_shared/_lib/database'
+import { formatNumber } from '../../_shared/_lib/formatters'
 import { goalsOn } from '../../_shared/_lib/goals'
 import { ownerId } from '../../_shared/_lib/owner-id'
 import { recipe, weighIn } from '../../_shared/_lib/schema'
@@ -36,9 +37,7 @@ export async function Shortcuts() {
           href: '/goals',
           icon: 'goals',
           title: 'Goals',
-          detail: calories
-            ? `${new Intl.NumberFormat('en-US').format(calories.amount)} kcal`
-            : 'Not set',
+          detail: calories ? `${formatNumber(calories.amount)} kcal` : 'Not set',
         },
         {
           href: '/recipes',

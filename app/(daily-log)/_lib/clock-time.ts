@@ -1,3 +1,5 @@
+import { formatInstant } from '../../_shared/_lib/formatters'
+
 const MINUTE_MS = 60 * 1000
 const DAY = 24 * 60
 
@@ -7,12 +9,7 @@ const minutes = (time: string): number => {
 }
 
 export const clockTime = (instant: string | number, timeZone: string): string =>
-  new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone,
-  }).format(new Date(instant))
+  formatInstant(new Date(instant), timeZone, 'clock')
 
 export const atClockTime = (instant: string, timeZone: string, time: string): string => {
   const start = new Date(instant).getTime()

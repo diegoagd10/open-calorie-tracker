@@ -172,3 +172,5 @@ Exploration doesn't run React, so check what the screen shows with an end-to-end
 ## Shared UI
 
 Follow [DESIGN.md](DESIGN.md) when adding UI. Run `node scripts/check-design.ts` to verify component boundaries and approved presentation.
+
+Format every number, date and time with `app/_shared/_lib/formatters.ts`, and add a new date style to its list. It reuses each formatter, because creating one for every meal ran the server out of memory. The linter rejects `Intl` and `toLocaleString` in the rest of `app/`.

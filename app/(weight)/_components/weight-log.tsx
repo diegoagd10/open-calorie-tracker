@@ -5,6 +5,7 @@ import { Alert } from '../../_shared/_components/alert'
 import { Button } from '../../_shared/_components/button'
 import { Ruler } from '../../_shared/_components/ruler'
 import { WeightPath } from '../../_shared/_components/weight-path'
+import { formatNumber } from '../../_shared/_lib/formatters'
 import { useSubmission } from '../../_shared/_lib/use-submission'
 import { dropWeighIn } from '../../_shared/_lib/pending-weigh-ins'
 import { logWeighIn } from '../../_shared/_lib/weigh-in-actions'
@@ -15,8 +16,7 @@ const FIRST_GUESS = 160
 
 type WeightLogProps = { weight: Weight; today: string }
 
-const pounds = (value: number): string =>
-  `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(Math.abs(value))} lb`
+const pounds = (value: number): string => `${formatNumber(Math.abs(value), 1)} lb`
 
 export function WeightLog({ weight: { weighIns, goalWeight }, today }: WeightLogProps) {
   const { pending, error, submit } = useSubmission(() => undefined)

@@ -1,8 +1,9 @@
 import type { Day } from './day.model'
+import { deviceTimeZone, formatInstant } from './formatters'
 import { STILL_TODAY_COOKIE, TODAY_COOKIE } from './today-cookie'
 
 export const dateIn = (instant: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat('en-CA', { timeZone }).format(instant)
+  formatInstant(instant, timeZone, 'isoDate')
 
 const untilMidnight = (): number => {
   const now = new Date()
@@ -11,7 +12,7 @@ const untilMidnight = (): number => {
 }
 
 const today = (): Day => {
-  const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
+  const timeZone = deviceTimeZone()
   return { date: dateIn(new Date(), timeZone), timeZone }
 }
 
