@@ -4,7 +4,6 @@ import { expect, homeTitle, routePosts, test, useSharedSession } from './auth'
 import { TIME_ZONE, installClock } from './clock'
 import type { Container } from './container.model'
 import { Problem } from './problem.model'
-import type { RequestHeaders } from './request-headers.model'
 import {
   AMOUNT_MESSAGE,
   BOTTLE,

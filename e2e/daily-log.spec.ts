@@ -16,7 +16,6 @@ import {
 } from './auth'
 import { DAY_MS, TIME_ZONE, installClock, midnight } from './clock'
 import { Problem } from './problem.model'
-import type { RequestHeaders } from './request-headers.model'
 import type { Tap } from './tap.model'
 import {
   AMOUNT_MESSAGE,
