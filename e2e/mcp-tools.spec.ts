@@ -1,4 +1,4 @@
-import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 import { expect, test } from './auth'
 import { TIME_ZONE } from './clock'
 import { FoodPreview } from './food-preview.model'

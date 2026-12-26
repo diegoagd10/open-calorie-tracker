@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import type { Disposable, Locator, Page, Route } from '@playwright/test'
 import {
   REQUEST_FAILURES,
