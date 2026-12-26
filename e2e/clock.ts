@@ -1,6 +1,11 @@
 import { expect, type Page } from '@playwright/test'
 
-const DAY_MS = 24 * 60 * 60 * 1000
+export const TIME_ZONE = 'America/Chicago'
+export const DAY_MS = 24 * 60 * 60 * 1000
+
+export const midnight = (daysAhead: number): number =>
+  Temporal.Now.plainDateISO(TIME_ZONE).add({ days: daysAhead }).toZonedDateTime(TIME_ZONE)
+    .epochMilliseconds
 
 export const installClock = async (page: Page, time: number = Date.now()): Promise<void> => {
   await page.clock.install({ time })

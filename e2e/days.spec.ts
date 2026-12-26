@@ -1,11 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test, useSharedSession } from './auth'
-import { openDeviceOnAnotherDay } from './clock'
-import { clearMeals, logFood } from './meals'
+import { DAY_MS, TIME_ZONE, openDeviceOnAnotherDay } from './clock'
+import { clearMeals, logFood, meals } from './meals'
 import { composer, pageTitle, typeWater } from './water'
-
-const TIME_ZONE = 'America/Chicago'
-const DAY_MS = 24 * 60 * 60 * 1000
 
 test.use({ timezoneId: TIME_ZONE })
 
@@ -26,9 +23,6 @@ const openCalendar = async (page: Page): Promise<void> => {
   await page.getByRole('link', { name: /^Choose a day/ }).click()
   await expect(calendar(page)).toBeVisible()
 }
-
-const meals = (page: Page): Locator =>
-  page.getByRole('list', { name: 'Meals' }).getByRole('listitem')
 
 const water = (page: Page): Locator => page.getByRole('link', { name: /^Water, / })
 

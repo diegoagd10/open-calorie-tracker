@@ -8,6 +8,7 @@ import { tapTime } from './tap-time'
 import type { TimedMealEdit, TimedMealGroup } from './timed-edit.model'
 import { toIngredient } from './to-ingredient'
 
+export const MEAL_NOT_FOUND = 'This meal does not exist'
 const MOST_REMEMBERED = 500
 
 export const findMeals = async (

@@ -5,11 +5,11 @@ import { database } from '../app/_shared/_lib/database.ts'
 import { goalsOn } from '../app/_shared/_lib/goals.ts'
 import { goalMeasure, goalType } from '../app/_shared/_lib/schema.ts'
 import { logWeighIn } from '../app/_shared/_lib/weigh-in-actions.ts'
+import { TODAY } from './day.ts'
 import { succeeds } from './network.ts'
 import type { Scenario } from './scenario.model.ts'
 import { owner } from './stand-ins.ts'
 
-const TODAY = '2026-12-28'
 const TOMORROW = '2026-12-29'
 
 export const scenarios: Scenario[] = [

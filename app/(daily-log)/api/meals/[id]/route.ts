@@ -7,10 +7,8 @@ import {
 } from '../../../../_shared/_lib/private-route'
 import type { deleteMealResponse, updateMealResponse } from '../../../_lib/api/client'
 import { Meal, MealEdit } from '../../../_lib/api/models'
-import { removeMeal, updateMeal } from '../../../_lib/meals'
+import { MEAL_NOT_FOUND, removeMeal, updateMeal } from '../../../_lib/meals'
 import { readLoggedAt } from '../../../_lib/read-logged-at'
-
-const NOT_FOUND = 'This meal does not exist'
 
 export async function PATCH(
   request: NextRequest,
@@ -28,7 +26,7 @@ export async function PATCH(
       ...edit,
       ...(loggedAt && { loggedAt }),
     })
-    return saved ? { status: 200, data: saved } : notFound(NOT_FOUND)
+    return saved ? { status: 200, data: saved } : notFound(MEAL_NOT_FOUND)
   }, Meal)
 }
 
@@ -39,6 +37,6 @@ export async function DELETE(
   return privateChange<deleteMealResponse>(async (userId) =>
     (await removeMeal(userId, (await params).id))
       ? { status: 204, data: undefined }
-      : notFound(NOT_FOUND),
+      : notFound(MEAL_NOT_FOUND),
   )
 }

@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
 import { expect, homeTitle, routePosts, test, useSharedSession } from './auth'
-import { installClock } from './clock'
+import { TIME_ZONE, installClock } from './clock'
 import type { Container } from './container.model'
 import { Problem } from './problem.model'
-import type { RequestHeaders } from './request-headers.model'
 import {
+  AMOUNT_MESSAGE,
   BOTTLE,
   GLASS,
   addContainer,
@@ -19,21 +19,20 @@ import {
   openContainers,
   openWater,
   pageTitle,
+  rows,
+  total,
   typeWater,
 } from './water'
 import { WaterEntry } from './water-entry.model'
+import { FAILED_MESSAGE, button, field, suggestions } from './page'
+import { newRequest } from './requests'
 
-const TIME_ZONE = 'America/Chicago'
 const SPRING_FORWARD = '2026-03-08'
 const SPRING_NOON = '2026-03-08T17:00:00.000Z'
 const HOUR_MS = 60 * 60 * 1000
-const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
-const AMOUNT_MESSAGE = 'Enter 0.1 to 128 fl oz with up to one decimal place.'
 const FLASK: Container = { name: 'Big bottle', shape: 'Flask', size: '32' }
 
 test.use({ timezoneId: TIME_ZONE })
-
-const newRequest = (): RequestHeaders => ({ 'Idempotency-Key': randomUUID() })
 
 const today = (): Temporal.PlainDate => Temporal.Now.plainDateISO(TIME_ZONE)
 
@@ -55,21 +54,6 @@ const logAt = async (page: Page, amount: number, hour: number): Promise<WaterEnt
   expect(answer.status()).toBe(201)
   return WaterEntry.parse(await answer.json())
 }
-
-const button = (scope: Page | Locator, name: string): Locator =>
-  scope.getByRole('button', { name, exact: true })
-
-const field = (scope: Page | Locator, name: string): Locator =>
-  scope.getByRole('textbox', { name, exact: true })
-
-const total = (page: Page, amount: string): Locator =>
-  page.getByText(`${amount} of 64 fl oz`, { exact: true })
-
-const rows = (page: Page): Locator =>
-  page.getByRole('list', { name: 'Water you drank' }).getByRole('listitem')
-
-const suggestions = (page: Page): Locator =>
-  page.getByRole('list', { name: 'Suggestions' }).getByRole('button')
 
 const editDialog = async (page: Page, title: string): Promise<Locator> => {
   await rows(page).filter({ hasText: title }).getByRole('button', { name: /^Edit/ }).click()

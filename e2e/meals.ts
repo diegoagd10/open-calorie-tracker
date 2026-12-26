@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect } from './auth'
+import { TIME_ZONE } from './clock'
 import type { FoodFacts } from './food-facts.model'
+import { newRequest } from './requests'
+
+export const meals = (page: Page): Locator =>
+  page.getByRole('list', { name: 'Meals' }).getByRole('listitem')
+
+export const nutrients = (page: Page): Locator =>
+  page.getByRole('region', { name: 'Calories and nutrients' })
 
 export const logFood = async (
   page: Page,
@@ -9,9 +17,8 @@ export const logFood = async (
   { name = 'Rice', protein = 1, sugar = 1, hour = 0, daysAgo = 0 }: FoodFacts = {},
 ): Promise<string> => {
   const id = randomUUID()
-  const zone = 'America/Chicago'
-  const date = Temporal.Now.plainDateISO(zone).subtract({ days: daysAgo })
-  const at = date.toZonedDateTime({ timeZone: zone, plainTime: { hour, minute: 1 } })
+  const date = Temporal.Now.plainDateISO(TIME_ZONE).subtract({ days: daysAgo })
+  const at = date.toZonedDateTime({ timeZone: TIME_ZONE, plainTime: { hour, minute: 1 } })
   const answer = await page.request.post('/api/meals', {
     data: {
       id,
@@ -27,9 +34,9 @@ export const logFood = async (
           sugar,
         },
       ],
-      tap: { at: at.toInstant().toString(), date: date.toString(), timeZone: zone },
+      tap: { at: at.toInstant().toString(), date: date.toString(), timeZone: TIME_ZONE },
     },
-    headers: { 'Idempotency-Key': randomUUID() },
+    headers: newRequest(),
   })
   expect(answer.status()).toBe(201)
   return id
@@ -37,12 +44,9 @@ export const logFood = async (
 
 export const clearMeals = async (page: Page, day: string = '/'): Promise<void> => {
   await page.goto(day)
-  const meals = page.getByRole('list', { name: 'Meals' })
-  for (const link of await meals.getByRole('link').all()) {
+  for (const link of await meals(page).getByRole('link').all()) {
     const id = (await link.getAttribute('href'))?.split('/').at(-1)
-    const answer = await page.request.delete(`/api/meals/${id}`, {
-      headers: { 'Idempotency-Key': randomUUID() },
-    })
+    const answer = await page.request.delete(`/api/meals/${id}`, { headers: newRequest() })
     expect(answer.status()).toBe(204)
   }
 }

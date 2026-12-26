@@ -1,8 +1,7 @@
 import { createWaterEntry, deleteWaterEntry, updateWaterEntry } from './api/client'
 import { apiFailure } from '../../_shared/_lib/api-failure'
 import type { NewWaterEntry, WaterEntry, WaterEntryEdit } from './api/models'
-
-const REPLAYED = 'Idempotency-Replayed'
+import { REPLAYED } from './replayed'
 
 export const editWater = async (
   requestId: string,

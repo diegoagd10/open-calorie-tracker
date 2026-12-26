@@ -1,12 +1,9 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, routePosts, test, useSharedSession } from './auth'
-import { openDeviceOnAnotherDay } from './clock'
-import { clearMeals, logFood } from './meals'
+import { DAY_MS, TIME_ZONE, openDeviceOnAnotherDay } from './clock'
+import { clearMeals, logFood, nutrients } from './meals'
 import { openWater, pageTitle } from './water'
-
-const TIME_ZONE = 'America/Chicago'
-const DAY_MS = 24 * 60 * 60 * 1000
-const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
+import { FAILED_MESSAGE, button } from './page'
 
 test.use({ timezoneId: TIME_ZONE })
 
@@ -14,9 +11,6 @@ const openGoals = async (page: Page): Promise<void> => {
   await page.goto('/goals')
   await expect(pageTitle(page, 'Goals')).toBeVisible()
 }
-
-const button = (page: Page, name: string): Locator =>
-  page.getByRole('button', { name, exact: true })
 
 const card = (page: Page, name: string): Locator =>
   page.getByRole('listitem', { name: new RegExp(`^${name}, `) })
@@ -31,8 +25,6 @@ const pick = async (page: Page, name: string, option: string): Promise<void> => 
   await saved
 }
 
-const day = (page: Page): Locator => page.getByRole('region', { name: 'Calories and nutrients' })
-
 test.describe('daily goals', () => {
   test.beforeEach(async ({ page }) => {
     await useSharedSession(page)
@@ -41,8 +33,8 @@ test.describe('daily goals', () => {
 
   test('changes nothing on the day until a goal is chosen', async ({ page }) => {
     await page.goto('/')
-    await expect(day(page)).toContainText('0 kcal')
-    await expect(day(page)).not.toContainText('at least')
+    await expect(nutrients(page)).toContainText('0 kcal')
+    await expect(nutrients(page)).not.toContainText('at least')
 
     await openGoals(page)
 
@@ -70,11 +62,11 @@ test.describe('daily goals', () => {
     await logFood(page, 1700)
 
     await page.goto('/')
-    await expect(day(page)).toContainText('50kcal left')
-    await expect(day(page)).toContainText('1,700 kcal eaten')
+    await expect(nutrients(page)).toContainText('50kcal left')
+    await expect(nutrients(page)).toContainText('1,700 kcal eaten')
     await logFood(page, 1700)
     await page.reload()
-    await expect(day(page)).toContainText('1,650kcal over the goal')
+    await expect(nutrients(page)).toContainText('1,650kcal over the goal')
 
     await page.goto('/settings')
     await expect(page.getByRole('link', { name: 'Goals 1,750 kcal' })).toBeVisible()
@@ -91,13 +83,13 @@ test.describe('daily goals', () => {
 
     await page.goto('/')
 
-    await expect(day(page)).toContainText('at least 50')
-    await expect(day(page)).toContainText('at most 50')
-    await expect(day(page)).not.toContainText('Sodium')
+    await expect(nutrients(page)).toContainText('at least 50')
+    await expect(nutrients(page)).toContainText('at most 50')
+    await expect(nutrients(page)).not.toContainText('Sodium')
     await openGoals(page)
     await pick(page, 'Sodium', 'At most')
     await page.goto('/')
-    await expect(day(page)).toContainText('at most 2,300')
+    await expect(nutrients(page)).toContainText('at most 2,300')
   })
 
   test('counts every quick tap', async ({ page }) => {

@@ -6,6 +6,14 @@ export const GLASS: Container = { name: 'Glass', shape: 'Glass', size: '8' }
 export const BOTTLE: Container = { name: 'Bottle', shape: 'Bottle', size: '16' }
 export const GALLON: Container = { name: 'Gallon', shape: 'Jug', size: '128' }
 
+export const AMOUNT_MESSAGE = 'Enter 0.1 to 128 fl oz with up to one decimal place.'
+
+export const rows = (page: Page): Locator =>
+  page.getByRole('list', { name: 'Water you drank' }).getByRole('listitem')
+
+export const total = (page: Page, amount: string): Locator =>
+  page.getByText(`${amount} of 64 fl oz`, { exact: true })
+
 export const pageTitle = (page: Page, name: string): Locator =>
   page.getByRole('heading', { level: 1, name })
 

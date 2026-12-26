@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import type { Disposable, Locator, Page, Route } from '@playwright/test'
 import {
   REQUEST_FAILURES,
@@ -14,11 +13,11 @@ import {
   test,
   useSharedSession,
 } from './auth'
-import { installClock } from './clock'
+import { DAY_MS, TIME_ZONE, installClock, midnight } from './clock'
 import { Problem } from './problem.model'
-import type { RequestHeaders } from './request-headers.model'
 import type { Tap } from './tap.model'
 import {
+  AMOUNT_MESSAGE,
   BOTTLE,
   GALLON,
   GLASS,
@@ -27,16 +26,15 @@ import {
   haveContainers,
   openWater,
   pageTitle,
+  rows,
+  total,
   typeWater,
 } from './water'
 import { WaterEntry } from './water-entry.model'
+import { FAILED_MESSAGE, UNDO_MS, button } from './page'
+import { loseAnswer, newRequest } from './requests'
 
-const TIME_ZONE = 'America/Chicago'
-const UNDO_MS = 5000
 const SECONDS_LEFT = 60
-const DAY_MS = 24 * 60 * 60 * 1000
-const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
-const AMOUNT_MESSAGE = 'Enter 0.1 to 128 fl oz with up to one decimal place.'
 const NO_ENTRIES = 'No water logged on this day.'
 
 test.use({ timezoneId: TIME_ZONE })
@@ -48,10 +46,6 @@ const dayOnScreen = (page: Page, instant: number): Locator =>
   page.locator(
     `time[datetime="${new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(instant)}"]`,
   )
-
-const midnight = (daysAhead: number): number =>
-  Temporal.Now.plainDateISO(TIME_ZONE).add({ days: daysAhead }).toZonedDateTime(TIME_ZONE)
-    .epochMilliseconds
 
 const shortDate = (instant: number): string =>
   new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: TIME_ZONE })
@@ -66,8 +60,6 @@ const tappedAt = (at: string, date: string): Tap => ({
   date,
   timeZone: TIME_ZONE,
 })
-
-const newRequest = (): RequestHeaders => ({ 'Idempotency-Key': randomUUID() })
 
 const createEntry = async (page: Page, amount: number): Promise<WaterEntry> => {
   const answer = await page.request.post('/api/water-entries', {
@@ -99,15 +91,6 @@ const routeWater = (
   page.route('**/api/water-entries**', (route) =>
     route.request().method() === method ? handle(route) : route.fallback(),
   )
-
-const rows = (page: Page): Locator =>
-  page.getByRole('list', { name: 'Water you drank' }).getByRole('listitem')
-
-const total = (page: Page, amount: string): Locator =>
-  page.getByText(`${amount} of 64 fl oz`, { exact: true })
-
-const button = (scope: Page | Locator, name: string): Locator =>
-  scope.getByRole('button', { name, exact: true })
 
 const amountField = (dialog: Locator): Locator =>
   dialog.getByRole('textbox', { name: 'Amount (fl oz)' })
@@ -158,11 +141,6 @@ const openBeforeMidnight = async (page: Page): Promise<void> => {
 }
 
 const passMidnight = (page: Page): Promise<void> => page.clock.fastForward(SECONDS_LEFT * 1000)
-
-const loseAnswer = async (route: Route): Promise<void> => {
-  await route.fetch()
-  await route.abort()
-}
 
 test.describe('daily log', () => {
   test.beforeEach(async ({ page }) => {

@@ -62,6 +62,8 @@ Each feature is a route group in `app/`, like `app/(daily-log)/`, holding its pa
 
 In `app/` and `proxy.ts`, inline a private top-level function when its only runtime reference is a direct call. The check ignores type references and excludes recursive functions, exports and functions passed as values. Run `node scripts/check-single-use-functions.ts` to see the definition and call locations. This check is required by `scripts/check.sh` and CI.
 
+Declare each constant and helper once. In `app/`, `e2e/` and `exploration/`, `scripts/check-copies.ts` fails when two files declare the same constant, or the same function under any name, and lists every copy. It ignores types and spacing. Export one and import it: `e2e/page.ts`, `e2e/requests.ts`, `e2e/clock.ts`, `e2e/water.ts` and `e2e/meals.ts` hold what the specs share. The specs cannot import from `app/`, so a value that both need is written once in each.
+
 ## API and data flow
 
 Read data in a Server Component and refresh it with `router.refresh()`. Never load it with `useEffect`, a handwritten `fetch`, `EventSource`, `WebSocket` or `sendBeacon`, a query library or a GET route. Change data with a Server Action in `_lib/<name>-actions.ts`. Use an API route instead only for a reason that `openapi.yaml` states in `x-why-api` on the feature's tag. `quick-repeats` means people save several times in a row, and Next.js sends Server Actions one at a time. `outside-client` means something other than our pages calls it. A feature uses Server Actions or the API, never both.

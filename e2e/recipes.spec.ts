@@ -1,18 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
 import { expect, homeTitle, routePosts, test, useSharedSession } from './auth'
-import { clearMeals, logFood } from './meals'
+import { clearMeals, logFood, meals } from './meals'
 import { composer, pageTitle } from './water'
-
-const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
+import { FAILED_MESSAGE, button } from './page'
 
 test.use({ timezoneId: 'America/Chicago' })
-
-const button = (scope: Page | Locator, name: string): Locator =>
-  scope.getByRole('button', { name, exact: true })
-
-const meals = (page: Page): Locator =>
-  page.getByRole('list', { name: 'Meals' }).getByRole('listitem')
 
 const recipes = (page: Page): Locator =>
   page.getByRole('list', { name: 'Recipes' }).getByRole('listitem')

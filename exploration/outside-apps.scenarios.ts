@@ -15,6 +15,7 @@ import {
   oauthConsent,
 } from '../app/_shared/_lib/schema.ts'
 import { setClock } from './clock.ts'
+import { TODAY } from './day.ts'
 import { succeeds } from './network.ts'
 import type { Scenario } from './scenario.model.ts'
 import { owner } from './stand-ins.ts'
@@ -30,7 +31,6 @@ const SCOPES = ['food', 'water', 'weight', 'goals'].flatMap((area) => [
   `${area}:write`,
 ])
 const TIME_ZONE = 'UTC'
-const TODAY = '2026-12-28'
 const NOON = `${TODAY}T12:00:00Z`
 const KEY = 'exploration'
 const { publicKey, privateKey } = generateKeyPairSync('ed25519')

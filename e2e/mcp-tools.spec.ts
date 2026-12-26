@@ -1,14 +1,16 @@
-import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 import { expect, test } from './auth'
+import { TIME_ZONE } from './clock'
 import { FoodPreview } from './food-preview.model'
 import { KnownFoods } from './known-foods.model'
 import { LoggedWater } from './logged-water.model'
-import { CLAUDE, CLAUDE_CODE, TIME_ZONE, callTool, connect, logWater, register } from './mcp-client'
+import { CLAUDE, CLAUDE_CODE, callTool, connect, logWater, register } from './mcp-client'
 import { MealDay } from './meal-day.model'
 import type { FoodRequest, ToolResult } from './outside-app.model'
 import { SEPARATE_APP_URL, startSeparateApp } from './separate-app'
 import type { SeparateApp } from './separate-app.model'
 import { BOTTLE, addContainer, pageTitle } from './water'
+import { meals } from './meals'
 
 const FACTS = { servingSize: '1 serving', quantity: 1, protein: 10, carbohydrate: 10, fat: 5 }
 const EGG = { ...FACTS, name: 'Egg', calories: 78 }
@@ -63,9 +65,6 @@ const mealsOf = async (
   return MealDay.parse(JSON.parse(text)).meals
 }
 
-const cards = (page: Page): Locator =>
-  page.getByRole('list', { name: 'Meals' }).getByRole('listitem')
-
 test.describe('what Claude can do', () => {
   let app: SeparateApp
   let token: string
@@ -93,16 +92,16 @@ test.describe('what Claude can do', () => {
     expect(await save(request, token, shown)).toEqual(first)
 
     await page.goto(SEPARATE_APP_URL)
-    await expect(cards(page)).toHaveCount(1)
-    await expect(cards(page)).toContainText('New')
-    await cards(page)
+    await expect(meals(page)).toHaveCount(1)
+    await expect(meals(page)).toContainText('New')
+    await meals(page)
       .getByRole('link', { name: /^Breakfast, 169 kcal, .*, new$/ })
       .click()
     await expect(pageTitle(page, 'Breakfast')).toBeVisible()
     await expect.poll(async () => (await mealsOf(request, token))[0]?.isNew).toBe(false)
     await page.getByRole('link', { name: 'Back' }).click()
-    await expect(cards(page)).toHaveCount(1)
-    await expect(cards(page).getByText('New', { exact: true })).toHaveCount(0)
+    await expect(meals(page)).toHaveCount(1)
+    await expect(meals(page).getByText('New', { exact: true })).toHaveCount(0)
   })
 
   test('logs food that the user forgot, in its own day', async ({ request }) => {
