@@ -15,11 +15,11 @@ import {
   pendingRemovals,
   pendingTaps,
 } from './pending-water'
+import { UNDO_MS, undoTime } from './undo-time'
 import { totalWater } from './water'
 import type { WaterLog, WaterRow, WaterTap } from './water-log.model'
 import { addWater, deleteWater } from './water-requests'
 
-const UNDO_MS = 5000
 const COUNTED = new Set<WaterRow['state']>(['saved', 'saving', 'not-deleted'])
 
 export const useWaterLog = (entries: WaterEntry[], day: Day): WaterLog => {
@@ -83,12 +83,11 @@ export const useWaterLog = (entries: WaterEntry[], day: Day): WaterLog => {
   }
 
   const eraseAfterUndo = (removal: PendingRemoval): void => {
-    const left = Math.min(Math.max(removal.undoUntil - Date.now(), 0), UNDO_MS)
     changeRemoval(removal)
     window.setTimeout(() => {
       if (isRemovalPending(removal.requestId)) void erase(removal)
       else dropRemoval(removal)
-    }, left)
+    }, undoTime(removal.undoUntil))
   }
 
   const restore = useEffectEvent(() => {

@@ -8,14 +8,12 @@ import { database } from '../app/_shared/_lib/database.ts'
 import { deleteRecipe, saveMealAsRecipe } from '../app/_shared/_lib/recipes-actions.ts'
 import { meal, mealIngredient } from '../app/_shared/_lib/schema.ts'
 import { letTimePass, setClock } from './clock.ts'
+import { BEFORE_MIDNIGHT, DAY, LONGER_THAN_ANSWERS_ARE_KEPT } from './day.ts'
 import { succeeds } from './network.ts'
 import type { Scenario } from './scenario.model.ts'
 import { owner } from './stand-ins.ts'
 
 const CALORIES = [10.25, 12] as const
-const BEFORE_MIDNIGHT = '2026-12-28T23:59:00Z'
-const DAY = { date: '2026-12-28', timeZone: 'UTC' }
-const LONGER_THAN_ANSWERS_ARE_KEPT = 11
 
 const food = (name: string): Ingredient => ({
   name,

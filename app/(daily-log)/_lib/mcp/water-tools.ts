@@ -18,6 +18,7 @@ import { ToolRefusal } from '../../../_shared/_lib/tool-refusal'
 import type { WaterContainer } from '../../../_shared/_lib/water-container.model'
 import { WaterAmount, WaterEntry } from '../api/models'
 import { dayRange } from '../day-range'
+import { REPLAYED } from '../replayed'
 import { localMoment, momentOf } from '../moment'
 import type { LocalWaterEntry } from '../local-water-entry.model'
 import { totalWater } from '../water'
@@ -125,9 +126,7 @@ export const registerWaterTools = (server: McpServer, { userId, scopes }: Outsid
           return new Response(JSON.stringify(await createWaterEntry(userId, drink, loggedAt)))
         })
         const entry = WaterEntry.parse(await saved.json())
-        const current = saved.headers.has('Idempotency-Replayed')
-          ? await findWaterEntry(userId, entry.id)
-          : entry
+        const current = saved.headers.has(REPLAYED) ? await findWaterEntry(userId, entry.id) : entry
         return current && toLocal(current, moment.timeZone)
       }, NOT_FOUND),
   )

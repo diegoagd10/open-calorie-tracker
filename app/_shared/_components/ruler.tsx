@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
+import { LEAST, MOST } from '../_lib/pounds'
 
 const TENTH_PX = 12
-const LEAST = 50
-const MOST = 999
 const POUNDS = [...Array(MOST - LEAST + 1).keys()].map((index) => LEAST + index)
 
 type RulerProps = { label: string; hint: string; value: number; onChange: (value: number) => void }

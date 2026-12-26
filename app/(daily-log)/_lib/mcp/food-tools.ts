@@ -20,7 +20,7 @@ import { Ingredient, IngredientEdit, Meal, MealGroup } from '../api/models'
 import { dayRange } from '../day-range'
 import { planMealChange, saveMealChange, stateOf } from '../meal-changes'
 import type { MealChange } from '../meal-changes.model'
-import { findFoodsEatenBefore, findMeals } from '../meals'
+import { MEAL_NOT_FOUND, findFoodsEatenBefore, findMeals } from '../meals'
 import { localMoment } from '../moment'
 import { totalsOf } from '../nutrition'
 import { checkPreview, signPreview } from '../preview'
@@ -28,7 +28,6 @@ import type { Preview } from '../preview.model'
 import { findRecipes } from '../recipes'
 import type { LocalMeal, SavedMeals, ShownMeal } from '../local-meal.model'
 
-const NOT_FOUND = 'This meal does not exist'
 const MOST_FOUND = 10
 
 const name = z.string().trim().min(1).max(120)
@@ -352,7 +351,7 @@ export const registerFoodTools = (server: McpServer, access: OutsideAccess): voi
         const id = await saveRecipe(userId, input.mealId, input.name)
         const saved = (await findRecipes(userId)).find((recipe) => recipe.id === id)
         return saved && { ...saved, totals: totalsOf(saved.ingredients) }
-      }, NOT_FOUND),
+      }, MEAL_NOT_FOUND),
   )
   server.registerTool(
     'delete_recipe',

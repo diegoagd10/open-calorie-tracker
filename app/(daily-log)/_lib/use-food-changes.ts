@@ -4,14 +4,8 @@ import { startTransition, useEffectEvent, useLayoutEffect, useRef, useState } fr
 import type { Meal } from './api/models'
 import type { FoodChange, FoodChanges, FoodMessage } from './food-changes.model'
 import { sendFood } from './food-requests'
-import {
-  dropFood,
-  isFoodPending,
-  keepFood,
-  newPendingFood,
-  pendingFood,
-  undoTime,
-} from './pending-food'
+import { dropFood, isFoodPending, keepFood, newPendingFood, pendingFood } from './pending-food'
+import { undoTime } from './undo-time'
 import type { PendingFood } from './pending-food.model'
 
 const MESSAGE_MS = 8000
@@ -69,7 +63,7 @@ export const useFoodChanges = (meals: Meal[]): FoodChanges => {
     window.setTimeout(() => {
       if (isFoodPending(pending)) void send(pending)
       else drop(pending)
-    }, undoTime(pending))
+    }, undoTime(pending.undoUntil))
   }
 
   const start = (change: FoodChange): void => {

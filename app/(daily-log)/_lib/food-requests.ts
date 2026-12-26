@@ -9,8 +9,7 @@ import {
 } from './api/client'
 import type { IngredientEdit, MealGroup, NewMeal } from './api/models'
 import type { PendingFood } from './pending-food.model'
-
-const REPLAYED = 'Idempotency-Replayed'
+import { REPLAYED } from './replayed'
 
 const addMeal = async (requestId: string, meal: NewMeal): Promise<void> => {
   const answer = await logMeal(meal, { 'Idempotency-Key': requestId })
