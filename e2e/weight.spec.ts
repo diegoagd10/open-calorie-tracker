@@ -1,13 +1,11 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, routePosts, test, useSharedSession } from './auth'
-import { openDeviceOnAnotherDay } from './clock'
+import { DAY_MS, TIME_ZONE, openDeviceOnAnotherDay } from './clock'
 import { composer, pageTitle } from './water'
+import { FAILED_MESSAGE, button, field } from './page'
 
-const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 const RANGE_MESSAGE = 'Enter a weight from 50 to 999 lb.'
-const DAY_MS = 24 * 60 * 60 * 1000
 const TOO_HIGH = 'Your goal must be below your starting weight.'
-const TIME_ZONE = 'America/Chicago'
 
 test.use({ timezoneId: TIME_ZONE })
 
@@ -15,12 +13,6 @@ const openWeight = async (page: Page): Promise<void> => {
   await page.goto('/weight')
   await expect(pageTitle(page, 'Weight')).toBeVisible()
 }
-
-const button = (page: Page, name: string): Locator =>
-  page.getByRole('button', { name, exact: true })
-
-const field = (page: Page, name: string): Locator =>
-  page.getByRole('textbox', { name, exact: true })
 
 const ruler = (page: Page): Locator => page.getByRole('slider', { name: 'Today’s weight' })
 

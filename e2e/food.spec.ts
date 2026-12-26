@@ -1,16 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import type { Disposable, Locator, Page, Route } from '@playwright/test'
 import { REQUEST_FAILURES, expect, holdPosts, postsFrom, test, useSharedSession } from './auth'
-import { installClock } from './clock'
+import { DAY_MS, TIME_ZONE, installClock, midnight } from './clock'
 import type { Ingredient } from './ingredient.model'
 import { Meal } from './meal.model'
 import { Problem } from './problem.model'
 import type { RequestHeaders } from './request-headers.model'
+import { FAILED_MESSAGE, UNDO_MS, button, field, suggestions } from './page'
+import { loseAnswer, newRequest } from './requests'
+import { meals, nutrients } from './meals'
 
-const TIME_ZONE = 'America/Chicago'
-const UNDO_MS = 5000
-const DAY_MS = 24 * 60 * 60 * 1000
-const FAILED_MESSAGE = 'Something went wrong. Please try again later.'
 const NO_FOOD = 'No food yet.'
 const MEASURE_MESSAGE = 'Enter 0 to 100,000 with up to two decimal places.'
 const SERVINGS_MESSAGE = 'Enter 0.01 to 100 with up to two decimal places.'
@@ -56,14 +55,8 @@ const CHEESE: Ingredient = {
   fat: 9.3,
 }
 
-const midnight = (daysAhead: number): number =>
-  Temporal.Now.plainDateISO(TIME_ZONE).add({ days: daysAhead }).toZonedDateTime(TIME_ZONE)
-    .epochMilliseconds
-
 const minuteOfToday = (minute: number): string =>
   new Date(midnight(0) + minute * 60 * 1000).toISOString()
-
-const newRequest = (): RequestHeaders => ({ 'Idempotency-Key': randomUUID() })
 
 const logMeal = async (
   page: Page,
@@ -92,28 +85,13 @@ const logMeal = async (
 const deleteMeal = async (page: Page, id: string): Promise<number> =>
   (await page.request.delete(`/api/meals/${id}`, { headers: newRequest() })).status()
 
-const button = (scope: Page | Locator, name: string): Locator =>
-  scope.getByRole('button', { name, exact: true })
-
-const field = (scope: Page | Locator, name: string): Locator =>
-  scope.getByRole('textbox', { name, exact: true })
-
 const food = (page: Page): Locator => page.getByRole('region', { name: 'Food', exact: true })
-
-const meals = (page: Page): Locator =>
-  page.getByRole('list', { name: 'Meals' }).getByRole('listitem')
 
 const mealLink = (page: Page, name: string): Locator =>
   meals(page).getByRole('link', { name: new RegExp(`^${name}, `) })
 
-const nutrients = (page: Page): Locator =>
-  page.getByRole('region', { name: 'Calories and nutrients' })
-
 const messages = (page: Page): Locator =>
   page.getByRole('list', { name: 'Messages' }).getByRole('listitem')
-
-const suggestions = (page: Page): Locator =>
-  page.getByRole('list', { name: 'Suggestions' }).getByRole('button')
 
 const expectCalories = (page: Page, calories: string): Promise<void> =>
   expect(nutrients(page).getByText(`${calories} kcal`, { exact: true })).toBeVisible()
@@ -145,11 +123,6 @@ const routeFood = (
   page.route('**/api/meal**', (route) =>
     route.request().method() === method ? handle(route) : route.fallback(),
   )
-
-const loseAnswer = async (route: Route): Promise<void> => {
-  await route.fetch()
-  await route.abort()
-}
 
 const FAILURES: typeof REQUEST_FAILURES = [
   ...REQUEST_FAILURES,

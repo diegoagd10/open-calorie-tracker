@@ -11,6 +11,7 @@ import type {
   ToolInput,
   ToolResult,
 } from './outside-app.model'
+import { TIME_ZONE } from './clock'
 import { Tokens } from './tokens.model'
 import { ToolAnswer } from './tool-answer.model'
 import { ToolList } from './tool-list.model'
@@ -18,7 +19,6 @@ import { ToolList } from './tool-list.model'
 export const MCP_URL = `${SEPARATE_APP_URL}/mcp`
 const ALL_ACCESS =
   'food:read food:write water:read water:write weight:read weight:write goals:read goals:write offline_access'
-export const TIME_ZONE = 'America/Chicago'
 
 export const CLAUDE: OutsideApp = {
   id: 'https://claude.ai/oauth/mcp-oauth-client-metadata',

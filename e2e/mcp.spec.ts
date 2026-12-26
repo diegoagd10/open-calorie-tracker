@@ -1,12 +1,12 @@
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import { expect, logIn, openSettings, test } from './auth'
+import { TIME_ZONE } from './clock'
 import { AuthorizationServer } from './authorization-server.model'
 import {
   CLAUDE,
   CLAUDE_CODE,
   MCP_URL,
-  TIME_ZONE,
   UNKNOWN_APP,
   accessRequest,
   allow,
