@@ -5,6 +5,8 @@ const CHANGE =
   'Change data with a Server Action, or with the generated client if openapi.yaml says why.'
 const ANSWER = 'Answer with privateChange and the response type orval generated.'
 const MODEL = 'Use the models orval generates from openapi.yaml.'
+const FORMAT =
+  'Format numbers, dates and times with app/_shared/_lib/formatters.ts, which reuses each formatter. Creating one for every meal ran the server out of memory.'
 
 const effects = {
   name: 'react',
@@ -17,6 +19,11 @@ const libraries = ['@tanstack/react-query', 'swr', 'axios', 'ky'].map((name) => 
 }))
 const requests = ['fetch', 'XMLHttpRequest', 'EventSource', 'WebSocket', 'sendBeacon'].map(
   (name) => ({ name, message: CHANGE }),
+)
+
+const intl = { name: 'Intl', message: FORMAT }
+const formatting = ['Intl', 'toLocaleString', 'toLocaleDateString', 'toLocaleTimeString'].map(
+  (property) => ({ property, message: FORMAT }),
 )
 
 const clockStarters = ['install', 'setFixedTime', 'setSystemTime'].map((property) => ({
@@ -41,14 +48,19 @@ export default defineConfig({
       {
         files: ['app/**'],
         rules: {
-          'no-restricted-globals': ['error', ...requests],
+          'no-restricted-globals': ['error', ...requests, intl],
           'no-restricted-properties': [
             'error',
             ...requests.map(({ name, message }) => ({ property: name, message })),
+            ...formatting,
             reactEffect,
           ],
           'no-restricted-imports': ['error', { paths: [effects, ...libraries] }],
         },
+      },
+      {
+        files: ['app/_shared/_lib/formatters.ts'],
+        rules: { 'no-restricted-globals': ['error', ...requests] },
       },
       {
         files: ['app/(mcp)/mcp/route.ts'],
@@ -58,6 +70,7 @@ export default defineConfig({
             ...['window', 'globalThis', 'self'].flatMap((object) =>
               requests.map(({ name, message }) => ({ object, property: name, message })),
             ),
+            ...formatting,
             reactEffect,
           ],
         },
@@ -66,7 +79,12 @@ export default defineConfig({
         files: ['app/**/api/**/route.ts'],
         excludeFiles: ['app/(auth)/**', 'app/(api-docs)/**'],
         rules: {
-          'no-restricted-globals': ['error', ...requests, { name: 'Response', message: ANSWER }],
+          'no-restricted-globals': [
+            'error',
+            ...requests,
+            intl,
+            { name: 'Response', message: ANSWER },
+          ],
           'no-restricted-imports': [
             'error',
             {

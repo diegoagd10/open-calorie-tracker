@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatNumber } from '../../_shared/_lib/formatters'
 import {
   MealNameMax,
   PerServing,
@@ -15,7 +16,7 @@ import { NUTRIENTS } from './nutrition'
 const DECIMALS = 'with up to two decimal places.'
 const NAME_MESSAGE = 'Type the name of the food.'
 const SERVINGS_MESSAGE = `Enter ${QuantityMin} to ${QuantityMax} ${DECIMALS}`
-const MEASURE_MESSAGE = `Enter 0 to ${new Intl.NumberFormat('en-US').format(PerServingMax)} ${DECIMALS}`
+const MEASURE_MESSAGE = `Enter 0 to ${formatNumber(PerServingMax)} ${DECIMALS}`
 
 const FIELDS: Pick<FoodField, 'key' | 'label' | 'inputMode' | 'maxLength'>[] = [
   { key: 'name', label: 'Food', inputMode: 'text', maxLength: MealNameMax },

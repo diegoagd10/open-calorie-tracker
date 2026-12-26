@@ -1,4 +1,5 @@
 import type { DailyGoal } from '../../_shared/_lib/daily-goal.model'
+import { formatNumber } from '../../_shared/_lib/formatters'
 import type { Ingredient, MealIngredient } from './api/models'
 import type {
   BoxFood,
@@ -8,8 +9,6 @@ import type {
   NutrientText,
   Totals,
 } from './nutrition.model'
-
-const LOCALE = 'en-US'
 
 export const NUTRIENTS: MeasureText[] = [
   { measure: 'protein', label: 'Protein', unit: 'g', tone: 'protein' },
@@ -30,13 +29,13 @@ const totalOf = (ingredients: Ingredient[], measure: Measure): number =>
   ) / 10_000
 
 export const formatTotal = (ingredients: Ingredient[], measure: Measure): string =>
-  new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 }).format(totalOf(ingredients, measure))
+  formatNumber(totalOf(ingredients, measure), 0)
 
 export const formatServings = ({
   quantity,
   servingSize,
 }: Pick<Ingredient, 'quantity' | 'servingSize'>): string =>
-  `${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 }).format(quantity)} × ${servingSize}`
+  `${formatNumber(quantity, 2)} × ${servingSize}`
 
 export const nutrientsOf = (ingredients: Ingredient[]): NutrientText[] =>
   NUTRIENTS.map((nutrient) => ({
@@ -59,14 +58,13 @@ export const progressOf = (
   const goal = goals.find((one) => one.measure === measure)
   if (!goal || goal.type === 'not_tracked') return undefined
   const eaten = totalOf(ingredients, measure)
-  const format = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 }).format
   const over = goal.type === 'at_most' && eaten > goal.amount
   const left = Math.abs(goal.amount - Math.round(eaten))
   return {
-    text: format(left),
+    text: formatNumber(left, 0),
     note:
       measure !== 'calories'
-        ? `${goal.type === 'at_most' ? 'at most' : 'at least'} ${format(goal.amount)}`
+        ? `${goal.type === 'at_most' ? 'at most' : 'at least'} ${formatNumber(goal.amount, 0)}`
         : eaten > goal.amount
           ? 'kcal over the goal'
           : 'kcal left',

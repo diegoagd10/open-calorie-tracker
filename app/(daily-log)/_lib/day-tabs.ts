@@ -1,8 +1,7 @@
+import { formatDay } from '../../_shared/_lib/formatters'
 import type { ShownTabs } from '../../_shared/_lib/shown-tabs.model'
 import { calendarPath } from './month'
 import { pathOnDay } from './shown-day'
-
-const LOCALE = 'en-US'
 
 export const dayTabs = (date: string, today: string, open: boolean): ShownTabs => {
   const day = Temporal.PlainDate.from(date)
@@ -10,24 +9,23 @@ export const dayTabs = (date: string, today: string, open: boolean): ShownTabs =
   const after = day.add({ days: 1 })
   const isToday = date === today
   return {
-    title: isToday ? 'Today' : day.toLocaleString(LOCALE, { weekday: 'long' }),
+    title: isToday ? 'Today' : formatDay(date, 'weekday'),
     date,
-    detail: day.toLocaleString(LOCALE, {
-      month: 'long',
-      day: 'numeric',
-      ...(day.year !== Temporal.PlainDate.from(today).year && { year: 'numeric' }),
-    }),
+    detail: formatDay(
+      date,
+      day.year === Temporal.PlainDate.from(today).year ? 'monthDay' : 'monthDayYear',
+    ),
     open,
     calendar: open
       ? pathOnDay('/', date, today)
       : calendarPath(date, today, day.toPlainYearMonth().toString()),
     previous: {
-      weekday: before.toLocaleString(LOCALE, { weekday: 'short' }),
+      weekday: formatDay(before.toString(), 'shortWeekday'),
       number: before.day,
       href: pathOnDay('/', before.toString(), today),
     },
     next: {
-      weekday: after.toLocaleString(LOCALE, { weekday: 'short' }),
+      weekday: formatDay(after.toString(), 'shortWeekday'),
       number: after.day,
       href: isToday ? undefined : pathOnDay('/', after.toString(), today),
     },

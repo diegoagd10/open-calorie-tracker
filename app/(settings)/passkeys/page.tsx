@@ -4,6 +4,7 @@ import { NavigationLink } from '../../_shared/_components/navigation-link'
 import { Note } from '../../_shared/_components/note'
 import { PageFrame } from '../../_shared/_components/page-frame'
 import { currentDay } from '../../_shared/_lib/current-day'
+import { formatInstant } from '../../_shared/_lib/formatters'
 import { ownerId } from '../../_shared/_lib/owner-id'
 import { AddPasskey } from '../_components/add-passkey'
 import { EntryCodeSection } from '../_components/entry-code-section'
@@ -14,10 +15,7 @@ export const metadata = { title: 'Passkeys · Open Calorie Tracker' }
 
 export default async function PasskeysPage() {
   const passkeys = await findPasskeys(await ownerId())
-  const added = new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeZone: (await currentDay())?.timeZone ?? 'UTC',
-  })
+  const timeZone = (await currentDay())?.timeZone ?? 'UTC'
   return (
     <>
       <AppBar />
@@ -31,7 +29,7 @@ export default async function PasskeysPage() {
           passkeys={passkeys.map(({ id, name, createdAt }) => ({
             id,
             name,
-            detail: createdAt ? `Added ${added.format(createdAt)}` : '',
+            detail: createdAt ? `Added ${formatInstant(createdAt, timeZone, 'medium')}` : '',
           }))}
         />
         <AddPasskey />

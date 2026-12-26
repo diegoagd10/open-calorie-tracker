@@ -1,14 +1,15 @@
+import { formatNumber } from '../_lib/formatters'
+
 type GoalProgressProps = { label: string; value: number; goal: number; unit: string; hint: string }
 
 export function GoalProgress({ label, value, goal, unit, hint }: GoalProgressProps) {
-  const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format
   return (
     <section aria-label={label} className="mt-7">
       <p className="text-[17px] text-muted">
         <span className="font-serif text-[40px] leading-10 tracking-[-0.03em] text-ink">
-          {format(value)}
+          {formatNumber(value, 1)}
         </span>
-        {` of ${format(goal)} ${unit}`}
+        {` of ${formatNumber(goal, 1)} ${unit}`}
       </p>
       <WaterBar label={`${label} goal`} value={value} goal={goal} size="page" />
       <p className="mt-2 text-sm text-muted">{hint}</p>

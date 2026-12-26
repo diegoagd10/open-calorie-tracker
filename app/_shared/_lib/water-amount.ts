@@ -1,3 +1,5 @@
+import { formatNumber } from './formatters'
+
 const LEAST = 0.1
 const MOST = 128
 
@@ -9,5 +11,4 @@ export const parseWaterAmount = (text: string): number | undefined => {
   return amount >= LEAST && amount <= MOST ? amount : undefined
 }
 
-export const formatAmount = (amount: number): string =>
-  `${new Intl.NumberFormat('en-US').format(amount)} fl oz`
+export const formatAmount = (amount: number): string => `${formatNumber(amount)} fl oz`
