@@ -1,0 +1,53 @@
+name: Lost tests
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  lost-tests:
+    name: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'test-removal-approved' && 'another label' || 'lost tests' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ANOTHER_LABEL: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'test-removal-approved' }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Check out main, never the pull request
+        if: env.ANOTHER_LABEL != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install node from mise.toml
+        if: env.ANOTHER_LABEL != 'true'
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
+
+      - if: env.ANOTHER_LABEL != 'true'
+        run: git fetch origin "$HEAD_SHA"
+
+      - name: Find out whether an app added the label for the owner
+        id: label
+        if: github.event.action == 'labeled' && github.event.label.name == 'test-removal-approved' && github.event.sender.login == github.repository_owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/events?per_page=100
+        run: |
+          app=$(gh api --paginate "$EVENTS" --jq '.[] | select(.event == "labeled" and .label.name == "test-removal-approved") | .performed_via_github_app.slug // "none"' | tail -1)
+          echo "App that added the label: $app"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+
+      - if: env.ANOTHER_LABEL != 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - if: env.ANOTHER_LABEL != 'true'
+        run: node scripts/lost-tests.ts "$HEAD_SHA"
+        env:
+          REMOVAL_APPROVED: ${{ steps.label.outputs.app == 'none' }}

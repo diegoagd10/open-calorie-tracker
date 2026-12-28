@@ -57,6 +57,7 @@ if [ "$part" = all ] || [ "$part" = code ]; then
   run "numbers saved without losing decimals (scripts/check-exact-numbers.ts)" node scripts/check-exact-numbers.ts
   run "one change, one write (scripts/check-atomic-writes.ts)" node scripts/check-atomic-writes.ts
   run "a scenario for every tool that changes data (scripts/check-tool-scenarios.ts)" node scripts/check-tool-scenarios.ts
+  run "tests that no longer check what they did (scripts/lost-tests.ts)" node scripts/lost-tests.ts
   run "specs written before the implementation (scripts/e2e-guard.ts from main)" e2e_guard
   run "unused files and exports" pnpm exec fallow dead-code --only-rules unused-file,unused-export,unused-type,unused-class-member --fail-on-issues
   run "unused E2E helper properties" node scripts/check-unused-properties.ts
