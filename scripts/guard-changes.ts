@@ -115,19 +115,23 @@ function isMoved(code: string, file: string, after: string): boolean {
   return filesAfter.has(place) && `\n${contentOf(head, place)}`.includes(`\nexport ${code}\n`)
 }
 
-const removed = changedLines('-', ...PROMISES).filter((line) => !HARMLESS.test(line))
-const moved = new Set<string>()
+const edited = names('M', ...PROMISES)
+const removed = changedLines('-', ...PROMISES, ...edited.map((file) => `:!${file}`))
 const interrupted: string[] = []
-for (const file of names('M', ...PROMISES).filter((name) => !name.endsWith('.model.ts'))) {
+for (const file of edited) {
+  const gone = changedLines('-', file)
   const after = `\n${contentOf(head, file)}`
   const old = statementsOf(contentOf(base, file).split('\n'))
-  for (const { code } of old) {
+  for (const { code } of file.endsWith('.model.ts') ? [] : old) {
     if (code.startsWith('import ') || after.includes(`\n${code}\n`)) continue
-    const lines = code.split('\n')
-    if (isMoved(code, file, after)) for (const line of lines) moved.add(line)
-    else if (!lines.some((line) => removed.includes(line)))
-      interrupted.push(`${file}: ${titleOf(code)}`)
+    if (isMoved(code, file, after))
+      for (const line of code.split('\n')) {
+        const place = gone.indexOf(line)
+        if (place >= 0) gone.splice(place, 1)
+      }
+    else interrupted.push(`${file}: ${titleOf(code)}`)
   }
+  removed.push(...gone)
   for (const { group, code } of statementsOf(after.split('\n')))
     if (
       AFFECTS_EVERY_TEST.test(code) &&
@@ -181,12 +185,9 @@ const reasons = [
       )),
   ...listed(
     'Lines changed or removed in existing specs and scenarios:',
-    removed.filter((line) => !moved.has(line)),
+    removed.filter((line) => !HARMLESS.test(line)),
   ),
-  ...listed(
-    'Existing specs and scenarios with new lines that change what they check:',
-    interrupted,
-  ),
+  ...listed('Existing tests, helpers and scenarios that changed:', interrupted),
 ]
 
 if (reasons.length === 0) {
