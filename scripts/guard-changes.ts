@@ -103,13 +103,14 @@ const titleOf = (code: string): string | undefined =>
 const filesAfter = new Set(git('ls-tree', '-r', '--name-only', '-z', head).split('\0'))
 
 function isMoved(code: string, file: string, after: string): boolean {
-  const name = /^const (\w+)\b/.exec(code)?.[1]
+  const [, name] = code.match(/^const (\w+)\b/) ?? []
   if (!name) return false
   if (after.includes(`\nexport ${code}\n`)) return true
-  const helper = new RegExp(
+  const importsIt = new RegExp(
     `^import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./([\\w-]+)(?:\\.ts)?'$`,
     'm',
-  ).exec(after)?.[1]
+  )
+  const helper = importsIt.exec(after)?.[1]
   const place = `${dirname(file)}/${helper}.ts`
   return filesAfter.has(place) && `\n${contentOf(head, place)}`.includes(`\nexport ${code}\n`)
 }
