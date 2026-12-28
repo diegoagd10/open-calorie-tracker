@@ -18,7 +18,8 @@
     "scripts/check-architecture.ts",
     "scripts/check-design.ts",
     "scripts/check-vulnerabilities.ts",
-    "scripts/check-scoped-writes.ts",
+    "scripts/check-scoped-data.ts",
+    "scripts/check-private-pages.ts",
     "scripts/check-single-use-functions.ts",
     "scripts/no-raw-sql.ts",
     "scripts/check-unused-properties.ts"

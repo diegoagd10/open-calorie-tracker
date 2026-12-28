@@ -53,7 +53,7 @@ if [ "$part" = all ] || [ "$part" = code ]; then
   run "migration rollback classification" bash scripts/check-pr-door.sh
   run "migrations match the schema (scripts/check-migrations.ts)" node scripts/check-migrations.ts
   run "no hand-written SQL (scripts/no-raw-sql.ts)" node scripts/no-raw-sql.ts
-  run "writes limited to the current user (scripts/check-scoped-writes.ts)" node scripts/check-scoped-writes.ts
+  run "data limited to the current user (scripts/check-scoped-data.ts)" node scripts/check-scoped-data.ts
   run "numbers saved without losing decimals (scripts/check-exact-numbers.ts)" node scripts/check-exact-numbers.ts
   run "one change, one write (scripts/check-atomic-writes.ts)" node scripts/check-atomic-writes.ts
   run "a scenario for every tool that changes data (scripts/check-tool-scenarios.ts)" node scripts/check-tool-scenarios.ts
@@ -70,6 +70,7 @@ fi
 
 if [ "$part" = all ] || [ "$part" = app ]; then
   run "production build (next build)" env NEXT_PUBLIC_SENTRY_DSN=http://test@127.0.0.1:3201/1 pnpm build
+  run "pages closed without a session (scripts/check-private-pages.ts)" node scripts/check-private-pages.ts
   run "end-to-end tests (playwright, e2e/)" pnpm test
 fi
 

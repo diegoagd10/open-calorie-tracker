@@ -17,7 +17,9 @@ export const program = ts.createProgram(project.fileNames, project.options)
 export const checker = program.getTypeChecker()
 
 export function declarationOf(node: ts.Node): ts.Declaration | undefined {
-  const symbol = checker.getSymbolAtLocation(node)
+  const symbol = ts.isShorthandPropertyAssignment(node.parent)
+    ? checker.getShorthandAssignmentValueSymbol(node.parent)
+    : checker.getSymbolAtLocation(node)
   const target =
     symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
   return target?.valueDeclaration
