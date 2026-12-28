@@ -12,6 +12,7 @@ lib=app/_shared/_lib
 mkdir -p "$lib"
 echo 'export const meal = sqliteTable("meal", {})' > "$lib/schema.ts"
 echo "export const PUBLIC_PAGES = ['/login']" > "$lib/public-pages.ts"
+echo 'export const db = createClient({ url })' > "$lib/database.ts"
 echo 'ENV DATABASE_URL=file:/data/sqlite.db' > Dockerfile
 printf '%s\n' 'db.delete(meal).where(' '  and(' '    eq(meal.id, id),' '    eq(meal.userId, userId),' '  ),' ')' > app/remove.ts
 git add .
@@ -37,6 +38,8 @@ expect() {
 
 expect ''
 sed -i 's#/data/#/app/#' Dockerfile
+expect 'Where the data is saved'
+sed -i "s#{ url }#{ url: 'file:/tmp/calories.db' }#" "$lib/database.ts"
 expect 'Where the data is saved'
 sed -i '/meal.id/d' app/remove.ts
 expect 'Code that deletes saved data'

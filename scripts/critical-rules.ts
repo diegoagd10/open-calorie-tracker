@@ -7,6 +7,11 @@ export const RULES: CriticalRule[] = [
   {
     title: 'Where the data is saved',
     harm: 'If this is wrong, the app opens empty and every deploy deletes what was saved since the last one.',
+    files: /^app\/_shared\/_lib\/database\.ts$/,
+  },
+  {
+    title: 'Where the data is saved',
+    harm: 'If this is wrong, the app opens empty and every deploy deletes what was saved since the last one.',
     files: RUNS_IN_PRODUCTION,
     lines: /DATABASE_URL|\/data\b|\bsqlite\.db\b|\bVOLUME\b/,
   },
