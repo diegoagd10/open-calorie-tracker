@@ -1,23 +1,10 @@
 import { relative } from 'node:path'
 import ts from 'typescript'
+import { declarationOf, drizzleWrite, isDrizzle, program, projectFiles } from './drizzle-writes.ts'
 
 const TEST_FOLDERS = /^(e2e|exploration|scripts)\//
 const WRITES = new Set(['delete', 'update', 'onConflictDoUpdate'])
 const SESSION_READERS = new Set(['currentSession', 'sessionFor'])
-
-const project = ts.getParsedCommandLineOfConfigFile(
-  'tsconfig.json',
-  {},
-  {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic(error: ts.Diagnostic): never {
-      throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'))
-    },
-  },
-)
-if (!project || project.errors.length) throw new Error('Cannot load tsconfig.json')
-const program = ts.createProgram(project.fileNames, project.options)
-const checker = program.getTypeChecker()
 
 function unwrap(node: ts.Expression): ts.Expression {
   while (
@@ -32,13 +19,6 @@ function unwrap(node: ts.Expression): ts.Expression {
   return node
 }
 
-function declarationOf(node: ts.Node): ts.Declaration | undefined {
-  const symbol = checker.getSymbolAtLocation(node)
-  const target =
-    symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
-  return target?.valueDeclaration
-}
-
 function constantValue(node: ts.Expression): ts.Expression | undefined {
   const declaration = ts.isIdentifier(node) ? declarationOf(node) : undefined
   return declaration &&
@@ -47,19 +27,6 @@ function constantValue(node: ts.Expression): ts.Expression | undefined {
     ts.getCombinedNodeFlags(declaration) & ts.NodeFlags.Const
     ? declaration.initializer
     : undefined
-}
-
-function isDrizzle(declaration: ts.Node): boolean {
-  return declaration.getSourceFile().fileName.includes('/drizzle-orm/')
-}
-
-function drizzleWrite(call: ts.CallExpression): string | undefined {
-  const declaration = checker.getResolvedSignature(call)?.declaration
-  if (!declaration || !isDrizzle(declaration)) return undefined
-  const member = ts.isFunctionTypeNode(declaration) ? declaration.parent : declaration
-  const name =
-    ts.isMethodDeclaration(member) || ts.isPropertySignature(member) ? member.name.getText() : ''
-  return WRITES.has(name) ? name : undefined
 }
 
 function drizzleOperator({ expression }: ts.CallExpression): string | undefined {
@@ -187,11 +154,11 @@ let writes = 0
 
 for (const file of program.getSourceFiles()) {
   const path = relative('', file.fileName)
-  if (!project.fileNames.includes(file.fileName) || TEST_FOLDERS.test(path)) continue
+  if (!projectFiles.has(file.fileName) || TEST_FOLDERS.test(path)) continue
   const visit = (node: ts.Node): void => {
     ts.forEachChild(node, visit)
     if (!ts.isCallExpression(node)) return
-    const operation = drizzleWrite(node)
+    const operation = drizzleWrite(node, WRITES)
     if (!operation) return
     writes++
     const isUpsert = operation === 'onConflictDoUpdate'
