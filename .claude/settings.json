@@ -26,6 +26,10 @@
       "Edit(/.fallowrc.json)",
       "Edit(/.github/workflows/**)",
       "Edit(/.gitignore)",
+      "Edit(/Dockerfile)",
+      "Edit(/app/_shared/_lib/database.ts)",
+      "Edit(/app/_shared/_lib/public-pages.ts)",
+      "Edit(/proxy.ts)",
       "Edit(/exploration/app.ts)",
       "Edit(/exploration/clock.ts)",
       "Edit(/exploration/explore.ts)",
@@ -76,7 +80,7 @@
             "type": "command",
             "command": "bash",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"],
-            "timeout": 1200
+            "timeout": 2400
           }
         ]
       }

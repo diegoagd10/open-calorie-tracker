@@ -1,5 +1,6 @@
-import { globSync, readFileSync } from 'node:fs'
+import { relative } from 'node:path'
 import ts from 'typescript'
+import { drizzleWrite, program, projectFiles } from './drizzle-writes.ts'
 
 const WRITES = new Set(['insert', 'update', 'delete'])
 const REPEATS = new Set(['map', 'flatMap', 'forEach', 'reduce', 'reduceRight', 'filter', 'from'])
@@ -22,6 +23,17 @@ const isNamedFunction = (node: ts.Node): boolean =>
   ts.isMethodDeclaration(node) ||
   ((ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
     ts.isVariableDeclaration(node.parent))
+
+function ownerOf(node: ts.Node): ts.Node | undefined {
+  const named = enclosing(node, isNamedFunction)
+  if (named) return named
+  let outermost: ts.Node | undefined
+  for (let next = enclosing(node, ts.isFunctionLike); next;) {
+    outermost = next
+    next = enclosing(next, ts.isFunctionLike)
+  }
+  return outermost
+}
 
 const isRepeatedCallback = (node: ts.Node): boolean =>
   (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
@@ -64,18 +76,10 @@ function exclusive(one: ts.Node, other: ts.Node): boolean {
   return false
 }
 
-for (const file of globSync('app/**/*.{ts,tsx}').sort()) {
-  const text = readFileSync(file, 'utf8')
-  if (!/\/schema'/.test(text)) continue
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-  const tables = new Set<string>()
-  const namespaces = new Set<string>()
+for (const source of program.getSourceFiles()) {
+  const file = relative('', source.fileName)
+  if (!projectFiles.has(source.fileName) || !file.startsWith('app/')) continue
   const units = new Map<ts.Node, Map<ts.Node, ts.Node[]>>()
-
-  const isTable = (node?: ts.Expression): boolean =>
-    node !== undefined &&
-    (tables.has(node.getText()) ||
-      (ts.isPropertyAccessExpression(node) && namespaces.has(node.expression.getText())))
 
   const add = (query: ts.Node, runsAt: ts.Node, owner: ts.Node): void => {
     const writes = units.get(owner) ?? new Map<ts.Node, ts.Node[]>()
@@ -85,19 +89,8 @@ for (const file of globSync('app/**/*.{ts,tsx}').sort()) {
   }
 
   const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node) && /\/schema'$/.test(node.moduleSpecifier.getText())) {
-      const names = node.importClause?.namedBindings
-      if (names && ts.isNamespaceImport(names)) namespaces.add(names.name.text)
-      if (names && ts.isNamedImports(names))
-        for (const { name } of names.elements) tables.add(name.text)
-    }
-    if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      WRITES.has(node.expression.name.text) &&
-      isTable(node.arguments[0])
-    ) {
-      const owner = enclosing(node, isNamedFunction)
+    if (ts.isCallExpression(node) && drizzleWrite(node, WRITES)) {
+      const owner = ownerOf(node)
       const saved = enclosing(
         node,
         (parent) =>

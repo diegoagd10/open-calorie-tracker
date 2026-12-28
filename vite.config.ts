@@ -48,6 +48,7 @@ export default defineConfig({
       {
         files: ['app/**'],
         rules: {
+          'typescript/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
           'no-restricted-globals': ['error', ...requests, intl],
           'no-restricted-properties': [
             'error',

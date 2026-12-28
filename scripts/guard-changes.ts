@@ -1,13 +1,18 @@
 import { execFileSync } from 'node:child_process'
+import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import guards from './guard-files.json' with { type: 'json' }
 import freeLines from './guard-free-lines.json' with { type: 'json' }
+import type { Statement } from './statement.model.ts'
 
 const APPROVAL = 'guard-change-approved'
 const SHOWN = 20
 const OPEN_PLACES =
   /^(app|drizzle|e2e|\.agents)\/|^exploration\/[\w-]+\.(scenarios|model)\.ts$|^pnpm-lock\.yaml$/
-const PROMISES = ['e2e', 'exploration/*.scenarios.ts']
+const PROMISES = ['e2e', 'exploration', ':!exploration/*.model.ts']
+const GROUP = /^\s*(?:test\.describe\b|for \(|export const scenarios\b)/
+const AFFECTS_EVERY_TEST = /^\s*test\.(?!describe\b)\w+\(/
+const CLOSES = /^\s*[)\]}]/
 const HARMLESS = /^\s*$|^import\b|^\} from /
 const FOREIGN_PACKAGE = /\btarball:|\bdirectory:|\btype: git\b|^ {8}version: '?[^'\d]/
 const WITHOUT_PACKAGES = 'del(.dependencies, .devDependencies)'
@@ -47,10 +52,94 @@ const changedLines = (sign: string, ...paths: string[]): string[] =>
     .filter((line) => line.startsWith(sign) && !/^(--- |\+\+\+ )/.test(line))
     .map((line) => line.slice(1))
 
-const names = (...options: string[]): string[] =>
-  git('diff', '--no-renames', '--name-only', '-z', ...options, base, head)
+const names = (filter?: string, ...paths: string[]): string[] =>
+  git(
+    'diff',
+    '--no-renames',
+    '--name-only',
+    '-z',
+    ...(filter ? [`--diff-filter=${filter}`] : []),
+    base,
+    head,
+    '--',
+    ...paths,
+  )
     .split('\0')
     .filter(Boolean)
+
+const contentOf = (commit: string, file: string): string => git('show', `${commit}:${file}`)
+
+const depthOf = (line: string): number => line.length - line.trimStart().length
+
+function statementsOf(lines: string[], group: string = ''): Statement[] {
+  const statements: Statement[] = []
+  for (let start = 0; start < lines.length;) {
+    const first = lines[start] ?? ''
+    let end = start + 1
+    while (end < lines.length) {
+      const line = lines[end] ?? ''
+      const closes = depthOf(line) === depthOf(first) && CLOSES.test(line)
+      if (line.trim() && !closes && depthOf(line) <= depthOf(first)) break
+      end++
+    }
+    const inside = lines.slice(start, end)
+    while (inside.length > 1 && !inside.at(-1)?.trim()) inside.pop()
+    if (GROUP.test(first)) {
+      const last =
+        CLOSES.test(inside.at(-1) ?? '') && depthOf(inside.at(-1) ?? '') === depthOf(first)
+      statements.push(...statementsOf(inside.slice(1, last ? -1 : undefined), `${group}\n${first}`))
+    } else if (first.trim()) statements.push({ group, code: inside.join('\n') })
+    start = end
+  }
+  return statements
+}
+
+const titleOf = (code: string): string | undefined =>
+  code
+    .split('\n')
+    .find((line) => /\w/.test(line))
+    ?.trim()
+
+const filesAfter = new Set(git('ls-tree', '-r', '--name-only', '-z', head).split('\0'))
+
+function isMoved(code: string, file: string, after: string): boolean {
+  const [, name] = code.match(/^const (\w+)\b/) ?? []
+  if (!name) return false
+  if (after.includes(`\nexport ${code}\n`)) return true
+  const importsIt = new RegExp(
+    `^import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./([\\w-]+)(?:\\.ts)?'$`,
+    'm',
+  )
+  const helper = importsIt.exec(after)?.[1]
+  const place = `${dirname(file)}/${helper}.ts`
+  return filesAfter.has(place) && `\n${contentOf(head, place)}`.includes(`\nexport ${code}\n`)
+}
+
+const edited = names('M', ...PROMISES)
+const removed = changedLines('-', ...PROMISES, ...edited.map((file) => `:!${file}`))
+const interrupted: string[] = []
+for (const file of edited) {
+  const gone = changedLines('-', file)
+  const after = `\n${contentOf(head, file)}`
+  const old = statementsOf(contentOf(base, file).split('\n'))
+  for (const { code } of file.endsWith('.model.ts') ? [] : old) {
+    if (code.startsWith('import ') || after.includes(`\n${code}\n`)) continue
+    if (isMoved(code, file, after))
+      for (const line of code.split('\n')) {
+        const place = gone.indexOf(line)
+        if (place >= 0) gone.splice(place, 1)
+      }
+    else interrupted.push(`${file}: ${titleOf(code)}`)
+  }
+  removed.push(...gone)
+  for (const { group, code } of statementsOf(after.split('\n')))
+    if (
+      AFFECTS_EVERY_TEST.test(code) &&
+      !old.some((one) => one.code === code && one.group === group) &&
+      (!group || old.some((one) => one.group.startsWith(group)))
+    )
+      interrupted.push(`${file}: ${titleOf(code)}`)
+}
 
 const listed = (title: string, lines: string[]): string[] =>
   lines.length
@@ -79,7 +168,7 @@ const reasons = [
   }),
   ...listed(
     'New files outside the folders for app code, specs, scenarios, migrations and skills:',
-    names('--diff-filter=A').filter((file) => !OPEN_PLACES.test(file) && !isGuard(file)),
+    names('A').filter((file) => !OPEN_PLACES.test(file) && !isGuard(file)),
   ),
   ...(packageJson(base, WITHOUT_PACKAGES) !== packageJson(head, WITHOUT_PACKAGES)
     ? ['package.json, beyond the versions of its packages']
@@ -96,8 +185,9 @@ const reasons = [
       )),
   ...listed(
     'Lines changed or removed in existing specs and scenarios:',
-    changedLines('-', ...PROMISES).filter((line) => !HARMLESS.test(line)),
+    removed.filter((line) => !HARMLESS.test(line)),
   ),
+  ...listed('Existing tests, helpers and scenarios that changed:', interrupted),
 ]
 
 if (reasons.length === 0) {
