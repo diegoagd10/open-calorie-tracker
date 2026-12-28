@@ -21,8 +21,9 @@ const OPEN_WITHOUT_SESSION = new Map([
 ])
 const NOT_ADDRESSES = new Set(['/_global-error', '/_not-found'])
 
-const manifest = await readFile('.next/app-path-routes-manifest.json', 'utf8')
-const routes = Object.entries(BuiltRoutes.parse(JSON.parse(manifest)))
+const { staticRoutes, dynamicRoutes } = BuiltRoutes.parse(
+  JSON.parse(await readFile('.next/routes-manifest.json', 'utf8')),
+)
 
 const folder = await mkdtemp(join(tmpdir(), 'private-pages-'))
 const url = `file:${join(folder, 'sqlite.db')}`
@@ -50,20 +51,22 @@ try {
     if (server.exitCode !== null || Date.now() > deadline) throw new Error('The app did not start')
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
-  for (const [file, route] of routes) {
+  for (const { page: route } of [...staticRoutes, ...dynamicRoutes]) {
     if (NOT_ADDRESSES.has(route) || OPEN_WITHOUT_SESSION.has(route)) continue
-    const isPage = file.endsWith('/page')
+    const isApi = route.startsWith('/api/')
     const path = route.replaceAll(/\[+(?:\.\.\.)?[^\]]+\]+/g, '1')
-    for (const method of isPage ? ['GET'] : METHODS) {
+    const answered: string[] = []
+    for (const method of METHODS) {
       tried++
       const answer = await fetch(ORIGIN + path, { method, redirect: 'manual' })
       const { pathname } = new URL(answer.headers.get('location') ?? '/', ORIGIN)
-      const isClosed = isPage
-        ? answer.status === 307 && pathname === '/login'
-        : answer.status === 401
-      if (!isClosed)
-        failures.push(`${method} ${route} answers ${answer.status} to a person without a session`)
+      const isClosed = isApi
+        ? answer.status === 401
+        : answer.status === 307 && pathname === '/login'
+      if (!isClosed) answered.push(`${method} ${answer.status}`)
     }
+    if (answered.length)
+      failures.push(`${route} answers a person without a session: ${answered.join(', ')}`)
   }
 } finally {
   server.kill()
