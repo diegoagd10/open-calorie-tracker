@@ -1,0 +1,48 @@
+name: Critical changes
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: critical-changes-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  notice:
+    name: critical changes notice
+    if: github.event.pull_request.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Check out main, never the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install node from mise.toml
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
+
+      - run: git fetch origin "$HEAD_SHA"
+
+      - name: Write the notice in the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          gh api "$PULL_REQUEST" | jq --join-output '.body // ""' > "$RUNNER_TEMP/before.md"
+          node scripts/critical-notice.ts "$HEAD_SHA" "$RUNNER_TEMP/before.md" > "$RUNNER_TEMP/after.md"
+          if cmp --silent "$RUNNER_TEMP/before.md" "$RUNNER_TEMP/after.md"; then
+            echo "The description is up to date."
+          else
+            jq --raw-input --slurp '{body: .}' "$RUNNER_TEMP/after.md" | gh api --method PATCH "$PULL_REQUEST" --input - --silent
+            echo "The description was updated."
+          fi
