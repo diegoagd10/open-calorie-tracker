@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import type { ChangedLine, CriticalChange, CriticalChanges } from './critical-change.model.ts'
 import { findCriticalChanges } from './critical-changes.ts'
+import { THIS_NOTICE } from './critical-rules.ts'
 
 const SHOWN = 8
 const LONGEST = 400
@@ -64,14 +65,26 @@ const drawChange = ({ title, harm, lines }: CriticalChange): string[] => {
 
 const drawNotice = ({ changes, lines: total, files }: CriticalChanges): string => {
   if (!changes.length) return ''
-  const count = changes.reduce((sum, { lines }) => sum + lines.length, 0)
+  const dangerous = changes.filter(({ title }) => title !== THIS_NOTICE.title)
+  const changesNotice = dangerous.length < changes.length
+  const count = dangerous.reduce((sum, { lines }) => sum + lines.length, 0)
   return [
     START,
-    '> [!CAUTION]',
+    dangerous.length ? '> [!CAUTION]' : '> [!NOTE]',
     ...[
-      `**🚨 ${count} of the ${total.toLocaleString('en-US')} changed lines can lose or expose your data. Read ${count === 1 ? 'it' : 'them'} before you merge.**`,
-      '',
-      ...changes.flatMap(drawChange),
+      ...(dangerous.length
+        ? [
+            `**🚨 ${count} of the ${total.toLocaleString('en-US')} changed lines can lose or expose your data. Read ${count === 1 ? 'it' : 'them'} before you merge.**`,
+            '',
+            ...dangerous.flatMap(drawChange),
+          ]
+        : []),
+      ...(changesNotice
+        ? [
+            `${dangerous.length ? 'This pull request also changes' : 'No line that can lose or expose your data was found. This pull request changes'} the code that decides when the 🚨 notice appears.`,
+            '',
+          ]
+        : []),
       `This stays blocked until you add the label \`guard-change-approved\`. A script wrote this notice after reading all ${files} changed ${files === 1 ? 'file' : 'files'}.`,
     ].map((line) => (line ? `> ${line}` : '>')),
     END,

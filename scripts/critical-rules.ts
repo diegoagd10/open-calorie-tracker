@@ -3,6 +3,11 @@ import type { CriticalReason, CriticalRule } from './critical-change.model.ts'
 const RUNS_IN_PRODUCTION =
   /^(?!(?:e2e|exploration|scripts|\.agents|\.claude|\.codex|\.github)\/|.*\.md$|playwright\.config|drizzle\.config|pnpm-lock)/
 
+export const THIS_NOTICE: CriticalReason = {
+  title: 'This notice',
+  harm: 'If this is wrong, the next dangerous change arrives without a warning.',
+}
+
 export const RULES: CriticalRule[] = [
   {
     title: 'Where the data is saved',
@@ -51,8 +56,7 @@ export const RULES: CriticalRule[] = [
     lines: /minimumReleaseAge|trustPolicy|registry|: true\b/,
   },
   {
-    title: 'This alarm',
-    harm: 'If this is wrong, the next dangerous change arrives without a warning.',
+    ...THIS_NOTICE,
     files:
       /^\.github\/workflows\/(?:guard|critical)-changes\.yml$|^scripts\/(?:guard|critical)-[\w-]+\.(?:ts|json)$|^scripts\/pr-door\.ts$/,
   },
