@@ -2,11 +2,10 @@ import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
-import { z } from 'zod'
 import { user } from '../app/_shared/_lib/schema.ts'
+import { BuiltRoutes } from './built-routes.model.ts'
 
 const PORT = 3203
 const ORIGIN = `http://localhost:${PORT}`
@@ -23,11 +22,11 @@ const OPEN_WITHOUT_SESSION = new Map([
 const NOT_ADDRESSES = new Set(['/_global-error', '/_not-found'])
 
 const manifest = await readFile('.next/app-path-routes-manifest.json', 'utf8')
-const routes = Object.entries(z.record(z.string(), z.string()).parse(JSON.parse(manifest)))
+const routes = Object.entries(BuiltRoutes.parse(JSON.parse(manifest)))
 
 const folder = await mkdtemp(join(tmpdir(), 'private-pages-'))
 const url = `file:${join(folder, 'sqlite.db')}`
-const db = drizzle(createClient({ url }))
+const db = drizzle(url)
 await migrate(db, { migrationsFolder: 'drizzle' })
 const now = new Date()
 await db.insert(user).values({

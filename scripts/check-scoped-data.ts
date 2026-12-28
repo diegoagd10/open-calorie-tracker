@@ -217,7 +217,7 @@ function calledMethod(call: ts.CallExpression): string | undefined {
     : undefined
 }
 
-function tableOf(expression: ts.Expression | undefined): ts.Declaration | undefined {
+function tableOf(expression?: ts.Expression): ts.Declaration | undefined {
   if (!expression) return undefined
   return declarationOf(ts.isPropertyAccessExpression(expression) ? expression.name : expression)
 }
@@ -228,15 +228,15 @@ function columnTable(expression: ts.Expression): ts.Declaration | undefined {
 }
 
 function linksTables(
-  expression: ts.Expression | undefined,
   joined: ts.Declaration,
-  others: (ts.Declaration | undefined)[],
+  others: ts.Declaration[],
+  expression?: ts.Expression,
 ): boolean {
   if (!expression) return false
   const node = unwrap(expression)
   if (!ts.isCallExpression(node)) return false
   const operator = drizzleOperator(node)
-  if (operator === 'and') return node.arguments.some((one) => linksTables(one, joined, others))
+  if (operator === 'and') return node.arguments.some((one) => linksTables(joined, others, one))
   if (operator !== 'eq') return false
   const sides = node.arguments.map(columnTable)
   return sides.includes(joined) && sides.some((side) => !!side && others.includes(side))
@@ -265,7 +265,7 @@ function readProblem(read: ts.CallExpression): string | undefined {
     const joined = tableOf(other)
     if (method !== 'innerJoin' && !(method === 'leftJoin' && isLimited(from)))
       return `uses .${method}(), which can add rows of any user`
-    if (!joined || !linksTables(on, joined, tables))
+    if (!joined || !linksTables(joined, tables, on))
       return `joins ${other?.getText()} without matching its rows to the rows of the user`
     tables.push(joined)
   }
