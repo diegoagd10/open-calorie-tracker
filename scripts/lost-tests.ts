@@ -34,23 +34,24 @@ function sameTitle(one: Promised, other: Promised): boolean {
   return few.length >= 4 && common >= few.length * 0.9 && few.length >= many.length * 0.7
 }
 
-const successorOf = (old: Promised): Promised | undefined =>
-  after.promises.find(({ id }) => id === old.id) ??
-  added.find(
-    (one) =>
-      old.checks.length > 0 &&
-      !one.off &&
-      one.cases >= old.cases &&
-      !without(old.checks, one.checks).length,
-  ) ??
-  added.find(
-    (one) =>
-      !one.off &&
-      one.cases >= old.cases &&
-      one.checks.length >= old.checks.length &&
-      one.exact >= old.exact &&
-      sameTitle(one, old),
-  )
+const keepsEveryCheck = (old: Promised, one: Promised): boolean =>
+  old.checks.length > 0 && !without(old.checks, one.checks).length
+
+const keepsItsTitle = (old: Promised, one: Promised): boolean =>
+  one.checks.length >= old.checks.length && one.exact >= old.exact && sameTitle(one, old)
+
+const successors = new Map(
+  after.promises.filter(({ id }) => idsBefore.has(id)).map((one) => [one.id, one]),
+)
+const free = new Set(added)
+for (const continues of [keepsItsTitle, keepsEveryCheck])
+  for (const old of before.promises) {
+    if (successors.has(old.id)) continue
+    const next = [...free].find((one) => !one.off && one.cases >= old.cases && continues(old, one))
+    if (!next) continue
+    successors.set(old.id, next)
+    free.delete(next)
+  }
 
 function compare(): Losses {
   const broken = without(after.replacesExpect, before.replacesExpect).map(
@@ -66,7 +67,7 @@ function compare(): Losses {
   }
 
   for (const old of before.promises) {
-    const now = successorOf(old)
+    const now = successors.get(old.id)
     if (!now) {
       dropped.push(`Deleted: ${old.id}`)
       continue
