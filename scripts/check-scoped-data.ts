@@ -105,19 +105,50 @@ function isPassedTheUser(parameter: ts.ParameterDeclaration): boolean {
   return expected?.parameters[callback.parameters.indexOf(parameter)]?.name === 'userId'
 }
 
-function isBoundToTheUser(element: ts.BindingElement): boolean {
-  const pattern = element.parent
-  const from = element.propertyName ?? element.name
-  if (!ts.isObjectBindingPattern(pattern) || !ts.isIdentifier(from) || from.text !== 'userId')
-    return false
-  if (ts.isParameter(pattern.parent) && calledFromOutside(element)) return false
-  const property = checker.getTypeAtLocation(pattern).getProperty('userId')?.valueDeclaration
+function holdsUser(type: ts.Type): boolean {
+  const property = type.getProperty('userId')?.valueDeclaration
   return (
     !!property &&
     ts.isPropertySignature(property) &&
     isInApp(property) &&
     !property.getSourceFile().fileName.includes(GENERATED_FOLDER)
   )
+}
+
+function receivesCheckedObject(parameter: ts.ParameterDeclaration): boolean {
+  const callback = parameter.parent
+  const isCallback = ts.isArrowFunction(callback) || ts.isFunctionExpression(callback)
+  if (!isCallback || ts.isVariableDeclaration(callback.parent)) return !calledFromOutside(callback)
+  const expected = checker.getContextualType(callback)?.getCallSignatures()[0]?.declaration
+  return !!expected && isInApp(expected)
+}
+
+function isCheckedObject(expression?: ts.Expression): boolean {
+  if (!expression) return false
+  const node = unwrap(expression)
+  if (ts.isObjectLiteralExpression(node))
+    return node.properties.every(
+      (property) => !ts.isSpreadAssignment(property) || isCheckedSpread(property.expression),
+    )
+  if (!ts.isIdentifier(node)) return false
+  const declaration = declarationOf(node)
+  if (declaration && ts.isParameter(declaration)) return receivesCheckedObject(declaration)
+  return isCheckedObject(constantValue(node))
+}
+
+function isCheckedSpread(expression: ts.Expression): boolean {
+  return !checker.getTypeAtLocation(expression).getProperty('userId') || isCheckedObject(expression)
+}
+
+function isBoundToTheUser(element: ts.BindingElement): boolean {
+  const pattern = element.parent
+  const from = element.propertyName ?? element.name
+  if (!ts.isObjectBindingPattern(pattern) || !ts.isIdentifier(from) || from.text !== 'userId')
+    return false
+  if (!holdsUser(checker.getTypeAtLocation(pattern))) return false
+  return ts.isParameter(pattern.parent)
+    ? receivesCheckedObject(pattern.parent)
+    : ts.isVariableDeclaration(pattern.parent) && isCheckedObject(pattern.parent.initializer)
 }
 
 function isInApp(node: ts.Node): boolean {
@@ -301,6 +332,22 @@ function hidesTheQuery(node: ts.Node): boolean {
   return !!source && DATABASES.has(checker.getTypeAtLocation(source).symbol?.name ?? '')
 }
 
+function uncheckedObjects(node: ts.Node): ts.Expression[] {
+  if (ts.isCallExpression(node)) {
+    const signature = checker.getResolvedSignature(node)
+    if (!signature?.declaration || !isInApp(signature.declaration)) return []
+    return node.arguments.filter((argument, index) => {
+      const parameter = signature.parameters[index]
+      return (
+        !!parameter &&
+        holdsUser(checker.getTypeOfSymbolAtLocation(parameter, node)) &&
+        !isCheckedObject(argument)
+      )
+    })
+  }
+  return ts.isJsxSpreadAttribute(node) && !isCheckedSpread(node.expression) ? [node.expression] : []
+}
+
 function handsOverUserFunction(node: ts.Node): boolean {
   if (!ts.isIdentifier(node) || !ts.isExpression(node)) return false
   const { parent } = node
@@ -333,6 +380,8 @@ for (const file of program.getSourceFiles()) {
             node,
             `gives ${value?.getText() ?? 'nothing'} as userId, not the person who signed in`,
           )
+    for (const value of uncheckedObjects(node))
+      report(value, `passes ${value.getText()}, whose userId may not be the person who signed in`)
     if (hidesTheQuery(node))
       report(
         node,
