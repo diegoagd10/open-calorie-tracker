@@ -15,7 +15,7 @@ export type Promised = {
   off: string
 }
 
-export type Helper = { name: string; checks: number }
+type Helper = { name: string; checks: number }
 
 export type Inventory = {
   promises: Promised[]

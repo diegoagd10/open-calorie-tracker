@@ -57,9 +57,13 @@ function compare(): Losses {
     (file) => `${file} replaces expect, so its checks may never run`,
   )
   const dropped: string[] = []
-  for (const { name, checks } of before.helpers)
-    if (checks && after.helpers.some((one) => one.name === name && !one.checks))
+  for (const name of new Set(
+    before.helpers.filter(({ checks }) => checks).map(({ name }) => name),
+  )) {
+    const now = after.helpers.filter((helper) => helper.name === name)
+    if (now.length && now.every(({ checks }) => !checks))
       broken.push(`${name}() checks nothing now`)
+  }
 
   for (const old of before.promises) {
     const now = successorOf(old)
