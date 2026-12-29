@@ -135,7 +135,7 @@ export function inventoryOf(commit: string): Inventory {
     root: ts.Node,
     file: string,
     onlyCertain: boolean,
-    certainHelpers = onlyCertain,
+    certainHelpers: boolean = onlyCertain,
   ): string[] {
     const checks: string[] = []
     const visit = (node: ts.Node): void => {
