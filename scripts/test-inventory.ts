@@ -4,6 +4,7 @@ import type { Inventory, Place, Promised } from './lost-tests.model.ts'
 
 const TURNED_OFF = /^(?:skip|fixme|fail)$/
 const TURNS_OFF = /\.(?:skip|fixme|fail)\(/
+const RUNS_ITS_CALLBACK = /(?:^expect|\.(?:poll|step|transaction|map|flatMap|forEach))$/
 const EVERY_PRESS = /^\w+ <= presses$/
 const MAX_OUTPUT = 256 * 1024 * 1024
 
@@ -183,6 +184,22 @@ export function inventoryOf(commit: string): Inventory {
     )
   }
 
+  function neverCalled(node: ts.Node): boolean {
+    if (!isFunction(node)) return false
+    const call = node.parent
+    if (!ts.isCallExpression(call)) return true
+    if (RUNS_ITS_CALLBACK.test(call.expression.getText())) return false
+    const helper = declarationOf(call.expression)
+    const body = bodyOf(helper)
+    const made = helper && ts.isVariableDeclaration(helper) ? helper.initializer : helper
+    if (!body || !made || !ts.isFunctionLike(made)) return true
+    const given = made.parameters[call.arguments.indexOf(node)]
+    const callsIt = (inside: ts.Node): boolean =>
+      (ts.isCallExpression(inside) && declarationOf(inside.expression) === given) ||
+      (ts.forEachChild(inside, callsIt) ?? false)
+    return !given || !callsIt(body)
+  }
+
   const certainOf = new Map<ts.Node, string[]>()
   const writtenOf = new Map<ts.Node, string[]>()
 
@@ -202,6 +219,7 @@ export function inventoryOf(commit: string): Inventory {
         for (let turn = 0; turn < length; turn++) checks.push(...once)
         return
       }
+      if (onlyCertain && neverCalled(node)) return
       const certain = onlyCertain ? alwaysRuns(node) : undefined
       if (certain) return certain.forEach(visit)
       if (ts.isCallExpression(node)) {
@@ -326,8 +344,11 @@ export function inventoryOf(commit: string): Inventory {
     const answers: string[] = []
     const visit = (node: ts.Node): void => {
       if (ts.isFunctionLike(node)) return
-      if (ts.isReturnStatement(node) && node.expression)
-        answers.push(...answersOf(node.expression, path))
+      if (ts.isReturnStatement(node)) {
+        const answered = node.expression ? answersOf(node.expression, path) : []
+        const endsEarly = !answered.length && node !== body.statements.at(-1)
+        answers.push(...(endsEarly ? ['undefined'] : answered))
+      }
       ts.forEachChild(node, visit)
     }
     visit(body)
@@ -353,7 +374,9 @@ export function inventoryOf(commit: string): Inventory {
         const answer = node.expression?.getText() ?? 'undefined'
         if (answer === 'undefined') earlyEnds++
         else {
-          const answers = node.expression ? answersOf(node.expression) : []
+          const found = node.expression ? answersOf(node.expression) : []
+          const answers = found.filter((one) => one !== 'undefined')
+          earlyEnds += found.length - answers.length
           written.push(...answers)
           if (reached) checks.push(...answers)
         }
