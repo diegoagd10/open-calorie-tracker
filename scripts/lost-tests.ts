@@ -60,7 +60,8 @@ function compare(): Losses {
   )
   const dropped: Dropped[] = []
   const lost = new Set<string>()
-  const emptiedHelpers = new Set<string>()
+  const mayNotRunNow = new Set<string>()
+  const weakHelpers = new Set<string>()
   for (const old of before.promises) {
     const now = successors.get(old.id)
     if (!now) {
@@ -72,6 +73,7 @@ function compare(): Losses {
     const mayNotRun = without(now.written, now.checks)
     const fewer = now.checks.length < old.checks.length || now.exact < old.exact
     if (fewer) for (const check of gone) lost.add(check)
+    for (const check of without(old.strict, now.strict)) mayNotRunNow.add(check)
     const unsure = gone.find((check) => mayNotRun.includes(check))
     const title = `${now.id} (${now.place})`
     if (now.off) broken.push(`${title}: ${now.off}`)
@@ -97,9 +99,17 @@ function compare(): Losses {
   for (const { name, checks } of before.helpers) {
     const now = after.helpers.filter((helper) => helper.name === name)
     const emptied = now.length > 0 && now.every((helper) => !helper.checks.length)
-    if (emptied && checks.some((check) => lost.has(check))) emptiedHelpers.add(name)
+    if (emptied && checks.some((check) => lost.has(check)))
+      weakHelpers.add(`${name}() checks nothing now`)
+    const skipped = checks.find(
+      (check) =>
+        mayNotRunNow.has(check) &&
+        now.some((helper) => helper.written.includes(check)) &&
+        !now.some((helper) => helper.checks.includes(check)),
+    )
+    if (skipped) weakHelpers.add(`${name}() can end without running ${skipped}`)
   }
-  for (const name of emptiedHelpers) broken.push(`${name}() checks nothing now`)
+  broken.push(...weakHelpers)
   return { broken, dropped }
 }
 

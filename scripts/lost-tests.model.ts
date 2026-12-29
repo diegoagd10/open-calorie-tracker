@@ -1,8 +1,4 @@
-import type ts from 'typescript'
-
-export type FunctionBody = { file: string; body: ts.ConciseBody }
-
-type Checks = { certain: string[]; written: string[] }
+type Checks = { certain: string[]; strict: string[]; written: string[] }
 
 export type Place = { groups: string[]; cases: number; off: string; hooks: Checks }
 
@@ -11,6 +7,7 @@ export type Promised = {
   place: string
   own: number
   checks: string[]
+  strict: string[]
   written: string[]
   exact: number
   cases: number
@@ -18,7 +15,7 @@ export type Promised = {
   off: string
 }
 
-type Helper = { name: string; checks: string[] }
+type Helper = { name: string; checks: string[]; written: string[] }
 
 export type Inventory = {
   promises: Promised[]

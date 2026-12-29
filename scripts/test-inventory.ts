@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
-import type { FunctionBody, Inventory, Place, Promised } from './lost-tests.model.ts'
+import type { Inventory, Place, Promised } from './lost-tests.model.ts'
 
 const TURNED_OFF = /^(?:skip|fixme|fail)$/
 const TURNS_OFF = /\.(?:skip|fixme|fail)\(/
@@ -33,8 +33,40 @@ function sourcesOf(commit: string): ts.SourceFile[] {
     const size = Number(packed.toString('utf8', offset, start).trim().split(' ').at(-1))
     offset = start + size + 1
     const text = packed.toString('utf8', start, start + size)
-    return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+    return ts.createSourceFile(`/${file}`, text, ts.ScriptTarget.Latest, true)
   })
+}
+
+function checkerOf(sources: ts.SourceFile[]): ts.TypeChecker {
+  const files = new Map(sources.map((source) => [source.fileName, source]))
+  const options = {
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    allowImportingTsExtensions: true,
+    noEmit: true,
+    noLib: true,
+    types: [],
+  }
+  const program = ts.createProgram([...files.keys()], options, {
+    fileExists: (file) => files.has(file),
+    readFile: (file) => files.get(file)?.text,
+    getSourceFile: (file) => files.get(file),
+    getDefaultLibFileName: () => '',
+    getCurrentDirectory: () => '/',
+    getCanonicalFileName: (file) => file,
+    getNewLine: () => '\n',
+    useCaseSensitiveFileNames: () => true,
+    writeFile: () => undefined,
+  })
+  return program.getTypeChecker()
+}
+
+function bodyOf(node?: ts.Node): ts.ConciseBody | undefined {
+  if (!node) return undefined
+  if (ts.isFunctionDeclaration(node)) return node.body
+  return ts.isVariableDeclaration(node) && isFunction(node.initializer)
+    ? node.initializer.body
+    : undefined
 }
 
 function withoutCast(node: ts.Expression): ts.Expression {
@@ -85,10 +117,6 @@ function alwaysRuns(node: ts.Node): ts.Node[] | undefined {
     return [node.left]
   if (ts.isTryStatement(node) && node.catchClause)
     return node.finallyBlock ? [node.finallyBlock] : []
-  if (ts.isForOfStatement(node)) {
-    const list = withoutCast(node.expression)
-    return ts.isArrayLiteralExpression(list) && !list.elements.length ? [] : undefined
-  }
   if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
     if (node.expression.name.text === 'catch') return []
     if (/^Promise\.(?:race|any|allSettled)$/.test(node.expression.getText())) return []
@@ -98,42 +126,48 @@ function alwaysRuns(node: ts.Node): ts.Node[] | undefined {
 
 export function inventoryOf(commit: string): Inventory {
   const sources = sourcesOf(commit)
-  const functions = new Map<string, FunctionBody>()
-  const shared = new Map<string, string>()
-  const lists = new Map<string, ts.Expression>()
+  const checker = checkerOf(sources)
+  const helpers = new Set<ts.Node>()
   const replacesExpect: string[] = []
 
   for (const source of sources) {
-    const file = source.fileName
     const remember = (node: ts.Node): void => {
-      const topLevel = ts.isSourceFile(node.parent?.parent?.parent ?? node)
-      if (ts.isFunctionDeclaration(node) && node.name && node.body) {
-        functions.set(`${file} ${node.name.text}`, { file, body: node.body })
-        if (!file.endsWith('.spec.ts')) shared.set(node.name.text, `${file} ${node.name.text}`)
-      }
-      if (ts.isVariableDeclaration(node)) {
-        if (/\bexpect\b/.test(node.name.getText())) replacesExpect.push(file)
-        if (ts.isIdentifier(node.name) && node.initializer) {
-          const name = node.name.text
-          if (isFunction(node.initializer)) {
-            functions.set(`${file} ${name}`, { file, body: node.initializer.body })
-            if (topLevel && !file.endsWith('.spec.ts')) shared.set(name, `${file} ${name}`)
-          } else if (topLevel) {
-            lists.set(`${file} ${name}`, node.initializer)
-            if (!file.endsWith('.spec.ts')) lists.set(name, node.initializer)
-          }
-        }
-      }
+      if (bodyOf(node)) helpers.add(node)
+      if (ts.isVariableDeclaration(node) && /\bexpect\b/.test(node.name.getText()))
+        replacesExpect.push(source.fileName.slice(1))
       ts.forEachChild(node, remember)
     }
     remember(source)
   }
 
-  const known = new Map<string, string[]>()
+  function declarationOf(name: ts.Node): ts.Node | undefined {
+    const symbol = checker.getSymbolAtLocation(name)
+    const original =
+      symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+    return original?.valueDeclaration
+  }
+
+  function lengthOf(node: ts.Expression): number {
+    const list = withoutCast(node)
+    if (ts.isIdentifier(list)) {
+      const declared = declarationOf(list)
+      return declared && ts.isVariableDeclaration(declared) && declared.initializer
+        ? lengthOf(declared.initializer)
+        : 1
+    }
+    if (!ts.isArrayLiteralExpression(list)) return 1
+    return list.elements.reduce(
+      (length, element) =>
+        length + (ts.isSpreadElement(element) ? lengthOf(element.expression) : 1),
+      0,
+    )
+  }
+
+  const certainOf = new Map<ts.Node, string[]>()
+  const writtenOf = new Map<ts.Node, string[]>()
 
   function checksIn(
     root: ts.Node,
-    file: string,
     onlyCertain: boolean,
     certainHelpers: boolean = onlyCertain,
   ): string[] {
@@ -141,16 +175,19 @@ export function inventoryOf(commit: string): Inventory {
     const visit = (node: ts.Node): void => {
       if (ts.isFunctionDeclaration(node)) return
       if (ts.isVariableDeclaration(node) && isFunction(node.initializer)) return
+      if (ts.isForOfStatement(node)) {
+        visit(node.expression)
+        const once = checksIn(node.statement, onlyCertain, certainHelpers)
+        const length = lengthOf(node.expression)
+        for (let turn = 0; turn < length; turn++) checks.push(...once)
+        return
+      }
       const certain = onlyCertain ? alwaysRuns(node) : undefined
       if (certain) return certain.forEach(visit)
       if (ts.isCallExpression(node)) {
-        const matcher = matcherOf(node)
-        if (matcher) checks.push(oneLine(node))
-        if (ts.isIdentifier(node.expression)) {
-          const name = node.expression.text
-          const key = functions.has(`${file} ${name}`) ? `${file} ${name}` : shared.get(name)
-          if (key) checks.push(...checksOfFunction(key, certainHelpers))
-        }
+        if (matcherOf(node)) checks.push(oneLine(node))
+        const helper = declarationOf(node.expression)
+        if (helper) checks.push(...checksOfHelper(helper, certainHelpers))
       }
       ts.forEachChild(node, visit)
     }
@@ -158,14 +195,14 @@ export function inventoryOf(commit: string): Inventory {
     return checks
   }
 
-  function checksOfFunction(key: string, onlyCertain: boolean): string[] {
-    const memory = `${onlyCertain} ${key}`
-    const found = known.get(memory)
+  function checksOfHelper(helper: ts.Node, onlyCertain: boolean): string[] {
+    const known = onlyCertain ? certainOf : writtenOf
+    const found = known.get(helper)
     if (found) return found
-    known.set(memory, [])
-    const target = functions.get(key)
-    const checks = target ? checksIn(target.body, target.file, onlyCertain) : []
-    known.set(memory, checks)
+    known.set(helper, [])
+    const body = bodyOf(helper)
+    const checks = body ? checksIn(body, onlyCertain) : []
+    known.set(helper, checks)
     return checks
   }
 
@@ -177,12 +214,16 @@ export function inventoryOf(commit: string): Inventory {
   }
   const placeOf = (node: ts.Node): string => {
     const source = node.getSourceFile()
-    return `${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`
+    return `${source.fileName.slice(1)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`
   }
 
-  function readTests(statements: readonly ts.Statement[], file: string, place: Place): void {
+  function readTests(statements: readonly ts.Statement[], place: Place): void {
     let { off } = place
-    const hooks = { certain: [...place.hooks.certain], written: [...place.hooks.written] }
+    const hooks = {
+      certain: [...place.hooks.certain],
+      strict: [...place.hooks.strict],
+      written: [...place.hooks.written],
+    }
     for (const statement of statements) {
       if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression))
         continue
@@ -192,8 +233,9 @@ export function inventoryOf(commit: string): Inventory {
         off ||= `${name} turns it off`
       const hook = values.at(-1)
       if (/^test\.(?:before|after)(?:Each|All)$/.test(name) && isFunction(hook)) {
-        hooks.certain.push(...checksIn(hook.body, file, true, false))
-        hooks.written.push(...checksIn(hook.body, file, false))
+        hooks.certain.push(...checksIn(hook.body, true, false))
+        hooks.strict.push(...checksIn(hook.body, true))
+        hooks.written.push(...checksIn(hook.body, false))
       }
       const [first] = values
       if (/^test\.(?:skip|fixme|fail)$/.test(name) && !(first && ts.isStringLiteralLike(first)))
@@ -201,21 +243,15 @@ export function inventoryOf(commit: string): Inventory {
     }
     for (const statement of statements) {
       if (ts.isForOfStatement(statement)) {
-        const list = withoutCast(statement.expression)
-        const named = ts.isIdentifier(list)
-          ? (lists.get(`${file} ${list.text}`) ?? lists.get(list.text))
-          : list
-        const values = named && withoutCast(named)
-        const cases = values && ts.isArrayLiteralExpression(values) ? values.elements.length : 1
-        readTests(statementsIn(statement.statement), file, {
+        readTests(statementsIn(statement.statement), {
           ...place,
-          cases: place.cases * cases,
+          cases: place.cases * lengthOf(statement.expression),
           off,
           hooks,
         })
       }
       if (ts.isIfStatement(statement))
-        readTests(statementsIn(statement.thenStatement), file, {
+        readTests(statementsIn(statement.thenStatement), {
           ...place,
           off: `it only runs if ${oneLine(statement.expression)}`,
           hooks,
@@ -233,17 +269,18 @@ export function inventoryOf(commit: string): Inventory {
       const groups = [...place.groups, name]
       const turnedOff = mode && TURNED_OFF.test(mode) ? `it is marked ${mode}` : off
       if (group) {
-        readTests(statementsIn(body.body), file, { ...place, groups, off: turnedOff, hooks })
+        readTests(statementsIn(body.body), { ...place, groups, off: turnedOff, hooks })
         continue
       }
-      const own = checksIn(body.body, file, true)
+      const own = checksIn(body.body, true)
       const checks = [...hooks.certain, ...own]
       add({
         id: groups.join(' > '),
         place: placeOf(statement),
         own: own.length,
         checks,
-        written: [...hooks.written, ...checksIn(body.body, file, false)],
+        strict: [...hooks.strict, ...own],
+        written: [...hooks.written, ...checksIn(body.body, false)],
         exact: checks.filter(
           (check) => !ONLY_EXISTS.test(check.match(/\.(\w+)\([^.]*\)$/)?.[1] ?? ''),
         ).length,
@@ -286,6 +323,7 @@ export function inventoryOf(commit: string): Inventory {
       place: placeOf(item),
       own: checks.length,
       checks,
+      strict: checks,
       written,
       exact: checks.length,
       cases: 1,
@@ -296,21 +334,31 @@ export function inventoryOf(commit: string): Inventory {
 
   for (const source of sources) {
     if (source.fileName.endsWith('.spec.ts'))
-      readTests(source.statements, source.fileName, {
+      readTests(source.statements, {
         groups: [],
         cases: 1,
         off: '',
-        hooks: { certain: [], written: [] },
+        hooks: { certain: [], strict: [], written: [] },
       })
     if (!source.fileName.endsWith('.scenarios.ts')) continue
-    const list = lists.get(`${source.fileName} scenarios`)
+    const list = source.statements
+      .filter((statement) => ts.isVariableStatement(statement))
+      .flatMap((statement) => [...statement.declarationList.declarations])
+      .find((one) => one.name.getText() === 'scenarios')?.initializer
     if (list && ts.isArrayLiteralExpression(list))
       list.elements.filter((item) => ts.isObjectLiteralExpression(item)).forEach(readScenario)
   }
 
-  const helpers = [...functions.keys()].map((key) => ({
-    name: key.split(' ').at(-1) ?? key,
-    checks: checksOfFunction(key, true),
-  }))
-  return { promises: [...promises.values()], helpers, replacesExpect }
+  return {
+    promises: [...promises.values()],
+    helpers: [...helpers].map((helper) => ({
+      name:
+        ts.isFunctionDeclaration(helper) || ts.isVariableDeclaration(helper)
+          ? (helper.name?.getText() ?? '')
+          : '',
+      checks: checksOfHelper(helper, true),
+      written: checksOfHelper(helper, false),
+    })),
+    replacesExpect,
+  }
 }
