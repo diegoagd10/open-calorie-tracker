@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import type { Losses, Promised } from './lost-tests.model.ts'
+import type { Dropped, Losses, Promised } from './lost-tests.model.ts'
 import { inventoryOf } from './test-inventory.ts'
 
 const APPROVAL = 'test-removal-approved'
+const SHORTEST_REASON = 5
 
 const head = process.argv[2] ?? 'HEAD'
 const base = execFileSync('git', ['merge-base', process.argv[3] ?? 'origin/main', head], {
@@ -57,7 +58,7 @@ function compare(): Losses {
   const broken = without(after.replacesExpect, before.replacesExpect).map(
     (file) => `${file} replaces expect, so its checks may never run`,
   )
-  const dropped: string[] = []
+  const dropped: Dropped[] = []
   for (const name of new Set(
     before.helpers.filter(({ checks }) => checks).map(({ name }) => name),
   )) {
@@ -69,7 +70,7 @@ function compare(): Losses {
   for (const old of before.promises) {
     const now = successors.get(old.id)
     if (!now) {
-      dropped.push(`Deleted: ${old.id}`)
+      dropped.push({ id: old.id, loss: `Deleted: ${old.id}` })
       continue
     }
     if (old.off) continue
@@ -83,15 +84,19 @@ function compare(): Losses {
     else if (now.earlyEnds > old.earlyEnds)
       broken.push(`${title}: it has a new way to end without checking`)
     else if (now.checks.length < old.checks.length || now.exact < old.exact)
-      dropped.push(
-        [
+      dropped.push({
+        id: now.id,
+        loss: [
           `Checks less: ${title}`,
           ...gone.map((check) => `    - ${check}`),
           ...without(now.checks, old.checks).map((check) => `    + ${check}`),
         ].join('\n    '),
-      )
+      })
     else if (now.cases < old.cases)
-      dropped.push(`Checks less: ${title}: it ran for ${old.cases} cases, now ${now.cases}`)
+      dropped.push({
+        id: now.id,
+        loss: `Checks less: ${title}: it ran for ${old.cases} cases, now ${now.cases}`,
+      })
   }
   return { broken, dropped }
 }
@@ -103,23 +108,65 @@ if (broken.length) {
   for (const line of broken) console.error(`  - ${line}`)
   console.error('No label approves this.')
 }
-if (dropped.length) {
-  console.log('The app would stop promising what these tests check. The owner decides:')
-  for (const line of dropped) console.log(`  - ${line}`)
+const description = process.env.PULL_REQUEST_BODY?.replace(/<!--[\s\S]*?-->/g, '')
+const reasons = (description?.split(/^## /m).find((part) => /^Removed tests\s/.test(part)) ?? '')
+  .split('\n')
+  .map((line) =>
+    line
+      .replace(/^\s*- /, '')
+      .replaceAll('`', '')
+      .trim(),
+  )
+
+function reasonFor(id: string): string | undefined {
+  const groups = id.split(' > ')
+  for (let size = groups.length; size > 0; size--) {
+    const name = `${groups.slice(0, size).join(' > ').replaceAll('`', '')}:`
+    const reason = reasons
+      .find((line) => line.startsWith(name))
+      ?.slice(name.length)
+      .trim()
+    if (reason && reason.split(/\s+/).length >= SHORTEST_REASON) return reason
+  }
+  return undefined
 }
 
-const approved = process.env.REMOVAL_APPROVED
-if (dropped.length && approved === undefined)
-  console.log(`On GitHub this waits for the owner to add the label ${APPROVAL}.`)
-if (dropped.length && approved === 'true') console.log(`The owner added ${APPROVAL} for ${head}.`)
-if (dropped.length && approved === 'false')
+const unexplained = dropped.filter(({ id }) => !reasonFor(id))
+
+if (dropped.length) {
+  console.log('The app would stop promising what these tests check:')
+  for (const { id, loss } of dropped) {
+    console.log(`  - ${loss}`)
+    if (description !== undefined) console.log(`    Reason: ${reasonFor(id) ?? 'missing'}`)
+  }
+}
+if (unexplained.length) {
+  console.log(
+    'Restore each test, or say why the app no longer promises it. Write it in the pull request' +
+      ` description, in at least ${SHORTEST_REASON} words, with the name of the test or of its group:`,
+  )
+  console.log('\n## Removed tests\n')
+  for (const { id } of unexplained) console.log(`- \`${id.replaceAll('`', '')}\`: <reason>`)
+  console.log()
+}
+
+const approved = process.env.REMOVAL_APPROVED === 'true'
+if (dropped.length && description === undefined)
+  console.log(`On GitHub this also waits for the owner to add the label ${APPROVAL}.`)
+else if (unexplained.length)
+  console.error('No label approves a test that is gone without a reason.')
+else if (dropped.length && approved) console.log(`The owner added ${APPROVAL} for ${head}.`)
+else if (dropped.length)
   console.error(
-    `Only the owner approves this, by adding the label ${APPROVAL} on GitHub.` +
-      ' The approval covers one commit: after a new push, remove the label and add it again.',
+    `The owner decides if each reason holds, by adding the label ${APPROVAL} on GitHub.` +
+      ' The approval covers one commit and the reasons it had: after a new push or an edit of the' +
+      ' description, remove the label and add it again.',
   )
 if (!broken.length && !dropped.length)
   console.log(
     `Lost tests check passed: all ${before.promises.length} tests and scenarios still check what they did.`,
   )
 
-process.exitCode = broken.length || (dropped.length && approved === 'false') ? 1 : 0
+const waits =
+  description !== undefined && dropped.length > 0 && (unexplained.length > 0 || !approved)
+process.exitCode = broken.length || waits ? 1 : 0

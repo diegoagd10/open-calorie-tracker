@@ -23,4 +23,6 @@ export type Inventory = {
   replacesExpect: string[]
 }
 
-export type Losses = { broken: string[]; dropped: string[] }
+export type Dropped = { id: string; loss: string }
+
+export type Losses = { broken: string[]; dropped: Dropped[] }

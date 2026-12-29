@@ -2,7 +2,7 @@ name: Lost tests
 
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -50,4 +50,5 @@ jobs:
       - if: env.ANOTHER_LABEL != 'true'
         run: node scripts/lost-tests.ts "$HEAD_SHA"
         env:
+          PULL_REQUEST_BODY: ${{ github.event.pull_request.body }}
           REMOVAL_APPROVED: ${{ steps.label.outputs.app == 'none' }}
