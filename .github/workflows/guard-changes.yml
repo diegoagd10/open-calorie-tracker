@@ -11,13 +11,15 @@ permissions:
 
 jobs:
   guard-changes:
-    name: guard changes
+    name: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'guard-change-approved' && 'another label' || 'guard changes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
+      ANOTHER_LABEL: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'guard-change-approved' }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - name: Check out main, never the pull request
+        if: env.ANOTHER_LABEL != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
@@ -25,9 +27,11 @@ jobs:
           fetch-depth: 0
 
       - name: Install node from mise.toml
+        if: env.ANOTHER_LABEL != 'true'
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
 
-      - run: git fetch origin "$HEAD_SHA"
+      - if: env.ANOTHER_LABEL != 'true'
+        run: git fetch origin "$HEAD_SHA"
 
       - name: Find out whether an app added the label for the owner
         id: label
@@ -40,6 +44,7 @@ jobs:
           echo "App that added the label: $app"
           echo "app=$app" >> "$GITHUB_OUTPUT"
 
-      - run: node scripts/guard-changes.ts "$HEAD_SHA"
+      - if: env.ANOTHER_LABEL != 'true'
+        run: node scripts/guard-changes.ts "$HEAD_SHA"
         env:
           OWNER_APPROVED: ${{ steps.label.outputs.app == 'none' }}

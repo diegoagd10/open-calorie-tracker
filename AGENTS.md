@@ -55,7 +55,14 @@ A pull request can merge without the owner when every check is green, including 
 - It has a migration that `scripts/pr-door.ts` calls a one-way door.
 - It changes or removes a line in an existing spec or scenario, or adds one inside an existing test, helper or scenario, because that changes what the app promises. A hook such as `test.beforeEach` added next to existing tests counts too, and so does any file that the scenarios share. New specs and scenarios need no approval, and neither does moving a constant to a helper file and importing it.
 
-Never add that label yourself. Ask for it once, when the pull request is final, because it covers one commit.
+Deleting a test, or removing a check from one, is decided apart. The check `lost tests` runs main's copy of `scripts/lost-tests.ts`, which compares every spec and scenario with main and names each one that lost something:
+
+- A test that is still there but checks nothing, is turned off, or can end before its checks always fails. No label approves it. Fix the test, or delete it when the app should stop promising that.
+- A deleted test, or one with fewer checks, needs a reason in the pull request description, under `## Removed tests`: ``- `login > cannot sign in`: <why the app no longer promises it>``. The name of a group covers its tests. Without a reason it fails whatever the label. With one, it waits for the owner's label `test-removal-approved`, because the owner decides if the reason holds. If you cannot give a real reason, restore the test.
+
+Renaming a test, moving it, sharing its checks in a helper and adding checks pass. The script reads the code without running it, so it does not notice a check that accepts any text, one check replaced by another, or a faked answer from the app.
+
+Never add either label yourself. Ask for it once, when the pull request is final, because it covers one commit.
 
 ## Architecture
 
