@@ -5,11 +5,11 @@ export type Place = { groups: string[]; cases: number; off: string; hooks: Check
 export type Promised = {
   id: string
   place: string
-  own: number
-  checks: string[]
+  own: string[]
+  hook: string[]
   strict: string[]
   written: string[]
-  exact: number
+  conditional: string[]
   cases: number
   earlyEnds: number
   off: string
@@ -22,6 +22,8 @@ export type Inventory = {
   helpers: Helper[]
   replacesExpect: string[]
 }
+
+export type Difference = { gone: string[]; gained: string[]; fewer: boolean }
 
 export type Dropped = { id: string; loss: string }
 

@@ -4,7 +4,6 @@ import type { Inventory, Place, Promised } from './lost-tests.model.ts'
 
 const TURNED_OFF = /^(?:skip|fixme|fail)$/
 const TURNS_OFF = /\.(?:skip|fixme|fail)\(/
-const ONLY_EXISTS = /^toBe(?:Visible|Hidden|Attached|Defined|Truthy|InViewport|Enabled)$/
 const EVERY_PRESS = /^\w+ <= presses$/
 const MAX_OUTPUT = 256 * 1024 * 1024
 
@@ -12,6 +11,16 @@ const git = (...args: string[]): string =>
   execFileSync('git', args, { encoding: 'utf8', maxBuffer: MAX_OUTPUT })
 
 const oneLine = (node: ts.Node): string => node.getText().replace(/\s+/g, ' ')
+
+export const without = (from: string[], less: string[]): string[] => {
+  const left = [...less]
+  return from.filter((one) => {
+    const index = left.indexOf(one)
+    if (index < 0) return true
+    left.splice(index, 1)
+    return false
+  })
+}
 
 const isFunction = (node?: ts.Node): node is ts.ArrowFunction | ts.FunctionExpression =>
   !!node && (ts.isArrowFunction(node) || ts.isFunctionExpression(node))
@@ -92,8 +101,12 @@ function matcherOf(node: ts.CallExpression): string | undefined {
   return value && readsSomething(value) ? node.expression.name.text : undefined
 }
 
-function mayEnd(node: ts.Node): boolean {
+const isLoop = (node: ts.Node): boolean =>
+  ts.isIterationStatement(node, false) || ts.isSwitchStatement(node)
+
+function mayEnd(node: ts.Node, insideLoop: boolean = false): boolean {
   if (ts.isReturnStatement(node)) return true
+  if (ts.isBreakOrContinueStatement(node)) return !insideLoop
   if (ts.isFunctionLike(node)) return false
   if (
     ts.isCallExpression(node) &&
@@ -101,17 +114,24 @@ function mayEnd(node: ts.Node): boolean {
     TURNED_OFF.test(node.expression.name.text)
   )
     return true
-  return ts.forEachChild(node, mayEnd) ?? false
+  return ts.forEachChild(node, (child) => mayEnd(child, insideLoop || isLoop(node))) ?? false
 }
 
 function alwaysRuns(node: ts.Node): ts.Node[] | undefined {
   if (ts.isBlock(node)) {
-    const end = node.statements.findIndex(mayEnd)
+    const end = node.statements.findIndex((statement) => mayEnd(statement))
     if (end < 0) return undefined
     const last = node.statements[end]
     return [...node.statements.slice(0, end), ...(last && ts.isReturnStatement(last) ? [last] : [])]
   }
-  if (ts.isIfStatement(node)) return [node.expression]
+  if (ts.isForStatement(node)) return node.initializer ? [node.initializer] : []
+  if (
+    ts.isIfStatement(node) ||
+    ts.isWhileStatement(node) ||
+    ts.isForInStatement(node) ||
+    ts.isSwitchStatement(node)
+  )
+    return [node.expression]
   if (ts.isConditionalExpression(node)) return [node.condition]
   if (ts.isBinaryExpression(node) && /^(?:&&|\|\||\?\?)$/.test(node.operatorToken.getText()))
     return [node.left]
@@ -273,22 +293,45 @@ export function inventoryOf(commit: string): Inventory {
         continue
       }
       const own = checksIn(body.body, true)
-      const checks = [...hooks.certain, ...own]
+      const written = checksIn(body.body, false)
       add({
         id: groups.join(' > '),
         place: placeOf(statement),
-        own: own.length,
-        checks,
+        own,
+        hook: hooks.certain,
         strict: [...hooks.strict, ...own],
-        written: [...hooks.written, ...checksIn(body.body, false)],
-        exact: checks.filter(
-          (check) => !ONLY_EXISTS.test(check.match(/\.(\w+)\([^.]*\)$/)?.[1] ?? ''),
-        ).length,
+        written: [...hooks.written, ...written],
+        conditional: without(written, own),
         cases: place.cases,
         earlyEnds: 0,
         off: turnedOff,
       })
     }
+  }
+
+  function answersOf(given: ts.Expression, seen: ts.Node[] = []): string[] {
+    const answer = withoutCast(given)
+    if (ts.isAwaitExpression(answer)) return answersOf(answer.expression, seen)
+    if (answer.getText() === 'undefined') return []
+    const declared = declarationOf(ts.isCallExpression(answer) ? answer.expression : answer)
+    if (!declared || seen.includes(declared)) return [oneLine(answer)]
+    const path = [...seen, declared]
+    if (!ts.isCallExpression(answer))
+      return ts.isVariableDeclaration(declared) && declared.initializer
+        ? answersOf(declared.initializer, path)
+        : [oneLine(answer)]
+    const body = bodyOf(declared)
+    if (!body) return [oneLine(answer)]
+    if (!ts.isBlock(body)) return answersOf(body, path)
+    const answers: string[] = []
+    const visit = (node: ts.Node): void => {
+      if (ts.isFunctionLike(node)) return
+      if (ts.isReturnStatement(node) && node.expression)
+        answers.push(...answersOf(node.expression, path))
+      ts.forEachChild(node, visit)
+    }
+    visit(body)
+    return answers
   }
 
   function readScenario(item: ts.ObjectLiteralExpression): void {
@@ -310,8 +353,9 @@ export function inventoryOf(commit: string): Inventory {
         const answer = node.expression?.getText() ?? 'undefined'
         if (answer === 'undefined') earlyEnds++
         else {
-          written.push(oneLine(node))
-          if (reached) checks.push(oneLine(node))
+          const answers = node.expression ? answersOf(node.expression) : []
+          written.push(...answers)
+          if (reached) checks.push(...answers)
         }
         if (node.parent === run.body) reached = false
       }
@@ -321,11 +365,11 @@ export function inventoryOf(commit: string): Inventory {
     add({
       id: `scenario ${name.getText().replace(/^['"`]|['"`]$/g, '')}`,
       place: placeOf(item),
-      own: checks.length,
-      checks,
+      own: checks,
+      hook: [],
       strict: checks,
       written,
-      exact: checks.length,
+      conditional: without(written, checks),
       cases: 1,
       earlyEnds,
       off: '',
