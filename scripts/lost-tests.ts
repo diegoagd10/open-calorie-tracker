@@ -36,7 +36,7 @@ function sameTitle(one: Promised, other: Promised): boolean {
 }
 
 const keepsEveryCheck = (old: Promised, one: Promised): boolean =>
-  old.checks.length > 0 && !without(old.checks, one.checks).length
+  old.own > 0 && !without(old.checks, one.checks).length
 
 const keepsItsTitle = (old: Promised, one: Promised): boolean =>
   one.checks.length >= old.checks.length && one.exact >= old.exact && sameTitle(one, old)
@@ -59,14 +59,8 @@ function compare(): Losses {
     (file) => `${file} replaces expect, so its checks may never run`,
   )
   const dropped: Dropped[] = []
-  for (const name of new Set(
-    before.helpers.filter(({ checks }) => checks).map(({ name }) => name),
-  )) {
-    const now = after.helpers.filter((helper) => helper.name === name)
-    if (now.length && now.every(({ checks }) => !checks))
-      broken.push(`${name}() checks nothing now`)
-  }
-
+  const lost = new Set<string>()
+  const emptiedHelpers = new Set<string>()
   for (const old of before.promises) {
     const now = successors.get(old.id)
     if (!now) {
@@ -76,14 +70,16 @@ function compare(): Losses {
     if (old.off) continue
     const gone = without(old.checks, now.checks)
     const mayNotRun = without(now.written, now.checks)
+    const fewer = now.checks.length < old.checks.length || now.exact < old.exact
+    if (fewer) for (const check of gone) lost.add(check)
     const unsure = gone.find((check) => mayNotRun.includes(check))
     const title = `${now.id} (${now.place})`
     if (now.off) broken.push(`${title}: ${now.off}`)
-    else if (old.checks.length && !now.checks.length) broken.push(`${title}: it checks nothing now`)
+    else if (old.own && !now.own && fewer) broken.push(`${title}: it checks nothing now`)
     else if (unsure) broken.push(`${title}: it can end without running ${unsure}`)
     else if (now.earlyEnds > old.earlyEnds)
       broken.push(`${title}: it has a new way to end without checking`)
-    else if (now.checks.length < old.checks.length || now.exact < old.exact)
+    else if (fewer)
       dropped.push({
         id: now.id,
         loss: [
@@ -98,6 +94,12 @@ function compare(): Losses {
         loss: `Checks less: ${title}: it ran for ${old.cases} cases, now ${now.cases}`,
       })
   }
+  for (const { name, checks } of before.helpers) {
+    const now = after.helpers.filter((helper) => helper.name === name)
+    const emptied = now.length > 0 && now.every((helper) => !helper.checks.length)
+    if (emptied && checks.some((check) => lost.has(check))) emptiedHelpers.add(name)
+  }
+  for (const name of emptiedHelpers) broken.push(`${name}() checks nothing now`)
   return { broken, dropped }
 }
 

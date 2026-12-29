@@ -131,7 +131,12 @@ export function inventoryOf(commit: string): Inventory {
 
   const known = new Map<string, string[]>()
 
-  function checksIn(root: ts.Node, file: string, onlyCertain: boolean): string[] {
+  function checksIn(
+    root: ts.Node,
+    file: string,
+    onlyCertain: boolean,
+    certainHelpers = onlyCertain,
+  ): string[] {
     const checks: string[] = []
     const visit = (node: ts.Node): void => {
       if (ts.isFunctionDeclaration(node)) return
@@ -144,7 +149,7 @@ export function inventoryOf(commit: string): Inventory {
         if (ts.isIdentifier(node.expression)) {
           const name = node.expression.text
           const key = functions.has(`${file} ${name}`) ? `${file} ${name}` : shared.get(name)
-          if (key) checks.push(...checksOfFunction(key, onlyCertain))
+          if (key) checks.push(...checksOfFunction(key, certainHelpers))
         }
       }
       ts.forEachChild(node, visit)
@@ -177,6 +182,7 @@ export function inventoryOf(commit: string): Inventory {
 
   function readTests(statements: readonly ts.Statement[], file: string, place: Place): void {
     let { off } = place
+    const hooks = { certain: [...place.hooks.certain], written: [...place.hooks.written] }
     for (const statement of statements) {
       if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression))
         continue
@@ -184,6 +190,11 @@ export function inventoryOf(commit: string): Inventory {
       const name = called.getText()
       if (/^test\.(?:before|after)/.test(name) && TURNS_OFF.test(values.at(-1)?.getText() ?? ''))
         off ||= `${name} turns it off`
+      const hook = values.at(-1)
+      if (/^test\.(?:before|after)(?:Each|All)$/.test(name) && isFunction(hook)) {
+        hooks.certain.push(...checksIn(hook.body, file, true, false))
+        hooks.written.push(...checksIn(hook.body, file, false))
+      }
       const [first] = values
       if (/^test\.(?:skip|fixme|fail)$/.test(name) && !(first && ts.isStringLiteralLike(first)))
         off ||= `${name}() turns it off`
@@ -200,12 +211,14 @@ export function inventoryOf(commit: string): Inventory {
           ...place,
           cases: place.cases * cases,
           off,
+          hooks,
         })
       }
       if (ts.isIfStatement(statement))
         readTests(statementsIn(statement.thenStatement), file, {
           ...place,
           off: `it only runs if ${oneLine(statement.expression)}`,
+          hooks,
         })
       if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression))
         continue
@@ -220,15 +233,17 @@ export function inventoryOf(commit: string): Inventory {
       const groups = [...place.groups, name]
       const turnedOff = mode && TURNED_OFF.test(mode) ? `it is marked ${mode}` : off
       if (group) {
-        readTests(statementsIn(body.body), file, { ...place, groups, off: turnedOff })
+        readTests(statementsIn(body.body), file, { ...place, groups, off: turnedOff, hooks })
         continue
       }
-      const checks = checksIn(body.body, file, true)
+      const own = checksIn(body.body, file, true)
+      const checks = [...hooks.certain, ...own]
       add({
         id: groups.join(' > '),
         place: placeOf(statement),
+        own: own.length,
         checks,
-        written: checksIn(body.body, file, false),
+        written: [...hooks.written, ...checksIn(body.body, file, false)],
         exact: checks.filter(
           (check) => !ONLY_EXISTS.test(check.match(/\.(\w+)\([^.]*\)$/)?.[1] ?? ''),
         ).length,
@@ -269,6 +284,7 @@ export function inventoryOf(commit: string): Inventory {
     add({
       id: `scenario ${name.getText().replace(/^['"`]|['"`]$/g, '')}`,
       place: placeOf(item),
+      own: checks.length,
       checks,
       written,
       exact: checks.length,
@@ -280,7 +296,12 @@ export function inventoryOf(commit: string): Inventory {
 
   for (const source of sources) {
     if (source.fileName.endsWith('.spec.ts'))
-      readTests(source.statements, source.fileName, { groups: [], cases: 1, off: '' })
+      readTests(source.statements, source.fileName, {
+        groups: [],
+        cases: 1,
+        off: '',
+        hooks: { certain: [], written: [] },
+      })
     if (!source.fileName.endsWith('.scenarios.ts')) continue
     const list = lists.get(`${source.fileName} scenarios`)
     if (list && ts.isArrayLiteralExpression(list))
@@ -289,7 +310,7 @@ export function inventoryOf(commit: string): Inventory {
 
   const helpers = [...functions.keys()].map((key) => ({
     name: key.split(' ').at(-1) ?? key,
-    checks: checksOfFunction(key, true).length,
+    checks: checksOfFunction(key, true),
   }))
   return { promises: [...promises.values()], helpers, replacesExpect }
 }
