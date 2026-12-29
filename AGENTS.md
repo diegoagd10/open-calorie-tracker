@@ -50,11 +50,19 @@ A pull request can merge without the owner when every check is green, including 
 
 - It changes a file in `scripts/guard-files.json`, which decide what the checks do, where the data lives and which pages open without a session. In `orval.config.ts` and `pnpm-workspace.yaml` you can change the lines that `scripts/guard-free-lines.json` describes: one line per feature, and one version per override.
 - It changes `package.json` beyond package versions, or brings a package from outside the registry or under another name.
+- It has a line that can lose or expose data, as listed in `scripts/critical-rules.ts`: where the data is saved, code that deletes it, who can enter, the passkeys, outside apps, error reports and package protection. `.github/workflows/critical-changes.yml` writes those lines at the top of the pull request description with a 🚨, so the owner sees them in a large diff. Run `node scripts/critical-notice.ts` to see the notice for your commits. Never write, edit or remove it by hand.
 - It adds a file outside `app/`, `e2e/`, `drizzle/`, `.agents/` and the scenarios and models in `exploration/`.
 - It has a migration that `scripts/pr-door.ts` calls a one-way door.
 - It changes or removes a line in an existing spec or scenario, or adds one inside an existing test, helper or scenario, because that changes what the app promises. A hook such as `test.beforeEach` added next to existing tests counts too, and so does any file that the scenarios share. New specs and scenarios need no approval, and neither does moving a constant to a helper file and importing it.
 
-Never add that label yourself. Ask for it once, when the pull request is final, because it covers one commit.
+Deleting a test, or removing a check from one, is decided apart. The check `lost tests` runs main's copy of `scripts/lost-tests.ts`, which compares every spec and scenario with main and names each one that lost something:
+
+- A test that is still there but checks nothing, is turned off, or can end before its checks always fails. No label approves it. Fix the test, or delete it when the app should stop promising that.
+- A deleted test, or one with fewer checks, needs a reason in the pull request description, under `## Removed tests`: ``- `login > cannot sign in`: <why the app no longer promises it>``. The name of a group covers its tests. Without a reason it fails whatever the label. With one, it waits for the owner's label `test-removal-approved`, because the owner decides if the reason holds. If you cannot give a real reason, restore the test.
+
+Renaming a test, moving it, sharing its checks in a helper and adding checks pass. The script reads the code without running it, so it does not notice a check that accepts any text, one check replaced by another, or a faked answer from the app.
+
+Never add either label yourself. Ask for it once, when the pull request is final, because it covers one commit.
 
 ## Architecture
 

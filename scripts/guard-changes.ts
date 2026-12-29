@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { findCriticalChanges } from './critical-changes.ts'
+import { MIGRATION } from './critical-rules.ts'
 import guards from './guard-files.json' with { type: 'json' }
 import freeLines from './guard-free-lines.json' with { type: 'json' }
 import type { Statement } from './statement.model.ts'
@@ -183,6 +185,14 @@ const reasons = [
         'A migration that going back to the old code does not undo:',
         door.trim().split('\n'),
       )),
+  ...findCriticalChanges(base, head)
+    .changes.filter(({ title }) => title !== MIGRATION.title)
+    .flatMap(({ title, lines }) =>
+      listed(
+        `🚨 ${title}:`,
+        lines.map(({ file, line, sign, text }) => `${file}:${line} ${sign} ${text.trim()}`),
+      ),
+    ),
   ...listed(
     'Lines changed or removed in existing specs and scenarios:',
     removed.filter((line) => !HARMLESS.test(line)),

@@ -51,12 +51,14 @@ if [ "$part" = all ] || [ "$part" = code ]; then
   run "API contract and data flow (scripts/check-api.ts)" node scripts/check-api.ts
   run "strict TypeScript" pnpm exec tsc --noEmit --incremental false
   run "migration rollback classification" bash scripts/check-pr-door.sh
+  run "notice for lines that can lose or expose data" bash scripts/check-critical-changes.sh
   run "migrations match the schema (scripts/check-migrations.ts)" node scripts/check-migrations.ts
   run "no hand-written SQL (scripts/no-raw-sql.ts)" node scripts/no-raw-sql.ts
   run "data limited to the current user (scripts/check-scoped-data.ts)" node scripts/check-scoped-data.ts
   run "numbers saved without losing decimals (scripts/check-exact-numbers.ts)" node scripts/check-exact-numbers.ts
   run "one change, one write (scripts/check-atomic-writes.ts)" node scripts/check-atomic-writes.ts
   run "a scenario for every tool that changes data (scripts/check-tool-scenarios.ts)" node scripts/check-tool-scenarios.ts
+  run "tests that no longer check what they did (scripts/lost-tests.ts)" node scripts/lost-tests.ts
   run "specs written before the implementation (scripts/e2e-guard.ts from main)" e2e_guard
   run "unused files and exports" pnpm exec fallow dead-code --only-rules unused-file,unused-export,unused-type,unused-class-member --fail-on-issues
   run "unused E2E helper properties" node scripts/check-unused-properties.ts

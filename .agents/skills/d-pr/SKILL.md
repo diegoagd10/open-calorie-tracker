@@ -15,13 +15,14 @@ Use the same workflow for a direct PR request and for d-implement. For multiple 
 
 ## Write the description
 
-Read the latest body first. Keep one copy of each applicable section in this order. Preserve unrelated text and reviewer edits. Start directly with Why. Write in English using the terms in `GLOSSARY.md` when available. Keep prose to one sentence or a few short bullets per section.
+Read the latest body first. Keep one copy of each applicable section in this order. Preserve unrelated text and reviewer edits, and leave the notice between the `critical-changes` markers to CI, which writes it. Start directly with Why. Write in English using the terms in `GLOSSARY.md` when available. Keep prose to one sentence or a few short bullets per section.
 
 1. `## Why` — Use the request or linked issue to explain the problem, who it affects and the consequence in at most two sentences. Distinguish documented intent from observed effects. Never invent a motivation.
 2. `## What changed` — Show the change using the smallest useful visual below. End with the door and blast radius on separate lines.
 3. `## Database changes` — Include only for database changes. Describe data effects briefly. For schema changes, include a fenced Mermaid `erDiagram` of the affected tables and immediate neighbors. Show changed columns, PK, FK, UK and actual relationship cardinality using the schema and migrations. Identify additions, removals and renames in prose. Show the prior relationship for a removal. Never invent a relationship for a standalone table.
 4. `## E2E test changes` — Keep the pseudocode diff format below, including zero counts.
-5. `## Verification` — Pair **Before** and **After** for the same action or input. Apply every relevant UI, API and terminal section below. For documentation alone, show a worked example of the revised instructions. Identify simulations. If a baseline was never captured, say so. Never invent evidence or include screenshots of CI checks.
+5. `## Removed tests` — Include only when `node scripts/lost-tests.ts` lists a deleted test or one with fewer checks. Copy the lines it prints and replace each `<reason>` with why the app no longer promises that, such as the decision or the feature that replaces it. The owner decides if each reason holds. A test that fails or gets in the way is no reason to delete it: fix the app or restore the test.
+6. `## Verification` — Pair **Before** and **After** for the same action or input. Apply every relevant UI, API and terminal section below. For documentation alone, show a worked example of the revised instructions. Identify simulations. If a baseline was never captured, say so. Never invent evidence or include screenshots of CI checks.
 
 ### Show what changed
 
