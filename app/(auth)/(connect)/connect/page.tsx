@@ -1,4 +1,5 @@
 import { verifyOAuthQueryParams } from '@better-auth/oauth-provider'
+import { headers } from 'next/headers'
 import { NavigationLink } from '../../../_shared/_components/navigation-link'
 import { auth } from '../../../_shared/_lib/auth'
 import { appName } from '../../../_shared/_lib/outside-apps'
@@ -14,7 +15,20 @@ export default async function ConnectPage({ searchParams }: PageProps<'/connect'
     ),
   )
   const { secret } = await (await auth()).$context
-  const app = appName(request.get('client_id') ?? '')
+  const clientId = request.get('client_id') ?? ''
+  let app = appName(clientId)
+  if (app === undefined)
+    try {
+      app =
+        (
+          await (await auth()).api.getOAuthClientPublic({
+            headers: await headers(),
+            query: { client_id: clientId },
+          })
+        ).client_name ?? clientId
+    } catch {
+      app = undefined
+    }
 
   if (app === undefined || !(await verifyOAuthQueryParams(request.toString(), secret)))
     return (

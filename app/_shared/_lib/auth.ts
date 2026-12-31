@@ -94,6 +94,9 @@ export const auth = lazy(async (): Promise<AuthService> => {
               loginPage: '/login',
               consentPage: '/connect',
               scopes: [...SCOPES, 'offline_access'],
+              allowDynamicClientRegistration: true,
+              allowUnauthenticatedClientRegistration: true,
+              clientRegistrationDefaultApplicationType: 'infer',
             }),
             cimd({
               fetchClientMetadataResource: readAppDocument,
