@@ -29,6 +29,10 @@ test('Hermes Agent gets only the approved tools and loses access when disabled',
   let token: string
   try {
     await register(page)
+    const challenge = await callMcp(request, null, 'tools/list')
+    expect(challenge.status).toBe(401)
+    expect(challenge.challenge).toContain('resource_metadata=')
+    expect(challenge.challenge).not.toContain('scope=')
     const verifier = await signInToConnect(page, HERMES, 'water:read offline_access')
     await expect(page.getByRole('heading', { name: 'Connect Hermes Agent?' })).toBeVisible()
     await expect(page.getByText('You will return to gateway.example.com.')).toBeVisible()
@@ -44,7 +48,7 @@ test('Hermes Agent gets only the approved tools and loses access when disabled',
   } finally {
     await app[Symbol.asyncDispose]()
   }
-  await using restarted = await startSeparateApp(file, SEPARATE_APP_URL)
+  await using _restarted = await startSeparateApp(file, SEPARATE_APP_URL)
   expect((await callMcp(request, token, 'tools/list')).status).toBe(401)
 })
 
@@ -73,8 +77,14 @@ for (const [name, dashboard, client] of [
       dashboard,
     )
     await register(page)
-    await openFromApp(page, client, accessRequest(client).url)
+    const { url } = accessRequest(client)
+    const response = await page.request.get(url, { maxRedirects: 0 })
+    const location = new URL(response.headers().location ?? '/', app.url)
+    expect(location.origin).toBe(app.url)
+    expect(location.pathname).not.toBe('/connect')
+    expect(location.searchParams.has('code')).toBe(false)
+    await openFromApp(page, client, url)
     await expect(page).toHaveURL((address) => address.origin === app.url)
-    await expect(page).not.toHaveURL(/\/connect|\/login|[?&]code=/)
+    await expect(page).not.toHaveURL(/\/connect|[?&](code|sig)=/)
   })
 }
