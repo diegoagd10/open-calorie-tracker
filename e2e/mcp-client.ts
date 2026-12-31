@@ -28,6 +28,10 @@ export const CLAUDE_CODE: OutsideApp = {
   id: 'https://claude.ai/oauth/claude-code-client-metadata',
   redirect: 'http://localhost:43117/callback',
 }
+export const HERMES: OutsideApp = {
+  id: 'https://hermesagent.com/oauth/client-metadata.json',
+  redirect: 'http://127.0.0.1:27890/callback',
+}
 export const UNKNOWN_APP: OutsideApp = {
   id: 'https://outside-app.example/client',
   redirect: 'https://outside-app.example/back',

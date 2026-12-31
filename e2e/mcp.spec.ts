@@ -6,6 +6,7 @@ import { AuthorizationServer } from './authorization-server.model'
 import {
   CLAUDE,
   CLAUDE_CODE,
+  HERMES,
   MCP_URL,
   UNKNOWN_APP,
   accessRequest,
@@ -94,6 +95,7 @@ test.describe('connecting an outside app', () => {
   for (const [name, client, host] of [
     ['Claude', CLAUDE, 'claude.ai'],
     ['Claude Code', CLAUDE_CODE, 'localhost'],
+    ['Hermes Agent', HERMES, '127.0.0.1'],
   ] as const) {
     test(`asks before connecting ${name} and logs the water it sends`, async ({
       page,
