@@ -31,9 +31,17 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Require a fresh decision for this commit
+        id: pending
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "$STATUS" -f context='guard changes' -f state=pending -f target_url="$RUN_URL" --silent
+        run: |
+          prior=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses?per_page=100" | jq -sr '
+            first(.[][] | select((.context | ascii_downcase) == "guard changes"))
+            | select(.state == "success" and .creator.login == "github-actions[bot]")
+            | (.description // "") | select(test("^Owner approval [0-9]+$"))')
+          echo "prior=$prior" >> "$GITHUB_OUTPUT"
+          gh api "$STATUS" -f context='guard changes' -f state=pending -f target_url="$RUN_URL" --silent
 
       - name: Check out main, never the pull request
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -45,18 +53,30 @@ jobs:
       - name: Install node from mise.toml
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
 
-      - if: env.ANOTHER_LABEL != 'true'
-        run: git fetch origin "$HEAD_SHA"
+      - run: git fetch origin "$HEAD_SHA"
 
-      - name: Find out whether an app added the label for the owner
+      - name: Verify owner approval for this head
         id: label
-        if: github.run_attempt == 1 && github.event.action == 'labeled' && github.event.label.name == 'guard-change-approved' && github.event.sender.login == github.repository_owner
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          PRIOR: ${{ steps.pending.outputs.prior }}
+          PULL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
           EVENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/events?per_page=100
         run: |
-          latest=$(gh api --paginate "$EVENTS" --jq '.[] | select((.event == "labeled" or .event == "unlabeled") and .label.name == "guard-change-approved") | [.event, .actor.login, (.performed_via_github_app.slug // "none")] | @tsv' | tail -1)
-          if [[ "$latest" == $'labeled\t'"$GITHUB_REPOSITORY_OWNER"$'\tnone' ]]; then
+          latest=$(gh api --paginate "$EVENTS" | jq -sr --arg owner "$GITHUB_REPOSITORY_OWNER" '
+            last(.[][] | select((.event == "labeled" or .event == "unlabeled") and .label.name == "guard-change-approved"))
+            | select(.event == "labeled" and .actor.login == $owner and has("performed_via_github_app")
+                and .performed_via_github_app == null and (.id | type) == "number") | .id')
+          [[ "$latest" =~ ^[1-9][0-9]*$ ]] || exit 0
+          proof="Owner approval $latest"
+          if [[ "$PRIOR" == "$proof" ]] || { [[ "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
+            jq -e --arg owner "$GITHUB_REPOSITORY_OWNER" '
+              .action == "labeled" and .label.name == "guard-change-approved" and .sender.login == $owner
+            ' "$GITHUB_EVENT_PATH" >/dev/null; }; then
+            gh api "$PULL" | jq -e --arg sha "$HEAD_SHA" '
+              .head.sha == $sha and any(.labels[]; .name == "guard-change-approved")' >/dev/null
+            echo "proof=$proof" >> "$GITHUB_OUTPUT"
             echo 'approved=true' >> "$GITHUB_OUTPUT"
           fi
 
@@ -70,5 +90,8 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          PROOF: ${{ steps.label.outputs.proof }}
           DECISION: ${{ steps.evaluate.outcome == 'success' && !cancelled() && 'success' || 'failure' }}
-        run: gh api "$STATUS" -f context='guard changes' -f state="$DECISION" -f target_url="$RUN_URL" --silent
+        run: |
+          if [[ "$DECISION" != success ]]; then PROOF=''; fi
+          gh api "$STATUS" -f context='guard changes' -f state="$DECISION" -f description="$PROOF" -f target_url="$RUN_URL" --silent

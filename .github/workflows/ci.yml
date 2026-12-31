@@ -54,6 +54,9 @@ jobs:
 
       - run: bash scripts/check.sh ${{ matrix.part }}
 
+      - if: matrix.part == 'code'
+        run: bash scripts/check-guard-approval.sh
+
   image:
     name: Docker image starts
     runs-on: ubuntu-latest
