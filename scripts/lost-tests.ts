@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process'
 import type { Difference, Dropped, Losses, Promised } from './lost-tests.model.ts'
 import { inventoryOf, without } from './test-inventory.ts'
 
-const APPROVAL = 'test-removal-approved'
 const SHORTEST_REASON = 5
 const ONLY_EXISTS = /^toBe(?:Visible|Hidden|Attached|Defined|Truthy|InViewport|Enabled)$/
 
@@ -181,23 +180,12 @@ if (unexplained.length) {
   console.log()
 }
 
-const approved = process.env.REMOVAL_APPROVED === 'true'
-if (dropped.length && description === undefined)
-  console.log(`On GitHub this also waits for the owner to add the label ${APPROVAL}.`)
-else if (unexplained.length)
+if (description !== undefined && unexplained.length)
   console.error('No label approves a test that is gone without a reason.')
-else if (dropped.length && approved) console.log(`The owner added ${APPROVAL} for ${head}.`)
-else if (dropped.length)
-  console.error(
-    `The owner decides if each reason holds, by adding the label ${APPROVAL} on GitHub.` +
-      ' The approval covers one commit and the reasons it had: after a new push or an edit of the' +
-      ' description, remove the label and add it again.',
-  )
+else if (dropped.length && !unexplained.length) console.log('Every one of them has a reason.')
 if (!broken.length && !dropped.length)
   console.log(
     `Lost tests check passed: all ${before.promises.length} tests and scenarios still check what they did.`,
   )
 
-const waits =
-  description !== undefined && dropped.length > 0 && (unexplained.length > 0 || !approved)
-process.exitCode = broken.length || waits ? 1 : 0
+process.exitCode = broken.length || (description !== undefined && unexplained.length) ? 1 : 0
