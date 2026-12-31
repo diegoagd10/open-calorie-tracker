@@ -3,6 +3,8 @@ allowBuilds:
   unrs-resolver: false
   esbuild: false
 overrides:
+  'glob@14.0.9': 15.0.20
+  'js-yaml@4.3.2': 4.3.3
   esbuild@<=0.24.2: ^0.25.0
 minimumReleaseAge: 1440
 trustPolicy: no-downgrade
