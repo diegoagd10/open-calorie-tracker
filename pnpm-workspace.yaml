@@ -4,6 +4,8 @@ allowBuilds:
   esbuild: false
 overrides:
   esbuild@<=0.24.2: ^0.25.0
+  glob@>=9.2.0 <15.0.14: ^15.0.14
+  js-yaml@>=4.0.0 <4.3.3: ^4.3.3
 minimumReleaseAge: 1440
 trustPolicy: no-downgrade
 patchedDependencies:
