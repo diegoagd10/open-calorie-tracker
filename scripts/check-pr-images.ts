@@ -28,6 +28,12 @@ if (!pullRequest) {
   const verification = body.split(/^## /m).find((part) => /^Verification\s/.test(part)) ?? ''
   const sections = verification.split(/^### /m).slice(1)
   const failures: string[] = []
+  const evidence = files.find((path) => path.startsWith('pr-evidence/'))
+  if (evidence) {
+    failures.push(
+      `${evidence} is still in the PR. Commit its removal and link to the image commit.`,
+    )
+  }
 
   for (const { heading, changed } of surfaces) {
     const file = files.find((path) => changed.test(path))
