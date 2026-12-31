@@ -11,15 +11,31 @@ permissions:
 
 jobs:
   guard-changes:
-    name: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'guard-change-approved' && 'another label' || 'guard changes' }}
+    name: Evaluate protected changes
+    if: >-
+      github.event.action != 'labeled' && github.event.action != 'unlabeled' ||
+      github.event.label.name == 'guard-change-approved'
+    concurrency:
+      group: guard-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      ANOTHER_LABEL: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'guard-change-approved' }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      STATUS: repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      - name: Require a fresh decision for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "$STATUS" -f context='guard changes' -f state=pending -f target_url="$RUN_URL" --silent
+
       - name: Check out main, never the pull request
-        if: env.ANOTHER_LABEL != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
@@ -27,7 +43,6 @@ jobs:
           fetch-depth: 0
 
       - name: Install node from mise.toml
-        if: env.ANOTHER_LABEL != 'true'
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
 
       - if: env.ANOTHER_LABEL != 'true'
@@ -35,16 +50,25 @@ jobs:
 
       - name: Find out whether an app added the label for the owner
         id: label
-        if: github.event.action == 'labeled' && github.event.label.name == 'guard-change-approved' && github.event.sender.login == github.repository_owner
+        if: github.run_attempt == 1 && github.event.action == 'labeled' && github.event.label.name == 'guard-change-approved' && github.event.sender.login == github.repository_owner
         env:
           GH_TOKEN: ${{ github.token }}
           EVENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/events?per_page=100
         run: |
-          app=$(gh api --paginate "$EVENTS" --jq '.[] | select(.event == "labeled" and .label.name == "guard-change-approved") | .performed_via_github_app.slug // "none"' | tail -1)
-          echo "App that added the label: $app"
-          echo "app=$app" >> "$GITHUB_OUTPUT"
+          latest=$(gh api --paginate "$EVENTS" --jq '.[] | select((.event == "labeled" or .event == "unlabeled") and .label.name == "guard-change-approved") | [.event, .actor.login, (.performed_via_github_app.slug // "none")] | @tsv' | tail -1)
+          if [[ "$latest" == $'labeled\t'"$GITHUB_REPOSITORY_OWNER"$'\tnone' ]]; then
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
 
-      - if: env.ANOTHER_LABEL != 'true'
+      - name: Evaluate the exact head with the guard from main
+        id: evaluate
         run: node scripts/guard-changes.ts "$HEAD_SHA"
         env:
-          OWNER_APPROVED: ${{ steps.label.outputs.app == 'none' }}
+          OWNER_APPROVED: ${{ steps.label.outputs.approved == 'true' }}
+
+      - name: Publish the current guard decision
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DECISION: ${{ steps.evaluate.outcome == 'success' && !cancelled() && 'success' || 'failure' }}
+        run: gh api "$STATUS" -f context='guard changes' -f state="$DECISION" -f target_url="$RUN_URL" --silent
