@@ -95,8 +95,10 @@ test.describe('registering an outside app', () => {
       resource: MCP_URL,
     })
     await openFromApp(page, client, `${SEPARATE_APP_URL}/api/auth/oauth2/authorize?${query}`)
-    await expect(page).toHaveURL((address) => address.origin === SEPARATE_APP_URL)
-    await expect(page).not.toHaveURL(/\/connect|[?&]code=/)
+    await page.waitForURL(`${client.redirect}**`)
+    const refused = new URL(page.url()).searchParams
+    expect(refused.get('error')).toBe('invalid_request')
+    expect(refused.get('code')).toBeNull()
 
     const answer = await requestTokens(request, {
       grant_type: 'authorization_code',
