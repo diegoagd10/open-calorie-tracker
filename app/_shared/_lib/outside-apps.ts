@@ -16,6 +16,20 @@ const APPS = [
     token_endpoint_auth_method: 'none',
     application_type: 'native',
   },
+  {
+    client_id: 'https://cursor.com/oauth/mcp-client.json',
+    client_name: 'Cursor',
+    redirect_uris: [
+      'https://www.cursor.com/agents/mcp/oauth/callback',
+      'https://www.cursor.com/bot/mcp/oauth/callback',
+      'https://grok.com/connectors-oauth-exchange-code/',
+      'http://localhost:8787/callback',
+      'http://127.0.0.1:8787/callback',
+    ],
+    grant_types: ['authorization_code', 'refresh_token'],
+    response_types: ['code'],
+    token_endpoint_auth_method: 'none',
+  },
 ]
 
 const dashboard = URL.parse(process.env.HERMES_DASHBOARD_URL ?? '')
