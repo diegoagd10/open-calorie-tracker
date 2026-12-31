@@ -18,6 +18,26 @@ const APPS = [
   },
 ]
 
+const dashboard = URL.parse(process.env.HERMES_DASHBOARD_URL ?? '')
+if (
+  dashboard?.protocol === 'https:' &&
+  !dashboard.username &&
+  !dashboard.password &&
+  !dashboard.href.includes('?') &&
+  !dashboard.href.includes('#') &&
+  !dashboard.hostname.includes('*')
+) {
+  const base = dashboard.href.replace(/\/$/, '')
+  APPS.push({
+    client_id: `${base}/oauth/mcp-client`,
+    client_name: 'Hermes Agent',
+    redirect_uris: [`${base}/api/mcp/oauth/callback/calories`],
+    grant_types: ['authorization_code', 'refresh_token'],
+    response_types: ['code'],
+    token_endpoint_auth_method: 'none',
+  })
+}
+
 export const appName = (id: string): string | undefined =>
   APPS.find(({ client_id }) => client_id === id)?.client_name
 
