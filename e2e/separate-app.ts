@@ -12,6 +12,7 @@ export const startSeparateApp = async (
   publicUrl: string = '',
   setupCode: string = '',
   minutesAhead: number = 0,
+  hermesDashboard: string = '',
 ): Promise<SeparateApp> => {
   const url = SEPARATE_APP_URL
   const database = `file:${databaseFile}`
@@ -23,6 +24,7 @@ export const startSeparateApp = async (
         ...process.env,
         DATABASE_URL: database,
         BETTER_AUTH_URL: publicUrl,
+        HERMES_DASHBOARD_URL: hermesDashboard,
         SETUP_CODE: setupCode,
         ...(minutesAhead > 0 && serverClockAhead(minutesAhead)),
       },
