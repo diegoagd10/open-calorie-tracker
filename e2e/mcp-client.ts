@@ -5,6 +5,7 @@ import { SEPARATE_APP_URL } from './separate-app'
 import type {
   AccessRequest,
   OutsideApp,
+  RegisteringApp,
   Reply,
   TokenRequest,
   ToolCall,
@@ -31,6 +32,14 @@ export const CLAUDE_CODE: OutsideApp = {
 export const UNKNOWN_APP: OutsideApp = {
   id: 'https://outside-app.example/client',
   redirect: 'https://outside-app.example/back',
+}
+export const GROK_BOT = {
+  name: 'Grok Bot',
+  redirect: 'https://grok.example/back',
+}
+export const LOCAL_APP = {
+  name: 'Local MCP',
+  redirect: 'http://localhost:43118/callback',
 }
 
 export const register = async (page: Page): Promise<void> => {
@@ -84,6 +93,22 @@ export const returnedTo = async (page: Page, app: OutsideApp): Promise<URLSearch
   const { searchParams } = new URL(page.url())
   expect(searchParams.get('state')).toBe('kept-by-the-app')
   return searchParams
+}
+
+export const registerClient = async (
+  request: APIRequestContext,
+  client: RegisteringApp,
+): Promise<Reply> => {
+  const answer = await request.post(`${SEPARATE_APP_URL}/api/auth/oauth2/register`, {
+    data: {
+      client_name: client.name,
+      redirect_uris: [client.redirect],
+      token_endpoint_auth_method: 'none',
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+    },
+  })
+  return { status: answer.status(), challenge: '', body: await answer.text() }
 }
 
 export const requestTokens = async (

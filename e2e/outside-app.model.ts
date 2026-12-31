@@ -2,6 +2,8 @@ import type { FoodPreview } from './food-preview.model'
 
 export type OutsideApp = { id: string; redirect: string }
 
+export type RegisteringApp = { name: string; redirect: string }
+
 export type AccessRequest = { url: string; verifier: string }
 
 export type TokenRequest = {

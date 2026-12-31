@@ -88,7 +88,7 @@ test.describe('connecting an outside app', () => {
     expect(server.client_id_metadata_document_supported).toBe(true)
     expect(server.token_endpoint_auth_methods_supported).toContain('none')
     expect(server.code_challenge_methods_supported).toEqual(['S256'])
-    expect(server.registration_endpoint).toBeUndefined()
+    expect(server.registration_endpoint).toBe(`${SEPARATE_APP_URL}/api/auth/oauth2/register`)
   })
 
   for (const [name, client, host] of [
@@ -276,17 +276,17 @@ test.describe('connecting an outside app', () => {
       })
     }
 
-    test('does not let an app register itself', async ({ request }) => {
+    test('refuses to register an app with an insecure return address', async ({ request }) => {
       const answer = await request.post(`${SEPARATE_APP_URL}/api/auth/oauth2/register`, {
         data: {
           client_name: 'Random',
-          redirect_uris: [UNKNOWN_APP.redirect],
+          redirect_uris: ['http://outside-app.example/back'],
           token_endpoint_auth_method: 'none',
         },
       })
 
-      expect(answer.status()).toBe(403)
-      expect(await answer.text()).toContain('access_denied')
+      expect(answer.status()).toBe(400)
+      expect(await answer.text()).toContain('invalid_redirect_uri')
     })
 
     test('refuses tokens the tracker did not issue', async ({ page, request }) => {
