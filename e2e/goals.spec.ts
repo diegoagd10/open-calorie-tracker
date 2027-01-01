@@ -3,14 +3,11 @@ import { expect, routePosts, test, useSharedSession } from './auth'
 import { DAY_MS, TIME_ZONE, openDeviceOnAnotherDay } from './clock'
 import { clearMeals, logFood, nutrients } from './meals'
 import { openWater, pageTitle } from './water'
-import { FAILED_MESSAGE, button } from './page'
+import { FAILED_MESSAGE, button, openPage } from './page'
 
 test.use({ timezoneId: TIME_ZONE })
 
-const openGoals = async (page: Page): Promise<void> => {
-  await page.goto('/goals')
-  await expect(pageTitle(page, 'Goals')).toBeVisible()
-}
+const openGoals = (page: Page): Promise<void> => openPage(page, '/goals', 'Goals')
 
 const card = (page: Page, name: string): Locator =>
   page.getByRole('listitem', { name: new RegExp(`^${name}, `) })
