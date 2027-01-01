@@ -467,8 +467,13 @@ test.describe('food', () => {
       await expectFood(page, ['Tomato', 'Beef', 'Cheese'], '496')
     })
 
-    const dropOn = async (page: Page, dragged: string, target: string): Promise<void> =>
-      mealLink(page, dragged).dragTo(mealLink(page, target))
+    const dropOn = async (page: Page, dragged: string, target: string): Promise<void> => {
+      const source = mealLink(page, dragged)
+      const destination = mealLink(page, target)
+      await source.scrollIntoViewIfNeeded()
+      await destination.scrollIntoViewIfNeeded()
+      await source.dragTo(destination)
+    }
 
     const joinByDragging = async (page: Page): Promise<void> => {
       await dropOn(page, 'Beef', 'Tomato')
