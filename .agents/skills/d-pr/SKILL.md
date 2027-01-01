@@ -15,7 +15,7 @@ Use the same workflow for a direct PR request and for d-implement. For multiple 
 
 ## Write the description
 
-Read the latest body first. Keep one copy of each applicable section in this order. Preserve unrelated text and reviewer edits, and leave the notice between the `critical-changes` markers to CI, which writes it. Start directly with Why. Write in English using the terms in `GLOSSARY.md` when available. Keep prose to one sentence or a few short bullets per section.
+Read the latest body first. Keep one copy of each applicable section in this order. Preserve unrelated text and reviewer edits, and leave the notice between the `critical-changes` markers to CI, which writes it. Start directly with Why. Write in English. Keep prose to one sentence or a few short bullets per section.
 
 1. `## Why` — Use the request or linked issue to explain the problem, who it affects and the consequence in at most two sentences. Distinguish documented intent from observed effects. Never invent a motivation.
 2. `## What changed` — Show the change using the smallest useful visual below. End with the door and blast radius on separate lines.

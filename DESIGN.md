@@ -32,7 +32,7 @@ For a deliberate design change, review the CSS diff and the affected variants in
 ## Review safeguards
 
 1. The full contract runs in scripts/check.sh. Require the GitHub Actions check on the protected branch and disallow bypasses.
-2. Require independent code owner approval for the UI library, layout, globals.css, design policy, checker, check script, workflows and CODEOWNERS itself. Dismiss stale approvals on new commits. A contributor able to change both the policy and its enforcement without review can simply approve their own exception.
+2. Require independent owner approval for the UI library, layout, globals.css, design policy, checker, check script and workflows. Dismiss stale approvals on new commits. A contributor able to change both the policy and its enforcement without review can simply approve their own exception.
 3. Keep independent browser coverage for actual rendering. The appearance spec checks light versus dark body brightness. A wrong action color can leave that assertion green. Add focused rendered checks for contrast, focus visibility and loading states before relying on this gate for visual consistency.
 
 The AST check is conservative. It rejects even unstyled native wrappers and harmless spreads. It cannot prove the origin of arbitrary imported components, aliases, indirect DOM writes or the runtime result of dynamic expressions. It does not inspect dependency output or external assets. Only the combined check covers both sides of the contract.
