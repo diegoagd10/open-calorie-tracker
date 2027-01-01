@@ -2,18 +2,15 @@ import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
 import { expect, homeTitle, routePosts, test, useSharedSession } from './auth'
 import { clearMeals, logFood, meals } from './meals'
-import { composer, pageTitle } from './water'
-import { FAILED_MESSAGE, button } from './page'
+import { composer } from './water'
+import { FAILED_MESSAGE, button, openPage } from './page'
 
 test.use({ timezoneId: 'America/Chicago' })
 
 const recipes = (page: Page): Locator =>
   page.getByRole('list', { name: 'Recipes' }).getByRole('listitem')
 
-const openRecipes = async (page: Page): Promise<void> => {
-  await page.goto('/recipes')
-  await expect(pageTitle(page, 'Recipes')).toBeVisible()
-}
+const openRecipes = (page: Page): Promise<void> => openPage(page, '/recipes', 'Recipes')
 
 const saveAsRecipe = async (page: Page, id: string, name: string): Promise<void> => {
   await page.goto(`/meals/${id}`)
