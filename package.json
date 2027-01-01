@@ -9,10 +9,10 @@
     "dev": "orval && next dev",
     "build": "orval && next build",
     "start": "next start",
-    "check": "vp check",
+    "check": "orval && next typegen && vp check --quiet && tsc --noEmit --incremental false",
     "explore": "orval && node exploration/explore.ts",
     "save-once": "orval && node scripts/save-once/check.ts",
-    "test": "playwright test"
+    "test": "playwright test --reporter=failures"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.31",
