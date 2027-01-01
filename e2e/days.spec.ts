@@ -188,5 +188,19 @@ test.describe('other days', () => {
     await openCalendar(page)
 
     await expect(calendar(page).getByRole('link', { name: 'Today', exact: true })).toHaveCount(0)
+
+    await calendar(page).getByRole('link', { name: 'Previous month' }).click()
+    const todayControl = calendar(page).getByRole('link', { name: 'Today', exact: true })
+    await expect(todayControl).toBeVisible()
+    await calendar(page).getByRole('link', { name: 'Previous month' }).click()
+    await expect(todayControl).toBeVisible()
+
+    await todayControl.click()
+
+    await expect(page).toHaveURL('/')
+    await expect(shownDay(page, daysAgo(0))).toBeVisible()
+    await expect(calendar(page)).toHaveCount(0)
+    await openCalendar(page)
+    await expect(calendar(page).getByRole('link', { name: 'Today', exact: true })).toHaveCount(0)
   })
 })
