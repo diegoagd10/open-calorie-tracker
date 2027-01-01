@@ -371,12 +371,19 @@ test.describe('connecting an outside app', () => {
     await connect(page, request, CLAUDE)
     await page.goto(`${SEPARATE_APP_URL}/settings`)
 
+    await expect(page.getByRole('link', { name: 'Grok Bot Not connected' })).toBeVisible()
+    await expect(page.getByRole('link', { name: /^Hermes Agent/ })).toHaveCount(0)
+    await page.goto(`${SEPARATE_APP_URL}/hermes-agent`)
+    await expect(page).toHaveURL(`${SEPARATE_APP_URL}/settings`)
     await page.getByRole('link', { name: 'Claude Food, water, weight, goals: on' }).click()
 
+    await expect(page.getByRole('heading', { level: 1, name: 'Claude' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What Grok Bot can reach' })).toHaveCount(0)
     await page.getByRole('switch', { name: 'Weight' }).click()
     await expect(access(page, 'Claude').nth(2)).toContainText('can’t see or change your weight')
     await page.getByRole('link', { name: 'Back' }).click()
     await expect(page.getByRole('link', { name: 'Claude Food, water, goals: on' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Grok Bot Not connected' })).toBeVisible()
   })
 
   test('gives only the areas left on when connecting', async ({ page, request }) => {
@@ -524,7 +531,13 @@ test.describe('without a public address', () => {
     await logIn(page)
     await openSettings(page)
     await expect(page.getByRole('link', { name: /^Claude/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Grok Bot/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Hermes Agent/ })).toHaveCount(0)
     await page.goto('/claude')
+    await expect(page).toHaveURL('/settings')
+    await page.goto('/grok-bot')
+    await expect(page).toHaveURL('/settings')
+    await page.goto('/hermes-agent')
     await expect(page).toHaveURL('/settings')
   })
 })

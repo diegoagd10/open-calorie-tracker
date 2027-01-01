@@ -161,7 +161,7 @@ test.describe('passkeys', () => {
     await expect(page.getByRole('link', { name: 'Passkeys 1 passkey' })).toBeVisible()
   })
 
-  for (const path of ['/passkeys', '/claude'])
+  for (const path of ['/passkeys', '/claude', '/claude-code', '/grok-bot', '/hermes-agent'])
     test(`sends ${path} to the login page without a session`, async ({ page }) => {
       await page.goto(path)
 

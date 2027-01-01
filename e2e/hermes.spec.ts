@@ -1,5 +1,7 @@
 import { expect, test } from './auth'
 import {
+  HERMES,
+  HERMES_DASHBOARD,
   accessRequest,
   allow,
   callMcp,
@@ -12,12 +14,6 @@ import {
 import { SEPARATE_APP_URL, startSeparateApp } from './separate-app'
 import { Tokens } from './tokens.model'
 
-const DASHBOARD = 'https://gateway.example.com/hermes'
-const HERMES = {
-  id: `${DASHBOARD}/oauth/mcp-client`,
-  redirect: `${DASHBOARD}/api/mcp/oauth/callback/calories`,
-}
-
 test.use({ storedPasskey: false })
 
 test('Hermes Agent gets only the approved tools and loses access when disabled', async ({
@@ -25,7 +21,7 @@ test('Hermes Agent gets only the approved tools and loses access when disabled',
   request,
 }, info) => {
   const file = info.outputPath('app.sqlite')
-  const app = await startSeparateApp(file, SEPARATE_APP_URL, '', 0, DASHBOARD)
+  const app = await startSeparateApp(file, SEPARATE_APP_URL, '', 0, HERMES_DASHBOARD)
   let token: string
   try {
     await register(page)
@@ -45,6 +41,13 @@ test('Hermes Agent gets only the approved tools and loses access when disabled',
     expect(refreshed.status).toBe(200)
     token = Tokens.parse(JSON.parse(refreshed.body)).access_token
     expect((await listTools(request, token)).map(({ name }) => name)).toEqual(['get_water_log'])
+    await page.goto(`${SEPARATE_APP_URL}/settings`)
+    await expect(page.getByRole('link', { name: 'Hermes Agent Water: on' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Claude' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Hermes Agent Water: on' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Hermes Agent' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What Hermes Agent can reach' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What Claude can reach' })).toHaveCount(0)
   } finally {
     await app[Symbol.asyncDispose]()
   }
@@ -54,19 +57,19 @@ test('Hermes Agent gets only the approved tools and loses access when disabled',
 
 for (const [name, dashboard, client] of [
   ['an unconfigured gateway', '', HERMES],
-  ['a different client', DASHBOARD, { ...HERMES, id: HERMES.id + '-other' }],
+  ['a different client', HERMES_DASHBOARD, { ...HERMES, id: HERMES.id + '-other' }],
   [
     'another host',
-    DASHBOARD,
+    HERMES_DASHBOARD,
     { ...HERMES, redirect: HERMES.redirect.replace('gateway.', 'other.') },
   ],
-  ['another server', DASHBOARD, { ...HERMES, redirect: HERMES.redirect + '-other' }],
+  ['another server', HERMES_DASHBOARD, { ...HERMES, redirect: HERMES.redirect + '-other' }],
   [
     'a redirect query',
-    DASHBOARD,
+    HERMES_DASHBOARD,
     { ...HERMES, redirect: HERMES.redirect + '?next=https://other.example.com' },
   ],
-  ['an insecure dashboard', DASHBOARD.replace('https:', 'http:'), HERMES],
+  ['an insecure dashboard', HERMES_DASHBOARD.replace('https:', 'http:'), HERMES],
 ] as const) {
   test(`Hermes refuses ${name}`, async ({ page }, info) => {
     await using app = await startSeparateApp(
