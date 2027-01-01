@@ -76,9 +76,9 @@ test('Grok Bot gets the approved tools for every area and can log water', async 
   ).toContainText(CURSOR_AREAS)
   await expect(page.getByText('You will return to www.cursor.com.')).toBeVisible()
   const tokens = await allow(page, request, WEB, verifier)
-  expect(
-    (await listTools(request, tokens.access_token)).map(({ name }) => name).sort(),
-  ).toEqual(ALL_TOOLS)
+  expect((await listTools(request, tokens.access_token)).map(({ name }) => name).sort()).toEqual(
+    ALL_TOOLS,
+  )
   const saved = LoggedWater.parse(
     JSON.parse((await logWater(request, tokens.access_token, 16)).text),
   )
@@ -130,9 +130,9 @@ for (const [surface, client, host] of [
     ).toContainText(CURSOR_AREAS)
     await expect(page.getByText(`You will return to ${host}.`)).toBeVisible()
     const tokens = await allow(page, request, client, verifier)
-    expect(
-      (await listTools(request, tokens.access_token)).map(({ name }) => name).sort(),
-    ).toEqual(ALL_TOOLS)
+    expect((await listTools(request, tokens.access_token)).map(({ name }) => name).sort()).toEqual(
+      ALL_TOOLS,
+    )
   })
 }
 
