@@ -1,36 +1,8 @@
-import type { Locator } from '@playwright/test'
 import { expect, test, useSharedSession } from './auth'
 import { TIME_ZONE } from './clock'
 import { clearMeals, logFood, meals } from './meals'
 
 test.use({ timezoneId: TIME_ZONE })
-
-const layoutOf = async (
-  meal: Locator,
-): Promise<{
-  nameBottom: number
-  boxTop: number
-  mealTop: number
-  mealBottom: number
-  mealLeft: number
-  rule: number
-}> => {
-  const name = meal.getByRole('heading')
-  const box = meal.locator('[aria-hidden="true"]')
-  const nameBox = await name.boundingBox()
-  const foodBox = await box.boundingBox()
-  const mealBox = await meal.boundingBox()
-  if (!nameBox || !foodBox || !mealBox) throw new Error('Missing meal layout')
-  const rule = await meal.evaluate((item) => Number.parseFloat(getComputedStyle(item).borderTopWidth))
-  return {
-    nameBottom: nameBox.y + nameBox.height,
-    boxTop: foodBox.y,
-    mealTop: mealBox.y,
-    mealBottom: mealBox.y + mealBox.height,
-    mealLeft: mealBox.x,
-    rule,
-  }
-}
 
 test.describe('food bands', () => {
   test.beforeEach(async ({ page }) => {
@@ -43,18 +15,34 @@ test.describe('food bands', () => {
     await logFood(page, 375, { name: 'Beef', hour: 12 })
     await page.reload()
     await expect(meals(page)).toHaveCount(2)
-    await expect(meals(page).nth(0).getByRole('heading', { name: 'Oatmeal' })).toBeVisible()
-    await expect(meals(page).nth(1).getByRole('heading', { name: 'Beef' })).toBeVisible()
 
-    const first = await layoutOf(meals(page).nth(0))
-    const second = await layoutOf(meals(page).nth(1))
+    const first = meals(page).nth(0)
+    const second = meals(page).nth(1)
+    await expect(first.getByRole('heading', { name: 'Oatmeal' })).toBeVisible()
+    await expect(second.getByRole('heading', { name: 'Beef' })).toBeVisible()
 
-    expect(first.nameBottom).toBeLessThanOrEqual(first.boxTop)
-    expect(second.nameBottom).toBeLessThanOrEqual(second.boxTop)
-    expect(second.mealTop).toBeGreaterThanOrEqual(first.mealBottom)
-    expect(second.mealLeft).toBe(first.mealLeft)
-    expect(first.rule).toBe(0)
-    expect(second.rule).toBeGreaterThan(0)
-    expect(second.rule).toBeLessThanOrEqual(1)
+    const firstName = await first.getByRole('heading').boundingBox()
+    const firstBox = await first.locator('[aria-hidden="true"]').boundingBox()
+    const firstMeal = await first.boundingBox()
+    const secondName = await second.getByRole('heading').boundingBox()
+    const secondBox = await second.locator('[aria-hidden="true"]').boundingBox()
+    const secondMeal = await second.boundingBox()
+    if (!firstName || !firstBox || !firstMeal || !secondName || !secondBox || !secondMeal)
+      throw new Error('Missing meal layout')
+
+    expect(firstName.y + firstName.height).toBeLessThanOrEqual(firstBox.y)
+    expect(secondName.y + secondName.height).toBeLessThanOrEqual(secondBox.y)
+    expect(secondMeal.y).toBeGreaterThanOrEqual(firstMeal.y + firstMeal.height)
+    expect(secondMeal.x).toBe(firstMeal.x)
+
+    const firstRule = await first.evaluate((item) =>
+      Number.parseFloat(getComputedStyle(item).borderTopWidth),
+    )
+    const secondRule = await second.evaluate((item) =>
+      Number.parseFloat(getComputedStyle(item).borderTopWidth),
+    )
+    expect(firstRule).toBe(0)
+    expect(secondRule).toBeGreaterThan(0)
+    expect(secondRule).toBeLessThanOrEqual(1)
   })
 })
