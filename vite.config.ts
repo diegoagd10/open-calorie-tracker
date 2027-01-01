@@ -8,7 +8,13 @@ const MODEL = 'Use the models orval generates from openapi.yaml.'
 const FORMAT =
   'Format numbers, dates and times with app/_shared/_lib/formatters.ts, which reuses each formatter. Creating one for every meal ran the server out of memory.'
 
+const EFFECT_HOOKS = ['useEffect', 'useLayoutEffect', 'useEffectEvent']
 const effects = {
+  name: 'react',
+  importNames: EFFECT_HOOKS,
+  message: READ,
+}
+const allowedEffects = {
   name: 'react',
   importNames: ['useEffect'],
   message: READ,
@@ -37,7 +43,22 @@ const switchedOffTests = ['skip', 'fixme', 'fail'].map((property) => ({
   message: 'Fix the test or remove it. The owner approves a removed test.',
 }))
 
-const reactEffect = { object: 'React', property: 'useEffect', message: READ }
+const reactEffects = EFFECT_HOOKS.map((property) => ({
+  object: 'React',
+  property,
+  message: READ,
+}))
+const allowedReactEffects = [{ object: 'React', property: 'useEffect', message: READ }]
+const LAYOUT_EFFECT_FILES = [
+  'app/_shared/_components/today.tsx',
+  'app/_shared/_components/dialog.tsx',
+  'app/_shared/_components/ruler.tsx',
+  'app/(daily-log)/_lib/use-water-log.ts',
+  'app/(daily-log)/_lib/use-food-changes.ts',
+  'app/(daily-log)/_lib/use-weigh-in.ts',
+  'app/(daily-log)/_components/refresh-after-seen.tsx',
+  'app/(goals)/_components/goal-setting.tsx',
+]
 
 export default defineConfig({
   lint: {
@@ -54,9 +75,21 @@ export default defineConfig({
             'error',
             ...requests.map(({ name, message }) => ({ property: name, message })),
             ...formatting,
-            reactEffect,
+            ...reactEffects,
           ],
           'no-restricted-imports': ['error', { paths: [effects, ...libraries] }],
+        },
+      },
+      {
+        files: LAYOUT_EFFECT_FILES,
+        rules: {
+          'no-restricted-properties': [
+            'error',
+            ...requests.map(({ name, message }) => ({ property: name, message })),
+            ...formatting,
+            ...allowedReactEffects,
+          ],
+          'no-restricted-imports': ['error', { paths: [allowedEffects, ...libraries] }],
         },
       },
       {
@@ -72,7 +105,7 @@ export default defineConfig({
               requests.map(({ name, message }) => ({ object, property: name, message })),
             ),
             ...formatting,
-            reactEffect,
+            ...reactEffects,
           ],
         },
       },
