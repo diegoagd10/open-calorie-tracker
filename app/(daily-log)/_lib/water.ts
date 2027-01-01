@@ -6,4 +6,4 @@ export const waterGoal = (goals: DailyGoal[]): number =>
   goals.find(({ measure }) => measure === 'water')?.amount ?? USUAL_GOAL
 
 export const totalWater = (amounts: number[]): number =>
-  Math.round(amounts.reduce((total, amount) => total + amount, 0) * 10) / 10
+  amounts.reduce((total, amount) => total + Math.round(amount * 10), 0) / 10
