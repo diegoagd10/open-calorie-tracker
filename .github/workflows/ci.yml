@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
   push:
     branches: [main]
 
@@ -22,9 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: main
           persist-credentials: false
           fetch-depth: 0
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
+      - run: git fetch origin "${{ github.event.pull_request.head.sha }}"
       - id: risk
         run: node scripts/pr-door.ts "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
 
@@ -34,6 +36,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "See the classify job summary for migration findings."
+
+  automerge:
+    needs: classify
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      DOOR: ${{ needs.classify.outputs.door }}
+      ADDITIONS: ${{ github.event.pull_request.additions }}
+      DELETIONS: ${{ github.event.pull_request.deletions }}
+      DRAFT: ${{ github.event.pull_request.draft }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::AUTOMERGE_TOKEN is missing, so auto-merge is skipped."
+            exit 0
+          fi
+          if [ "$DOOR" = "🟢 Two-way door" ] && [ $((ADDITIONS + DELETIONS)) -lt 200 ] && [ "$DRAFT" = "false" ] && [ "$HEAD_REPO" = "$GH_REPO" ]; then
+            gh pr merge "$NUMBER" --auto --squash
+          else
+            gh pr merge "$NUMBER" --disable-auto || true
+          fi
+
+  update:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::AUTOMERGE_TOKEN is missing, so branch updates are skipped."
+            exit 0
+          fi
+          gh pr list --state open --limit 100 --json number,autoMergeRequest --jq '.[] | select(.autoMergeRequest != null) | .number' | while read -r number; do
+            [ -n "$number" ] || continue
+            gh api --method PUT "repos/${GH_REPO}/pulls/${number}/update-branch" --silent || echo "Could not update pull request $number."
+          done
 
   part:
     name: checks (${{ matrix.part }})
