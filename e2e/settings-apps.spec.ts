@@ -77,7 +77,7 @@ test('lists each outside app on Settings and opens that app page', async ({
   await expect(page.getByRole('heading', { name: 'Connect Hermes Agent' })).toBeVisible()
   await page.getByRole('switch', { name: 'Water' }).click()
   await expect(
-    page.getByRole('list', { name: 'What Hermes Agent can reach' }).getByRole('listitem').first(),
+    page.getByRole('list', { name: 'What Hermes Agent can reach' }).getByRole('listitem').nth(1),
   ).toContainText('Hermes Agent can’t see or change your water.')
   await page.getByRole('link', { name: 'Back' }).click()
   await expect(

@@ -84,7 +84,7 @@ test('Grok Bot gets the approved tools for every area and can log water', async 
   await expect(
     page.getByRole('link', { name: 'Grok Bot Cursor · Food, water, weight, goals: on' }),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: /^Claude/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Claude Not connected' })).toBeVisible()
   await page.goto(`${SEPARATE_APP_URL}/grok-bot`)
   await expect(page.getByRole('heading', { level: 1, name: 'Grok Bot' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'What Grok Bot can reach' })).toBeVisible()
