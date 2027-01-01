@@ -28,6 +28,19 @@ export const CLAUDE_CODE: OutsideApp = {
   id: 'https://claude.ai/oauth/claude-code-client-metadata',
   redirect: 'http://localhost:43117/callback',
 }
+export const CURSOR: OutsideApp = {
+  id: 'https://cursor.com/oauth/mcp-client.json',
+  redirect: 'https://www.cursor.com/agents/mcp/oauth/callback',
+}
+export const GROK_BOT: OutsideApp = {
+  id: CURSOR.id,
+  redirect: 'https://www.cursor.com/bot/mcp/oauth/callback',
+}
+export const HERMES_DASHBOARD = 'https://gateway.example.com/hermes'
+export const HERMES: OutsideApp = {
+  id: `${HERMES_DASHBOARD}/oauth/mcp-client`,
+  redirect: `${HERMES_DASHBOARD}/api/mcp/oauth/callback/calories`,
+}
 export const UNKNOWN_APP: OutsideApp = {
   id: 'https://outside-app.example/client',
   redirect: 'https://outside-app.example/back',

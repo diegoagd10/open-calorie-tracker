@@ -1,5 +1,7 @@
 import { expect, test } from './auth'
 import {
+  CURSOR,
+  GROK_BOT,
   accessRequest,
   allow,
   callMcp,
@@ -12,25 +14,16 @@ import {
 import { SEPARATE_APP_URL, startSeparateApp } from './separate-app'
 import { LoggedWater } from './logged-water.model'
 
-const CLIENT_ID = 'https://cursor.com/oauth/mcp-client.json'
-const WEB = {
-  id: CLIENT_ID,
-  redirect: 'https://www.cursor.com/agents/mcp/oauth/callback',
-}
-const GROK_BOT = {
-  id: CLIENT_ID,
-  redirect: 'https://www.cursor.com/bot/mcp/oauth/callback',
-}
 const GROK = {
-  id: CLIENT_ID,
+  id: CURSOR.id,
   redirect: 'https://grok.com/connectors-oauth-exchange-code/',
 }
 const DESKTOP = {
-  id: CLIENT_ID,
+  id: CURSOR.id,
   redirect: 'http://localhost:8787/callback',
 }
 const LOOPBACK = {
-  id: CLIENT_ID,
+  id: CURSOR.id,
   redirect: 'http://127.0.0.1:8787/callback',
 }
 const ALL_TOOLS = [
@@ -69,13 +62,13 @@ test('Grok Bot gets the approved tools for every area and can log water', async 
   const challenge = await callMcp(request, null, 'tools/list')
   expect(challenge.status).toBe(401)
   expect(challenge.challenge).toContain('resource_metadata=')
-  const verifier = await signInToConnect(page, WEB)
+  const verifier = await signInToConnect(page, CURSOR)
   await expect(page.getByRole('heading', { name: 'Connect Cursor?' })).toBeVisible()
   await expect(
     page.getByRole('list', { name: 'What Cursor can reach' }).getByRole('listitem'),
   ).toContainText(CURSOR_AREAS)
   await expect(page.getByText('You will return to www.cursor.com.')).toBeVisible()
-  const tokens = await allow(page, request, WEB, verifier)
+  const tokens = await allow(page, request, CURSOR, verifier)
   expect((await listTools(request, tokens.access_token)).map(({ name }) => name).sort()).toEqual(
     ALL_TOOLS,
   )
@@ -87,17 +80,24 @@ test('Grok Bot gets the approved tools for every area and can log water', async 
   const entries = page.getByRole('list', { name: 'Water you drank' }).getByRole('listitem')
   await expect(entries).toHaveCount(1)
   await expect(entries).toContainText('16 fl oz')
-  await page.goto(`${SEPARATE_APP_URL}/claude`)
-  await expect(page.getByRole('heading', { name: 'What Cursor can reach' })).toBeVisible()
+  await page.goto(`${SEPARATE_APP_URL}/settings`)
   await expect(
-    page.getByRole('list', { name: 'What Cursor can reach' }).getByRole('listitem'),
+    page.getByRole('link', { name: 'Grok Bot Cursor · Food, water, weight, goals: on' }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Claude Not connected' })).toBeVisible()
+  await page.goto(`${SEPARATE_APP_URL}/grok-bot`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Grok Bot' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'What Grok Bot can reach' })).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'What Grok Bot can reach' }).getByRole('listitem'),
   ).toContainText(CURSOR_AREAS)
+  await expect(page.getByRole('heading', { name: 'What Claude can reach' })).toHaveCount(0)
 })
 
 test('Grok Bot with only water access gets the water tools', async ({ page, request }, info) => {
   await using _app = await startSeparateApp(info.outputPath('app.sqlite'), SEPARATE_APP_URL)
   await register(page)
-  const verifier = await signInToConnect(page, WEB, 'water:read water:write offline_access')
+  const verifier = await signInToConnect(page, CURSOR, 'water:read water:write offline_access')
   await expect(page.getByRole('heading', { name: 'Connect Cursor?' })).toBeVisible()
   await expect(
     page.getByRole('list', { name: 'What Cursor can reach' }).getByRole('listitem'),
@@ -105,7 +105,7 @@ test('Grok Bot with only water access gets the water tools', async ({ page, requ
   await expect(
     page.getByRole('list', { name: 'What Cursor can reach' }).getByRole('listitem'),
   ).toHaveCount(1)
-  const tokens = await allow(page, request, WEB, verifier)
+  const tokens = await allow(page, request, CURSOR, verifier)
   expect((await listTools(request, tokens.access_token)).map(({ name }) => name)).toEqual([
     'get_water_log',
     'log_water',
@@ -137,10 +137,13 @@ for (const [surface, client, host] of [
 }
 
 for (const [name, client] of [
-  ['another client', { ...WEB, id: `${CLIENT_ID}-other` }],
-  ['another host', { ...WEB, redirect: WEB.redirect.replace('www.cursor.', 'other.') }],
-  ['another path', { ...WEB, redirect: `${WEB.redirect}-other` }],
-  ['a redirect query', { ...WEB, redirect: `${WEB.redirect}?next=https://other.example.com` }],
+  ['another client', { ...CURSOR, id: `${CURSOR.id}-other` }],
+  ['another host', { ...CURSOR, redirect: CURSOR.redirect.replace('www.cursor.', 'other.') }],
+  ['another path', { ...CURSOR, redirect: `${CURSOR.redirect}-other` }],
+  [
+    'a redirect query',
+    { ...CURSOR, redirect: `${CURSOR.redirect}?next=https://other.example.com` },
+  ],
 ] as const) {
   test(`Cursor refuses ${name}`, async ({ page }, info) => {
     await using app = await startSeparateApp(info.outputPath('app.sqlite'), SEPARATE_APP_URL)

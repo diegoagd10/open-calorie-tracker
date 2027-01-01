@@ -55,6 +55,8 @@ if (
 export const appName = (id: string): string | undefined =>
   APPS.find(({ client_id }) => client_id === id)?.client_name
 
+export const listedOutsideAppNames = (): string[] => APPS.map(({ client_name }) => client_name)
+
 export const readAppDocument = (address: Request | URL | string): Response => {
   const app = APPS.find(({ client_id }) => client_id === String(address))
   return new Response(app && JSON.stringify(app), {
