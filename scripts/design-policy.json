@@ -541,6 +541,7 @@
       "svg strokeWidth=\"1.7\""
     ],
     "app/_shared/_components/settings-links.tsx": [
+      "h2 className=\"mb-4 text-xl font-semibold tracking-[-0.035em]\"",
       "ul className=\"mb-9 divide-y divide-rule border-y border-rule\"",
       "Link className=\"flex min-h-20 items-center gap-4 transition-colors hover:bg-soft\"",
       "span className=\"min-w-0 flex-1\"",

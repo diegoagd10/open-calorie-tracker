@@ -10,40 +10,44 @@ const DRAWINGS = {
 
 type SettingsLinksProps = {
   label: string
+  title: string
   links: { href: string; icon: 'claude' | 'passkeys'; title: string; detail: string }[]
 }
 
-export function SettingsLinks({ label, links }: SettingsLinksProps) {
+export function SettingsLinks({ label, title, links }: SettingsLinksProps) {
   return (
-    <ul aria-label={label} className="mb-9 divide-y divide-rule border-y border-rule">
-      {links.map(({ href, icon, title, detail }) => (
-        <li key={href}>
-          <Link
-            prefetch={false}
-            href={href}
-            className="flex min-h-20 items-center gap-4 transition-colors hover:bg-soft"
-          >
-            <RowIcon icon={icon} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-lg font-semibold">{title}</span>{' '}
-              <span className="block text-sm text-muted">{detail}</span>
-            </span>
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="mr-1 size-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+    <>
+      <h2 className="mb-4 text-xl font-semibold tracking-[-0.035em]">{title}</h2>
+      <ul aria-label={label} className="mb-9 divide-y divide-rule border-y border-rule">
+        {links.map(({ href, icon, title, detail }) => (
+          <li key={href}>
+            <Link
+              prefetch={false}
+              href={href}
+              className="flex min-h-20 items-center gap-4 transition-colors hover:bg-soft"
             >
-              <path d="m10 6 6 6-6 6" />
-            </svg>
-          </Link>
-        </li>
-      ))}
-    </ul>
+              <RowIcon icon={icon} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-semibold">{title}</span>{' '}
+                <span className="block text-sm text-muted">{detail}</span>
+              </span>
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="mr-1 size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m10 6 6 6-6 6" />
+              </svg>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
