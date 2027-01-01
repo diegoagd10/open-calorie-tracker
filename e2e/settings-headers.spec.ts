@@ -1,5 +1,5 @@
 import { expect, logIn, openSettings, test } from './auth'
-import { register } from './mcp-client'
+import { HERMES_DASHBOARD, register } from './mcp-client'
 import { SEPARATE_APP_URL, startSeparateApp } from './separate-app'
 
 test('shows the Passkeys heading above the Passkeys row', async ({ page }) => {
@@ -16,7 +16,13 @@ test.describe('outside apps', () => {
   test.use({ storedPasskey: false })
 
   test('shows the Apps heading above the outside-app rows', async ({ page }, info) => {
-    await using _app = await startSeparateApp(info.outputPath('app.sqlite'), SEPARATE_APP_URL)
+    await using _app = await startSeparateApp(
+      info.outputPath('app.sqlite'),
+      SEPARATE_APP_URL,
+      '',
+      0,
+      HERMES_DASHBOARD,
+    )
     await register(page)
     await page.goto(`${SEPARATE_APP_URL}/settings`)
 
