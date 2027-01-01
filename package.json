@@ -12,7 +12,7 @@
     "check": "orval && next typegen && vp check --quiet && tsc --noEmit --incremental false",
     "explore": "orval && node exploration/explore.ts",
     "save-once": "orval && node scripts/save-once/check.ts",
-    "test": "playwright test --reporter=failures"
+    "test": "playwright test --reporter=dot"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.31",
