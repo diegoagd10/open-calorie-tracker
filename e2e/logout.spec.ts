@@ -2,9 +2,9 @@ import {
   LOG_OUT_FAILED_MESSAGE,
   REQUEST_FAILURES,
   expect,
+  expectHomePage,
   expectNoSession,
   holdPosts,
-  homeTitle,
   logIn,
   logOut,
   logOutButton,
@@ -35,8 +35,7 @@ test.describe('logout', () => {
 
     await loginPage(page).signIn.click()
 
-    await expect(page).toHaveURL('/')
-    await expect(homeTitle(page)).toBeVisible()
+    await expectHomePage(page)
   })
 
   test('disables Log out while logging out, so a double click sends one request', async ({

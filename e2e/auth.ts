@@ -111,11 +111,15 @@ export const homeTitle = (page: Page): Locator =>
 export const settingsTitle = (page: Page): Locator =>
   page.getByRole('heading', { level: 1, name: 'Settings' })
 
+export const expectHomePage = async (page: Page): Promise<void> => {
+  await expect(page).toHaveURL('/')
+  await expect(homeTitle(page)).toBeVisible()
+}
+
 export const logIn = async (page: Page): Promise<void> => {
   await page.goto('/login')
   await loginPage(page).signIn.click()
-  await expect(page).toHaveURL('/')
-  await expect(homeTitle(page)).toBeVisible()
+  await expectHomePage(page)
 }
 
 let sharedSession: Cookie[] = []

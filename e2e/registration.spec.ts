@@ -3,10 +3,10 @@ import {
   REGISTRATION_FAILED_MESSAGE,
   REQUEST_FAILURES,
   expect,
+  expectHomePage,
   expectNoSession,
   expectSessionCookie,
   forgePasskeyResponses,
-  homeTitle,
   logOutButton,
   registrationPage,
   routePosts,
@@ -76,8 +76,7 @@ test.describe('registration on an empty database', () => {
 
     await registrationPage(page).create.click()
 
-    await expect(page).toHaveURL('/')
-    await expect(homeTitle(page)).toBeVisible()
+    await expectHomePage(page)
     await expectSessionCookie(context, registeredAt)
     await authenticator.savePasskey()
   })

@@ -4,8 +4,8 @@ import {
   PROTECTED_PATHS,
   SIGN_IN_FAILED_MESSAGE,
   expect,
+  expectHomePage,
   expectSessionCookie,
-  homeTitle,
   logIn,
   logOut,
   loginPage,
@@ -23,11 +23,6 @@ import { typeWater } from './water'
 const expectPrivatePage = async (page: Page, { path, title }: PrivatePage): Promise<void> => {
   await expect(page).toHaveURL(path)
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
-}
-
-const expectHomePage = async (page: Page): Promise<void> => {
-  await expect(page).toHaveURL('/')
-  await expect(homeTitle(page)).toBeVisible()
 }
 
 const expectLoginPage = async (page: Page, requestedPath: string = '/'): Promise<void> => {
