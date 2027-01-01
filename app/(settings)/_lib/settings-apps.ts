@@ -10,10 +10,7 @@ const PAGES: Record<string, SettingsApp> = {
 }
 
 export const settingsApps = (connected: ConnectedApp[]): SettingsApp[] => {
-  const names = new Set([
-    ...listedOutsideAppNames(),
-    ...connected.map(({ name }) => name),
-  ])
+  const names = new Set([...listedOutsideAppNames(), ...connected.map(({ name }) => name)])
   return [...names].flatMap((name) => {
     const page = PAGES[name]
     return page ? [page] : []
