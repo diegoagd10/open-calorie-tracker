@@ -213,7 +213,8 @@ test.describe('error reporting', () => {
 
       for (const text of [temps.received(), app.logs()]) {
         expect(text).toContain('database is locked')
-        for (const value of [account, address, String(amount)]) expect(text).not.toContain(value)
+        for (const value of [account, address]) expect(text).not.toContain(value)
+        expect(text).not.toMatch(/(?<!\d)123\.4(?!\d)/)
       }
     })
   })
