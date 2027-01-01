@@ -71,9 +71,9 @@ Lost tests: `scripts/lost-tests.ts`.
 ## Where things live
 
 - Feature: `app/(daily-log)/` pages and `api/`. Components: `_components/*.tsx`. Logic: `_lib/*.ts`.
-- Scope: `app/_shared/`, `app/(domain)/_shared/`, `app/(feature)/`.
+- Scope examples: shared across the app `app/_shared/`, within a domain `app/(auth)/_shared/`, within a feature `app/(daily-log)/`.
 - Schema: `app/_shared/_lib/schema.ts`. Driver: `app/_shared/_lib/database.ts`. Migrations: `drizzle/`.
-- API contract: `openapi.yaml`. Generated clients: `app/(feature)/_lib/api/` (gitignored). Docs: `/api/docs`.
+- API contract: `openapi.yaml`. Generated clients include `app/(daily-log)/_lib/api/` and `app/_shared/_lib/api/` (gitignored). Docs: `/api/docs`.
 - Specs: `e2e/`. Shared spec helpers: `e2e/page.ts`, `e2e/requests.ts`, `e2e/clock.ts`, `e2e/water.ts`, `e2e/meals.ts`.
 - Scenarios: `exploration/<feature>.scenarios.ts`.
 - MCP tools: `_lib/mcp/<name>-tools.ts`. Route: `app/(mcp)/mcp/route.ts`. Scopes: `app/_shared/_lib/outside-scopes.ts`.
