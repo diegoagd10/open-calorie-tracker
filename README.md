@@ -30,3 +30,12 @@ mcp_servers:
 5. With Desktop and Mobile on the same gateway profile, ask each to read today's water log. Only `get_water_log` should be available. To add permissions, request the needed scopes from the tracker’s MCP discovery response and authorize again. Keep `offline_access` for refresh tokens.
 
 Manage Hermes Agent under **Settings → Claude**. Disconnect before changing gateways to revoke the old grant. Removing `HERMES_DASHBOARD_URL` and restarting blocks Hermes MCP access but leaves stored consent in place.
+
+## Connect Grok Bot
+
+Grok Bot signs in with Cursor's published client metadata. The tracker matches `https://cursor.com/oauth/mcp-client.json` locally and accepts the callbacks in that document. It never fetches the ID or opens dynamic registration. The consent screen names the app Cursor.
+
+1. Set `BETTER_AUTH_URL` to the tracker's existing public HTTPS address and restart the tracker. The MCP address is that origin plus `/mcp`.
+2. In Grok Bot, open **Connect apps**, choose **Add a custom connector**, set Type to **Remote HTTPS**, and enter the MCP address. Leave Client ID empty so Grok Bot can use Cursor's published client.
+3. Choose **Authorize**. Sign in to the tracker, check that you will return to `www.cursor.com`, `grok.com` or `localhost`, then allow access.
+4. Ask Grok Bot to read today's water log. Manage the connection under **Settings → Claude**. Disconnect there to revoke the grant at once.
