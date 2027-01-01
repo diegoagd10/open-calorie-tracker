@@ -1,8 +1,7 @@
 'use client'
 
-import * as Sentry from '@sentry/nextjs'
 import { useRouter } from 'next/navigation'
-import { useEffectEvent, useLayoutEffect, useState } from 'react'
+import { useState } from 'react'
 import { Alert } from '../../_shared/_components/alert'
 import { Button, IngredientButton } from '../../_shared/_components/button'
 import { Heading } from '../../_shared/_components/heading'
@@ -16,7 +15,6 @@ import { ApiFailure } from '../../_shared/_lib/api-failure'
 import { useSubmission } from '../../_shared/_lib/use-submission'
 import type { Meal } from '../_lib/api/models'
 import type { FoodChange } from '../_lib/food-changes.model'
-import { markMealSeen } from '../_lib/food-requests'
 import { formatTime } from '../_lib/format'
 import { splitMeal, takeOut, titleOf, withChanges } from '../_lib/meal-view'
 import { boxOf, formatServings, formatTotal, nutrientsOf } from '../_lib/nutrition'
@@ -48,17 +46,6 @@ export function MealDetails({ meal: saved, timeZone, back }: MealDetailsProps) {
     setOpenId(undefined)
     start(next)
   }
-
-  const seen = useEffectEvent(async () => {
-    if (!saved.isNew) return
-    try {
-      await markMealSeen(saved.id)
-      router.refresh()
-    } catch (failure) {
-      Sentry.captureException(failure)
-    }
-  })
-  useLayoutEffect(() => void seen(), [])
 
   const saveAsRecipe = (): void => {
     setIsRecipe(false)

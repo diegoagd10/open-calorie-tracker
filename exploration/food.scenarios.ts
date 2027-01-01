@@ -5,6 +5,7 @@ import { findMeals, logMeal } from '../app/(daily-log)/_lib/meals.ts'
 import { findRecipes } from '../app/(daily-log)/_lib/recipes.ts'
 import type { Ingredient, Meal } from '../app/(daily-log)/_lib/api/models/index.ts'
 import { database } from '../app/_shared/_lib/database.ts'
+import { markMealSeen as markOpenedMealSeen } from '../app/_shared/_lib/meal-seen-actions.ts'
 import { deleteRecipe, saveMealAsRecipe } from '../app/_shared/_lib/recipes-actions.ts'
 import { meal, mealIngredient } from '../app/_shared/_lib/schema.ts'
 import { letTimePass, setClock } from './clock.ts'
@@ -181,6 +182,24 @@ export const scenarios: Scenario[] = [
           return (await findRecipes(owner.id)).length
             ? 'The page says it is deleted, and the list keeps it'
             : undefined
+      return undefined
+    },
+  },
+  {
+    name: 'Mark a meal seen from the page',
+    rule: 'when the page marks a new meal seen, the meal is no longer new and has the same food',
+    run: async (_, presses) => {
+      setClock(BEFORE_MIDNIGHT)
+      const { id } = await saveMeal('Egg')
+      const db = await database()
+      await db.update(meal).set({ isNew: true })
+      const before = await day()
+      for (let press = 1; press <= presses; press++) {
+        if (!(await succeeds(markOpenedMealSeen(id)))) continue
+        const [seen] = await findMeals(owner.id, {})
+        if (seen?.isNew) return 'The page marked the meal seen and it is still new'
+        return (await day()) === before ? undefined : 'Marking the meal seen changed it'
+      }
       return undefined
     },
   },
