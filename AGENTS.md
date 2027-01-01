@@ -68,6 +68,10 @@ Renaming a test, moving it, sharing its checks in a helper and adding checks pas
 
 Never add the label `guard-change-approved` yourself. Ask for it once, when the pull request is final, because it covers one commit.
 
+- Auto-merge: two-way door, not a draft, same repository, fewer than 200 added and deleted lines.
+- Auto-merge still waits for `guard changes`, including `guard-change-approved` when that check asks for it.
+- A push to `main` updates open auto-merge pull requests when GitHub can merge `main` in without a conflict.
+
 ## Architecture
 
 Each feature is a route group in `app/`, like `app/(daily-log)/`, holding its pages and `api/` handlers. Every other file lives in a `_components/` folder (React components, `.tsx`) or a `_lib/` folder (logic, `.ts`). Where that folder sits says who uses the code: `app/_shared/` the whole app, `app/(domain)/_shared/` the features of one domain, `app/(feature)/` that feature only, for example `app/_shared/_lib/database.ts` and `app/(settings)/_components/log-out-button.tsx`. Run `node scripts/check-architecture.ts --rules` before adding or moving files. The rules live in that script, which fails `scripts/check.sh` and CI when one is broken.
