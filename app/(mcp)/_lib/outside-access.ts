@@ -23,11 +23,9 @@ export const withOutsideAccess = async (
         .from(oauthConsent)
         .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.clientId, azp)))
         .limit(1)
-      return (
-        (appName(azp) !== undefined || !URL.canParse(azp)) &&
+      return (appName(azp) !== undefined || !URL.canParse(azp)) &&
         allowed &&
         iat >= Math.floor(allowed.createdAt.getTime() / 1000)
-      )
         ? answer(verified, {
             userId,
             clientId: azp,

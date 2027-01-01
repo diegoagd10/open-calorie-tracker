@@ -4,11 +4,11 @@ import type { Auth } from 'better-auth'
 
 type McpAuth = Parameters<typeof requireMcpAuth>[0]
 
-export type PublicClientQuery = { client_id: string }
+type PublicClientQuery = { client_id: string }
 
-export type PublicClientRequest = { headers: Headers; query: PublicClientQuery }
+type PublicClientRequest = { headers: Headers; query: PublicClientQuery }
 
-export type PublicClient = Pick<OAuthClient, 'client_name'>
+type PublicClient = Pick<OAuthClient, 'client_name'>
 
 export type AuthService = Pick<Auth, 'handler' | 'options'> & {
   api: Pick<Auth['api'], 'getSession'> & {

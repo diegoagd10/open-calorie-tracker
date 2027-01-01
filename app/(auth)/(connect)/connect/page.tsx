@@ -21,7 +21,9 @@ export default async function ConnectPage({ searchParams }: PageProps<'/connect'
     try {
       app =
         (
-          await (await auth()).api.getOAuthClientPublic({
+          await (
+            await auth()
+          ).api.getOAuthClientPublic({
             headers: await headers(),
             query: { client_id: clientId },
           })
