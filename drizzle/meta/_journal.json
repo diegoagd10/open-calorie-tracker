@@ -57,6 +57,13 @@
       "when": 1798156465732,
       "tag": "0007_goal_values",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798761358511,
+      "tag": "0008_lively_rhino",
+      "breakpoints": true
     }
   ]
 }

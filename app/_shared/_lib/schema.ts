@@ -5,7 +5,6 @@ import {
   index,
   integer,
   primaryKey,
-  real,
   sqliteTable,
   text,
   uniqueIndex,
@@ -105,6 +104,12 @@ export const instance = sqliteTable('instance', {
   authSecret: text('auth_secret').notNull(),
 })
 
+const tenths = customType<{ data: number; driverData: number }>({
+  dataType: () => 'integer',
+  toDriver: (value) => Math.round(value * 10),
+  fromDriver: (value) => value / 10,
+})
+
 const hundredths = customType<{ data: number; driverData: number }>({
   dataType: () => 'integer',
   toDriver: (value) => Math.round(value * 100),
@@ -145,7 +150,7 @@ export const waterEntry = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     loggedAt: timestamp('logged_at').$type<LoggedAt>().notNull(),
-    amount: real('amount').notNull(),
+    amount: tenths('amount').notNull(),
     containerId: text('container_id').references(() => waterContainer.id),
     containerName: text('container_name'),
     containerShape: text('container_shape').references(() => waterContainerShape.name),
