@@ -1,4 +1,4 @@
-import { expect, header, homeTitle, logIn, logOutButton, openSettings, test } from './auth'
+import { expect, expectHomePage, header, logIn, logOutButton, openSettings, test } from './auth'
 
 test.describe('settings', () => {
   test.beforeEach(async ({ page }) => {
@@ -13,7 +13,6 @@ test.describe('settings', () => {
   test('goes back home from the logo', async ({ page }) => {
     await header(page).logo.click()
 
-    await expect(page).toHaveURL('/')
-    await expect(homeTitle(page)).toBeVisible()
+    await expectHomePage(page)
   })
 })

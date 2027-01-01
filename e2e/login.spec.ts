@@ -2,9 +2,9 @@ import {
   REQUEST_FAILURES,
   SIGN_IN_FAILED_MESSAGE,
   expect,
+  expectHomePage,
   expectNoSession,
   forgePasskeyResponses,
-  homeTitle,
   logOutButton,
   loginPage,
   routePosts,
@@ -23,8 +23,7 @@ test.describe('login', () => {
   test('signs in with the passkey and opens the home page', async ({ page }) => {
     await loginPage(page).signIn.click()
 
-    await expect(page).toHaveURL('/')
-    await expect(homeTitle(page)).toBeVisible()
+    await expectHomePage(page)
   })
 
   test('rejects a forged passkey response without creating a session', async ({
