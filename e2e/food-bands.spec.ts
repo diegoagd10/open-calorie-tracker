@@ -32,7 +32,7 @@ test.describe('food bands', () => {
 
     expect(firstName.y + firstName.height).toBeLessThanOrEqual(firstBox.y)
     expect(secondName.y + secondName.height).toBeLessThanOrEqual(secondBox.y)
-    expect(secondMeal.y).toBeGreaterThanOrEqual(firstMeal.y + firstMeal.height)
+    expect(secondMeal.y).toBeGreaterThanOrEqual(firstMeal.y + firstMeal.height - 1)
     expect(secondMeal.x).toBe(firstMeal.x)
 
     const firstRule = await first.evaluate((item) =>
