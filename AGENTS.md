@@ -64,6 +64,9 @@ Lost tests: `scripts/lost-tests.ts`.
 - A remaining test that checks nothing, is off, or can end before its checks always fails. No label approves it.
 - A deleted test, or one with fewer checks, needs `## Removed tests` and a reason: ``- `login > cannot sign in`: <why>``.
 - Never add `guard-change-approved` yourself. Ask once, when the PR is final. The label covers one commit.
+- Auto-merge: two-way door, not a draft, same repository, fewer than 200 added and deleted lines.
+- Auto-merge still waits for `guard changes`, including `guard-change-approved` when that check asks for it.
+- A push to `main` updates open auto-merge pull requests when GitHub can merge `main` in without a conflict.
 
 ## Where things live
 
