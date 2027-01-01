@@ -42,6 +42,7 @@ export const findMonth = async (
     daysBefore: first.dayOfWeek - 1,
     previous: pathTo(-1),
     next: month.equals(thisMonth) ? undefined : pathTo(1),
+    today: shown === today ? undefined : pathOnDay('/', today, today),
     days: Array.from(Array(month.daysInMonth).keys(), (index) => {
       const day = first.add({ days: index })
       const date = day.toString()

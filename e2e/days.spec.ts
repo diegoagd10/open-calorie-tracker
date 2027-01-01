@@ -163,4 +163,30 @@ test.describe('other days', () => {
     await expect(shownDay(night, daysAgo(0))).toBeVisible()
     await night.context().close()
   })
+
+  test('returns to today from the calendar month header in one tap', async ({ page }) => {
+    await page.goto(pathOf(daysAgo(1)))
+    await openCalendar(page)
+    await calendar(page).getByRole('link', { name: 'Previous month' }).click()
+
+    const todayControl = calendar(page).getByRole('link', { name: 'Today', exact: true })
+    const nextMonth = calendar(page).getByRole('link', { name: 'Next month' })
+    await expect(todayControl).toBeVisible()
+    await expect(nextMonth).toBeVisible()
+    const todayBox = await todayControl.boundingBox()
+    const nextBox = await nextMonth.boundingBox()
+    expect(todayBox?.x ?? 0).toBeLessThan(nextBox?.x ?? 0)
+
+    await todayControl.click()
+
+    await expect(page).toHaveURL('/')
+    await expect(shownDay(page, daysAgo(0))).toBeVisible()
+    await expect(calendar(page)).toHaveCount(0)
+  })
+
+  test('hides Today on the calendar when the day on the screen is today', async ({ page }) => {
+    await openCalendar(page)
+
+    await expect(calendar(page).getByRole('link', { name: 'Today', exact: true })).toHaveCount(0)
+  })
 })

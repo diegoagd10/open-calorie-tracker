@@ -15,13 +15,27 @@ const WEEKDAYS = [
 type MonthCalendarProps = { label: string; month: CalendarMonth }
 
 export function MonthCalendar({ label, month }: MonthCalendarProps) {
-  const { title, daysBefore, previous, next, days } = month
+  const { title, daysBefore, previous, next, today, days } = month
   return (
     <section aria-label={label} className="mx-auto mt-5 max-w-md motion-safe:animate-reveal">
-      <div className="mb-3 grid grid-cols-7 items-center">
-        <MonthLink href={previous} label="Previous month" path="m14 6-6 6 6 6" />
-        <h2 className="col-span-5 text-center text-[17px] font-semibold">{title}</h2>
-        {next !== undefined && <MonthLink href={next} label="Next month" path="m10 6 6 6-6 6" />}
+      <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center">
+        <div className="justify-self-start">
+          <MonthLink href={previous} label="Previous month" path="m14 6-6 6 6 6" />
+        </div>
+        <h2 className="text-center text-[17px] font-semibold">{title}</h2>
+        <div className="flex items-center justify-self-end">
+          {today !== undefined && (
+            <Link
+              prefetch={false}
+              scroll={false}
+              href={today}
+              className="flex min-h-11 items-center rounded-full px-2 text-[15px] font-medium text-accent transition-colors hover:bg-soft"
+            >
+              Today
+            </Link>
+          )}
+          {next !== undefined && <MonthLink href={next} label="Next month" path="m10 6 6 6-6 6" />}
+        </div>
       </div>
       <ul aria-hidden="true" className="mb-3 grid grid-cols-7 text-center text-[13px] text-muted">
         {WEEKDAYS.map(({ name, letter }) => (
@@ -105,7 +119,7 @@ function MonthLink({ href, label, path }: MonthLinkProps) {
       scroll={false}
       href={href}
       aria-label={label}
-      className="mx-auto flex size-11 items-center justify-center rounded-full transition-colors hover:bg-soft"
+      className="flex size-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-soft"
     >
       <svg
         viewBox="0 0 24 24"
