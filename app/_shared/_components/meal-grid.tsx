@@ -16,15 +16,6 @@ type MealGridProps = {
 export function MealGrid({ title: heading, hint, label, empty, meals, onJoin }: MealGridProps) {
   const [dragged, setDragged] = useState<string>()
   const [over, setOver] = useState<string>()
-  const alone = new Set<string>()
-  let half: string | undefined
-  for (const { key, foods } of meals) {
-    if (foods.length > 1) {
-      if (half) alone.add(half)
-      half = undefined
-    } else half = half ? undefined : key
-  }
-  if (half) alone.add(half)
 
   return (
     <section aria-label={heading} className="mt-9">
@@ -33,34 +24,41 @@ export function MealGrid({ title: heading, hint, label, empty, meals, onJoin }: 
       {meals.length === 0 ? (
         <p className="py-10 text-center text-muted">{empty}</p>
       ) : (
-        <ul aria-label={label} className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6">
+        <ul aria-label={label} className="mt-4">
           {meals.map(
-            ({ key, href, title, calories, time, foods, note, isNew, onRetry, onDismiss }) => {
-              const beside = alone.has(key)
+            (
+              { key, href, title, calories, time, foods, note, isNew, onRetry, onDismiss },
+              index,
+            ) => {
               const target = over === key && dragged !== undefined && dragged !== key
               const card = (
                 <>
-                  {isNew && (
-                    <span className="absolute -top-2.5 left-4 z-1 rounded-full bg-ink px-2.5 py-1 text-[13px] font-semibold text-page">
-                      New
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold tracking-[0.08em] text-muted uppercase">
+                        Meal {index + 1} of {meals.length}
+                      </span>
+                      <h3 className="mt-1 text-xl leading-7 font-semibold text-balance">
+                        {target ? 'Drop to join' : title}
+                      </h3>
+                      <span className="mt-0.5 block text-sm leading-5 text-muted">
+                        <strong className="font-semibold text-ink">{calories} kcal</strong> · {time}
+                      </span>
                     </span>
-                  )}
+                    {isNew && (
+                      <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-[13px] font-semibold text-page">
+                        New
+                      </span>
+                    )}
+                  </span>
                   <span
                     className={
                       target
-                        ? 'block rounded-[26px] outline-3 outline-offset-4 outline-accent'
-                        : 'block'
+                        ? 'mt-3 block rounded-[26px] outline-3 outline-offset-4 outline-accent'
+                        : 'mt-3 block'
                     }
                   >
                     <LunchBox foods={foods} size="day" />
-                  </span>
-                  <span className={beside ? 'block' : 'mt-2.5 block px-1'}>
-                    <span className="block text-lg leading-6 font-semibold text-balance">
-                      {target ? 'Drop to join' : title}
-                    </span>
-                    <span className="block text-sm leading-5 text-muted">
-                      <strong className="font-semibold text-ink">{calories} kcal</strong> · {time}
-                    </span>
                   </span>
                 </>
               )
@@ -89,26 +87,16 @@ export function MealGrid({ title: heading, hint, label, empty, meals, onJoin }: 
                     setDragged(undefined)
                     setOver(undefined)
                   }}
-                  className={
-                    foods.length > 1 || beside
-                      ? 'col-span-2 min-w-0 motion-safe:animate-reveal'
-                      : 'min-w-0 motion-safe:animate-reveal'
-                  }
+                  className="min-w-0 border-t border-rule py-5 first:border-t-0 first:pt-0 motion-safe:animate-reveal"
                 >
                   {href === undefined ? (
-                    <div className={beside ? 'grid grid-cols-2 items-center gap-4' : 'block'}>
-                      {card}
-                    </div>
+                    <div>{card}</div>
                   ) : (
                     <Link
                       prefetch={false}
                       href={href}
                       aria-label={`${title}, ${calories} kcal, ${time}${isNew ? ', new' : ''}`}
-                      className={
-                        beside
-                          ? 'relative grid grid-cols-2 items-center gap-4 rounded-[26px] select-none [-webkit-touch-callout:none]'
-                          : 'relative block rounded-[26px] select-none [-webkit-touch-callout:none]'
-                      }
+                      className="relative block rounded-[26px] select-none [-webkit-touch-callout:none]"
                     >
                       {card}
                     </Link>
