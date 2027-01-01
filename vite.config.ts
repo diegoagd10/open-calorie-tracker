@@ -56,6 +56,7 @@ const LAYOUT_EFFECT_FILES = [
   'app/(daily-log)/_lib/use-water-log.ts',
   'app/(daily-log)/_lib/use-food-changes.ts',
   'app/(daily-log)/_lib/use-weigh-in.ts',
+  'app/(daily-log)/_components/refresh-after-seen.tsx',
   'app/(goals)/_components/goal-setting.tsx',
 ]
 

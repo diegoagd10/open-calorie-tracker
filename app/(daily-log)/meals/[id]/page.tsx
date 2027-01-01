@@ -5,6 +5,7 @@ import { dateIn } from '../../../_shared/_lib/follow-today'
 import { ownerId } from '../../../_shared/_lib/owner-id'
 import { FoodPage } from '../../_components/food-page'
 import { MealDetails } from '../../_components/meal-details'
+import { RefreshAfterSeen } from '../../_components/refresh-after-seen'
 import { markMealSeen } from '../../../_shared/_lib/meal-seen-actions'
 import { findMeal } from '../../_lib/meals'
 import { pathOnDay } from '../../_lib/shown-day'
@@ -21,7 +22,10 @@ export default async function MealPage({ params }: PageProps<'/meals/[id]'>) {
   return (
     <FoodPage back={back}>
       {day ? (
-        <MealDetails meal={meal} timeZone={day.timeZone} back={back} />
+        <>
+          {found.isNew && <RefreshAfterSeen />}
+          <MealDetails meal={meal} timeZone={day.timeZone} back={back} />
+        </>
       ) : (
         <Today>Loading…</Today>
       )}
