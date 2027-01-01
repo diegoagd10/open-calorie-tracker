@@ -13,5 +13,6 @@ export type CalendarMonth = {
   daysBefore: number
   previous: string
   next: string | undefined
+  today: string | undefined
   days: CalendarDay[]
 }
