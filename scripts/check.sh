@@ -62,7 +62,7 @@ if [ "$part" = all ] || [ "$part" = code ]; then
   run "specs written before the implementation (scripts/e2e-guard.ts from main)" e2e_guard
   run "unused files and exports" pnpm exec fallow dead-code --only-rules unused-file,unused-export,unused-type,unused-class-member --fail-on-issues
   run "unused E2E helper properties" node scripts/check-unused-properties.ts
-  run "format, lint and types (vp check)" pnpm check
+  run "format, lint and types (vp check)" pnpm exec vp check
 fi
 
 if [ "$part" = all ] || [ "$part" = failures ]; then
