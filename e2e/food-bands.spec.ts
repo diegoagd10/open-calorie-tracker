@@ -22,10 +22,10 @@ test.describe('food bands', () => {
     await expect(second.getByRole('heading', { name: 'Beef' })).toBeVisible()
 
     const firstName = await first.getByRole('heading').boundingBox()
-    const firstBox = await first.locator('[aria-hidden="true"]').boundingBox()
+    const firstBox = await first.locator('[aria-hidden="true"]').first().boundingBox()
     const firstMeal = await first.boundingBox()
     const secondName = await second.getByRole('heading').boundingBox()
-    const secondBox = await second.locator('[aria-hidden="true"]').boundingBox()
+    const secondBox = await second.locator('[aria-hidden="true"]').first().boundingBox()
     const secondMeal = await second.boundingBox()
     if (!firstName || !firstBox || !firstMeal || !secondName || !secondBox || !secondMeal)
       throw new Error('Missing meal layout')
